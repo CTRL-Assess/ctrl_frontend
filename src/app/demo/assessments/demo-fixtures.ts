@@ -12,7 +12,7 @@ const fixturesDir = join(process.cwd(), ".demo-fixtures");
 export type DemoIndexEntry = { slug: string; title: string; releaseVersion: string };
 
 export async function readDemoFile(name: string): Promise<Buffer | null> {
-  if (!assessmentDemosEnabled || !/^[a-z0-9-]+\.(json|mp3|m4a)$/.test(name)) return null;
+  if (!assessmentDemosEnabled || !/^[a-z0-9-]+\.(json|mp3|m4a|wav|mp4)$/.test(name)) return null;
   return readFile(join(fixturesDir, name)).catch(() => null);
 }
 

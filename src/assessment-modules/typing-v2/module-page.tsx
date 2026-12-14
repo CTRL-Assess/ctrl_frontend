@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, Clock3, Keyboard, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { OperationalReadinessPage } from "../shared/operational-readiness-page";
+import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
+import { ExplorationInactiveCard } from "../shared/exploration-inactive-card";
 import { TrackedAssessmentShell } from "../shared/tracked-assessment-shell";
 import { useDeferredAdvance } from "../shared/use-deferred-advance";
 import type { LaunchEnvelope } from "../types";
@@ -31,6 +32,47 @@ function practiceMetrics(typedText: string, sourceText: string, durationSeconds:
   };
 }
 
+function TypingExploration({ passage }: { passage: Passage }) {
+  const [section, setSection] = useState<"passage" | "typing">("passage");
+  const [sample, setSample] = useState("");
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 sm:p-7">
+      <h3 className="text-xl font-semibold">Get to know the typing workspace</h3>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Choose a part to bring it into focus. You can try the typing area here; these entries are not saved, scored or carried into practice.</p>
+      <div className="mt-6 grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)]">
+        <nav aria-label="Typing workspace parts" className="flex flex-wrap gap-2 lg:flex-col">
+          <button type="button" aria-current={section === "passage" ? "step" : undefined} onClick={() => setSection("passage")} className={`min-h-12 rounded-md border px-3 py-2 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${section === "passage" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>1. Sample passage</button>
+          <button type="button" aria-current={section === "typing" ? "step" : undefined} onClick={() => setSection("typing")} className={`min-h-12 rounded-md border px-3 py-2 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${section === "typing" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>2. Typing area</button>
+        </nav>
+        <div className="min-w-0 space-y-3">
+          {section === "passage" ? (
+            <>
+              <section aria-labelledby="typing-explore-passage" aria-live="polite" className="rounded-lg border-2 border-primary bg-card p-5 sm:p-6">
+                <p className="text-xs font-semibold text-primary">Section 1 of 2</p>
+                <h4 id="typing-explore-passage" className="mt-2 text-lg font-semibold">Sample passage</h4>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">Read this text, then move to the typing area to try the controls.</p>
+                <blockquote className="mt-4 border-l-4 border-primary bg-primary/5 p-4 text-sm leading-7">{passage.sourceText}</blockquote>
+              </section>
+              <ExplorationInactiveCard title="Typing area" />
+            </>
+          ) : (
+            <>
+              <section aria-labelledby="typing-explore-field" aria-live="polite" className="rounded-lg border-2 border-primary bg-card p-5 sm:p-6">
+                <p className="text-xs font-semibold text-primary">Section 2 of 2</p>
+                <h4 id="typing-explore-field" className="mt-2 text-lg font-semibold">Typing area</h4>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">Practice typing here without a timer. The separate practice task begins on the next page.</p>
+                <label className="mt-5 block text-sm font-medium" htmlFor="typing-exploration-field">Typing field preview</label>
+                <textarea id="typing-exploration-field" value={sample} onChange={(event) => setSample(event.target.value)} rows={3} className="mt-2 w-full resize-y rounded-md border border-input bg-background p-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" placeholder="Try typing here" />
+              </section>
+              <ExplorationInactiveCard title="Sample passage" />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function typingEventsForChange(previous: string, next: string, elapsedMs: number): TypingEvent[] {
   let prefix = 0;
   while (prefix < previous.length && prefix < next.length && previous[prefix] === next[prefix]) prefix += 1;
@@ -52,6 +94,9 @@ function typingEventsForChange(previous: string, next: string, elapsedMs: number
   return events;
 }
 
+/** Lines of the passage visible at once in the typing window. */
+const VISIBLE_LINES = 3;
+
 function TimedTypingWorkspace({
   passage,
   durationSeconds,
@@ -71,9 +116,13 @@ function TimedTypingWorkspace({
   const [caretPosition, setCaretPosition] = useState(state.typedText.length);
   const completedOnce = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const remaining = state.startedAt === null
+  const remainingExact = state.startedAt === null
     ? durationSeconds
-    : Math.max(0, durationSeconds - Math.floor((now - state.startedAt) / 1_000));
+    : Math.max(0, durationSeconds - (now - state.startedAt) / 1_000);
+  const remaining = Math.ceil(remainingExact);
+  const passageProgress = durationSeconds > 0
+    ? Math.max(0, Math.min(100, (1 - remainingExact / durationSeconds) * 100))
+    : 0;
   // In the assessed section the clock sits in the shell header.
   useStageTimer(
     practice || state.complete
@@ -84,7 +133,7 @@ function TimedTypingWorkspace({
 
   useEffect(() => {
     if (state.startedAt === null || state.complete) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    const timer = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(timer);
   }, [state.complete, state.startedAt]);
 
@@ -104,9 +153,34 @@ function TimedTypingWorkspace({
     setCaretPosition((position) => Math.min(position, state.typedText.length));
   }, [state.typedText.length]);
 
+  // Only three lines of the passage show at a time: the line before the
+  // caret, the caret's line and the next. The window moves a whole line at a
+  // time as the caret wraps, and re-measures when the width changes.
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const passageRef = useRef<HTMLParagraphElement>(null);
+  const [windowOffset, setWindowOffset] = useState(0);
+  const [layoutWidth, setLayoutWidth] = useState(0);
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const observer = new ResizeObserver(() => setLayoutWidth(viewport.clientWidth));
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [state.armed]);
+  useLayoutEffect(() => {
+    const passageElement = passageRef.current;
+    if (!passageElement) return;
+    const line = Number.parseFloat(getComputedStyle(passageElement).lineHeight) || 32;
+    const caret = passageElement.querySelector<HTMLElement>("[data-caret]");
+    const totalLines = Math.max(1, Math.round(passageElement.offsetHeight / line));
+    const caretLine = caret ? Math.round(caret.offsetTop / line) : totalLines - 1;
+    const firstLine = Math.max(0, Math.min(caretLine - 1, totalLines - VISIBLE_LINES));
+    setWindowOffset(firstLine * line);
+  }, [caretPosition, state.typedText, state.complete, layoutWidth]);
+
   if (!state.armed) return (
     <section className="border border-border bg-card p-6 sm:p-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">90-second practice</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{durationSeconds}-second practice</p>
       <h1 className="mt-2 text-2xl font-semibold">Learn the typing workspace</h1>
       <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
         Type directly through the passage in one continuous field. The caret marks your position, completed text settles into the foreground and errors are marked inline. Practice results do not affect your assessment.
@@ -153,6 +227,16 @@ function TimedTypingWorkspace({
         ) : null}
       </div>
 
+      <div className="px-5 pt-4 sm:px-6">
+        <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
+          <span>{state.startedAt === null ? "Starts with first key" : "Passage progress"}</span>
+          <span className="tabular-nums">{Math.round(passageProgress)}%</span>
+        </div>
+        <div role="progressbar" aria-label="Passage progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(passageProgress)} className="h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-primary transition-[width] duration-100 ease-linear motion-reduce:transition-none" style={{ width: `${passageProgress}%` }} />
+        </div>
+      </div>
+
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -169,10 +253,23 @@ function TimedTypingWorkspace({
 
         <p id={`${passage.id}-source`} className="sr-only">Target passage: {passage.sourceText}</p>
         <div
-          className="relative min-h-[360px] cursor-text overflow-hidden border border-border bg-background p-5 font-mono text-base leading-8 focus-within:border-primary sm:p-6 sm:text-lg sm:leading-9"
+          className="cursor-text border border-border bg-background px-5 py-4 font-mono text-base leading-8 focus-within:border-primary sm:px-6 sm:text-lg sm:leading-9"
           onClick={() => textareaRef.current?.focus()}
         >
-          <p className="whitespace-pre-wrap break-words" aria-hidden="true">
+          {/* Exactly VISIBLE_LINES lines tall (leading-8 / sm:leading-9). */}
+          <div
+            ref={viewportRef}
+            className="h-24 overflow-hidden sm:h-[108px]"
+            onScroll={(event) => {
+              // The window moves by transform; keep the browser from scrolling it too.
+              event.currentTarget.scrollTop = 0;
+            }}
+          >
+          <div
+            className="relative transition-transform duration-150 ease-out motion-reduce:transition-none"
+            style={{ transform: `translateY(-${windowOffset}px)` }}
+          >
+          <p ref={passageRef} className="whitespace-pre-wrap break-words" aria-hidden="true">
             {[...passage.sourceText].map((character, index) => {
               const typed = state.typedText[index];
               const visibleCharacter = typed ?? character;
@@ -183,16 +280,16 @@ function TimedTypingWorkspace({
                   ? "text-foreground"
                   : "bg-destructive/15 text-destructive underline decoration-2 underline-offset-4";
               const caret = isCaret ? "bg-primary/15 shadow-[inset_2px_0_0_hsl(var(--primary))]" : "";
-              return <span key={`${index}-${character}`} className={`${status} ${caret}`}>{visibleCharacter}</span>;
+              return <span key={`${index}-${character}`} data-caret={isCaret ? "" : undefined} className={`${status} ${caret}`}>{visibleCharacter}</span>;
             })}
             {caretPosition >= passage.sourceText.length && !state.complete ? (
-              <span className="shadow-[inset_2px_0_0_hsl(var(--primary))]" aria-hidden="true">&nbsp;</span>
+              <span data-caret="" className="shadow-[inset_2px_0_0_hsl(var(--primary))]" aria-hidden="true">&nbsp;</span>
             ) : null}
           </p>
           <textarea
             ref={textareaRef}
             id={`${passage.id}-entry`}
-            className="absolute inset-0 z-10 h-full w-full cursor-text resize-none bg-transparent p-5 font-mono text-base leading-8 text-transparent caret-transparent outline-none selection:bg-transparent break-words whitespace-pre-wrap sm:p-6 sm:text-lg sm:leading-9"
+            className="absolute inset-0 z-10 h-full w-full cursor-text resize-none overflow-hidden bg-transparent p-0 font-mono text-base leading-8 text-transparent caret-transparent outline-none selection:bg-transparent break-words whitespace-pre-wrap sm:text-lg sm:leading-9"
             value={state.typedText}
             disabled={state.complete}
             spellCheck={false}
@@ -214,6 +311,8 @@ function TimedTypingWorkspace({
               });
             }}
           />
+          </div>
+          </div>
         </div>
         <p className="sr-only" aria-live="polite">{state.complete ? "Typing passage complete." : ""}</p>
       </div>
@@ -261,6 +360,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
   return (
     <TrackedAssessmentShell<Content, State>
       launch={launch}
+      presentation="redesign"
       title="Typing Assessment"
       restartNoun="passage set"
       initialState={() => createState(passages)}
@@ -325,7 +425,7 @@ function TypingStages({
       <section className="border border-border bg-card p-6 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Monitoring active</p>
         <h1 className="mt-2 text-2xl font-semibold">Three timed typing tests</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">Each test lasts 90 seconds and starts with your first keystroke. A 10-second transition follows tests one and two. Continue typing until the test closes automatically.</p>
+        <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">Each test lasts {durationSeconds} seconds and starts with your first keystroke. A {breakSeconds}-second transition follows tests one and two. Continue typing until the test closes automatically.</p>
       </section>
     );
   }
@@ -377,11 +477,12 @@ function TypingStages({
 export function TypingModulePage({ candidateSessionDocumentId, slug }: { candidateSessionDocumentId: string; slug: string }) {
   const createPracticeState = useCallback((practice: Passage) => createState([practice], false), []);
   return (
-    <OperationalReadinessPage<Passage, State, Content>
+    <AssessmentPreparationJourney<Passage, State, Content>
       candidateSessionDocumentId={candidateSessionDocumentId}
       slug={slug}
       createPracticeState={createPracticeState}
       isPracticeComplete={(state) => Object.values(state.tests)[0]?.complete ?? false}
+      renderExploration={(practice) => <TypingExploration passage={practice} />}
       renderPractice={(practice, state, setState) => (
         <TimedTypingWorkspace
           practice

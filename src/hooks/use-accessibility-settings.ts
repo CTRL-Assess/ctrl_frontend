@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 
 export const ACCESSIBILITY_STORAGE_KEY = "ctrl-accessibility-settings";
+export const ASSESSMENT_ACCESSIBILITY_STORAGE_KEY = "ctrl-assessment-accessibility-settings";
 
 export type AccessibilityTheme = "slate" | "obsidian" | "daylight" | "parchment";
-export type AccessibilityTextSize = "100" | "112" | "125";
+export type AccessibilityTextSize = "100" | "112" | "115" | "125" | "130";
 
 export type AccessibilitySettings = {
   theme: AccessibilityTheme;
@@ -53,7 +54,7 @@ export function isLightAccessibilityTheme(theme: AccessibilityTheme): boolean {
 }
 
 const themes = ["slate", "obsidian", "daylight", "parchment"] as const;
-const textSizes = ["100", "112", "125"] as const;
+const textSizes = ["100", "112", "115", "125", "130"] as const;
 const lineSpacings = ["default", "comfortable", "spacious"] as const;
 const contrasts = ["default", "high"] as const;
 const motions = ["full", "reduced"] as const;
@@ -78,7 +79,9 @@ const TEXT_SIZE_MIGRATION: Record<string, AccessibilityTextSize> = {
   "extra-large": "125",
   "100": "100",
   "112": "112",
+  "115": "115",
   "125": "125",
+  "130": "130",
 };
 
 function isOneOf<TValue extends string>(value: unknown, options: readonly TValue[]): value is TValue {
@@ -138,21 +141,24 @@ export function sanitiseAccessibilitySettings(input: unknown): AccessibilitySett
   };
 }
 
-function readStoredSettings(): AccessibilitySettings {
-  if (typeof window === "undefined") return defaultAccessibilitySettings;
+function readStoredSettings(defaultTheme: AccessibilityTheme, storageKey: string): AccessibilitySettings {
+  const defaults = { ...defaultAccessibilitySettings, theme: defaultTheme };
+  if (typeof window === "undefined") return defaults;
 
   try {
-    const raw = window.localStorage.getItem(ACCESSIBILITY_STORAGE_KEY);
-    if (!raw) return defaultAccessibilitySettings;
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return defaults;
     return sanitiseAccessibilitySettings(JSON.parse(raw));
   } catch {
-    return defaultAccessibilitySettings;
+    return defaults;
   }
 }
 
-export function useAccessibilitySettings(options?: { enabled?: boolean }) {
+export function useAccessibilitySettings(options?: { enabled?: boolean; defaultTheme?: AccessibilityTheme; storageKey?: string }) {
   const enabled = options?.enabled ?? true;
-  const [settings, setSettings] = useState<AccessibilitySettings>(defaultAccessibilitySettings);
+  const defaultTheme = options?.defaultTheme ?? defaultAccessibilitySettings.theme;
+  const storageKey = options?.storageKey ?? ACCESSIBILITY_STORAGE_KEY;
+  const [settings, setSettings] = useState<AccessibilitySettings>(() => ({ ...defaultAccessibilitySettings, theme: defaultTheme }));
   const [storageReady, setStorageReady] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const reduceMotion = settings.motion === "reduced" || !!prefersReducedMotion;
@@ -164,14 +170,14 @@ export function useAccessibilitySettings(options?: { enabled?: boolean }) {
       return;
     }
 
-    setSettings(readStoredSettings());
+    setSettings(readStoredSettings(defaultTheme, storageKey));
     setStorageReady(true);
-  }, [enabled]);
+  }, [defaultTheme, enabled, storageKey]);
 
   useEffect(() => {
     if (!enabled || !storageReady) return;
 
-    window.localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(settings));
+    window.localStorage.setItem(storageKey, JSON.stringify(settings));
 
     const root = document.documentElement;
 
@@ -184,6 +190,7 @@ export function useAccessibilitySettings(options?: { enabled?: boolean }) {
     }
 
     root.dataset.ctrlTheme = settings.theme;
+    root.dataset.ctrlAssessment = storageKey === ASSESSMENT_ACCESSIBILITY_STORAGE_KEY ? "true" : "false";
     root.dataset.ctrlTextSize = settings.textSize;
     root.dataset.ctrlLineSpacing = settings.lineSpacing;
     root.dataset.ctrlContrast = settings.contrast;
@@ -214,7 +221,7 @@ export function useAccessibilitySettings(options?: { enabled?: boolean }) {
       });
       return () => window.cancelAnimationFrame(id);
     }
-  }, [enabled, storageReady, settings, reduceMotion]);
+  }, [enabled, storageReady, settings, reduceMotion, storageKey]);
 
   // Handle Speech Hover Reader
   useEffect(() => {
@@ -276,7 +283,7 @@ export function useAccessibilitySettings(options?: { enabled?: boolean }) {
       setSettings((current) => sanitiseAccessibilitySettings({ ...current, ...patch })),
     resetSettings: () => {
       setStorageReady(true);
-      setSettings(defaultAccessibilitySettings);
+      setSettings({ ...defaultAccessibilitySettings, theme: defaultTheme });
     },
     reduceMotion,
     themeClassName: accessibilityThemeClassName[settings.theme],
