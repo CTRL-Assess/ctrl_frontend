@@ -82,6 +82,7 @@ export function IncidentWorkspace({
   reviewStartedAt,
   frozen = false,
   onReviewExpired,
+  visualRedesign = false,
 }: {
   scenario: CallScenario;
   media: Record<string, MediaReference>;
@@ -96,11 +97,13 @@ export function IncidentWorkspace({
   /** The record can no longer be edited. */
   frozen?: boolean;
   onReviewExpired?: () => void;
+  visualRedesign?: boolean;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playback, setPlayback] = useState<"idle" | "live" | "complete">(
     audioAlreadyComplete ? "complete" : "idle",
   );
+  const [playbackSeconds, setPlaybackSeconds] = useState(0);
 
   useEffect(() => {
     if (audioAlreadyComplete) onPlaybackChange?.("complete");
@@ -115,10 +118,15 @@ export function IncidentWorkspace({
   const [now, setNow] = useState(() => Date.now());
   const reviewRemaining =
     reviewSeconds !== undefined && reviewStartedAt
-      ? // `now` can predate the review start until the first tick; never count backwards.
-        Math.max(0, reviewSeconds - Math.max(0, (now - reviewStartedAt) / 1_000))
+      ? Math.max(0, reviewSeconds - Math.max(0, (now - reviewStartedAt) / 1_000))
       : null;
   const locked = frozen || reviewRemaining === 0;
+  const audioDuration = scenario.audioDurationSeconds ?? audioRef.current?.duration ?? 0;
+  const temporalProgress = reviewRemaining !== null && reviewSeconds
+    ? { label: "Review time", value: Math.max(0, Math.min(100, (reviewRemaining / reviewSeconds) * 100)) }
+    : playback === "live" && audioDuration > 0
+      ? { label: "Call time left", value: Math.max(0, Math.min(100, (1 - playbackSeconds / audioDuration) * 100)) }
+      : null;
   // The review minute shows in the shell header, like every other clock.
   useStageTimer(
     reviewRemaining !== null && !locked
@@ -127,10 +135,13 @@ export function IncidentWorkspace({
   );
 
   useEffect(() => {
-    if (reviewSeconds === undefined || !reviewStartedAt || frozen) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    if (playback !== "live" && (reviewSeconds === undefined || !reviewStartedAt || frozen)) return;
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+      if (playback === "live") setPlaybackSeconds(audioRef.current?.currentTime ?? 0);
+    }, 100);
     return () => window.clearInterval(timer);
-  }, [frozen, reviewSeconds, reviewStartedAt]);
+  }, [frozen, playback, reviewSeconds, reviewStartedAt]);
 
   const expiredNotified = useRef(false);
   useEffect(() => {
@@ -183,13 +194,13 @@ export function IncidentWorkspace({
   const fieldDisabled = (!practice && playback === "idle") || locked;
 
   return (
-    <section className="grid min-h-[560px] border border-border bg-card lg:grid-cols-[320px_minmax(0,1fr)]" aria-labelledby={`${scenario.id}-title`}>
-      <aside className="border-b border-border bg-muted/20 p-5 lg:sticky lg:top-[67px] lg:max-h-[calc(100dvh-67px)] lg:overflow-y-auto lg:self-start lg:border-b-0 lg:border-r">
+    <section className={`grid border bg-card lg:grid-cols-[320px_minmax(0,1fr)] ${visualRedesign ? `${practice ? "min-h-0" : "min-h-[560px]"} overflow-hidden rounded-xl border-primary/20` : "min-h-[560px] border-border"}`} aria-labelledby={`${scenario.id}-title`}>
+      <aside className={visualRedesign ? "border-b border-primary/20 bg-primary/5 p-5 lg:self-start lg:border-b-0 lg:border-r" : "border-b border-border bg-muted/20 p-5 lg:sticky lg:top-[67px] lg:max-h-[calc(100dvh-67px)] lg:overflow-y-auto lg:self-start lg:border-b-0 lg:border-r"}>
         <p className="text-sm text-muted-foreground">{practice ? "Unscored practice" : "Recorded call"}</p>
         <h1 id={`${scenario.id}-title`} className="mt-1 text-xl font-semibold">{scenario.title}</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">{scenario.context}</p>
 
-        <div className="mt-5 border border-border bg-card p-4">
+        <div className={visualRedesign ? "mt-5 rounded-lg border border-border bg-card p-4" : "mt-5 border border-border bg-card p-4"}>
           <div className="flex items-center gap-2 text-sm font-semibold"><Headphones className="h-4 w-4 text-primary" aria-hidden="true" /> Caller audio</div>
           {mediaItem ? practice ? (
             <audio ref={audioRef} className="mt-3 w-full" controls preload="metadata">
@@ -198,7 +209,7 @@ export function IncidentWorkspace({
             </audio>
           ) : (
             <div className="mt-3">
-              <audio ref={audioRef} preload="metadata" onEnded={() => { setPlayback("complete"); onPlaybackChange?.("complete"); }}>
+              <audio ref={audioRef} preload="metadata" onTimeUpdate={(event) => setPlaybackSeconds(event.currentTarget.currentTime)} onEnded={() => { setPlayback("complete"); onPlaybackChange?.("complete"); }}>
                 <source src={mediaItem.url} />
                 Your browser does not support the audio element.
               </audio>
@@ -247,6 +258,14 @@ export function IncidentWorkspace({
               </p>
             </div>
           ) : null}
+          {temporalProgress ? (
+            <div className="mt-3 border-t border-border pt-3">
+              <p className="mb-2 text-xs font-medium">{temporalProgress.label}</p>
+              <div role="progressbar" aria-label={temporalProgress.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(temporalProgress.value)} className="h-2 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary transition-[width] duration-100 ease-linear motion-reduce:transition-none" style={{ width: `${temporalProgress.value}%` }} />
+              </div>
+            </div>
+          ) : null}
           <p className="sr-only" aria-live="polite">
             {locked
               ? "Review complete. The record is closed."
@@ -270,14 +289,14 @@ export function IncidentWorkspace({
 
       <div className="min-w-0 p-5 sm:p-6">
         <Tabs value={section} onValueChange={setSection}>
-          <TabsList className="grid h-auto w-full rounded-sm border border-border bg-muted/30 p-0" style={{ gridTemplateColumns: `repeat(${availableSections.length}, minmax(0, 1fr))` }} aria-label="Call record sections">
+          <TabsList className={visualRedesign ? "grid h-auto w-full grid-cols-2 gap-2 rounded-lg bg-primary/5 p-2 sm:grid-cols-4" : "grid h-auto w-full rounded-sm border border-border bg-muted/30 p-0"} style={visualRedesign ? undefined : { gridTemplateColumns: `repeat(${availableSections.length}, minmax(0, 1fr))` }} aria-label="Call record sections">
             {availableSections.map((item) => {
               const fields = scenario.fields.filter((field) => field.section === item.id);
               const sectionComplete = fields.filter((field) => value.fields[field.id]?.trim()).length;
               return (
-                <TabsTrigger key={item.id} value={item.id} className="min-h-12 rounded-none border-r border-border px-2 text-xs shadow-none last:border-r-0 data-[state=active]:bg-card data-[state=active]:shadow-none sm:text-sm">
+                <TabsTrigger key={item.id} value={item.id} className={visualRedesign ? "min-h-12 min-w-0 rounded-md border border-border bg-card px-2 text-xs shadow-none data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none sm:text-sm" : "min-h-12 rounded-none border-r border-border px-2 text-xs shadow-none last:border-r-0 data-[state=active]:bg-card data-[state=active]:shadow-none sm:text-sm"}>
                   <span>{item.label}</span>
-                  {sectionComplete === fields.length ? <Check className="ml-2 h-3.5 w-3.5 text-primary" aria-label="Complete" /> : <span className="ml-2 tabular-nums text-muted-foreground">{sectionComplete}/{fields.length}</span>}
+                  {sectionComplete === fields.length ? <Check className={visualRedesign ? "ml-2 h-3.5 w-3.5" : "ml-2 h-3.5 w-3.5 text-primary"} aria-label="Complete" /> : <span className={visualRedesign ? "ml-2 tabular-nums opacity-75" : "ml-2 tabular-nums text-muted-foreground"}>{sectionComplete}/{fields.length}</span>}
                 </TabsTrigger>
               );
             })}
@@ -286,7 +305,7 @@ export function IncidentWorkspace({
           {availableSections.map((item) => {
             const fields = scenario.fields.filter((field) => field.section === item.id);
             return (
-              <TabsContent key={item.id} value={item.id} className="mt-5 border-0 focus-visible:ring-offset-4">
+              <TabsContent key={item.id} value={item.id} className={visualRedesign ? "mt-5 rounded-lg border border-primary/20 bg-primary/5 p-5 focus-visible:ring-offset-4 sm:p-6" : "mt-5 border-0 focus-visible:ring-offset-4"}>
                 <div className="mb-5 border-b border-border pb-3">
                   <h2 className="text-lg font-semibold">{item.label} information</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Record only information supported by the call.</p>

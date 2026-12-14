@@ -20,6 +20,7 @@ import {
   RadioTower,
 } from "lucide-react";
 import { AccessibilityDropdown } from "@/components/accessibility/accessibility-dropdown";
+import { AssessmentAccessibilityControl } from "@/components/accessibility/assessment-accessibility-control";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +29,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
+import { ASSESSMENT_ACCESSIBILITY_STORAGE_KEY, useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
 import {
   assessmentTimerAnnouncement,
   restoreAssessmentProgress,
@@ -41,6 +42,7 @@ import {
 } from "@/lib/assessment-runtime-client";
 import { CandidateSessionService } from "@/services/candidate-session.service";
 import type { LaunchEnvelope } from "../types";
+import { AssessmentPositionStrip } from "./assessment-position-strip";
 import { StageTimerContext, formatClock, type StageTimer } from "./stage-timer";
 
 type Receipt = { receiptId: string; status: "received"; submittedAt: string };
@@ -78,6 +80,7 @@ type StageContext<TState> = {
 type Props<TContent, TState> = {
   launch: LaunchEnvelope<TContent>;
   title: string;
+  presentation?: "standard" | "redesign";
   initialState: (content: TContent) => TState;
   validateStage: (stageIndex: number, state: TState) => string | null;
   buildSubmission: (state: TState, elapsedSeconds: number) => unknown;
@@ -194,6 +197,7 @@ export function TrackedAssessmentShell<TContent, TState>(
   const {
     launch,
     title,
+    presentation = "standard",
     initialState,
     validateStage,
     buildSubmission,
@@ -289,7 +293,7 @@ export function TrackedAssessmentShell<TContent, TState>(
     settings: accessibilitySettings,
     updateSettings: updateAccessibilitySettings,
     resetSettings: resetAccessibilitySettings,
-  } = useAccessibilitySettings({ enabled: true });
+  } = useAccessibilitySettings({ enabled: true, defaultTheme: "daylight", storageKey: ASSESSMENT_ACCESSIBILITY_STORAGE_KEY });
 
   const recordEvent = useCallback(
     async (type: string, durationMs?: number) => {
@@ -731,12 +735,19 @@ export function TrackedAssessmentShell<TContent, TState>(
           }
         : null;
   const advanceHeld = Boolean(stageTimer?.holdsAdvance && stageTimer.seconds > 0);
+  const redesigned = presentation === "redesign";
+  const accessibilityControl = redesigned ? (
+    <AssessmentAccessibilityControl settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} />
+  ) : (
+    <AccessibilityDropdown settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} description="Adjust the assessment display and reading preferences." />
+  );
   return (
     <main className="flex min-h-[100dvh] flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-background">
+      {redesigned && !currentNode?.assessed ? accessibilityControl : null}
+      <header className={`sticky top-0 z-30 border-b ${redesigned ? "border-primary/20 bg-primary/5" : "border-border bg-background"}`}>
         <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs text-muted-foreground">{title}</p>
+            <p className={`truncate text-xs ${redesigned ? "font-medium text-primary" : "text-muted-foreground"}`}>{title}</p>
             <p className="truncate text-sm font-semibold">
               {currentNode?.title ?? "Assessment"}
               {progressLabel ? (
@@ -766,12 +777,7 @@ export function TrackedAssessmentShell<TContent, TState>(
               </span>
             </div>
           ) : null}
-          <AccessibilityDropdown
-            settings={accessibilitySettings}
-            updateSettings={updateAccessibilitySettings}
-            resetSettings={resetAccessibilitySettings}
-            description="Adjust the assessment display and reading preferences."
-          />
+          {!redesigned ? accessibilityControl : null}
           <span className="sr-only" aria-live="polite" aria-atomic="true">
             {timerAnnouncement}
           </span>
@@ -791,6 +797,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           />
         </div>
       </header>
+      {redesigned ? <AssessmentPositionStrip nodes={launch.stageGraph.nodes} currentIndex={stageIndex} appearance="soft" /> : null}
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-1 flex-col">
             {error ? (

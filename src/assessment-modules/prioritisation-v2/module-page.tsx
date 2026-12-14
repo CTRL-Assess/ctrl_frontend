@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Clock3, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { OperationalReadinessPage } from "../shared/operational-readiness-page";
+import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
+import { ExplorationPreview } from "../shared/exploration-preview";
 import { TrackedAssessmentShell } from "../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../types";
 
@@ -240,7 +241,7 @@ function PrioritisationStages({
       <div className="mt-5 flex items-center gap-4 border-y border-border py-4">
         <span className="grid h-10 w-10 place-items-center bg-primary/10 text-primary"><Check className="h-5 w-5" aria-hidden="true" /></span>
         <div>
-          <p className="font-semibold tabular-nums">{confirmed} of {questionCount} questions confirmed</p>
+          <p className="font-semibold tabular-nums">{confirmed} of {questionCount} {questionCount === 1 ? "question" : "questions"} confirmed</p>
           <p className="text-sm text-muted-foreground">Your score is not shown after submission.</p>
         </div>
       </div>
@@ -253,6 +254,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
   return (
     <TrackedAssessmentShell<Content, State>
       launch={launch}
+      presentation="redesign"
       title="Prioritisation Judgement Assessment"
       restartNoun="question order"
       initialState={(content) => createState(content.questions)}
@@ -313,11 +315,15 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
 export function PrioritisationModulePage({ candidateSessionDocumentId, slug }: { candidateSessionDocumentId: string; slug: string }) {
   const createPracticeState = useCallback((practice: Practice) => createState(practice.questions), []);
   return (
-    <OperationalReadinessPage<Practice, State, Content>
+    <AssessmentPreparationJourney<Practice, State, Content>
       candidateSessionDocumentId={candidateSessionDocumentId}
       slug={slug}
       createPracticeState={createPracticeState}
       isPracticeComplete={(state) => Object.values(state.responses).every((response) => response.confirmed)}
+      renderExploration={(practice) => <ExplorationPreview title={practice.title} description={practice.instructions} sections={[
+        { title: "Incidents to order", items: practice.questions[0]?.incidents.map((incident) => `${incident.title}: ${incident.description}`) ?? [] },
+        { title: "Ranking controls", items: ["Read each incident before deciding its position.", "Use Higher and Lower in practice to change the order.", "The practice ranking is separate from the assessed task."] },
+      ]} />}
       renderPractice={(practice, state, setState) => <PracticeWorkspace practice={practice} state={state} setState={setState} />}
       renderAssessment={(launch) => <Assessed launch={launch} />}
     />

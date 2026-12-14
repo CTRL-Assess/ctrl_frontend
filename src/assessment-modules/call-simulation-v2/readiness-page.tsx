@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Check, Headphones } from "lucide-react";
 import { IncidentWorkspace, type CallResponse, type CallScenario } from "./incident-workspace";
-import { OperationalReadinessPage } from "../shared/operational-readiness-page";
+import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
+import { CallSimulationExploration } from "./exploration";
 import { TrackedAssessmentShell } from "../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../types";
 
@@ -22,7 +23,7 @@ function responseFor(scenario: CallScenario): CallResponse {
   return { scenarioId: scenario.id, fields: {}, fieldTimings: {}, elapsedSeconds: 0 };
 }
 
-function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
+function Assessed({ launch, visualRedesign = false }: { launch: LaunchEnvelope<Content>; visualRedesign?: boolean }) {
   const scenarios = launch.content.scenarios;
   const captureCount = scenarios.length;
   const reviewStage = 1 + captureCount;
@@ -31,6 +32,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
     <TrackedAssessmentShell<Content, State>
       launch={launch}
       title="Call Simulation Assessment"
+      presentation={visualRedesign ? "redesign" : "standard"}
       restartNoun="call scenario"
       initialState={() => ({
         responses: Object.fromEntries(
@@ -82,7 +84,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
       renderStage={({ stageIndex, state, setState, advance }) => {
         if (stageIndex === 0) {
           return (
-            <section className="border border-border bg-card p-6 sm:p-8">
+            <section className={visualRedesign ? "rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8" : "border border-border bg-card p-6 sm:p-8"}>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 Monitoring active
               </p>
@@ -114,6 +116,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
               state={state}
               setState={setState}
               advance={advance}
+              visualRedesign={visualRedesign}
             />
           );
         }
@@ -132,7 +135,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
             0,
           );
           return (
-            <section className="border border-border bg-card p-6 sm:p-8">
+            <section className={visualRedesign ? "rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8" : "border border-border bg-card p-6 sm:p-8"}>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Final review
               </p>
@@ -167,12 +170,14 @@ function CallScenarioStage({
   state,
   setState,
   advance,
+  visualRedesign,
 }: {
   scenario: CallScenario;
   media: LaunchEnvelope["media"];
   state: State;
   setState: (state: State) => void;
   advance: (nextState?: State) => Promise<void>;
+  visualRedesign: boolean;
 }) {
   const started = useRef(false);
   useEffect(() => {
@@ -193,6 +198,7 @@ function CallScenarioStage({
     <IncidentWorkspace
       scenario={scenario}
       media={media}
+      visualRedesign={visualRedesign}
       audioAlreadyComplete={audioAlreadyComplete}
       reviewStartedAt={state.reviewStartedAt?.[scenario.id]}
       frozen={Boolean(state.frozen?.[scenario.id])}
@@ -259,9 +265,11 @@ function CallScenarioStage({
 export function CallSimulationReadinessPage({
   candidateSessionDocumentId,
   slug,
+  visualRedesign = true,
 }: {
   candidateSessionDocumentId: string;
   slug: string;
+  visualRedesign?: boolean;
 }) {
   const createPracticeState = useCallback(
     (practice: CallScenario): State => ({
@@ -272,7 +280,7 @@ export function CallSimulationReadinessPage({
     [],
   );
   return (
-    <OperationalReadinessPage<CallScenario, State, Content>
+    <AssessmentPreparationJourney<CallScenario, State, Content>
       candidateSessionDocumentId={candidateSessionDocumentId}
       slug={slug}
       createPracticeState={createPracticeState}
@@ -282,18 +290,20 @@ export function CallSimulationReadinessPage({
           response && Object.values(response.fields).filter((value) => value.trim()).length >= 3,
         );
       }}
+      renderExploration={(practice) => <CallSimulationExploration scenario={practice} />}
       renderPractice={(practice, state, setState, media) => (
         <IncidentWorkspace
           practice
           scenario={practice}
           media={media}
+          visualRedesign={visualRedesign}
           value={state.responses[practice.id]!}
           onChange={(response) =>
             setState({ ...state, responses: { [practice.id]: response } })
           }
         />
       )}
-      renderAssessment={(launch) => <Assessed launch={launch} />}
+      renderAssessment={(launch) => <Assessed launch={launch} visualRedesign={visualRedesign} />}
     />
   );
 }

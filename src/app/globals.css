@@ -165,6 +165,14 @@
     font-size: 125%;
   }
 
+  html[data-ctrl-text-size="115"] {
+    font-size: 115%;
+  }
+
+  html[data-ctrl-text-size="130"] {
+    font-size: 130%;
+  }
+
   html[data-ctrl-line-spacing="comfortable"] .ctrl-portal,
   html[data-ctrl-line-spacing="comfortable"] .ctrl-landing-page,
   html[data-ctrl-line-spacing="comfortable"] body {
@@ -343,6 +351,27 @@ html[data-ctrl-theme="daylight"] .ctrl-portal [data-sidebar="sidebar"] {
   color: hsl(var(--foreground)) !important;
 }
 
+/* Assessment screens use the soft-blue palette in the supplied flow reference. */
+html[data-ctrl-assessment="true"][data-ctrl-theme="daylight"]:not([data-ctrl-contrast="high"]) {
+  --background: 210 56% 96%;
+  --foreground: 205 39% 26%;
+  --card: 0 0% 100%;
+  --card-foreground: 205 39% 26%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 205 39% 26%;
+  --primary: 207 32% 38%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 208 54% 93%;
+  --secondary-foreground: 205 39% 26%;
+  --muted: 209 48% 92%;
+  --muted-foreground: 207 22% 43%;
+  --accent: 207 42% 89%;
+  --accent-foreground: 205 39% 26%;
+  --border: 207 38% 86%;
+  --input: 207 38% 78%;
+  --ring: 207 33% 42%;
+}
+
 /* --- Parchment (warm light) --- */
 html[data-ctrl-theme="parchment"] {
   color-scheme: light;
@@ -402,6 +431,28 @@ html[data-ctrl-theme="parchment"] .ctrl-portal [data-sidebar="sidebar"] {
 .ctrl-portal {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
+}
+
+/* Assessment reference: a clear white high-contrast display, including menus. */
+html[data-ctrl-contrast="high"] {
+  --background: 0 0% 100%;
+  --foreground: 208 67% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 208 67% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 208 67% 10%;
+  --primary: 207 65% 21%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 207 24% 91%;
+  --muted-foreground: 208 60% 20%;
+  --border: 208 50% 22%;
+  --input: 208 50% 22%;
+  --ring: 32 95% 36%;
+  color-scheme: light;
+}
+
+html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
+  line-height: 1.85;
 }
 
 .ctrl-portal :where([class*="backdrop-blur"], [class*="backdrop-filter"]) {

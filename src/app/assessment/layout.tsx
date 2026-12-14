@@ -1,7 +1,7 @@
 "use client";
 
 import { ProtectedLayout } from "@/components/auth/protected-layout";
-import { useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
+import { ASSESSMENT_ACCESSIBILITY_STORAGE_KEY, useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
 import { cn } from "@/lib/utils";
 
 export default function AssessmentLayout({
@@ -11,7 +11,7 @@ export default function AssessmentLayout({
 }) {
   // Hook in the accessibility settings and apply the active theme's background class
   // and the ctrl-portal wrapper class.
-  const { themeClassName } = useAccessibilitySettings({ enabled: true });
+  const { themeClassName } = useAccessibilitySettings({ enabled: true, defaultTheme: "daylight", storageKey: ASSESSMENT_ACCESSIBILITY_STORAGE_KEY });
 
   return (
     <ProtectedLayout>

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { Check, CircleHelp } from "lucide-react";
-import { OperationalReadinessPage } from "../shared/operational-readiness-page";
+import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
+import { ExplorationPreview } from "../shared/exploration-preview";
 import { TrackedAssessmentShell } from "../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../types";
 
@@ -84,7 +85,7 @@ function BestWorstWorkspace({
       <fieldset>
         <legend className="sr-only">Choose the most and least effective responses</legend>
         <ul className="divide-y divide-border">
-          {scenario.options.map((option) => {
+          {scenario.options.map((option, index) => {
             const best = response.bestOptionId === option.id;
             const worst = response.worstOptionId === option.id;
             return (
@@ -95,7 +96,7 @@ function BestWorstWorkspace({
                 }`}
               >
                 <p className="text-sm leading-6">
-                  <span className="mr-2 font-semibold">{option.id}.</span>
+                  <span className="mr-2 font-semibold">{index + 1}.</span>
                   {option.label}
                 </p>
                 <div className="grid grid-cols-2 gap-2 sm:w-[19rem]">
@@ -105,7 +106,7 @@ function BestWorstWorkspace({
                     checked={best}
                     tone="success"
                     label="Most effective"
-                    accessibleLabel={`${option.id}: most effective`}
+                    accessibleLabel={`${option.label}: most effective`}
                     onSelect={() => choose("bestOptionId", option.id)}
                   />
                   <ChoiceButton
@@ -114,7 +115,7 @@ function BestWorstWorkspace({
                     checked={worst}
                     tone="destructive"
                     label="Least effective"
-                    accessibleLabel={`${option.id}: least effective`}
+                    accessibleLabel={`${option.label}: least effective`}
                     onSelect={() => choose("worstOptionId", option.id)}
                   />
                 </div>
@@ -175,6 +176,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
   return (
     <TrackedAssessmentShell<Content, State>
       launch={launch}
+      presentation="redesign"
       title="Situational Judgement Assessment"
       restartNoun="scenario order"
       initialState={(content) => responseState(content.scenarios)}
@@ -215,7 +217,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
           return (
             <section className="border border-border bg-card p-6 sm:p-8">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Monitoring active</p>
-              <h1 className="mt-2 text-2xl font-semibold">{scenarioCount} judgement scenarios</h1>
+              <h1 className="mt-2 text-2xl font-semibold">{scenarioCount} judgement {scenarioCount === 1 ? "scenario" : "scenarios"}</h1>
               <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
                 For each situation, identify the response you consider most effective and the response you consider least effective. Work from the facts shown; no prior role knowledge is required.
               </p>
@@ -245,7 +247,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
             <div className="mt-5 flex items-center gap-4 border-y border-border py-4">
               <span className="grid h-10 w-10 place-items-center bg-primary/10 text-primary"><Check className="h-5 w-5" aria-hidden="true" /></span>
               <div>
-                <p className="font-semibold tabular-nums">{completed} of {scenarioCount} scenarios complete</p>
+                <p className="font-semibold tabular-nums">{completed} of {scenarioCount} {scenarioCount === 1 ? "scenario" : "scenarios"} complete</p>
                 <p className="text-sm text-muted-foreground">Selections are scored after submission; no immediate result is shown.</p>
               </div>
             </div>
@@ -259,7 +261,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
 export function SituationalJudgementModulePage({ candidateSessionDocumentId, slug }: { candidateSessionDocumentId: string; slug: string }) {
   const createPracticeState = useCallback((practice: Practice) => responseState([practice]), []);
   return (
-    <OperationalReadinessPage<Practice, State, Content>
+    <AssessmentPreparationJourney<Practice, State, Content>
       candidateSessionDocumentId={candidateSessionDocumentId}
       slug={slug}
       createPracticeState={createPracticeState}
@@ -267,6 +269,7 @@ export function SituationalJudgementModulePage({ candidateSessionDocumentId, slu
         const response = Object.values(state.responses)[0];
         return Boolean(response?.bestOptionId && response?.worstOptionId);
       }}
+      renderExploration={(practice) => <ExplorationPreview title="Scenario and response choices" description="Read the situation, then choose the most and least effective responses during practice." sections={[{title: practice.title, items: [practice.stem]}, {title: "Response options", items: practice.options.map((option) => option.label)}]} />}
       renderPractice={(practice, state, setState) => (
         <BestWorstWorkspace
           practice
