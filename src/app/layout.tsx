@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Outfit, JetBrains_Mono, Atkinson_Hyperlegible } from "next/font/google";
+import localFont from "next/font/local";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/toaster";
@@ -8,29 +8,38 @@ import { PortalQueryProvider } from "@/components/providers/portal-query-provide
 import { CookieBannerMount } from "@/components/legal/cookie-banner-mount";
 import { headers } from "next/headers";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+// Self-hosted (Latin subset, SIL Open Font License) so production builds do
+// not depend on fetching Google Fonts; see src/app/fonts/README.md.
+const plusJakartaSans = localFont({
+  src: "./fonts/plus-jakarta-sans-latin.woff2",
   variable: "--font-sans",
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: "300 800",
+  display: "swap",
 });
 
-const outfit = Outfit({
-  subsets: ["latin"],
+const outfit = localFont({
+  src: "./fonts/outfit-latin.woff2",
   variable: "--font-display",
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: "300 800",
+  display: "swap",
 });
 
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+const jetBrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-mono",
-  weight: ["400", "500", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
-const atkinsonHyperlegible = Atkinson_Hyperlegible({
-  subsets: ["latin"],
+const atkinsonHyperlegible = localFont({
+  src: [
+    { path: "./fonts/atkinson-hyperlegible-400-normal-latin.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/atkinson-hyperlegible-400-italic-latin.woff2", weight: "400", style: "italic" },
+    { path: "./fonts/atkinson-hyperlegible-700-normal-latin.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/atkinson-hyperlegible-700-italic-latin.woff2", weight: "700", style: "italic" },
+  ],
   variable: "--font-atkinson",
-  weight: ["400", "700"],
-  style: ["normal", "italic"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
