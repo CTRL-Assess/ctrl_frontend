@@ -5,8 +5,8 @@
  * Samples are illustrative excerpts only (not the full assessed bank).
  *
  * Call-sim audio is a true ~10s clip at
- * `FrontEnd/public/assets/assessment-previews/call-sim-call-1-10s.mp3`
- * (sourced from BackEnd call-simulation Call 1). Snippets here are HM-facing
+ * `FrontEnd/public/assets/assessment-previews/call-sim-practice-10s.mp3`
+ * (the first 10 s of the 2.0.0 practice call after its preamble). Snippets here are HM-facing
  * marketing excerpts only — never rubrics, ideal ranks, or scoring keys.
  * Full banks and private rubrics stay on Firebase domain API only.
  */
@@ -58,13 +58,13 @@ export const ASSESSMENT_LIBRARY_PREVIEWS: Readonly<
   },
   "call-simulation": {
     overview:
-      "Candidates listen to operational calls and capture caller, system, intelligence and incident information.",
+      "Candidates listen to operational calls and record what they hear in a six-section incident log.",
     samples: [
-      "Call excerpt (~10s, Call 1 — active car break-in): Caller reports people trying doors on vehicles in a residential street; one male is at a dark-coloured hatchback; the incident is happening now and the caller can still see them from a window.",
+      "Practice call excerpt (~10s): the opening of the unscored practice call candidates hear before the two assessed calls.",
     ],
     audioPreview: {
-      label: "Call 1 preview — first 10 seconds",
-      src: "/assets/assessment-previews/call-sim-call-1-10s.mp3",
+      label: "Practice call preview — first 10 seconds",
+      src: "/assets/assessment-previews/call-sim-practice-10s.mp3",
       startSeconds: 0,
       durationSeconds: 10,
     },
@@ -82,13 +82,9 @@ export const ASSESSMENT_LIBRARY_PREVIEWS: Readonly<
 export const ASSESSMENT_LIBRARY_PREVIEW_BY_VERSION: Readonly<
   Record<string, Partial<AssessmentLibraryPreview>>
 > = {
-  "call-simulation@1.3.0": {
+  "call-simulation@2.0.0": {
     overview:
-      "Practice call plus one assessed call. Candidates capture caller, system, intelligence and incident information live, then have one minute to review the record before it closes.",
-  },
-  "call-simulation@1.4.0": {
-    overview:
-      "Practice call plus one assessed call. Candidates capture caller, system and intelligence information live and write one incident summary, then have one minute to review the record before it closes.",
+      "Practice call plus two assessed calls. Candidates record each call live in a six-section incident log, then have one minute to review it before it locks.",
   },
 };
 

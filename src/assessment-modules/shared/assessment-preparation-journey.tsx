@@ -42,7 +42,15 @@ type Props<TPractice, TPracticeState, TContent> = {
     setState: (state: TPracticeState) => void,
     media: Record<string, { url: string; sha256: string }>,
   ) => ReactNode;
-  renderExploration: (practice: TPractice) => ReactNode;
+  renderExploration: (
+    practice: TPractice,
+    media: Record<string, { url: string; sha256: string }>,
+  ) => ReactNode;
+  /** Optional media beside the written guidance (spoken instructions, example video). */
+  renderInstructionMedia?: (
+    practice: TPractice,
+    media: Record<string, { url: string; sha256: string }>,
+  ) => ReactNode;
   renderAssessment: (launch: LaunchEnvelope<TContent>) => ReactNode;
 };
 
@@ -53,6 +61,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   isPracticeComplete,
   renderPractice,
   renderExploration,
+  renderInstructionMedia,
   renderAssessment,
 }: Props<TPractice, TPracticeState, TContent>) {
   const [readiness, setReadiness] =
@@ -375,15 +384,16 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                 </li>
               ))}
             </ul>
+            {renderInstructionMedia?.(readiness.practice, readiness.media)}
           </section>}
 
           {preparationStage === 2 && <section aria-labelledby="explore-title" className="space-y-4">
             <div className="border-b border-border pb-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Unscored preparation</p>
               <h2 ref={stageHeadingRef} tabIndex={-1} id="explore-title" className="mt-1 text-xl font-semibold">Explore the workspace</h2>
-              <p className="mt-2 text-sm text-muted-foreground">Look over the layout. The controls become available in practice; this preview does not start a timer or save responses.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Look over the layout and try the controls. Nothing here is timed, saved or marked.</p>
             </div>
-            {renderExploration(readiness.practice)}
+            {renderExploration(readiness.practice, readiness.media)}
           </section>}
 
           {preparationStage === 3 && <section aria-labelledby="practice-welcome-title" className="border border-border bg-card p-6 sm:p-8">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, Clock3, Keyboard, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
@@ -94,6 +94,9 @@ function typingEventsForChange(previous: string, next: string, elapsedMs: number
   return events;
 }
 
+/** Lines of the passage visible at once in the typing window. */
+const VISIBLE_LINES = 3;
+
 function TimedTypingWorkspace({
   passage,
   durationSeconds,
@@ -149,6 +152,31 @@ function TimedTypingWorkspace({
   useEffect(() => {
     setCaretPosition((position) => Math.min(position, state.typedText.length));
   }, [state.typedText.length]);
+
+  // Only three lines of the passage show at a time: the line before the
+  // caret, the caret's line and the next. The window moves a whole line at a
+  // time as the caret wraps, and re-measures when the width changes.
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const passageRef = useRef<HTMLParagraphElement>(null);
+  const [windowOffset, setWindowOffset] = useState(0);
+  const [layoutWidth, setLayoutWidth] = useState(0);
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const observer = new ResizeObserver(() => setLayoutWidth(viewport.clientWidth));
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [state.armed]);
+  useLayoutEffect(() => {
+    const passageElement = passageRef.current;
+    if (!passageElement) return;
+    const line = Number.parseFloat(getComputedStyle(passageElement).lineHeight) || 32;
+    const caret = passageElement.querySelector<HTMLElement>("[data-caret]");
+    const totalLines = Math.max(1, Math.round(passageElement.offsetHeight / line));
+    const caretLine = caret ? Math.round(caret.offsetTop / line) : totalLines - 1;
+    const firstLine = Math.max(0, Math.min(caretLine - 1, totalLines - VISIBLE_LINES));
+    setWindowOffset(firstLine * line);
+  }, [caretPosition, state.typedText, state.complete, layoutWidth]);
 
   if (!state.armed) return (
     <section className="border border-border bg-card p-6 sm:p-8">
@@ -225,10 +253,23 @@ function TimedTypingWorkspace({
 
         <p id={`${passage.id}-source`} className="sr-only">Target passage: {passage.sourceText}</p>
         <div
-          className="relative min-h-[360px] cursor-text overflow-hidden border border-border bg-background p-5 font-mono text-base leading-8 focus-within:border-primary sm:p-6 sm:text-lg sm:leading-9"
+          className="cursor-text border border-border bg-background px-5 py-4 font-mono text-base leading-8 focus-within:border-primary sm:px-6 sm:text-lg sm:leading-9"
           onClick={() => textareaRef.current?.focus()}
         >
-          <p className="whitespace-pre-wrap break-words" aria-hidden="true">
+          {/* Exactly VISIBLE_LINES lines tall (leading-8 / sm:leading-9). */}
+          <div
+            ref={viewportRef}
+            className="h-24 overflow-hidden sm:h-[108px]"
+            onScroll={(event) => {
+              // The window moves by transform; keep the browser from scrolling it too.
+              event.currentTarget.scrollTop = 0;
+            }}
+          >
+          <div
+            className="relative transition-transform duration-150 ease-out motion-reduce:transition-none"
+            style={{ transform: `translateY(-${windowOffset}px)` }}
+          >
+          <p ref={passageRef} className="whitespace-pre-wrap break-words" aria-hidden="true">
             {[...passage.sourceText].map((character, index) => {
               const typed = state.typedText[index];
               const visibleCharacter = typed ?? character;
@@ -239,16 +280,16 @@ function TimedTypingWorkspace({
                   ? "text-foreground"
                   : "bg-destructive/15 text-destructive underline decoration-2 underline-offset-4";
               const caret = isCaret ? "bg-primary/15 shadow-[inset_2px_0_0_hsl(var(--primary))]" : "";
-              return <span key={`${index}-${character}`} className={`${status} ${caret}`}>{visibleCharacter}</span>;
+              return <span key={`${index}-${character}`} data-caret={isCaret ? "" : undefined} className={`${status} ${caret}`}>{visibleCharacter}</span>;
             })}
             {caretPosition >= passage.sourceText.length && !state.complete ? (
-              <span className="shadow-[inset_2px_0_0_hsl(var(--primary))]" aria-hidden="true">&nbsp;</span>
+              <span data-caret="" className="shadow-[inset_2px_0_0_hsl(var(--primary))]" aria-hidden="true">&nbsp;</span>
             ) : null}
           </p>
           <textarea
             ref={textareaRef}
             id={`${passage.id}-entry`}
-            className="absolute inset-0 z-10 h-full w-full cursor-text resize-none bg-transparent p-5 font-mono text-base leading-8 text-transparent caret-transparent outline-none selection:bg-transparent break-words whitespace-pre-wrap sm:p-6 sm:text-lg sm:leading-9"
+            className="absolute inset-0 z-10 h-full w-full cursor-text resize-none overflow-hidden bg-transparent p-0 font-mono text-base leading-8 text-transparent caret-transparent outline-none selection:bg-transparent break-words whitespace-pre-wrap sm:text-lg sm:leading-9"
             value={state.typedText}
             disabled={state.complete}
             spellCheck={false}
@@ -270,6 +311,8 @@ function TimedTypingWorkspace({
               });
             }}
           />
+          </div>
+          </div>
         </div>
         <p className="sr-only" aria-live="polite">{state.complete ? "Typing passage complete." : ""}</p>
       </div>

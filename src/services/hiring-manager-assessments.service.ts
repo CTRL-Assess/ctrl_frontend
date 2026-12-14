@@ -209,15 +209,15 @@ function mapCatalogueItem(
 }
 
 function releaseLabel(slug: string, version: string): string {
-  if (slug === "call-simulation" && version === "1.3.0") {
-    return `v${version} — practice + assessed call`;
+  if (slug === "call-simulation" && version === "2.0.0") {
+    return `v${version} — practice + two assessed calls`;
   }
   return `v${version}`;
 }
 
 function releaseDescription(slug: string, version: string): string | null {
-  if (slug === "call-simulation" && version === "1.3.0") {
-    return "Includes one practice call and one assessed call. Candidates capture caller, system, intelligence, and incident information, then have one minute to review the record.";
+  if (slug === "call-simulation" && version === "2.0.0") {
+    return "Includes one practice call and two assessed calls. Candidates record each call in a six-section incident log, then have one minute to review it.";
   }
   return null;
 }

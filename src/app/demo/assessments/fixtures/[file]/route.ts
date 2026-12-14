@@ -4,6 +4,8 @@ const CONTENT_TYPES: Record<string, string> = {
   json: "application/json",
   mp3: "audio/mpeg",
   m4a: "audio/mp4",
+  wav: "audio/wav",
+  mp4: "video/mp4",
 };
 
 export async function GET(

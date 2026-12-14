@@ -68,9 +68,9 @@ export const ASSESSMENT_PLATFORM_REGISTRY = [
     shortLabel: "SCA",
     title: "Simulated call",
     description:
-      "Practice plus one assessed call — capture caller, system, intelligence and incident information.",
+      "Practice plus two assessed calls, recorded live in a six-section incident log.",
     entitlementTier: "core",
-    preferredReleaseVersion: "1.4.0",
+    preferredReleaseVersion: "2.0.0",
     timerMode: "stage_owned",
     timed: false,
   },

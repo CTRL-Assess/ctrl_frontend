@@ -35,16 +35,18 @@ import {
   numberOrNull,
 } from "./breakdown-common";
 import type { AssessmentReportBreakdownProps } from "./types";
-import { CallSimulationSkillCard, asSkillFeedback } from "./call-simulation-skill-card";
 
+/** The six-section incident log (call simulation 2.0.0). */
 const SECTION_LABELS: Record<string, string> = {
+  incident: "Incident details",
   caller: "Caller information",
-  system: "System information",
-  intelligence: "Intelligence information",
-  incident: "Incident information",
+  people: "People and descriptions",
+  risk: "Risk and safety",
+  enquiries: "Enquiries and evidence",
+  response: "Response and reference",
 };
 
-const SECTION_ORDER = ["caller", "system", "intelligence", "incident"];
+const SECTION_ORDER = ["incident", "caller", "people", "risk", "enquiries", "response"];
 
 type CriterionEvidence = {
   criterionId: string;
@@ -57,7 +59,7 @@ type CriterionEvidence = {
   awarded?: number;
   timingBand?: "green" | "amber" | "red";
   delaySeconds?: number | null;
-  /** 1.3.0+: accepted | not_accepted | pending. */
+  /** accepted | incorrect | pending. */
   state?: string;
 };
 
@@ -106,10 +108,6 @@ export function CallSimulationReportBreakdown({
     null;
   const bands = timingBandSummary(active?.criteria);
   const passed = typeof metrics.passed === "boolean" ? metrics.passed : null;
-  const criticalErrors = numberOrNull(metrics.criticalErrorsCount);
-  const skills = asSkillFeedback(metrics.skillFeedback);
-  // 1.3.0+ (evidence marking) has no critical gates; pending answers matter instead.
-  const evidenceMarked = skills.length > 0;
   const pendingCount = numberOrNull(metrics.pendingCriteriaCount) ?? 0;
   const awaitingReview = metrics.scoringStatus === "awaiting_review";
 
@@ -123,8 +121,6 @@ export function CallSimulationReportBreakdown({
         This report contains evidence from a high-fidelity operational simulation.
         It is not a validated psychometric instrument or an automated hiring decision.
       </div>
-
-      <CallSimulationSkillCard skills={skills} pendingCount={pendingCount} />
 
       <StandardHeader metrics={metrics} pendingReview={awaitingReview} />
       <PerformanceInsights insights={metrics.insights} />
@@ -168,22 +164,11 @@ export function CallSimulationReportBreakdown({
             passed ? portalResultPassClass : awaitingReview ? portalResultWarnClass : portalResultFailClass,
           )}
         />
-        {evidenceMarked ? (
-          <BreakdownStatTile
-            label="Answers awaiting review"
-            value={pendingCount}
-            valueClassName={cn("text-lg", pendingCount > 0 ? portalResultWarnClass : undefined)}
-          />
-        ) : (
-          <BreakdownStatTile
-            label="Critical errors"
-            value={criticalErrors ?? "—"}
-            valueClassName={cn(
-              "text-lg",
-              criticalErrors !== null && criticalErrors > 0 ? portalResultFailClass : undefined,
-            )}
-          />
-        )}
+        <BreakdownStatTile
+          label="Answers awaiting review"
+          value={pendingCount}
+          valueClassName={cn("text-lg", pendingCount > 0 ? portalResultWarnClass : undefined)}
+        />
         <BreakdownStatTile
           label="Marks awarded"
           value={numberOrNull(metrics.totalEarnedScore) ?? "—"}
@@ -220,9 +205,7 @@ export function CallSimulationReportBreakdown({
           <span className={timingBandClass("amber")}>{bands.amber} delayed</span>
           {" · "}
           <span className={timingBandClass("red")}>{bands.red} late</span>
-          {evidenceMarked
-            ? " — 100%, 80% and 60% of the marks for entries within 4 s, 6 s and later than each detail was spoken, from the final substantive edit."
-            : " — captured against the point each detail was first spoken."}
+          {" — 100%, 80% and 60% of the timing marks for details captured within 6 s, 10 s and later than each was spoken."}
         </p>
       </BreakdownSection>
 
