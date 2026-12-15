@@ -16,6 +16,8 @@ export type CandidatePortalAssessment = {
   name?: string;
   status?: "available" | "completed" | "not_open" | string;
   isAvailable?: boolean;
+  /** Marked, and this campaign lets the candidate take it again. */
+  retakeAllowed?: boolean;
   availableFrom?: string | null;
   completedAt?: string | null;
 };
