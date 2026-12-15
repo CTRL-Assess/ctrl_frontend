@@ -77,8 +77,15 @@ export function SixSectionCallRunner({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [section, setSection] = useState(0);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  // Set when the browser refused to start the recording without a fresh tap.
+  const [needsTap, setNeedsTap] = useState(false);
   const briefingUrl = call.media.briefing ? media[call.media.briefing]?.url : undefined;
   const runUrl = media[call.media.run]?.url;
+  // The recording opens with a spoken "call starting" cue before the caller.
+  // The five-second countdown replaces it: playback starts at the caller, so
+  // the log unlocks the moment the countdown ends. Positions are still
+  // measured on the same recording, so timing and marking are unchanged.
+  const callOffset = Math.max(0, timing.callStartSeconds - timing.gateSeconds);
 
   const update = useCallback((next: CallLog) => {
     logRef.current = next;
@@ -115,29 +122,63 @@ export function SixSectionCallRunner({
     return () => window.clearInterval(timer);
   }, [log.status, timing, update]);
 
+  const startRecording = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !runUrl) {
+      update(closeLog(logRef.current, "interrupted"));
+      setMediaError("The call recording could not be loaded.");
+      return;
+    }
+    audio.muted = false;
+    audio.currentTime = callOffset;
+    void audio.play().then(
+      () => {
+        setNeedsTap(false);
+        setSeconds(absoluteSeconds(timing, audio.currentTime));
+        update({ ...logRef.current, status: "playing" });
+      },
+      (error: unknown) => {
+        if (error instanceof DOMException && error.name === "NotAllowedError") {
+          // Autoplay was blocked: ask for one tap rather than losing the call.
+          setNeedsTap(true);
+          return;
+        }
+        update(closeLog(logRef.current, "interrupted"));
+        setMediaError("The call recording could not start.");
+      }
+    );
+  }, [callOffset, runUrl, timing, update]);
+
   // Countdown, then the recording.
   useEffect(() => {
     if (countdown === null) return;
     if (countdown <= 0) {
       setCountdown(null);
-      const audio = audioRef.current;
-      if (!audio || !runUrl) {
-        update(closeLog(logRef.current, "interrupted"));
-        setMediaError("The call recording could not be loaded.");
-        return;
-      }
-      audio.src = runUrl;
-      audio.currentTime = 0;
-      update({ ...logRef.current, status: "playing" });
-      void audio.play().catch(() => {
-        update(closeLog(logRef.current, "interrupted"));
-        setMediaError("The call recording could not start.");
-      });
+      startRecording();
       return;
     }
     const timer = window.setTimeout(() => setCountdown(countdown - 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [countdown, runUrl, update]);
+  }, [countdown, startRecording]);
+
+  // Runs inside the "Yes, start" click: load the recording and play it muted
+  // for a moment so the browser lets it start unattended after the countdown.
+  const beginCountdown = () => {
+    const audio = audioRef.current;
+    if (audio && runUrl) {
+      audio.src = runUrl;
+      audio.muted = true;
+      void audio.play().then(
+        () => {
+          audio.pause();
+          audio.currentTime = callOffset;
+        },
+        () => undefined
+      );
+    }
+    update({ ...logRef.current, status: "countdown" });
+    setCountdown(timing.countdownSeconds);
+  };
 
   const playBriefing = () => {
     const audio = audioRef.current;
@@ -202,6 +243,8 @@ export function SixSectionCallRunner({
     banner = { title: "Listen to the instructions", detail: "The incident log opens for typing when the call starts." };
   } else if (status === "ready") {
     banner = { title: "Ready when you are", detail: "When you start, a five-second countdown runs and then the call plays. It cannot be paused or replayed." };
+  } else if (status === "countdown") {
+    banner = { title: "The call is about to start", detail: "The incident log opens as soon as the countdown ends." };
   } else if (status === "done") {
     banner = { title: "Log closed", detail: practice ? "Practice is complete. Your practice entries are not marked." : "This log is now locked and saved." };
   } else if (status === "interrupted") {
@@ -275,17 +318,21 @@ export function SixSectionCallRunner({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Back</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                update({ ...logRef.current, status: "countdown" });
-                setCountdown(timing.countdownSeconds);
-              }}
-            >
+            <AlertDialogAction onClick={beginCountdown}>
               Yes, start
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {needsTap && countdown === null ? (
+        <div role="alertdialog" aria-modal="true" aria-label="Start the call" className="fixed inset-0 z-50 grid place-items-center bg-background/85">
+          <div className="max-w-sm space-y-4 text-center">
+            <p className="text-sm text-muted-foreground">Your browser needs one more tap to play the call.</p>
+            <Button type="button" className="min-h-11" onClick={startRecording}><Play className="h-4 w-4" aria-hidden="true" /> Start the call</Button>
+          </div>
+        </div>
+      ) : null}
 
       {countdown !== null ? (
         <div role="alertdialog" aria-modal="true" aria-label="Call starting" className="fixed inset-0 z-50 grid place-items-center bg-background/85">
