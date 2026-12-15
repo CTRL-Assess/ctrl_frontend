@@ -86,6 +86,7 @@ function getAssessmentItemsForApplication(application: CandidateApplicationView)
     const isAbandoned = assessment.status === "abandoned";
     const isSubmitted = isCandidateAssessmentSubmitted(assessment.status);
     const isComplete = assessment.status === "completed";
+    const canRetake = isComplete && assessment.retakeAllowed === true;
 
     return {
       icon: matchedItem?.icon ?? ClipboardCheck,
@@ -99,7 +100,9 @@ function getAssessmentItemsForApplication(application: CandidateApplicationView)
         : assessment.status === "not_open"
           ? `Opens${formatDateTime(assessment.availableFrom) ? ` at ${formatDateTime(assessment.availableFrom)}` : " soon"}.`
           : isSubmitted
-            ? isComplete
+            ? canRetake
+              ? "Marked. You can take it again; your newest result replaces the previous one."
+              : isComplete
               ? "Submitted and scored. No further action needed."
               : "Submitted — scoring in progress."
           : matchedItem?.description ?? "Complete this assigned assessment.",
@@ -108,6 +111,7 @@ function getAssessmentItemsForApplication(application: CandidateApplicationView)
       slug: resolvedSlug,
       isCompleted: isSubmitted,
       isScoring: isSubmitted && !isComplete,
+      canRetake,
       isAbandoned,
       isAvailable:
         assessment.isAvailable !== false &&
@@ -284,14 +288,24 @@ function AssessmentListItem({
 
             <div className="flex flex-wrap items-center gap-2">
               {isCompleted ? (
-                <div className="inline-flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-sm font-semibold text-foreground">
-                  <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                  {item.isScoring
-                    ? "Submitted — scoring…"
-                    : item.completedAt
-                      ? `Submitted ${formatDate(item.completedAt)}`
-                      : "Submitted"}
-                </div>
+                <>
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-sm font-semibold text-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                    {item.isScoring
+                      ? "Submitted — scoring…"
+                      : item.completedAt
+                        ? `Submitted ${formatDate(item.completedAt)}`
+                        : "Submitted"}
+                  </div>
+                  {item.canRetake ? (
+                    <Button variant="outline" className="h-10 gap-2 font-semibold" asChild>
+                      <Link href={item.href}>
+                        <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                        Take again
+                      </Link>
+                    </Button>
+                  ) : null}
+                </>
               ) : isUnavailable ? (
                 <div role="alert" className="inline-flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-semibold text-destructive">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />

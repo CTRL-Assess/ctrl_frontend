@@ -98,6 +98,7 @@ export async function GET(request: NextRequest) {
               name: assessment.title,
               status: assessment.status,
               isAvailable: !submitted && !locked && assessment.status === "available",
+              retakeAllowed: assessment.retakeAllowed === true,
               completedAt: submitted ? assignment.updatedAt : null,
             };
           }),

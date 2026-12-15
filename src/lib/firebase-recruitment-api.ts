@@ -113,6 +113,8 @@ export type FirebaseCandidateWorkspaceItem = Readonly<{
       | "locked"
       | "not_open"
       | "unavailable";
+    /** Marked, and the campaign lets the candidate take it again. */
+    retakeAllowed?: boolean;
   }>;
 }>;
 
