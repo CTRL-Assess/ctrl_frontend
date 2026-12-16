@@ -1,125 +1,94 @@
 "use client";
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { AlertTriangle, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { getAssessmentUiPlugin } from "@/assessments/plugins/registry";
-import { AssessmentReportBreakdown } from "@/assessments/plugins/report";
-import { CandidateResponses } from "@/assessments/plugins/report/candidate-responses";
-import { REPORT_VERSION } from "@/lib/assessment-report-contract";
-import { reportStatus } from "@/lib/hiring-manager/report-presentation";
-import { AssessmentAbandonedActions } from "@/components/dashboard/assessment-abandoned-actions";
+
+import type { ReactNode } from "react";
 import type { HiringManagerCandidateReport } from "@/types/hiring-manager.types";
+import { reportStatus } from "@/lib/hiring-manager/report-presentation";
 
-const figure = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? new Intl.NumberFormat("en-GB", {maximumFractionDigits: 1}).format(value) : typeof value === "string" ? value : "—";
-type ReportResult = HiringManagerCandidateReport["results"][number];
+type Result = HiringManagerCandidateReport["results"][number];
+const amount = (value: number) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(value);
 
-/**
- * Lockdown signals for one assessment, kept apart from the score. Flags point
- * at a page that sent no visibility report or reported itself hidden: possible
- * signs of a modified page, so they are shown for review, never scored.
- */
-function IntegritySummary({ result }: { result: ReportResult }) {
-  const signals = result.integritySignals;
-  if (result.integrityEventCount == null && !signals) return null;
-  const counts = [
-    result.integrityEventCount != null ? `${result.integrityEventCount} monitoring event${result.integrityEventCount === 1 ? "" : "s"}` : null,
-    signals ? `${signals.focusViolations} counted focus violation${signals.focusViolations === 1 ? "" : "s"}` : null,
-    signals ? `${signals.networkDrops} connection drop${signals.networkDrops === 1 ? "" : "s"}` : null,
-  ].filter(Boolean);
-  return <div className="space-y-2">
-    <p className="text-xs text-muted-foreground">Integrity: {counts.join(" · ")}. Reviewed separately from assessment performance.</p>
-    {signals && signals.flags.length > 0 && <ul aria-label="Integrity flags for review" className="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
-      {signals.flags.map(flag => <li key={flag} className="flex gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />{flag}</li>)}
-    </ul>}
-  </div>;
+function highlights(result: Result) {
+  // Only the separately approved public report field may be rendered here.
+  const items = result.metrics?.publicHighlights;
+  if (!Array.isArray(items)) return [];
+  return items.filter((item): item is { kind: "strength"; title: string; evidence: string } =>
+    item?.kind === "strength" && typeof item.title === "string" && typeof item.evidence === "string"
+  );
 }
 
-export function CandidateResultsView({report, onRefresh, actions, evidenceUrl}: {report: HiringManagerCandidateReport; onRefresh: () => void; actions?: ReactNode;
-  /** Passed through to the responses panel; the public demo report supplies an unauthenticated endpoint. */
-  evidenceUrl?: ComponentProps<typeof CandidateResponses>["evidenceUrl"]}) {
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  useEffect(() => setExpanded(new Set()), [report.sessionId]);
+export function CandidateResultsView({ report, actions, example = false }: {
+  report: HiringManagerCandidateReport;
+  onRefresh: () => void;
+  actions?: ReactNode;
+  evidenceUrl?: unknown;
+  example?: boolean;
+}) {
   const results = report.results;
-  const completed = results.filter(result => result.assessmentStatus === "completed" && result.numericScore !== null).length;
-  const complete = results.length > 0 && completed === results.length;
-  const overall = complete ? report.compositeScore : null;
-  const observations = results.flatMap(result => {
-    const insights = result.metrics?.insights;
-    return Array.isArray(insights) ? insights.filter(item => item?.kind === "explore" && typeof item.evidence === "string").map(item => ({...item, assessment: result.title ?? result.assessment, assessmentId: result.campaignAssessmentId ?? result.id})) : [];
-  });
-  const decisions: Record<string, string> = {approved: "Move forward", rejected: "Rejected", pending: "Decision pending"};
-  return <div className="mx-auto max-w-6xl space-y-6">
-    <header className="space-y-3 border-b border-border pb-5">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Candidate results</p>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="break-words font-display text-3xl font-semibold tracking-tight">{report.candidate.name}</h1>
-        <span className="rounded-md border border-border px-3 py-1.5 text-xs font-medium">{decisions[report.hmDecision ?? "pending"] ?? "Decision pending"}</span>
+  const complete = results.length > 0 && results.every((result) =>
+    result.assessmentStatus === "completed" && typeof result.numericScore === "number" &&
+    Number.isFinite(result.numericScore) && result.numericScore >= 0 && result.numericScore <= 100
+  );
+  const total = complete && typeof report.compositeScore === "number" && Number.isFinite(report.compositeScore)
+    ? report.compositeScore : null;
+  const selected = report.campaign.resolvedStackSummary?.assessments ?? [];
+  const summary = results.flatMap((result) => highlights(result).map((item) => ({ ...item, assessment: result.title ?? result.assessment })));
+
+  return <div className="candidate-report-v03 mx-auto max-w-4xl space-y-5 print:max-w-none print:space-y-3">
+    <header className="candidate-report-header">
+      <div className="candidate-report-brand">
+        <div className="candidate-report-wordmark">CTRL<span>CANDIDATE INSIGHT</span></div>
+        <p>Confidential · Hiring-manager view<br />Report presentation v0.3</p>
       </div>
-      <p className="break-words text-sm text-muted-foreground">{[report.candidate.email, report.campaign.name, report.campaign.role, report.assessmentSession?.name].filter(Boolean).join(" · ")}</p>
-      {report.assessmentSession?.startsAt && <p className="text-xs text-muted-foreground">Session: {new Date(report.assessmentSession.startsAt).toLocaleString("en-GB")}</p>}
-      {report.clientReviewStatus && <p className="text-sm text-muted-foreground">Client review: {report.clientReviewStatus.replaceAll("_", " ")}</p>}
+      {example ? <p className="candidate-report-sample">FICTIONAL EXAMPLE · REPORT DESIGN FOR REVIEW</p> : null}
+      <div className="candidate-report-identity">
+        <div>
+          <p className="candidate-report-eyebrow">Candidate report</p>
+          <h1 className="break-words text-2xl font-semibold sm:text-3xl">{report.candidate.name}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{report.campaign.name} · {report.campaign.role}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{selected.length ? `${selected.length} selected assessments · Campaign stack updated ${new Date(report.campaign.resolvedStackSummary!.resolvedAt).toLocaleDateString("en-GB")}` : "Assessment stack awaiting confirmation"}</p>
+        </div>
+        <span className={`candidate-report-status ${complete ? "is-complete" : "is-pending"}`}>{complete ? "Results complete" : "Results pending"}</span>
+      </div>
     </header>
 
-    <section aria-label="Results summary" className="grid gap-6 rounded-lg border border-border bg-card p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <div className="space-y-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Campaign-weighted score</h2>
-        {overall === null ? <p className="text-2xl font-semibold">Results incomplete</p> : <p className="text-4xl font-semibold tabular-nums">{figure(overall)}<span className="ml-1 text-base font-normal text-muted-foreground">/100</span></p>}
-        <p className="text-sm">{completed} of {results.length} assessments complete</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">{overall === null ? "The combined score is available when all required assessments have numerical results." : "Uses the campaign’s assessment weights. Review each assessment’s standard and supporting evidence before recording a decision."}</p>
+    <section aria-label="Overall result" className="candidate-report-overview grid gap-4 rounded-lg p-5 sm:grid-cols-[minmax(0,1fr)_2fr] print:p-4">
+      <div>
+        <h2 className="candidate-report-eyebrow">Weighted overall score</h2>
+        <p className="mt-2 text-4xl font-semibold tabular-nums text-primary">{total === null ? "Pending" : `${amount(total)} / 100`}</p>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{total === null ? "The overall result appears when every selected assessment has a valid final score and its stack and score versions are confirmed." : "Calculated from the selected assessment scores and campaign weights. Figures shown are rounded."}</p>
       </div>
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold">Areas to explore</h2>
-        {observations.length ? <ul className="space-y-3">{observations.slice(0, 4).map((item, index) => <li key={`${item.assessmentId}-${item.id}-${index}`} className="text-sm">
-          <button className="min-h-11 text-left font-medium underline decoration-border underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => {
-            setExpanded(current => new Set(current).add(item.assessmentId));
-            document.getElementById(`assessment-${item.assessmentId}`)?.scrollIntoView({block: "start"});
-          }}>{item.assessment} · {item.title}</button>
-          <p className="leading-relaxed text-muted-foreground">{item.evidence}</p>
-        </li>)}</ul> : <p className="text-sm leading-relaxed text-muted-foreground">{complete ? "No specific areas to explore were identified in the available observations. Review the individual assessment records below." : "Observations will appear as assessment results become available."}</p>}
-        {observations.length > 4 && <p className="text-xs text-muted-foreground">{observations.length - 4} further observations are available in the assessment breakdowns.</p>}
+      <div>
+        <h2 className="text-sm font-semibold">Selected assessment stack</h2>
+        {selected.length ? <div className="candidate-report-weight-bar mt-3 flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`Selected assessment weights: ${selected.map((item) => `${item.displayName} ${amount(item.weight)}%`).join(", ")}`}>{selected.map((item) => <span key={item.documentId} style={{ width: `${item.weight}%` }} />)}</div> : null}
+        <p className="mt-3 text-sm text-muted-foreground">{results.filter((result) => result.assessmentStatus === "completed").length} of {results.length} selected assessments complete</p>
       </div>
     </section>
 
-    <section aria-label="Assessment breakdowns" className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Assessment breakdowns</h2>
-        <div className="flex gap-2">
-          <Button variant="ghost" className="min-h-11" disabled={!results.length} onClick={() => setExpanded(new Set(results.map(result => result.campaignAssessmentId ?? result.id)))}>Expand all</Button>
-          <Button variant="ghost" className="min-h-11" disabled={!expanded.size} onClick={() => setExpanded(new Set())}>Collapse all</Button>
-        </div>
-      </div>
-      {!results.length && <p className="rounded-lg border border-border p-5 text-sm text-muted-foreground">No assessments are assigned to this candidate.</p>}
-      {results.map(result => {
-        const id = result.campaignAssessmentId ?? result.id;
-        const plugin = getAssessmentUiPlugin(result.assessment);
-        const open = expanded.has(id);
-        const scored = result.assessmentStatus === "completed";
-        const supported = plugin && result.metrics?.reportVersion === REPORT_VERSION && Array.isArray(result.metrics?.competencyScores);
-        return <article id={`assessment-${id}`} key={id} className="scroll-mt-4 overflow-hidden rounded-lg border border-border bg-card">
-          <h3><button aria-expanded={open} aria-controls={`breakdown-${id}`} className="flex min-h-16 w-full items-start justify-between gap-3 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]" onClick={() => setExpanded(current => {const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next;})}>
-            <span className="min-w-0 space-y-2">
-              <span className="block text-base font-semibold">{result.title ?? plugin?.title ?? result.assessment}</span>
-              <span className="block text-xs font-normal text-muted-foreground">{reportStatus(result)}</span>
-            </span>
-            <span className="flex shrink-0 items-center gap-3"><span className="text-lg font-semibold tabular-nums">{scored && result.numericScore !== null ? `${figure(result.numericScore)}%` : "—"}</span><ChevronDown aria-hidden="true" className={`h-4 w-4 ${open ? "rotate-180" : ""}`} /></span>
-          </button></h3>
-          <dl className="grid grid-cols-1 gap-3 px-5 pb-5 sm:grid-cols-3">
-            {(plugin?.headlineMetrics ?? []).slice(0, 3).map(metric => {
-              const value = scored ? result.metrics?.[metric.key] : null;
-              const maximum = metric.maximumKey ? result.metrics?.[metric.maximumKey] : null;
-              return <div key={metric.key} className="flex items-baseline justify-between gap-2 text-sm sm:block"><dt className="text-xs text-muted-foreground">{metric.label}</dt><dd className="mt-1 font-medium tabular-nums">{figure(value)}{value != null ? maximum != null ? ` / ${figure(maximum)}` : metric.suffix ?? "" : ""}</dd></div>;
-            })}
-          </dl>
-          {open && <div id={`breakdown-${id}`} className="space-y-5 border-t border-border p-4 sm:p-5">
-            {scored && supported ? <AssessmentReportBreakdown slug={result.assessment} result={result} /> : <p className="text-sm text-muted-foreground">{scored ? "Detailed evidence unavailable for this report version. The recorded score is shown above." : result.assessmentStatus === "marking-failed" ? "Marking could not be completed. This is a technical issue, not a failed assessment." : result.metrics?.scoringStalled ? "Marking is delayed and will retry. This report will refresh when the result is ready." : `Status: ${reportStatus(result)}. A scoring breakdown will appear when a result is available.`}</p>}
-            <p className="text-xs text-muted-foreground">{typeof result.weight === "number" ? `Campaign weight: ${figure(result.weight)}%. ` : ""}{result.metrics?.releaseVersion ? `Assessment version ${result.metrics.releaseVersion}. ` : ""}{result.metrics?.revision ? `Result revision ${result.metrics.revision}.` : ""}</p>
-            <IntegritySummary result={result} />
-            {scored && result.campaignAssessmentId && <CandidateResponses assignmentId={report.sessionId} result={result} onResultChanged={onRefresh} {...(evidenceUrl ? {evidenceUrl} : {})} />}
-            {result.assessmentStatus === "abandoned" && <AssessmentAbandonedActions candidateSessionDocumentId={report.sessionId} assessmentSlug={result.assessment} assessmentLabel={result.title ?? result.assessment} candidateName={report.candidate.name} candidateEmail={report.candidate.email} campaignName={report.campaign.name} snapshot={null} contentVersion={typeof result.metrics?.releaseVersion === "string" ? result.metrics.releaseVersion : null} onRecovered={onRefresh} />}
-          </div>}
+    <section aria-labelledby="assessment-results-title" className="rounded-lg border border-border bg-card p-5 print:p-4">
+      <h2 id="assessment-results-title" className="text-lg font-semibold">Assessment results</h2>
+      {results.length ? <div className="mt-4 space-y-4">{results.map((result) => {
+        const scored = result.assessmentStatus === "completed" && typeof result.numericScore === "number" && Number.isFinite(result.numericScore);
+        const weight = typeof result.weight === "number" && Number.isFinite(result.weight) ? result.weight : null;
+        return <article key={result.campaignAssessmentId ?? result.id} className="grid grid-cols-3 gap-2 border-t border-border pt-4 sm:grid-cols-[minmax(0,1fr)_6rem_5rem_6rem] sm:items-center">
+          <div className="col-span-3 min-w-0 sm:col-span-1">
+            <h3 className="font-semibold">{result.title ?? result.assessment}</h3>
+            <p className="text-xs text-muted-foreground">{reportStatus(result)}{typeof result.metrics?.releaseVersion === "string" ? ` · Version ${result.metrics.releaseVersion}` : ""}</p>
+            {scored ? <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${result.title ?? result.assessment} score`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={result.numericScore!}><div className="h-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, result.numericScore!))}%` }} /></div> : null}
+          </div>
+          <p className="text-sm tabular-nums sm:text-right">{scored ? `${amount(result.numericScore!)} / 100` : "—"}<span className="block text-xs text-muted-foreground">Score</span></p>
+          <p className="text-sm tabular-nums sm:text-right">{weight === null ? "—" : `${amount(weight)}%`}<span className="block text-xs text-muted-foreground">Weight</span></p>
+          <p className="text-sm tabular-nums sm:text-right">{scored && weight !== null ? amount(result.numericScore! * weight / 100) : "—"}<span className="block text-xs text-muted-foreground">Contribution</span></p>
         </article>;
-      })}
+      })}</div> : <p className="mt-3 text-sm text-muted-foreground">No assessments are assigned to this candidate.</p>}
     </section>
-    {actions}
+
+    <section aria-labelledby="highlights-title" className="rounded-lg border border-border bg-card p-5 print:p-4">
+      <h2 id="highlights-title" className="text-lg font-semibold">Evidence highlights</h2>
+      {summary.length ? <ul className="mt-3 grid gap-3 sm:grid-cols-2">{summary.map((item, index) => <li key={`${item.assessment}-${index}`} className="border-l-2 border-primary pl-3 text-sm"><p className="font-semibold">{item.title}</p><p className="text-xs text-muted-foreground">{item.assessment}</p><p className="mt-1 leading-5">{item.evidence}</p></li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">No approved evidence highlights are available for this report.</p>}
+    </section>
+    <footer className="rounded-lg bg-muted/60 p-4 text-xs leading-5 text-muted-foreground print:p-2">
+      Compare candidates only when their assessment stack, weights and score versions match. This weighted result is not a hiring recommendation. Report presentation v0.3.
+    </footer>
+    {actions ? <div className="print:hidden">{actions}</div> : null}
   </div>;
 }
