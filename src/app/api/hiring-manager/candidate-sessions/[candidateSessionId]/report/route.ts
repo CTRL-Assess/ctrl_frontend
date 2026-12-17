@@ -6,7 +6,6 @@ import { handleBffRouteError } from "@/lib/auth/bff-session";
 import { requireFirebaseRecruitmentSession } from "@/lib/firebase-recruitment-bff";
 import type { FirebaseAssignmentAssessmentReport } from "@/lib/hm-assessment-progress";
 import { buildAssignmentAssessmentReport } from "@/lib/hiring-manager/assignment-assessment-report";
-import { publicAssessmentResults } from "@/lib/hiring-manager/public-report-projection";
 import { rejectRateLimitedPortalRead } from "@/lib/security/api-rate-limit";
 import type { HiringManagerCandidateReport } from "@/types/hiring-manager.types";
 
@@ -74,7 +73,7 @@ export async function GET(
                 startsAt: assessmentSession.startsAt,
               }
             : null,
-          results: publicAssessmentResults(results),
+          results,
           compositeScore,
           hmDecision:
             latestDecision?.decision === "reject"

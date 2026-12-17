@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { HiringManagerCandidateReport } from "@/types/hiring-manager.types";
 import { reportStatus } from "@/lib/hiring-manager/report-presentation";
+import { CandidateReportDrillDown, type EvidenceUrl } from "./candidate-report-drill-down";
 
 type Result = HiringManagerCandidateReport["results"][number];
 const amount = (value: number) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(value);
@@ -16,11 +17,13 @@ function highlights(result: Result) {
   );
 }
 
-export function CandidateResultsView({ report, actions, example = false }: {
+export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, example = false }: {
   report: HiringManagerCandidateReport;
   onRefresh: () => void;
   actions?: ReactNode;
-  evidenceUrl?: unknown;
+  /** Passed to the responses panel in the drill-down. */
+  evidenceUrl?: EvidenceUrl;
+  /** Fictional demo data: shows the sample label and has no drill-down evidence. */
   example?: boolean;
 }) {
   const results = report.results;
@@ -89,6 +92,7 @@ export function CandidateResultsView({ report, actions, example = false }: {
     <footer className="rounded-lg bg-muted/60 p-4 text-xs leading-5 text-muted-foreground print:p-2">
       Compare candidates only when their assessment stack, weights and score versions match. This weighted result is not a hiring recommendation. Report presentation v0.3.
     </footer>
+    {example ? null : <CandidateReportDrillDown report={report} onRefresh={onRefresh} evidenceUrl={evidenceUrl} />}
     {actions ? <div className="print:hidden">{actions}</div> : null}
   </div>;
 }
