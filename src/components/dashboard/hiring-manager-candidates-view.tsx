@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -15,6 +17,7 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   CheckCircle2,
+  Columns3,
   RefreshCw,
   Search,
   Share2,
@@ -58,6 +61,12 @@ import {
 import { computeWeightedCompositeScore } from "@/lib/hiring-manager/composite-score";
 import { findAssessmentResultForStackEntry, getAssessmentKey } from "@/lib/hiring-manager/assessment-matching";
 import { getCandidateAssessmentProgress } from "@/lib/hiring-manager/session-completion";
+import {
+  compareHref,
+  compareSelectionBlocker,
+  MAX_COMPARE,
+  type CompareSelection,
+} from "@/lib/hiring-manager/candidate-comparison";
 
 type CandidateRow = {
   id: string;
@@ -182,6 +191,18 @@ export function HiringManagerCandidatesView() {
   const [progressFilter, setProgressFilter] = useState("all");
   const [outcomeFilter, setOutcomeFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const router = useRouter();
+  // Kept across filter changes so an HM can tick candidates from several searches.
+  const [compareSelection, setCompareSelection] = useState<CompareSelection[]>([]);
+  const compareBlocker = compareSelectionBlocker(compareSelection);
+  const toggleCompare = (candidate: CandidateRow, checked: boolean) =>
+    setCompareSelection((current) =>
+      checked
+        ? current.some((item) => item.candidateSessionId === candidate.candidateSessionId)
+          ? current
+          : [...current, { candidateSessionId: candidate.candidateSessionId, campaignId: candidate.campaignId }]
+        : current.filter((item) => item.candidateSessionId !== candidate.candidateSessionId),
+    );
 
   const handleRefresh = async () => {
     const startTime = Date.now();
@@ -416,6 +437,14 @@ export function HiringManagerCandidatesView() {
                 {/* Top Section: Avatar, Meta Info, and Actions */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
+                    <label className="-m-2 flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center p-2">
+                      <Checkbox
+                        checked={compareSelection.some((item) => item.candidateSessionId === candidate.candidateSessionId)}
+                        onCheckedChange={(checked) => toggleCompare(candidate, checked === true)}
+                        aria-label={`Select ${candidate.name} to compare`}
+                        className="h-5 w-5"
+                      />
+                    </label>
                     <div className={cn(portalIconWrapLgClass, "rounded-xl text-sm font-black uppercase")}>
                       {candidate.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                     </div>
@@ -657,6 +686,41 @@ export function HiringManagerCandidatesView() {
           ))
         )}
       </div>
+
+      {compareSelection.length > 0 && (
+        <div
+          role="region"
+          aria-label="Compare candidates"
+          className={cn(
+            portalPanelElevatedClass,
+            "sticky bottom-4 z-20 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between",
+          )}
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">
+              {compareSelection.length} selected
+              <span className="font-normal text-muted-foreground"> · up to {MAX_COMPARE} from one campaign</span>
+            </p>
+            <p id="hm-compare-reason" aria-live="polite" className="text-xs text-muted-foreground">
+              {compareBlocker ?? "Ready to compare side by side."}
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="ghost" className="min-h-11" onClick={() => setCompareSelection([])}>
+              Clear
+            </Button>
+            <Button
+              className="min-h-11"
+              disabled={compareBlocker !== null}
+              aria-describedby="hm-compare-reason"
+              onClick={() => router.push(compareHref(compareSelection.map((item) => item.candidateSessionId)))}
+            >
+              <Columns3 className="mr-2 h-4 w-4" aria-hidden="true" />
+              Compare
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
