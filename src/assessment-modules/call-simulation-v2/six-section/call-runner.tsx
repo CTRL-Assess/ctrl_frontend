@@ -142,6 +142,9 @@ export function SixSectionCallRunner({
       audio.muted = true;
       void audio.play().then(
         () => {
+          // Only while still counting down: a slow load can resolve after
+          // the recording has already started.
+          if (logRef.current.status !== "countdown") return;
           audio.pause();
           audio.currentTime = callOffset;
         },
@@ -189,30 +192,38 @@ export function SixSectionCallRunner({
   }, [log.status, timing, update]);
 
   const startRecording = useCallback(() => {
+    // The recording may already have failed during the countdown.
+    if (logRef.current.status !== "countdown") return;
     const audio = audioRef.current;
     if (!audio || !runUrl) {
       update(closeLog(logRef.current, "interrupted"));
       setMediaError("The call recording could not be loaded.");
       return;
     }
-    audio.muted = false;
-    audio.currentTime = callOffset;
-    void audio.play().then(
-      () => {
-        setNeedsTap(false);
-        setSeconds(absoluteSeconds(timing, audio.currentTime));
-        update({ ...logRef.current, status: "playing" });
-      },
-      (error: unknown) => {
-        if (error instanceof DOMException && error.name === "NotAllowedError") {
-          // Autoplay was blocked: ask for one tap rather than losing the call.
-          setNeedsTap(true);
-          return;
+    const play = () => {
+      audio.muted = false;
+      audio.currentTime = callOffset;
+      void audio.play().then(
+        () => {
+          setNeedsTap(false);
+          setSeconds(absoluteSeconds(timing, audio.currentTime));
+          update({ ...logRef.current, status: "playing" });
+        },
+        (error: unknown) => {
+          if (error instanceof DOMException && error.name === "NotAllowedError") {
+            // Autoplay was blocked: ask for one tap rather than losing the call.
+            setNeedsTap(true);
+            return;
+          }
+          update(closeLog(logRef.current, "interrupted"));
+          setMediaError("The call recording could not start.");
         }
-        update(closeLog(logRef.current, "interrupted"));
-        setMediaError("The call recording could not start.");
-      }
-    );
+      );
+    };
+    // A seek before the metadata has loaded is dropped and the recording
+    // would start from the beginning: wait for it on slow connections.
+    if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) play();
+    else audio.addEventListener("loadedmetadata", play, { once: true });
   }, [callOffset, runUrl, timing, update]);
 
   // Countdown, then the recording.
@@ -259,6 +270,12 @@ export function SixSectionCallRunner({
     if (logRef.current.status === "playing") {
       update(closeLog(logRef.current, "interrupted"));
       setMediaError("The call recording stopped. Your entries are saved; contact support if this happens again.");
+    } else if (logRef.current.status === "countdown") {
+      // The recording failed to load: the call cannot start, so it closes
+      // rather than waiting on "Get ready" for audio that will never play.
+      setCountdown(null);
+      update(closeLog(logRef.current, "interrupted"));
+      setMediaError("The call recording could not be loaded.");
     } else {
       setMediaError("The audio could not be loaded.");
     }
