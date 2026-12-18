@@ -104,16 +104,6 @@ const catalogueMeta: Record<
     videoLabel: "Typing preview",
     configType: "assessment-config.typing",
   },
-  "short-term-memory": {
-    iconKey: "default",
-    skills: ["Retention", "Reconstruction", "Attention"],
-    fallbackSummary:
-      "Retain an operational briefing through interruption, then reconstruct key facts.",
-    whyItMatters:
-      "Shows whether candidates can hold critical detail after distraction — a core control-room skill.",
-    videoLabel: "Short-term memory preview",
-    configType: "assessment-config.short-term-memory",
-  },
 };
 
 const fallbackMeta = {

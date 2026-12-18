@@ -1,4 +1,4 @@
-import { Brain, Keyboard, ListOrdered, Phone, Scale, type LucideIcon } from "lucide-react";
+import { Keyboard, ListOrdered, Phone, Scale, type LucideIcon } from "lucide-react";
 
 import type { PlatformAssessmentSlug } from "@/lib/assessment-slug";
 
@@ -39,14 +39,6 @@ export const CANDIDATE_ASSESSMENT_CATALOG: CandidateAssessmentCatalogItem[] = [
     href: getAssessmentPagePath("situational-judgement"),
     duration: "30–40 minutes",
     icon: Scale,
-  },
-  {
-    slug: "short-term-memory",
-    title: "Short-term memory",
-    description: "Retain an operational briefing through interruption, reconstruct key facts and correct the record.",
-    href: getAssessmentPagePath("short-term-memory"),
-    duration: "25–35 minutes",
-    icon: Brain,
   },
   {
     slug: "typing",

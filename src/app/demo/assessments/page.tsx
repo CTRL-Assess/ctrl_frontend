@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isPlatformAssessmentSlug } from "@/assessments/plugins/helpers";
 import { assessmentDemosEnabled, readDemoIndex } from "./demo-fixtures";
 
 export const metadata: Metadata = {
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
 
 export default async function AssessmentDemosPage() {
   if (!assessmentDemosEnabled) notFound();
-  const demos = await readDemoIndex();
+  // Fixtures can still hold retired assessments (short-term memory).
+  const demos = (await readDemoIndex())?.filter((demo) => isPlatformAssessmentSlug(demo.slug)) ?? null;
 
   return (
     <main className="mx-auto min-h-[100dvh] max-w-3xl px-6 py-16">

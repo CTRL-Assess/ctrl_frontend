@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getAssessmentRenderer } from "@/assessment-modules/registry";
+import { AssessmentLockdownPolicy } from "@/components/assessment/lockdown/assessment-lockdown";
 import type { AssessmentReadiness, LaunchEnvelope } from "@/assessment-modules/types";
 
 type Fixture = {
@@ -129,5 +130,10 @@ export function DemoAssessment({ slug, integrity }: { slug: string; integrity: b
   if (!ready || !renderer) return null;
 
   const ReadinessComponent = renderer.ReadinessComponent;
-  return <ReadinessComponent slug={slug} candidateSessionDocumentId="demo" />;
+  // Fullscreen lockdown is enforced only with ?integrity=on, like monitoring.
+  return (
+    <AssessmentLockdownPolicy.Provider value={{ enforceFullscreen: integrity }}>
+      <ReadinessComponent slug={slug} candidateSessionDocumentId="demo" />
+    </AssessmentLockdownPolicy.Provider>
+  );
 }

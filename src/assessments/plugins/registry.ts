@@ -1,14 +1,12 @@
 import {
   CallSimulationReportBreakdown,
   PrioritisationReportBreakdown,
-  ShortTermMemoryReportBreakdown,
   SituationalJudgementReportBreakdown,
   TypingReportBreakdown,
 } from "./report/lazy-breakdowns";
 import {
   hasCallSimulationReportBreakdown,
   hasPrioritisationReportBreakdown,
-  hasShortTermMemoryReportBreakdown,
   hasSituationalJudgementReportBreakdown,
   hasTypingReportBreakdown,
 } from "./report/shared";
@@ -41,12 +39,6 @@ const plugins: AssessmentReportUiPlugin[] = [
     headlineMetrics: [{key:"highPriorityAccuracy",label:"High-priority accuracy",suffix:"%"}, {key:"criticalMisprioritisationCount",label:"Critical misprioritisations"}, {key:"rawPoints",label:"Points",maximumKey:"maximumPoints"}],
     reportBreakdown: PrioritisationReportBreakdown,
     hasReportBreakdown: hasPrioritisationReportBreakdown,
-  },
-  {
-    ...requireCatalog("short-term-memory"),
-    headlineMetrics: [{key:"factRecallAccuracy",label:"Recall accuracy",suffix:"%"}, {key:"criticalFactAccuracy",label:"Critical facts recalled",suffix:"%"}, {key:"sequenceScore",label:"Sequencing",suffix:"%"}],
-    reportBreakdown: ShortTermMemoryReportBreakdown,
-    hasReportBreakdown: hasShortTermMemoryReportBreakdown,
   },
   {
     ...requireCatalog("call-simulation"),

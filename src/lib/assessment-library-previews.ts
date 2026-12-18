@@ -69,13 +69,6 @@ export const ASSESSMENT_LIBRARY_PREVIEWS: Readonly<
       durationSeconds: 10,
     },
   },
-  "short-term-memory": {
-    overview:
-      "Candidates study a short operational briefing, withstand interruption, then reconstruct key facts.",
-    samples: [
-      "Briefing excerpt: Abandoned vehicle on M1 northbound hard shoulder near Junction 23 (S80 3QS). Caller Daniel Reeves. Possible occupant inside; fuel smell reported — approach with caution. Priority grade 2 (Urgent).",
-    ],
-  },
 };
 
 /** Optional per-release overrides (slug@version). */

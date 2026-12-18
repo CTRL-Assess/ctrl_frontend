@@ -618,14 +618,6 @@ export function HiringManagerCandidatesView() {
                               metricsContent = (
                                 <span>Flags: {Number(m.materialRiskFlagCount ?? flagCount ?? 0)}</span>
                               );
-                            } else if (key === "short-term-memory" && matchedResult.metrics) {
-                              const m = matchedResult.metrics as Record<string, unknown>;
-                              metricsContent = (
-                                <span>
-                                  Recall: {Math.round(Number(m.factRecallAccuracy ?? 0))}% · Critical:{" "}
-                                  {Math.round(Number(m.criticalFactAccuracy ?? 0))}%
-                                </span>
-                              );
                             } else if (key === "call-simulation") {
                               metricsContent = (
                                 <span>
