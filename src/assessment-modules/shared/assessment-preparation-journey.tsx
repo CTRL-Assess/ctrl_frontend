@@ -48,10 +48,11 @@ type Props<TPractice, TPracticeState, TContent> = {
     practice: TPractice,
     media: Record<string, { url: string; sha256: string }>,
   ) => ReactNode;
-  /** Optional media beside the written guidance (spoken instructions, example video). */
+  /** Optional media around the written guidance: "top" above it (spoken instructions), "bottom" below it (example video). */
   renderInstructionMedia?: (
     practice: TPractice,
     media: Record<string, { url: string; sha256: string }>,
+    placement: "top" | "bottom",
   ) => ReactNode;
   renderAssessment: (launch: LaunchEnvelope<TContent>) => ReactNode;
 };
@@ -375,8 +376,9 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
               <h2 ref={stageHeadingRef} tabIndex={-1} id="brief-title" className="mt-1 text-xl font-semibold">Instructions</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">Read the guidance below before you begin. You can return to this page during preparation.</p>
             </div>
+            {renderInstructionMedia?.(readiness.practice, readiness.media, "top")}
             <InstructionsGuidance instructions={readiness.instructions} requirements={readiness.requirements} />
-            {renderInstructionMedia?.(readiness.practice, readiness.media)}
+            {renderInstructionMedia?.(readiness.practice, readiness.media, "bottom")}
           </section>}
 
           {preparationStage === 2 && <section aria-labelledby="explore-title" className="space-y-4">
