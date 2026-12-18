@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Clock3, GripVertical } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { Check, Clock3, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
 import { ExplorationPreview } from "../shared/exploration-preview";
@@ -36,6 +36,31 @@ function createState(questions: Question[]): State {
   };
 }
 
+/**
+ * One colour per incident, fixed to the incident (A–F), never to its rank, so
+ * cards are easy to tell apart without hinting at priority. No red, amber or
+ * green, which read as urgency. The letter chip carries the same identity for
+ * anyone who can't tell the colours apart.
+ */
+const INCIDENT_HUES = [
+  // chip: lightness of the letter chip, dark enough for white text (≥ 4.5:1).
+  { hue: 205, saturation: 80, chip: 36 },
+  { hue: 268, saturation: 60, chip: 36 },
+  { hue: 178, saturation: 65, chip: 26 },
+  { hue: 325, saturation: 65, chip: 36 },
+  { hue: 32, saturation: 45, chip: 36 },
+  { hue: 222, saturation: 22, chip: 36 },
+] as const;
+
+function incidentColour(index: number): CSSProperties {
+  const { hue, saturation, chip } = INCIDENT_HUES[index % INCIDENT_HUES.length];
+  return {
+    "--incident-stripe": `hsl(${hue} ${saturation}% 50%)`,
+    "--incident-chip": `hsl(${hue} ${saturation}% ${chip}%)`,
+    "--incident-tint": `hsl(${hue} ${saturation}% 50% / 0.07)`,
+  } as CSSProperties;
+}
+
 function RankingWorkspace({
   question,
   response,
@@ -60,12 +85,59 @@ function RankingWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const move = (index: number, direction: -1 | 1) => {
-    const nextIndex = index + direction;
-    if (nextIndex < 0 || nextIndex >= response.order.length) return;
+  const colourIndex = new Map(question.incidents.map((incident, index) => [incident.id, index]));
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const listRef = useRef<HTMLOListElement>(null);
+
+  // Only the order changes, exactly as the old Higher/Lower buttons did.
+  const moveTo = (incidentId: string, to: number) => {
+    const from = response.order.indexOf(incidentId);
+    if (from < 0 || to < 0 || to >= response.order.length || to === from) return;
     const order = [...response.order];
-    [order[index], order[nextIndex]] = [order[nextIndex], order[index]];
+    order.splice(from, 1);
+    order.splice(to, 0, incidentId);
     onChange({ order, confirmed: false, timeTakenSeconds: elapsedSeconds(), timerStartedAt: startedAt });
+    setAnnouncement(`${incidentById.get(incidentId)?.title ?? "Incident"} moved to position ${to + 1} of ${order.length}.`);
+  };
+
+  const startDrag = (event: PointerEvent<HTMLLIElement>, incidentId: string) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDraggingId(incidentId);
+  };
+
+  // While dragging, the card jumps into the slot under the pointer once the
+  // pointer passes the middle of that slot.
+  const dragOver = (event: PointerEvent<HTMLLIElement>, incidentId: string) => {
+    if (draggingId !== incidentId || !listRef.current) return;
+    const cards = [...listRef.current.querySelectorAll<HTMLElement>("[data-incident-card]")];
+    const from = response.order.indexOf(incidentId);
+    const target = cards.findIndex((card) => {
+      const rect = card.getBoundingClientRect();
+      return event.clientY >= rect.top && event.clientY <= rect.bottom;
+    });
+    if (target < 0 || target === from) return;
+    const rect = cards[target].getBoundingClientRect();
+    const middle = rect.top + rect.height / 2;
+    if ((target > from && event.clientY >= middle) || (target < from && event.clientY <= middle)) {
+      moveTo(incidentId, target);
+    }
+  };
+
+  const endDrag = () => setDraggingId(null);
+
+  const handleKey = (event: KeyboardEvent<HTMLButtonElement>, incidentId: string, index: number) => {
+    const to =
+      event.key === "ArrowUp" ? index - 1
+        : event.key === "ArrowDown" ? index + 1
+          : event.key === "Home" ? 0
+            : event.key === "End" ? response.order.length - 1
+              : null;
+    if (to === null) return;
+    event.preventDefault();
+    moveTo(incidentId, to);
   };
 
   return (
@@ -79,23 +151,44 @@ function RankingWorkspace({
             Rank the six incidents
           </h1>
         </div>
-        <p className="text-sm text-muted-foreground">1 = highest priority, 6 = lowest</p>
+        <p className="text-sm text-muted-foreground">Drag the cards into order. 1 = highest priority, 6 = lowest</p>
       </div>
 
-      <ol className="divide-y divide-border" aria-label="Incident ranking">
+      <p id={`${question.id}-drag-help`} className="sr-only">
+        Drag an incident card to reorder it. With a keyboard, focus an incident&apos;s move handle and use the up and down arrow keys.
+      </p>
+      <ol
+        ref={listRef}
+        className={`space-y-2 p-3 sm:p-4 ${draggingId ? "cursor-grabbing select-none" : ""}`}
+        aria-label="Incident ranking"
+      >
         {response.order.map((incidentId, index) => {
           const incident = incidentById.get(incidentId);
           if (!incident) return null;
+          const dragging = draggingId === incident.id;
           return (
-            <li key={incident.id} className="grid gap-3 p-4 sm:grid-cols-[48px_minmax(0,1fr)_96px] sm:items-center">
-              <div className="flex items-center gap-2 sm:block">
-                <span className="grid h-11 w-11 place-items-center border border-primary bg-primary/10 text-lg font-semibold tabular-nums text-primary" aria-label={`Priority ${index + 1}`}>
-                  {index + 1}
-                </span>
-                <GripVertical className="h-4 w-4 text-muted-foreground sm:hidden" aria-hidden="true" />
-              </div>
+            <li
+              key={incident.id}
+              data-incident-card=""
+              style={incidentColour(colourIndex.get(incident.id) ?? index)}
+              className={`grid touch-none grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-3 rounded-md border border-l-[6px] border-border border-l-[color:var(--incident-stripe)] bg-[color:var(--incident-tint)] p-3 transition-shadow motion-reduce:transition-none sm:p-4 ${dragging ? "relative z-10 cursor-grabbing shadow-lg ring-2 ring-primary" : "cursor-grab hover:shadow-sm"}`}
+              onPointerDown={(event) => startDrag(event, incident.id)}
+              onPointerMove={(event) => dragOver(event, incident.id)}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onLostPointerCapture={endDrag}
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-sm border border-primary bg-card text-lg font-semibold tabular-nums text-primary" aria-label={`Priority ${index + 1}`}>
+                {index + 1}
+              </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span
+                    className="grid h-6 min-w-6 place-items-center rounded-sm bg-[color:var(--incident-chip)] px-1.5 text-xs font-bold text-white"
+                    aria-label={`Incident ${incident.label}`}
+                  >
+                    {incident.label}
+                  </span>
                   <h2 className="font-semibold text-foreground">{incident.title}</h2>
                   <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> {incident.timeOfIncident}
@@ -103,34 +196,20 @@ function RankingWorkspace({
                 </div>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">{incident.description}</p>
               </div>
-              <div className="flex gap-2 sm:justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="h-11 w-11 rounded-sm"
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                  aria-label={`Move ${incident.title} higher`}
-                >
-                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="h-11 w-11 rounded-sm"
-                  disabled={index === response.order.length - 1}
-                  onClick={() => move(index, 1)}
-                  aria-label={`Move ${incident.title} lower`}
-                >
-                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </div>
+              <button
+                type="button"
+                className="grid h-11 w-11 cursor-grab place-items-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                aria-label={`Move ${incident.title}, position ${index + 1} of ${response.order.length}`}
+                aria-describedby={`${question.id}-drag-help`}
+                onKeyDown={(event) => handleKey(event, incident.id, index)}
+              >
+                <GripVertical className="h-5 w-5" aria-hidden="true" />
+              </button>
             </li>
           );
         })}
       </ol>
+      <p className="sr-only" aria-live="assertive">{announcement}</p>
 
       {practice ? (
         <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -322,7 +401,7 @@ export function PrioritisationModulePage({ candidateSessionDocumentId, slug }: {
       isPracticeComplete={(state) => Object.values(state.responses).every((response) => response.confirmed)}
       renderExploration={(practice) => <ExplorationPreview title={practice.title} description={practice.instructions} sections={[
         { title: "Incidents to order", items: practice.questions[0]?.incidents.map((incident) => `${incident.title}: ${incident.description}`) ?? [] },
-        { title: "Ranking controls", items: ["Read each incident before deciding its position.", "Use Higher and Lower in practice to change the order.", "The practice ranking is separate from the assessed task."] },
+        { title: "Ranking controls", items: ["Read each incident before deciding its position.", "Drag a card to move it. With a keyboard, focus its handle and use the up and down arrow keys.", "The practice ranking is separate from the assessed task."] },
       ]} />}
       renderPractice={(practice, state, setState) => <PracticeWorkspace practice={practice} state={state} setState={setState} />}
       renderAssessment={(launch) => <Assessed launch={launch} />}
