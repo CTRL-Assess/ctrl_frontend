@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Check, CircleHelp, ThumbsDown, ThumbsUp } from "lucide-react";
 import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
-import { ExplorationPreview } from "../shared/exploration-preview";
+import { PracticeChecklist } from "../shared/practice-checklist";
+import { WorkspaceTour } from "../shared/workspace-tour";
 import { TrackedAssessmentShell } from "../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../types";
 
@@ -112,14 +113,14 @@ function BestWorstWorkspace({
       <div className="border-b border-border px-5 py-5 sm:px-6">
         {practice ? <p className="text-sm text-muted-foreground">Unscored practice</p> : null}
         <h1 id={`${scenario.id}-title`} className="text-xl font-semibold">{scenario.title}</h1>
-        <p className="mt-3 max-w-[70ch] text-base leading-7 text-foreground">{scenario.stem}</p>
+        <p data-tour="situation" className="mt-3 max-w-[70ch] text-base leading-7 text-foreground">{scenario.stem}</p>
         <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
           <CircleHelp className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
           Pick the most effective and the least effective response. One response can't be both.
         </p>
       </div>
 
-      <div className="grid gap-2 border-b border-border px-5 py-3 text-sm sm:grid-cols-2 sm:px-6" aria-live="polite">
+      <div data-tour="summary" className="grid gap-2 border-b border-border px-5 py-3 text-sm sm:grid-cols-2 sm:px-6" aria-live="polite">
         {(["bestOptionId", "worstOptionId"] as const).map((kind) => {
           const chosen = scenario.options.findIndex((option) => option.id === response[kind]);
           const Icon = kind === "bestOptionId" ? ThumbsUp : ThumbsDown;
@@ -142,7 +143,7 @@ function BestWorstWorkspace({
 
       <fieldset>
         <legend className="sr-only">Choose the most and least effective responses</legend>
-        <ul className="space-y-2 p-3 sm:p-4">
+        <ul data-tour="responses" className="space-y-2 p-3 sm:p-4">
           {scenario.options.map((option, index) => {
             const best = response.bestOptionId === option.id;
             const worst = response.worstOptionId === option.id;
@@ -161,7 +162,7 @@ function BestWorstWorkspace({
                     {option.label}
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:w-[19rem]">
+                <div data-tour={index === 0 ? "choices" : undefined} className="grid grid-cols-2 gap-2 sm:w-[19rem]">
                   <ChoiceButton
                     name={`${scenario.id}-best`}
                     value={option.id}
@@ -187,6 +188,26 @@ function BestWorstWorkspace({
         </ul>
       </fieldset>
     </section>
+  );
+}
+
+/** Explore: the real workspace with a guided tour. Its picks live only here. */
+function SjaExploration({ practice }: { practice: Practice }) {
+  const [response, setResponse] = useState<Response>({ bestOptionId: "", worstOptionId: "", elapsedSeconds: 0 });
+  return (
+    <WorkspaceTour
+      title="Get to know the judgement workspace"
+      description="Step through the tips, and try the buttons as you go. This is a walkthrough only."
+      steps={[
+        { target: "situation", title: "Read the situation", text: "Each question starts with a short workplace situation. Everything you need is in the text; no role knowledge is required." },
+        { target: "responses", title: "Compare the responses", text: "There are four possible responses, each with its own colour and letter. The colours only help you tell them apart; they don't hint at the answer." },
+        { target: "choices", title: "Pick most and least effective", text: "Use the thumbs-up button for the most effective response and the thumbs-down button for the least effective. Try it now." },
+        { target: "summary", title: "Check your picks", text: "This line always shows your current picks. Choosing the same response for the other side moves it across, because one response can't be both." },
+        { title: "Then move on", text: "In the assessed section you'll answer each situation in turn, then see a final review before you submit." },
+      ]}
+    >
+      <BestWorstWorkspace scenario={practice} response={response} onChange={setResponse} practice />
+    </WorkspaceTour>
   );
 }
 
@@ -333,15 +354,26 @@ export function SituationalJudgementModulePage({ candidateSessionDocumentId, slu
         const response = Object.values(state.responses)[0];
         return Boolean(response?.bestOptionId && response?.worstOptionId);
       }}
-      renderExploration={(practice) => <ExplorationPreview title="Scenario and response choices" description="Read the situation, then choose the most and least effective responses during practice." sections={[{title: practice.title, items: [practice.stem]}, {title: "Response options", items: practice.options.map((option) => option.label)}]} />}
-      renderPractice={(practice, state, setState) => (
-        <BestWorstWorkspace
-          practice
-          scenario={practice}
-          response={state.responses[practice.id]}
-          onChange={(next) => setState({ responses: { [practice.id]: next } })}
-        />
-      )}
+      renderExploration={(practice) => <SjaExploration practice={practice} />}
+      renderPractice={(practice, state, setState) => {
+        const response = state.responses[practice.id];
+        return (
+          <div className="space-y-3">
+            <PracticeChecklist
+              items={[
+                { label: "Choose the most effective response", done: Boolean(response.bestOptionId) },
+                { label: "Choose the least effective response", done: Boolean(response.worstOptionId) },
+              ]}
+            />
+            <BestWorstWorkspace
+              practice
+              scenario={practice}
+              response={response}
+              onChange={(next) => setState({ responses: { [practice.id]: next } })}
+            />
+          </div>
+        );
+      }}
       renderAssessment={(launch) => <Assessed launch={launch} />}
     />
   );

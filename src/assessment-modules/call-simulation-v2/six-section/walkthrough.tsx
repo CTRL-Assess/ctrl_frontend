@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Headphones, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { MediaReference } from "../../types";
 import { LogField, SectionNav } from "./incident-log";
@@ -133,48 +134,75 @@ export function SixSectionWalkthrough({
 }
 
 /** Optional spoken instructions and the example video, beside the written guidance. */
+/** Pauses every other audio or video on the page, so only one plays at a time. */
+function pauseOthers(element: HTMLMediaElement) {
+  document.querySelectorAll<HTMLMediaElement>("audio, video").forEach((other) => {
+    if (other !== element) other.pause();
+  });
+}
+
+/**
+ * Spoken instructions sit full width above the written guidance ("top");
+ * the example video sits full width and large below it ("bottom").
+ */
 export function SixSectionInstructionMedia({
   practice,
   media,
+  placement,
 }: {
   practice: SixSectionPractice;
   media: Record<string, MediaReference>;
+  placement: "top" | "bottom";
 }) {
   const audioUrl = practice.instructions.mediaId ? media[practice.instructions.mediaId]?.url : undefined;
   const videoUrl = practice.instructions.videoMediaId ? media[practice.instructions.videoMediaId]?.url : undefined;
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  if (!audioUrl && !videoUrl) return null;
-  return (
-    <div className="grid gap-4 px-5 pb-5 lg:grid-cols-2">
-      {audioUrl ? (
-        <div className="rounded-lg border border-border bg-card p-4">
-          <h3 className="text-sm font-semibold">Spoken instructions</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Optional. You can pause or replay these at any time.</p>
+
+  if (placement === "top") {
+    if (!audioUrl) return null;
+    return (
+      <div className="px-5 pt-5 sm:px-6">
+        <div className="flex flex-col gap-3 rounded-lg border border-primary/25 bg-primary/5 p-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="flex shrink-0 items-center gap-3 sm:w-72">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground" aria-hidden="true">
+              <Headphones className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-sm font-semibold">Listen to these instructions</h3>
+              <p className="text-xs text-muted-foreground">Optional. Pause or replay at any time.</p>
+            </div>
+          </div>
           <audio
-            ref={audioRef}
-            className="mt-3 w-full"
+            className="w-full"
             controls
             preload="none"
             src={audioUrl}
-            onPlay={() => videoRef.current?.pause()}
+            aria-label="Spoken instructions"
+            onPlay={(event) => pauseOthers(event.currentTarget)}
           />
         </div>
-      ) : null}
-      {videoUrl ? (
-        <div className="rounded-lg border border-border bg-card p-4">
-          <h3 className="text-sm font-semibold">Example: recording a call</h3>
-          <p className="mt-1 text-xs text-muted-foreground">A fictional example, separate from the practice and assessed calls.</p>
-          <video
-            ref={videoRef}
-            className="mt-3 w-full rounded-md"
-            controls
-            preload="none"
-            src={videoUrl}
-            onPlay={() => audioRef.current?.pause()}
-          />
+      </div>
+    );
+  }
+
+  if (!videoUrl) return null;
+  return (
+    <section aria-labelledby="instruction-video-title" className="border-t border-border px-5 py-6 sm:px-6">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary" aria-hidden="true">
+          <PlayCircle className="h-5 w-5" />
+        </span>
+        <div>
+          <h3 id="instruction-video-title" className="text-base font-semibold">Example: recording a call</h3>
+          <p className="mt-0.5 text-sm text-muted-foreground">A fictional example of a call being logged, separate from the practice and assessed calls.</p>
         </div>
-      ) : null}
-    </div>
+      </div>
+      <video
+        className="mt-4 aspect-video w-full rounded-lg bg-black shadow-sm"
+        controls
+        preload="metadata"
+        src={videoUrl}
+        onPlay={(event) => pauseOthers(event.currentTarget)}
+      />
+    </section>
   );
 }

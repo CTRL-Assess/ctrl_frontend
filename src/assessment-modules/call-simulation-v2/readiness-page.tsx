@@ -27,7 +27,7 @@ export function CallSimulationReadinessPage({
       slug={slug}
       createPracticeState={createPracticeState}
       isPracticeComplete={(state) => state.completed}
-      renderInstructionMedia={(practice, media) => <SixSectionInstructionMedia practice={practice} media={media} />}
+      renderInstructionMedia={(practice, media, placement) => <SixSectionInstructionMedia practice={practice} media={media} placement={placement} />}
       renderExploration={(practice, media) => <SixSectionWalkthrough practice={practice} media={media} />}
       renderPractice={(practice, state, setState, media) => (
         <SixSectionCallRunner practice call={practice} media={media} log={state} onLogChange={setState} />
