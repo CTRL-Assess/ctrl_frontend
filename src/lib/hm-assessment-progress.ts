@@ -100,8 +100,6 @@ export function mapFirebaseReportToHmResult(
     mediumPriorityAccuracy: reportMetrics.mediumPriorityAccuracy,
     lowPriorityAccuracy: reportMetrics.lowPriorityAccuracy,
     bandAccuracy: reportMetrics.bandAccuracy,
-    factRecallAccuracy: reportMetrics.factRecallAccuracy,
-    criticalFactAccuracy: reportMetrics.criticalFactAccuracy,
     materialRiskFlagCount: reportMetrics.materialRiskFlagCount,
     moderateRiskFlagCount: reportMetrics.moderateRiskFlagCount,
     configuredThreshold,

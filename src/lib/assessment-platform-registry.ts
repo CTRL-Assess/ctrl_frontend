@@ -74,17 +74,6 @@ export const ASSESSMENT_PLATFORM_REGISTRY = [
     timerMode: "stage_owned",
     timed: false,
   },
-  {
-    slug: "short-term-memory",
-    shortLabel: "STM",
-    title: "Short-term memory",
-    description:
-      "Retain an operational briefing through interruption, then reconstruct key facts.",
-    entitlementTier: "core",
-    preferredReleaseVersion: "1.0.1",
-    timerMode: "stage_owned",
-    timed: false,
-  },
 ] as const satisfies readonly AssessmentPlatformEntry[];
 
 export type PlatformAssessmentSlug =

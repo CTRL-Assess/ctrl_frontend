@@ -8,11 +8,11 @@ import {
   type FormEvent,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ReadinessChecksDialog } from "@/components/assessment/lockdown/assessment-lockdown";
 import {
   Select,
   SelectContent,
@@ -185,6 +185,46 @@ function SoftLockTimer({ sessionStartsAt }: { sessionStartsAt?: string | null })
   );
 }
 
+/**
+ * Opens the readiness checks first; passing them puts the browser into
+ * fullscreen and opens the assessment (preparation, practice, then the
+ * assessed section) inside that lockdown.
+ */
+function StartAssessmentButton({
+  href,
+  slug,
+  title,
+  label,
+  variant,
+}: {
+  href: string;
+  slug?: string;
+  title: string;
+  label: string;
+  variant?: "outline";
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant={variant} className="h-10 gap-2 font-semibold" onClick={() => setOpen(true)}>
+        <PlayCircle className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </Button>
+      <ReadinessChecksDialog
+        open={open}
+        assessmentTitle={title}
+        needsAudio={slug === "call-simulation"}
+        onCancel={() => setOpen(false)}
+        onReady={() => {
+          setOpen(false);
+          router.push(href);
+        }}
+      />
+    </>
+  );
+}
+
 function AssessmentListItem({
   item,
   step,
@@ -298,12 +338,7 @@ function AssessmentListItem({
                         : "Submitted"}
                   </div>
                   {item.canRetake ? (
-                    <Button variant="outline" className="h-10 gap-2 font-semibold" asChild>
-                      <Link href={item.href}>
-                        <PlayCircle className="h-4 w-4" aria-hidden="true" />
-                        Take again
-                      </Link>
-                    </Button>
+                    <StartAssessmentButton href={item.href} slug={item.slug} title={item.title} label="Take again" variant="outline" />
                   ) : null}
                 </>
               ) : isUnavailable ? (
@@ -331,12 +366,7 @@ function AssessmentListItem({
                   </p>
                 </div>
               ) : (
-                <Button className="h-10 gap-2 font-semibold" asChild>
-                  <Link href={item.href}>
-                    <PlayCircle className="h-4 w-4" aria-hidden="true" />
-                    Open readiness and practice
-                  </Link>
-                </Button>
+                <StartAssessmentButton href={item.href} slug={item.slug} title={item.title} label="Start Assessment" />
               )}
             </div>
           </div>

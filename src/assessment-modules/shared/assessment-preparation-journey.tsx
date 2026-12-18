@@ -28,6 +28,7 @@ import {
   type AssessmentDeviceEligibility,
 } from "@/lib/assessment-device-eligibility";
 import { AssessmentRuntimeClient } from "@/lib/assessment-runtime-client";
+import { AssessmentLockdown } from "@/components/assessment/lockdown/assessment-lockdown";
 import { AssessmentPositionStrip } from "./assessment-position-strip";
 import type { AssessmentReadiness, LaunchEnvelope } from "../types";
 
@@ -225,17 +226,21 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       action: undefined,
     },
     {
-      label: "Immersive fullscreen",
-      detail: fullscreenSupported
-        ? "Available when compatible with your access technology"
-        : "Unavailable; this does not prevent assessment access",
+      label: "Fullscreen lockdown",
+      detail: "Active since the readiness checks. Monitoring starts when the assessed section opens.",
       ready: true,
       icon: Maximize2,
       action: undefined,
     },
-  ], [audioReady, deviceEligibility, fullscreenSupported, needsAudio, online, testAudio]);
+  ], [audioReady, deviceEligibility, needsAudio, online, testAudio]);
 
-  if (launch) return renderAssessment(launch);
+  if (launch) {
+    return (
+      <AssessmentLockdown assessmentTitle={readiness?.module.title ?? "Assessment"} needsAudio={needsAudio} attemptMonitored>
+        {renderAssessment(launch)}
+      </AssessmentLockdown>
+    );
+  }
   if (loadingError) {
     if (/locked|interrupted/i.test(loadingError)) {
       return (
@@ -301,6 +306,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   const readinessSteps = ["Welcome", "Instructions", "Explore", "Practice welcome", "Practice workspace", "Assessed welcome"];
 
   return (
+    <AssessmentLockdown assessmentTitle={readiness.module.title} needsAudio={needsAudio} attemptMonitored={false}>
     <main id="main-content" className="min-h-screen bg-background text-foreground">
       <AssessmentAccessibilityControl settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} />
       <header className="bg-primary text-primary-foreground">
@@ -320,21 +326,11 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
               </div>
             </div>
             <div className="flex items-start lg:shrink-0">
-              <dl className="grid w-full grid-cols-3 divide-x divide-border rounded-md border border-border bg-card text-card-foreground text-sm sm:w-auto">
+              <dl className="rounded-md border border-border bg-card text-card-foreground text-sm">
               <div className="px-4 py-3">
                 <dt className="text-xs text-muted-foreground">Duration</dt>
                 <dd className="mt-1 font-semibold tabular-nums">
                   {readiness.module.durationMinutes.minimum}–{readiness.module.durationMinutes.maximum} min
-                </dd>
-              </div>
-              <div className="px-4 py-3">
-                <dt className="text-xs text-muted-foreground">Release</dt>
-                <dd className="mt-1 font-semibold tabular-nums">{readiness.module.releaseVersion}</dd>
-              </div>
-              <div className="px-4 py-3">
-                <dt className="text-xs text-muted-foreground">Delivery</dt>
-                <dd className="mt-1 font-semibold capitalize">
-                  {readiness.delivery.deliveryVariant.replaceAll("-", " ")}
                 </dd>
               </div>
               </dl>
@@ -608,5 +604,6 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
         </AlertDialogContent>
       </AlertDialog>
     </main>
+    </AssessmentLockdown>
   );
 }

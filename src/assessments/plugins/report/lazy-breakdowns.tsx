@@ -43,11 +43,6 @@ export const PrioritisationReportBreakdown: Breakdown = dynamic(
   { loading },
 );
 
-export const ShortTermMemoryReportBreakdown: Breakdown = dynamic(
-  () => import("./short-term-memory-breakdown").then((m) => m.ShortTermMemoryReportBreakdown),
-  { loading },
-);
-
 export const CallSimulationReportBreakdown: Breakdown = dynamic(
   () => import("./call-simulation-breakdown").then((m) => m.CallSimulationReportBreakdown),
   { loading },

@@ -34,15 +34,6 @@ export function hasSituationalJudgementReportBreakdown(
   return hasScoredMetrics(result);
 }
 
-export function hasShortTermMemoryReportBreakdown(
-  result: HiringManagerAssessmentResult | null,
-): boolean {
-  if (!result?.metrics) return false;
-  return (
-    hasScoredMetrics(result) || result.metrics.factRecallAccuracy !== undefined
-  );
-}
-
 export function hasCallSimulationReportBreakdown(
   result: HiringManagerAssessmentResult | null,
 ): boolean {

@@ -34,13 +34,9 @@ export function resolveAssessmentSlug(
   if (normalized.includes("typing")) {
     return "typing";
   }
-  if (normalized.includes("shorttermmemory") || normalized === "stm") {
-    return "short-term-memory";
-  }
 
   if (result?.metrics) {
     const metrics = result.metrics;
-    if (metrics.factRecallAccuracy !== undefined) return "short-term-memory";
     if (metrics.highPriorityAccuracy !== undefined) return "prioritisation";
     if (metrics.correct !== undefined) return "situational-judgement";
     if (metrics.averageWpm !== undefined) return "typing";
