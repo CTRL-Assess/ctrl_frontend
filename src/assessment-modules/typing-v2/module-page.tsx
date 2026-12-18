@@ -270,17 +270,30 @@ function TimedTypingWorkspace({
             style={{ transform: `translateY(-${windowOffset}px)` }}
           >
           <p ref={passageRef} className="whitespace-pre-wrap break-words" aria-hidden="true">
+            {/* Display only: reads typedText, never writes it. The passage
+                always shows the character the candidate should have typed;
+                a wrong key turns that character red rather than replacing it. */}
             {[...passage.sourceText].map((character, index) => {
               const typed = state.typedText[index];
-              const visibleCharacter = typed ?? character;
               const isCaret = index === caretPosition && !state.complete;
               const status = typed === undefined
-                ? "text-muted-foreground/70"
+                ? "text-muted-foreground"
                 : typed === character
-                  ? "text-foreground"
-                  : "bg-destructive/15 text-destructive underline decoration-2 underline-offset-4";
+                  ? "text-[hsl(var(--typing-correct))]"
+                  // Not colour alone: tinted background plus a thick underline,
+                  // which also makes a mistyped space visible.
+                  : "rounded-[2px] bg-[hsl(var(--typing-error)/0.14)] text-[hsl(var(--typing-error))] underline decoration-[hsl(var(--typing-error))] decoration-2 underline-offset-[5px]";
               const caret = isCaret ? "bg-primary/15 shadow-[inset_2px_0_0_hsl(var(--primary))]" : "";
-              return <span key={`${index}-${character}`} data-caret={isCaret ? "" : undefined} className={`${status} ${caret}`}>{visibleCharacter}</span>;
+              return (
+                <span
+                  key={`${index}-${character}`}
+                  data-caret={isCaret ? "" : undefined}
+                  data-typed={typed === undefined ? undefined : typed === character ? "correct" : "error"}
+                  className={`${status} ${caret}`}
+                >
+                  {character}
+                </span>
+              );
             })}
             {caretPosition >= passage.sourceText.length && !state.complete ? (
               <span data-caret="" className="shadow-[inset_2px_0_0_hsl(var(--primary))]" aria-hidden="true">&nbsp;</span>
