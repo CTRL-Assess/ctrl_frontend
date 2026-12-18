@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ComponentProps } from "react";
-import { AlertTriangle, ChevronDown } from "lucide-react";
+import { AlertTriangle, ArrowRight, ChevronDown, MessageCircleQuestion, ShieldAlert, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAssessmentUiPlugin } from "@/assessments/plugins/registry";
 import { AssessmentReportBreakdown } from "@/assessments/plugins/report";
@@ -35,6 +35,62 @@ function IntegritySummary({ result }: { result: ReportResult }) {
     {signals && signals.flags.length > 0 && <ul aria-label="Integrity flags for review" className="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
       {signals.flags.map((flag) => <li key={flag} className="flex gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />{flag}</li>)}
     </ul>}
+  </div>;
+}
+
+type Risk = { id?: unknown; title?: unknown; evidence: string; question?: unknown; assessment: string; assessmentId: string };
+
+/** Insights the scorer marks as relative ("lowest dimension") are development areas, not risks. */
+const isDevelopmentArea = (risk: Risk) => /\brelative\b/i.test(risk.evidence);
+
+/** The scorer's "explore" insights, collapsed behind one toggle and grouped by assessment. */
+function RisksPanel({ risks, onOpenAssessment }: { risks: Risk[]; onOpenAssessment: (assessmentId: string) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!risks.length) return null;
+  const development = risks.filter(isDevelopmentArea).length;
+  const riskCount = risks.length - development;
+  const groups = [...new Map(risks.map((risk) => [risk.assessmentId, risk.assessment])).entries()]
+    .map(([assessmentId, assessment]) => ({ assessmentId, assessment, items: risks.filter((risk) => risk.assessmentId === assessmentId) }));
+  const summary = [
+    riskCount ? `${riskCount} risk${riskCount === 1 ? "" : "s"}` : null,
+    development ? `${development} development area${development === 1 ? "" : "s"}` : null,
+  ].filter(Boolean).join(" · ");
+
+  return <div className="overflow-hidden rounded-lg border border-warning/40">
+    <button type="button" aria-expanded={open} aria-controls="report-risks" onClick={() => setOpen((value) => !value)} className="flex min-h-16 w-full items-center gap-3 bg-warning/10 px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-warning/20 text-warning"><ShieldAlert className="h-5 w-5" aria-hidden="true" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold">Risks</span>
+        <span className="block text-xs text-muted-foreground">{summary} across {groups.length} assessment{groups.length === 1 ? "" : "s"}</span>
+      </span>
+      <span className="hidden text-xs font-medium text-muted-foreground sm:inline">{open ? "Hide" : "Show"}</span>
+      <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
+    </button>
+    {open && <div id="report-risks" className="space-y-5 border-t border-warning/30 p-4">
+      {groups.map((group) => <section key={group.assessmentId} aria-label={`${group.assessment} risks`} className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.assessment} <span className="ml-1 rounded-full bg-muted px-2 py-0.5 tabular-nums normal-case tracking-normal">{group.items.length}</span></h3>
+          <button type="button" onClick={() => onOpenAssessment(group.assessmentId)} className="inline-flex min-h-9 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">View breakdown <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
+        </div>
+        <ul className="grid gap-3 md:grid-cols-2">{group.items.map((risk, index) => {
+          const developmentArea = isDevelopmentArea(risk);
+          return <li key={`${String(risk.id)}-${index}`} className={`flex flex-col gap-2 rounded-md border border-border border-l-4 bg-card p-3 text-sm ${developmentArea ? "border-l-primary/50" : "border-l-warning"}`}>
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold leading-snug">{typeof risk.title === "string" ? risk.title : "Area to explore"}</p>
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${developmentArea ? "bg-primary/10 text-primary" : "bg-warning/15 text-foreground"}`}>
+                {developmentArea ? <TrendingUp className="h-3 w-3" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3 text-warning" aria-hidden="true" />}
+                {developmentArea ? "Development area" : "Risk"}
+              </span>
+            </div>
+            <p className="leading-relaxed text-muted-foreground">{risk.evidence}</p>
+            {typeof risk.question === "string" && <p className="mt-auto flex gap-2 rounded-md bg-muted/50 p-2.5 text-xs leading-relaxed">
+              <MessageCircleQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span><span className="font-semibold">Ask: </span>{risk.question}</span>
+            </p>}
+          </li>;
+        })}</ul>
+      </section>)}
+    </div>}
   </div>;
 }
 
@@ -74,17 +130,10 @@ export function CandidateReportDrillDown({ report, onRefresh, evidenceUrl }: {
       </div>
     </div>
 
-    {observations.length > 0 && <div className="space-y-3 rounded-md bg-muted/40 p-4">
-      <h3 className="text-sm font-semibold">Areas to explore</h3>
-      <ul className="space-y-3">{observations.map((item, index) => <li key={`${item.assessmentId}-${item.id}-${index}`} className="text-sm">
-        <button className="min-h-11 text-left font-medium underline decoration-border underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => {
-          setExpanded((current) => new Set(current).add(item.assessmentId));
-          document.getElementById(`assessment-${item.assessmentId}`)?.scrollIntoView({ block: "start" });
-        }}>{item.assessment} · {item.title}</button>
-        <p className="leading-relaxed text-muted-foreground">{item.evidence}</p>
-        {typeof item.question === "string" && <p className="mt-1 text-xs">Suggested question: {item.question}</p>}
-      </li>)}</ul>
-    </div>}
+    <RisksPanel key={report.sessionId} risks={observations} onOpenAssessment={(assessmentId) => {
+      setExpanded((current) => new Set(current).add(assessmentId));
+      document.getElementById(`assessment-${assessmentId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }} />
 
     {results.map((result) => {
       const id = result.campaignAssessmentId ?? result.id;
