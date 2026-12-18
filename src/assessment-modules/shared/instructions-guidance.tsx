@@ -6,6 +6,7 @@ import {
   Clock3,
   GraduationCap,
   Headphones,
+  Hourglass,
   Info,
   Keyboard,
   Lightbulb,
@@ -45,7 +46,8 @@ const TOPICS: Array<[RegExp, string, LucideIcon]> = [
   [/consider|urgency|seriousness|vulnerab/i, "What to weigh up", Scale],
   [/unscored|unmonitored/i, "Practice first", GraduationCap],
   [/listen|recorded call|audio/i, "Listening", Headphones],
-  [/timer|second|minute|countdown|transition/i, "Timing", Clock3],
+  [/transition|between (assessed )?passages|break/i, "Between passages", Hourglass],
+  [/timer|second|minute|countdown/i, "Timing", Clock3],
 ];
 
 function toPoint(instruction: string, index: number): Point {

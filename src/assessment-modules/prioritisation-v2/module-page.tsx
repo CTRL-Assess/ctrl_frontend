@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import { Check, Clock3, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
-import { ExplorationPreview } from "../shared/exploration-preview";
+import { PracticeChecklist } from "../shared/practice-checklist";
+import { WorkspaceTour } from "../shared/workspace-tour";
 import { TrackedAssessmentShell } from "../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../types";
 
@@ -272,6 +273,7 @@ function RankingWorkspace({
             <li
               key={incident.id}
               data-incident-card=""
+              data-tour={index === 0 ? "card" : undefined}
               style={{
                 ...incidentColour(colourIndex.get(incident.id) ?? index),
                 transform: offset ? `translateY(${offset}px)${dragging ? " scale(1.015)" : ""}` : undefined,
@@ -284,7 +286,7 @@ function RankingWorkspace({
               onPointerUp={() => finishDrag(true)}
               onPointerCancel={() => finishDrag(false)}
             >
-              <span className="grid h-11 w-11 place-items-center rounded-sm border border-primary bg-card text-lg font-semibold tabular-nums text-primary" aria-label={`Priority ${shownRank}`}>
+              <span data-tour={index === 0 ? "rank" : undefined} className="grid h-11 w-11 place-items-center rounded-sm border border-primary bg-card text-lg font-semibold tabular-nums text-primary" aria-label={`Priority ${shownRank}`}>
                 {shownRank}
               </span>
               <div className="min-w-0">
@@ -304,6 +306,7 @@ function RankingWorkspace({
               </div>
               <button
                 type="button"
+                data-tour={index === 0 ? "handle" : undefined}
                 className="grid h-11 w-11 cursor-grab place-items-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 aria-label={`Move ${incident.title}, position ${index + 1} of ${response.order.length}`}
                 aria-describedby={`${question.id}-drag-help`}
@@ -318,7 +321,7 @@ function RankingWorkspace({
       <p className="sr-only" aria-live="assertive">{announcement}</p>
 
       {practice ? (
-        <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div data-tour="confirm" className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-5 text-muted-foreground">
             Check the full order, then confirm it.
           </p>
@@ -348,11 +351,45 @@ function RankingWorkspace({
   );
 }
 
+/** Explore: the real ranking list with a guided tour. Moves live only here. */
+function PrioritisationExploration({ practice }: { practice: Practice }) {
+  const question = practice.questions[0];
+  const [response, setResponse] = useState<RankingResponse | null>(() =>
+    question ? createState([question]).responses[question.id] : null,
+  );
+  if (!question || !response) return <p className="text-sm text-muted-foreground">The workspace walkthrough is unavailable.</p>;
+  return (
+    <WorkspaceTour
+      title="Get to know the ranking workspace"
+      description="Step through the tips, and try moving the cards as you go. This is a walkthrough only."
+      steps={[
+        { target: "card", title: "Read each incident", text: "Every question has six incident cards. Each shows what was reported and when. The colours and letters only help you tell them apart; they don't hint at priority." },
+        { target: "rank", title: "Rank 1 is the top priority", text: "The number on the left is the card's current rank: 1 is the highest priority and 6 the lowest." },
+        { target: "card", title: "Drag to reorder", text: "Press on a card and drag it up or down. The other cards slide aside, and the order changes when you let go. Press Escape mid-drag to cancel. Try it now." },
+        { target: "handle", title: "Or use the keyboard", text: "Focus a card's handle with Tab, then use the up and down arrow keys. Home and End jump to the top and bottom." },
+        { target: "confirm", title: "Confirm your order", text: "In practice you confirm each order. In the assessed section your order is saved when you continue, and you can't come back to a question." },
+      ]}
+    >
+      <RankingWorkspace practice question={question} response={response} onChange={setResponse} />
+    </WorkspaceTour>
+  );
+}
+
 function PracticeWorkspace({ practice, state, setState }: { practice: Practice; state: State; setState: (state: State) => void }) {
   const question = practice.questions[state.practiceIndex];
   const response = state.responses[question.id];
+  const initialOrder = (item: Question) => item.incidents.map((incident) => incident.id).join("|");
+  const moved = practice.questions.some((item) => state.responses[item.id].order.join("|") !== initialOrder(item));
+  const confirmedCount = practice.questions.filter((item) => state.responses[item.id].confirmed).length;
   return (
     <div className="space-y-3">
+      <PracticeChecklist
+        items={[
+          { label: "Drag a card to a new position", done: moved },
+          { label: "Confirm an order", done: confirmedCount > 0 },
+          { label: `Try all ${practice.questions.length} practice questions`, done: confirmedCount === practice.questions.length },
+        ]}
+      />
       <div className="grid grid-cols-3 border border-border bg-card" aria-label="Practice questions">
         {practice.questions.map((item, index) => {
           const confirmed = state.responses[item.id].confirmed;
@@ -505,10 +542,7 @@ export function PrioritisationModulePage({ candidateSessionDocumentId, slug }: {
       slug={slug}
       createPracticeState={createPracticeState}
       isPracticeComplete={(state) => Object.values(state.responses).every((response) => response.confirmed)}
-      renderExploration={(practice) => <ExplorationPreview title={practice.title} description={practice.instructions} sections={[
-        { title: "Incidents to order", items: practice.questions[0]?.incidents.map((incident) => `${incident.title}: ${incident.description}`) ?? [] },
-        { title: "Ranking controls", items: ["Read each incident before deciding its position.", "Drag a card to move it. With a keyboard, focus its handle and use the up and down arrow keys.", "The practice ranking is separate from the assessed task."] },
-      ]} />}
+      renderExploration={(practice) => <PrioritisationExploration practice={practice} />}
       renderPractice={(practice, state, setState) => <PracticeWorkspace practice={practice} state={state} setState={setState} />}
       renderAssessment={(launch) => <Assessed launch={launch} />}
     />
