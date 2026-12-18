@@ -52,6 +52,17 @@ export type ModulePreparation<TPractice, TPracticeState> = {
   header: { eyebrow: string; tagline: string };
   renderPage: (stage: 0 | 1 | 2, context: PreparationPageContext<TPractice>) => ReactNode;
   renderPosition: (stage: PreparationStage, practiceState: TPracticeState) => ReactNode;
+  /**
+   * The last stage: the module's own welcome for the first assessed call.
+   * Its confirmation calls `begin`, which starts the attempt; the journey
+   * keeps device, network and launch messages and the support contact
+   * beneath it, with no second "begin" control or confirmation.
+   */
+  renderAssessedWelcome: (context: {
+    headingRef: RefObject<HTMLHeadingElement>;
+    begin: () => void;
+    launching: boolean;
+  }) => ReactNode;
 };
 
 type Props<TPractice, TPracticeState, TContent> = {
@@ -70,7 +81,8 @@ type Props<TPractice, TPracticeState, TContent> = {
   /** Generic exploration page; not used when `preparation` is set. */
   renderExploration?: (practice: TPractice, media: PreparationMedia) => ReactNode;
   preparation?: ModulePreparation<TPractice, TPracticeState>;
-  renderAssessment: (launch: LaunchEnvelope<TContent>) => ReactNode;
+  /** `origin` is "started" when the candidate confirmed the launch on this page, "resumed" otherwise. */
+  renderAssessment: (launch: LaunchEnvelope<TContent>, origin: "started" | "resumed") => ReactNode;
 };
 
 export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent>({
@@ -94,6 +106,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [launch, setLaunch] = useState<LaunchEnvelope<TContent> | null>(null);
+  const [launchOrigin, setLaunchOrigin] = useState<"started" | "resumed">("resumed");
   const [resuming, setResuming] = useState(false);
   const [practiceSkipped, setPracticeSkipped] = useState(false);
   const [skipConfirmOpen, setSkipConfirmOpen] = useState(false);
@@ -192,11 +205,13 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       if (fullscreenSupported && !document.fullscreenElement) {
         await document.documentElement.requestFullscreen().catch(() => undefined);
       }
-      setLaunch(await AssessmentRuntimeClient.start<TContent>(
+      const started = await AssessmentRuntimeClient.start<TContent>(
         candidateSessionDocumentId,
         slug,
         crypto.randomUUID(),
-      ));
+      );
+      setLaunchOrigin("started");
+      setLaunch(started);
     } catch (error) {
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
       setLaunchError(error instanceof Error ? error.message : "The assessed section could not be started");
@@ -208,7 +223,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   if (launch) {
     return (
       <AssessmentLockdown assessmentTitle={readiness?.module.title ?? "Assessment"} needsAudio={needsAudio} attemptMonitored>
-        {renderAssessment(launch)}
+        {renderAssessment(launch, launchOrigin)}
       </AssessmentLockdown>
     );
   }
@@ -273,6 +288,59 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       </main>
     );
   }
+
+  // Device, network and launch problems, shown wherever the attempt starts.
+  const launchNotices = (
+    <>
+            {!online ? (
+              <p className="mt-4 flex gap-2 border border-destructive/40 bg-destructive/10 p-3 text-xs leading-5 text-foreground" role="alert">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                You're offline. Reconnect to begin the assessed section.
+              </p>
+            ) : null}
+            {deviceEligibility && !deviceEligibility.supported ? (
+              <p className="mt-4 flex gap-2 border border-destructive/40 bg-destructive/10 p-3 text-xs leading-5 text-foreground" role="alert">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                Assessment launch is unavailable on mobile and tablet devices.
+              </p>
+            ) : null}
+            {launchError ? (
+              <div className="mt-4 space-y-3" role="alert">
+                <p className="text-sm text-destructive">{launchError}</p>
+                {/locked|interrupted/i.test(launchError) ? (
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      className="min-h-10 px-4 rounded-sm text-xs"
+                      onClick={() => { window.location.href = "/candidate-dashboard"; }}
+                    >
+                      Exit
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-10 px-4 rounded-sm text-xs"
+                      onClick={() => { window.location.href = "/candidate-dashboard/help-support"; }}
+                    >
+                      Open support
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-10 w-full rounded-sm"
+                    onClick={() => void begin()}
+                    disabled={!readyToBegin || launching}
+                  >
+                    Retry launch
+                  </Button>
+                )}
+              </div>
+            ) : null}
+    </>
+  );
 
   const readinessSteps = ["Welcome", "Instructions", "Explore", "Practice", "Assessed welcome"];
 
@@ -451,7 +519,16 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
               </div>
             )}
           </section>}
-          {preparationStage === 4 && <section aria-labelledby="assessed-welcome-title" className="border border-border bg-card p-6 sm:p-8">
+          {preparation && preparationStage === 4 ? (
+            <div className="space-y-4">
+              {preparation.renderAssessedWelcome({ headingRef: stageHeadingRef, begin: () => void begin(), launching })}
+              {launchNotices}
+              <p className="text-sm text-muted-foreground">
+                {readiness.support.label}: <a className="underline underline-offset-4" href={`mailto:${readiness.support.email}`}>{readiness.support.email}</a>
+              </p>
+            </div>
+          ) : null}
+          {!preparation && preparationStage === 4 && <section aria-labelledby="assessed-welcome-title" className="border border-border bg-card p-6 sm:p-8">
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">Assessed section</p>
             <h2 ref={stageHeadingRef} tabIndex={-1} id="assessed-welcome-title" className="mt-2 text-xl font-semibold">Ready for the assessed section</h2>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">Your practice workspace is separate from this attempt. The assessed workspace starts with fresh entries after you confirm that you are ready.</p>
@@ -459,7 +536,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
           </section>}
         </div>
 
-        {preparationStage === 4 && <aside className="min-w-0 space-y-4 lg:sticky lg:top-5 lg:self-start lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto" aria-label="Begin the assessed section">
+        {!preparation && preparationStage === 4 && <aside className="min-w-0 space-y-4 lg:sticky lg:top-5 lg:self-start lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto" aria-label="Begin the assessed section">
           <section className="border border-border bg-card p-4">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -474,53 +551,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                 Complete or skip practice to unlock the assessment.
               </p>
             ) : null}
-            {!online ? (
-              <p className="mt-4 flex gap-2 border border-destructive/40 bg-destructive/10 p-3 text-xs leading-5 text-foreground" role="alert">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-                You're offline. Reconnect to begin the assessed section.
-              </p>
-            ) : null}
-            {deviceEligibility && !deviceEligibility.supported ? (
-              <p className="mt-4 flex gap-2 border border-destructive/40 bg-destructive/10 p-3 text-xs leading-5 text-foreground" role="alert">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-                Assessment launch is unavailable on mobile and tablet devices.
-              </p>
-            ) : null}
-            {launchError ? (
-              <div className="mt-4 space-y-3" role="alert">
-                <p className="text-sm text-destructive">{launchError}</p>
-                {/locked|interrupted/i.test(launchError) ? (
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      className="min-h-10 px-4 rounded-sm text-xs"
-                      onClick={() => { window.location.href = "/candidate-dashboard"; }}
-                    >
-                      Exit
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="min-h-10 px-4 rounded-sm text-xs"
-                      onClick={() => { window.location.href = "/candidate-dashboard/help-support"; }}
-                    >
-                      Open support
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="min-h-10 w-full rounded-sm"
-                    onClick={() => void begin()}
-                    disabled={!readyToBegin || launching}
-                  >
-                    Retry launch
-                  </Button>
-                )}
-              </div>
-            ) : null}
+            {launchNotices}
             <Button
               type="button"
               size="lg"

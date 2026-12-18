@@ -1,21 +1,52 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Check, Loader2 } from "lucide-react";
 import { TrackedAssessmentShell } from "../../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../../types";
 import { SixSectionCallRunner } from "./call-runner";
+import { CALL_COPY } from "./copy";
 import { emptyLog, submissionFor, type CallLog, type SixSectionCall } from "./model";
+import { callPage, CallSimulationPagePosition } from "./page-position";
 
 export type SixSectionContent = { scenarios: SixSectionCall[] };
 export type SixSectionState = { logs: CallLog[] };
 
+/** Stage 0 (briefing) has no page of its own: it moves on to call one at once. */
+function SkipBriefing({ advance }: { advance: () => Promise<void> }) {
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void advance();
+  }, [advance]);
+  return (
+    <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+      <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      <span className="sr-only">{CALL_COPY[1].title}</span>
+    </p>
+  );
+}
+
+const WELCOME_STATUSES = new Set(["idle", "briefing", "ready"]);
+
 /**
- * The assessed section of 2.0.0: a briefing, one stage per call (each with
- * its own welcome, confirmation, countdown and fresh log), then submission.
- * Earlier logs stay locked. Stage indexes follow the backend stage graph:
- * 0 briefing, 1..n calls, n+1 review, n+2 completion.
+ * The assessed section of 2.0.0: one stage per call (each with its own
+ * welcome, confirmation, countdown and fresh log), then submission. Earlier
+ * logs stay locked. Stage indexes follow the backend stage graph and are not
+ * renumbered: 0 briefing, 1..n calls, n+1 review, n+2 completion. The
+ * candidate sees CTRL's ten pages instead: the briefing is skipped, and the
+ * welcome for call one was already confirmed in preparation when
+ * `firstCallConfirmed` is set, so that call opens straight on its log. After
+ * a reload the call shows its welcome again.
  */
-export function SixSectionAssessed({ launch }: { launch: LaunchEnvelope<SixSectionContent> }) {
+export function SixSectionAssessed({
+  launch,
+  firstCallConfirmed = false,
+}: {
+  launch: LaunchEnvelope<SixSectionContent>;
+  firstCallConfirmed?: boolean;
+}) {
   const calls = launch.content.scenarios;
   const reviewStage = calls.length + 1;
   return (
@@ -32,31 +63,19 @@ export function SixSectionAssessed({ launch }: { launch: LaunchEnvelope<SixSecti
         }
         return null;
       }}
-      canManuallyAdvance={() => true}
-      continueLabel={(stageIndex) =>
-        stageIndex === 0
-          ? "Continue to assessed call 1"
-          : stageIndex < calls.length
-            ? `Continue to assessed call ${stageIndex + 1}`
-            : stageIndex === calls.length
-              ? "Continue to submission"
-              : "Submit assessment"
-      }
+      // Each call carries its own Next once its log is complete.
+      canManuallyAdvance={(stageIndex) => stageIndex > calls.length}
+      showFooter={(stageIndex) => stageIndex > calls.length}
       buildSubmission={(state) => ({ scenarios: state.logs.map(submissionFor) })}
-      renderStage={({ stageIndex, state, setState }) => {
-        if (stageIndex === 0) {
-          return (
-            <section className="rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Monitoring active</p>
-              <h1 className="mt-2 text-2xl font-semibold">Two assessed calls</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
-                Each call opens with its own instructions. When you confirm you are ready, a five-second countdown runs and the
-                call plays once. Record relevant information in the incident log while you listen. After the call there is one
-                minute to review your entries, then the log locks. Each call has a fresh log.
-              </p>
-            </section>
-          );
-        }
+      renderPosition={(stageIndex, state) => {
+        if (stageIndex === 0) return <CallSimulationPagePosition page={5} />;
+        if (stageIndex > calls.length) return <CallSimulationPagePosition page={9} />;
+        const callNumber = stageIndex === 1 ? 1 : 2;
+        const status = state.logs[stageIndex - 1]?.status ?? "idle";
+        return <CallSimulationPagePosition page={callPage(callNumber, WELCOME_STATUSES.has(status))} />;
+      }}
+      renderStage={({ stageIndex, state, setState, advance }) => {
+        if (stageIndex === 0) return <SkipBriefing advance={advance} />;
         if (stageIndex >= 1 && stageIndex <= calls.length) {
           const index = stageIndex - 1;
           const call = calls[index]!;
@@ -67,11 +86,13 @@ export function SixSectionAssessed({ launch }: { launch: LaunchEnvelope<SixSecti
               callNumber={index === 0 ? 1 : 2}
               media={launch.media}
               log={state.logs[index] ?? emptyLog(call)}
+              autoStart={index === 0 && firstCallConfirmed}
               onLogChange={(log) => {
                 const logs = [...state.logs];
                 logs[index] = log;
                 setState({ ...state, logs });
               }}
+              onNext={() => void advance()}
             />
           );
         }

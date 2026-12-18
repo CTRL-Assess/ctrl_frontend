@@ -8,6 +8,7 @@ import {
 import type { LaunchEnvelope } from "../types";
 import { SixSectionAssessed, type SixSectionContent } from "./six-section/assessed";
 import { SixSectionCallRunner } from "./six-section/call-runner";
+import { CallWelcome } from "./six-section/call-welcome";
 import { emptyLog, type CallLog, type SixSectionPractice } from "./six-section/model";
 import { callPage, CallSimulationPagePosition, type CallSimulationPage } from "./six-section/page-position";
 import { CallSimulationInstructions, CallSimulationWelcome } from "./six-section/preparation-pages";
@@ -29,6 +30,10 @@ const preparation: ModulePreparation<SixSectionPractice, CallLog> = {
     <CallSimulationPagePosition
       page={stage === 3 ? callPage(0, ["idle", "briefing", "ready"].includes(practiceState.status)) : (stage === 4 ? 5 : stage) as CallSimulationPage}
     />
+  ),
+  // Page 6: confirming assessed call one starts the attempt, then the call.
+  renderAssessedWelcome: ({ headingRef, begin, launching }) => (
+    <CallWelcome id="assessed-call-1" callNumber={1} headingRef={headingRef} onConfirm={begin} busy={launching} />
   ),
 };
 
@@ -64,7 +69,9 @@ export function CallSimulationReadinessPage({
           onRestartPractice={() => setState(emptyLog(practice))}
         />
       )}
-      renderAssessment={(launch: LaunchEnvelope<SixSectionContent>) => <SixSectionAssessed launch={launch} />}
+      renderAssessment={(launch: LaunchEnvelope<SixSectionContent>, origin) => (
+        <SixSectionAssessed launch={launch} firstCallConfirmed={origin === "started"} />
+      )}
     />
   );
 }
