@@ -86,7 +86,20 @@ function RankingWorkspace({
   }, []);
 
   const colourIndex = new Map(question.incidents.map((incident, index) => [incident.id, index]));
-  const [draggingId, setDraggingId] = useState<string | null>(null);
+  // Drag: the card follows the pointer and the others slide aside; the
+  // order itself changes once, on drop. Positions are measured relative to
+  // the list, so scrolling during a drag is handled.
+  const [drag, setDrag] = useState<{ id: string; from: number; to: number; dy: number; lift: number } | null>(null);
+  const dragRef = useRef<{
+    id: string;
+    from: number;
+    pointerId: number;
+    startY: number;
+    active: boolean;
+    slots: { top: number; height: number }[];
+    lift: number;
+    lastClientY: number;
+  } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const listRef = useRef<HTMLOListElement>(null);
 
@@ -101,32 +114,118 @@ function RankingWorkspace({
     setAnnouncement(`${incidentById.get(incidentId)?.title ?? "Incident"} moved to position ${to + 1} of ${order.length}.`);
   };
 
-  const startDrag = (event: PointerEvent<HTMLLIElement>, incidentId: string) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDraggingId(incidentId);
-  };
+  const listTop = () => listRef.current?.getBoundingClientRect().top ?? 0;
 
-  // While dragging, the card jumps into the slot under the pointer once the
-  // pointer passes the middle of that slot.
-  const dragOver = (event: PointerEvent<HTMLLIElement>, incidentId: string) => {
-    if (draggingId !== incidentId || !listRef.current) return;
+  const startDrag = (event: PointerEvent<HTMLLIElement>, incidentId: string) => {
+    if (event.button !== 0 || !listRef.current) return;
+    event.preventDefault();
+    const top = listTop();
     const cards = [...listRef.current.querySelectorAll<HTMLElement>("[data-incident-card]")];
-    const from = response.order.indexOf(incidentId);
-    const target = cards.findIndex((card) => {
+    const slots = cards.map((card) => {
       const rect = card.getBoundingClientRect();
-      return event.clientY >= rect.top && event.clientY <= rect.bottom;
+      return { top: rect.top - top, height: rect.height };
     });
-    if (target < 0 || target === from) return;
-    const rect = cards[target].getBoundingClientRect();
-    const middle = rect.top + rect.height / 2;
-    if ((target > from && event.clientY >= middle) || (target < from && event.clientY <= middle)) {
-      moveTo(incidentId, target);
+    const from = response.order.indexOf(incidentId);
+    const gap = slots.length > 1 ? slots[1].top - (slots[0].top + slots[0].height) : 0;
+    dragRef.current = {
+      id: incidentId,
+      from,
+      pointerId: event.pointerId,
+      startY: event.clientY - top,
+      active: false,
+      slots,
+      lift: slots[from].height + gap,
+      lastClientY: event.clientY,
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Capture is a nicety: moves are still tracked on the card itself.
     }
   };
 
-  const endDrag = () => setDraggingId(null);
+  const targetFor = (from: number, dy: number, slots: { top: number; height: number }[]) => {
+    const centre = slots[from].top + slots[from].height / 2 + dy;
+    let to = from;
+    for (let index = from + 1; index < slots.length; index += 1) {
+      if (centre > slots[index].top + slots[index].height / 2) to = index;
+    }
+    for (let index = from - 1; index >= 0; index -= 1) {
+      if (centre < slots[index].top + slots[index].height / 2) to = index;
+    }
+    return to;
+  };
+
+  const updateDrag = (clientY: number) => {
+    const current = dragRef.current;
+    if (!current) return;
+    current.lastClientY = clientY;
+    const dy = clientY - listTop() - current.startY;
+    // A few pixels of movement before it counts as a drag, so a plain click
+    // never moves anything.
+    if (!current.active && Math.abs(dy) < 4) return;
+    current.active = true;
+    setDrag({ id: current.id, from: current.from, to: targetFor(current.from, dy, current.slots), dy, lift: current.lift });
+  };
+
+  const finishDrag = (commit: boolean) => {
+    const current = dragRef.current;
+    dragRef.current = null;
+    setDrag(null);
+    if (!current?.active || !commit) return;
+    const dy = current.lastClientY - listTop() - current.startY;
+    moveTo(current.id, targetFor(current.from, dy, current.slots));
+  };
+
+  // Scroll the page while a card is held near the top or bottom edge.
+  useEffect(() => {
+    if (!drag) return;
+    let frame = 0;
+    const scroller = (() => {
+      let node: HTMLElement | null = listRef.current?.parentElement ?? null;
+      while (node) {
+        const style = getComputedStyle(node);
+        if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight) return node;
+        node = node.parentElement;
+      }
+      return null;
+    })();
+    const tick = () => {
+      const current = dragRef.current;
+      if (current) {
+        const edge = 72;
+        const y = current.lastClientY;
+        const viewTop = scroller ? scroller.getBoundingClientRect().top : 0;
+        const viewBottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
+        const step = y < viewTop + edge ? -12 : y > viewBottom - edge ? 12 : 0;
+        if (step) {
+          if (scroller) scroller.scrollBy(0, step);
+          else window.scrollBy(0, step);
+          updateDrag(y);
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    const cancel = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") finishDrag(false);
+    };
+    window.addEventListener("keydown", cancel);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", cancel);
+    };
+    // Only restart when a drag starts or ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drag === null]);
+
+  const offsetFor = (index: number) => {
+    if (!drag) return 0;
+    if (index === drag.from) return drag.dy;
+    if (drag.from < drag.to && index > drag.from && index <= drag.to) return -drag.lift;
+    if (drag.to < drag.from && index >= drag.to && index < drag.from) return drag.lift;
+    return 0;
+  };
 
   const handleKey = (event: KeyboardEvent<HTMLButtonElement>, incidentId: string, index: number) => {
     const to =
@@ -159,27 +258,34 @@ function RankingWorkspace({
       </p>
       <ol
         ref={listRef}
-        className={`space-y-2 p-3 sm:p-4 ${draggingId ? "cursor-grabbing select-none" : ""}`}
+        className={`space-y-2 p-3 sm:p-4 ${drag ? "cursor-grabbing select-none" : ""}`}
         aria-label="Incident ranking"
       >
         {response.order.map((incidentId, index) => {
           const incident = incidentById.get(incidentId);
           if (!incident) return null;
-          const dragging = draggingId === incident.id;
+          const dragging = drag?.id === incident.id;
+          const offset = offsetFor(index);
+          // While dragging, the dragged card shows the rank it will take.
+          const shownRank = drag && dragging ? drag.to + 1 : drag ? index + 1 + (drag.from < drag.to && index > drag.from && index <= drag.to ? -1 : drag.to < drag.from && index >= drag.to && index < drag.from ? 1 : 0) : index + 1;
           return (
             <li
               key={incident.id}
               data-incident-card=""
-              style={incidentColour(colourIndex.get(incident.id) ?? index)}
-              className={`grid touch-none grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-3 rounded-md border border-l-[6px] border-border border-l-[color:var(--incident-stripe)] bg-[color:var(--incident-tint)] p-3 transition-shadow motion-reduce:transition-none sm:p-4 ${dragging ? "relative z-10 cursor-grabbing shadow-lg ring-2 ring-primary" : "cursor-grab hover:shadow-sm"}`}
+              style={{
+                ...incidentColour(colourIndex.get(incident.id) ?? index),
+                transform: offset ? `translateY(${offset}px)${dragging ? " scale(1.015)" : ""}` : undefined,
+              }}
+              className={`grid touch-none select-none grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-3 rounded-md border border-l-[6px] border-border border-l-[color:var(--incident-stripe)] bg-[color:var(--incident-tint)] p-3 sm:p-4 ${dragging ? "relative z-10 cursor-grabbing shadow-xl ring-2 ring-primary" : drag ? "transition-transform duration-150 ease-out motion-reduce:transition-none" : "cursor-grab hover:shadow-sm"}`}
               onPointerDown={(event) => startDrag(event, incident.id)}
-              onPointerMove={(event) => dragOver(event, incident.id)}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onLostPointerCapture={endDrag}
+              onPointerMove={(event) => {
+                if (dragRef.current?.pointerId === event.pointerId) updateDrag(event.clientY);
+              }}
+              onPointerUp={() => finishDrag(true)}
+              onPointerCancel={() => finishDrag(false)}
             >
-              <span className="grid h-11 w-11 place-items-center rounded-sm border border-primary bg-card text-lg font-semibold tabular-nums text-primary" aria-label={`Priority ${index + 1}`}>
-                {index + 1}
+              <span className="grid h-11 w-11 place-items-center rounded-sm border border-primary bg-card text-lg font-semibold tabular-nums text-primary" aria-label={`Priority ${shownRank}`}>
+                {shownRank}
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
