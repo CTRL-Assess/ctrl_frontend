@@ -3,31 +3,24 @@ import { useState } from "react";
 import { CandidateResultsView } from "@/components/dashboard/candidate-results-view";
 import { Button } from "@/components/ui/button";
 import { DEMO_REPORTS, type DemoProfile } from "@/lib/demo/demo-candidate-report";
-import type { HiringManagerAssessmentResult } from "@/types/hiring-manager.types";
-
-/** The demo report is public, so responses come from the fixture route, not the HM BFF. */
-function demoEvidenceUrl(_assignmentId: string, result: HiringManagerAssessmentResult) {
-  return `/api/demo/candidate-report/evidence?campaignAssessmentId=${encodeURIComponent(result.campaignAssessmentId ?? "")}`;
-}
 
 export function DemoCandidateReportView() {
   const [profile, setProfile] = useState<DemoProfile>(
-    DEMO_REPORTS[0]?.profile ?? "strong",
+    DEMO_REPORTS[0]?.profile ?? "complete",
   );
   const active = DEMO_REPORTS.find((entry) => entry.profile === profile) ?? DEMO_REPORTS[0];
   if (!active) return null;
 
   return (
-    <div className="px-4 py-8 sm:px-6">
-      <div className="mx-auto mb-6 max-w-6xl space-y-4">
+    <div className="px-4 py-8 sm:px-6 print:p-0">
+      <div className="mx-auto mb-6 max-w-6xl space-y-4 print:hidden">
         <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Example report
           </p>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Two example candidates on the same five-assessment campaign. The scores,
-            competency breakdowns and follow-up questions are produced by the live
-            scoring engine — only the candidates are invented.
+            Two fictional candidates illustrate a complete report and a result still pending.
+            Scores and evidence text are examples from the approved report design.
           </p>
         </div>
 
@@ -56,9 +49,9 @@ export function DemoCandidateReportView() {
 
       <CandidateResultsView
         report={active.report}
+        example
         // Nothing to refresh: the fixture is frozen.
         onRefresh={() => {}}
-        evidenceUrl={demoEvidenceUrl}
       />
     </div>
   );

@@ -9,6 +9,7 @@ import { CandidateResultsView } from "./candidate-results-view";
 import { SharedCandidateNotesPanel } from "./shared-candidate-notes-panel";
 import { usePortalBreadcrumbDetail } from "./portal/portal-shell";
 import { reportIsPending } from "@/lib/hiring-manager/report-presentation";
+import { AssessmentAbandonedActions } from "@/components/dashboard/assessment-abandoned-actions";
 
 type CandidateReportProps = {candidateId: string; candidateSessionId?: string; embedded?: boolean};
 export function HiringManagerCandidateReport({candidateId, candidateSessionId, embedded = false}: CandidateReportProps) {
@@ -114,6 +115,20 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
       </div></div>}
       {report.hmDecisionNote && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{report.hmDecisionNote}</p>}
     </section>} />}
+    {report?.results.filter((result) => result.assessmentStatus === "abandoned").map((result) =>
+      <AssessmentAbandonedActions
+        key={result.campaignAssessmentId ?? result.id}
+        candidateSessionDocumentId={report.sessionId}
+        assessmentSlug={result.assessment}
+        assessmentLabel={result.title ?? result.assessment}
+        candidateName={report.candidate.name}
+        candidateEmail={report.candidate.email}
+        campaignName={report.campaign.name}
+        snapshot={null}
+        contentVersion={typeof result.metrics?.releaseVersion === "string" ? result.metrics.releaseVersion : null}
+        onRecovered={refresh}
+      />
+    )}
     {report?.sharedCandidateDocumentId && <SharedCandidateNotesPanel sharedCandidateDocumentId={report.sharedCandidateDocumentId} portal="hiring_manager" />}
   </div>;
 }

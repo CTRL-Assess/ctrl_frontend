@@ -975,3 +975,64 @@ html[data-ctrl-font-family="dyslexia"] .ctrl-landing-page h4 {
   font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif !important;
   font-feature-settings: normal;
 }
+.candidate-report-v03 {
+  --background: 0 0% 100%;
+  --foreground: 204 58.6% 21.8%;
+  --card: 0 0% 100%;
+  --card-foreground: 204 58.6% 21.8%;
+  --primary: 204 71.1% 32.5%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 206.2 61.5% 94.9%;
+  --muted-foreground: 204 22% 40.2%;
+  --border: 205.7 40% 86.3%;
+  background: #fff;
+  color: hsl(var(--foreground));
+  padding: 1.5rem;
+  border-radius: 5px;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+.candidate-report-header { margin-bottom: 1.25rem; }
+.candidate-report-brand { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 15px; border-bottom: 1px solid #cedeea; }
+.candidate-report-wordmark { color: #15567d; font-size: 35px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+.candidate-report-wordmark span { display: block; margin-top: 8px; font-size: 8px; font-weight: 650; letter-spacing: .2em; }
+.candidate-report-brand > p { margin: 0; color: #506b7d; font-size: 10px; line-height: 1.65; text-align: right; }
+.candidate-report-sample { margin: 13px 0 19px; color: #7d5d24; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.candidate-report-identity { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 19px; }
+.candidate-report-eyebrow { color: #185f8e; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.candidate-report-status { flex-shrink: 0; border-radius: 20px; padding: 6px 12px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.candidate-report-status.is-complete { background: #e7f1eb; color: #2b5c48; }
+.candidate-report-status.is-pending { background: #fbf0d9; color: #79531c; }
+.candidate-report-overview { background: linear-gradient(110deg, #e5f1fa, #f4f8fc); }
+.candidate-report-v03 [role="progressbar"] > div { background: #337caa; }
+.candidate-report-weight-bar > span:nth-child(5n + 1) { background: #266b98; }
+.candidate-report-weight-bar > span:nth-child(5n + 2) { background: #6299ba; }
+.candidate-report-weight-bar > span:nth-child(5n + 3) { background: #aac9dc; }
+.candidate-report-weight-bar > span:nth-child(5n + 4) { background: #44768f; }
+.candidate-report-weight-bar > span:nth-child(5n + 5) { background: #7eafc8; }
+@media (max-width: 440px) {
+  .candidate-report-v03 { padding: 1rem; }
+  .candidate-report-wordmark { font-size: 31px; }
+  .candidate-report-identity { align-items: flex-start; flex-direction: column; }
+}
+
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html, body { background: white !important; }
+  html:has(.candidate-report-v03) { background: white !important; }
+  body:has(.candidate-report-v03) { background: white !important; }
+  body:has(.candidate-report-v03) * { visibility: hidden !important; }
+  body:has(.candidate-report-v03) .candidate-report-v03,
+  body:has(.candidate-report-v03) .candidate-report-v03 * { visibility: visible !important; }
+  .candidate-report-v03 { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  .candidate-report-v03 { color: #111827; font-size: 10px; }
+  .candidate-report-header { margin-bottom: 12px; }
+  .candidate-report-brand { padding-bottom: 12px; }
+  .candidate-report-identity { margin-top: 12px; }
+  .candidate-report-v03 > * { break-inside: avoid; box-shadow: none; }
+  .candidate-report-v03 h1 { font-size: 18px; }
+  .candidate-report-v03 h2 { font-size: 12px; }
+  .candidate-report-v03 h3 { font-size: 10px; }
+  .candidate-report-v03 p { line-height: 1.25; }
+  .candidate-report-v03 article { break-inside: avoid; padding-top: 6px; }
+  .candidate-report-v03 ul { gap: 5px; }
+}
