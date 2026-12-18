@@ -29,8 +29,8 @@ import {
 } from "@/lib/assessment-device-eligibility";
 import { AssessmentRuntimeClient } from "@/lib/assessment-runtime-client";
 import { AssessmentLockdown } from "@/components/assessment/lockdown/assessment-lockdown";
-import { AssessmentPositionStrip } from "./assessment-position-strip";
 import { InstructionsGuidance } from "./instructions-guidance";
+import { PreparationTray } from "./preparation-tray";
 import type { AssessmentReadiness, LaunchEnvelope } from "../types";
 
 type Props<TPractice, TPracticeState, TContent> = {
@@ -340,10 +340,13 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
         </div>
       </header>
 
-      <AssessmentPositionStrip
-        nodes={readinessSteps.map((title, index) => ({ id: `preparation-${index}`, kind: "preparation", title, assessed: false }))}
-        currentIndex={preparationStage}
-        scope="preparation"
+      <PreparationTray
+        steps={readinessSteps}
+        current={preparationStage}
+        nextLabel={["Continue to instructions", "Explore the workspace", "Continue to practice welcome", "Open practice workspace", "Continue to assessed welcome"][preparationStage]}
+        onBack={() => setPreparationStage(Math.max(0, preparationStage - 1) as 0 | 1 | 2 | 3 | 4 | 5)}
+        onNext={() => setPreparationStage(Math.min(5, preparationStage + 1) as 0 | 1 | 2 | 3 | 4 | 5)}
+        onJump={(index) => setPreparationStage(index as 0 | 1 | 2 | 3 | 4 | 5)}
       />
 
       <div className={`mx-auto grid max-w-7xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 ${preparationStage === 5 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
@@ -579,10 +582,6 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             </p>
           </section>
         </aside>}
-      </div>
-      <div className="mx-auto flex max-w-7xl flex-wrap gap-3 px-5 pb-8 sm:px-8">
-        {preparationStage > 0 && <Button type="button" variant="outline" className="min-h-11" onClick={() => setPreparationStage((preparationStage - 1) as 0 | 1 | 2 | 3 | 4 | 5)}>Back</Button>}
-        {preparationStage < 5 && <Button type="button" className="min-h-11 max-w-full whitespace-normal text-center" onClick={() => setPreparationStage((preparationStage + 1) as 0 | 1 | 2 | 3 | 4 | 5)}>{["Continue to instructions", "Explore the workspace", "Continue to practice welcome", "Open practice workspace", "Continue to assessed welcome"][preparationStage]}</Button>}
       </div>
       <AlertDialog open={startConfirmOpen} onOpenChange={setStartConfirmOpen}>
         <AlertDialogContent>
