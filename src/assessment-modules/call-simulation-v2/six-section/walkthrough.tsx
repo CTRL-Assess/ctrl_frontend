@@ -51,7 +51,7 @@ export function SixSectionWalkthrough({
         Choose a heading. Read or listen to the guidance, then try the boxes. Your entries here are not marked.
       </p>
       <div className="mt-6 grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)_300px]">
-        <SectionNav groups={groups} active={active} onSelect={setActive} label="Incident log sections" />
+        <SectionNav groups={groups} active={active} onSelect={setActive} label="Walkthrough log sections" walkthrough />
         <div className="min-w-0 space-y-3">
           <section
             aria-labelledby="walkthrough-active-title"

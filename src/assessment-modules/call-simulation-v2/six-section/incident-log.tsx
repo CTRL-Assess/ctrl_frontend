@@ -39,7 +39,7 @@ export function LogField({
         onChange={(event) => onChange(event.target.value)}
         className={`${inputClass} min-h-11`}
       >
-        <option value="">Select an option</option>
+        <option value="">Select…</option>
         {field.options?.map((option) => (
           <option key={option} value={option}>
             {option}
@@ -68,26 +68,28 @@ export function LogField({
   );
 }
 
-/** Vertical section list: numbered, colour-keyed, with a "You are here" marker. */
+/**
+ * Vertical section list, colour-keyed. The walkthrough numbers the sections
+ * and marks the current one; the call log shows only the six titles.
+ */
 export function SectionNav({
   groups,
   active,
   onSelect,
   label,
-  counts,
+  walkthrough = false,
 }: {
   groups: SixSectionGroup[];
   active: number;
   onSelect: (index: number) => void;
   label: string;
-  counts?: (group: SixSectionGroup) => string | null;
+  walkthrough?: boolean;
 }) {
   return (
     <nav aria-label={label} className="flex flex-wrap gap-2 lg:flex-col">
       {groups.map((group, index) => {
         const current = index === active;
         const accent = SECTION_ACCENTS[index % SECTION_ACCENTS.length]!;
-        const count = counts?.(group);
         return (
           <button
             key={group.title}
@@ -101,12 +103,11 @@ export function SectionNav({
             }`}
           >
             <span className="block">
-              <span className="tabular-nums">{index + 1}.</span> {group.title}
+              {walkthrough ? <span className="tabular-nums">{index + 1}. </span> : null}
+              {group.title}
             </span>
-            {current ? (
+            {walkthrough && current ? (
               <span className="mt-0.5 block text-xs font-medium text-primary-foreground/85">You are here</span>
-            ) : count ? (
-              <span className="mt-0.5 block text-xs font-medium text-muted-foreground tabular-nums">{count}</span>
             ) : null}
           </button>
         );
@@ -142,21 +143,14 @@ export function IncidentLog({
   const prefix = idPrefix ?? fallbackId;
   const group = groups[active] ?? groups[0]!;
   const accent = SECTION_ACCENTS[active % SECTION_ACCENTS.length]!;
-  const filled = (entry: SixSectionGroup) => {
-    const done = entry.fields.filter((field) => values[field.id]?.trim()).length;
-    return done ? `${done} of ${entry.fields.length} filled` : null;
-  };
   return (
     <div className={`grid gap-5 ${aside ? "lg:grid-cols-[220px_minmax(0,1fr)_280px]" : "lg:grid-cols-[220px_minmax(0,1fr)]"}`}>
-      <SectionNav groups={groups} active={active} onSelect={onSelect} label="Incident log sections" counts={filled} />
+      <SectionNav groups={groups} active={active} onSelect={onSelect} label="Incident log sections" />
       <section
         aria-labelledby={`${prefix}-section-title`}
         className={`min-w-0 rounded-lg border border-l-4 border-border bg-card p-5 sm:p-6 ${accent.border}`}
       >
-        <p className="text-xs font-semibold text-muted-foreground">
-          Section {active + 1} of {groups.length}
-        </p>
-        <h3 id={`${prefix}-section-title`} className="mt-1 text-lg font-semibold">
+        <h3 id={`${prefix}-section-title`} className="text-lg font-semibold">
           {group.title}
         </h3>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
