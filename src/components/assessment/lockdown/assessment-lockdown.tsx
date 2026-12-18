@@ -81,6 +81,33 @@ export async function requestAssessmentFullscreen(): Promise<boolean> {
   return Boolean(document.fullscreenElement);
 }
 
+/**
+ * True when the desktop spans more than one monitor. Chrome and Edge report
+ * this (`screen.isExtended`); Firefox and Safari can't, so there the check is
+ * best effort and passes.
+ */
+export function hasExtraScreens(): boolean {
+  if (typeof window === "undefined") return false;
+  return (window.screen as Screen & { isExtended?: boolean }).isExtended === true;
+}
+
+/** `screen` is an EventTarget in Chrome and Edge (its "change" event); not in every browser's typings. */
+function screenEvents(): EventTarget | null {
+  const target = window.screen as Screen & Partial<EventTarget>;
+  return typeof target.addEventListener === "function" ? (target as unknown as EventTarget) : null;
+}
+
+/** Calls `listener` when a monitor is connected or removed (Chrome, Edge). Returns a cleanup. */
+export function onScreensChange(listener: () => void): () => void {
+  const target = screenEvents();
+  target?.addEventListener("change", listener);
+  return () => target?.removeEventListener("change", listener);
+}
+
+function canDetectExtraScreens(): boolean {
+  return typeof window !== "undefined" && "isExtended" in window.screen;
+}
+
 function isFullscreen() {
   return typeof document !== "undefined" && Boolean(document.fullscreenElement);
 }
@@ -97,6 +124,8 @@ type ReadinessCheck = {
 function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscreen: boolean) {
   const [device, setDevice] = useState<AssessmentDeviceEligibility | null>(null);
   const [screen, setScreen] = useState<ScreenEligibility | null>(null);
+  const [extraScreens, setExtraScreens] = useState(false);
+  const [screensDetectable, setScreensDetectable] = useState(true);
   const [online, setOnline] = useState(true);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(true);
   const [audioReady, setAudioReady] = useState(false);
@@ -107,6 +136,8 @@ function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscr
     const refresh = () => {
       setDevice(detectAssessmentDevice());
       setScreen(detectScreen());
+      setExtraScreens(hasExtraScreens());
+      setScreensDetectable(canDetectExtraScreens());
       setOnline(navigator.onLine);
       setFullscreenAvailable(Boolean(document.fullscreenEnabled));
     };
@@ -114,7 +145,10 @@ function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscr
     window.addEventListener("online", refresh);
     window.addEventListener("offline", refresh);
     window.addEventListener("resize", refresh);
+    // Fires when a monitor is connected or disconnected (Chrome, Edge).
+    screenEvents()?.addEventListener("change", refresh);
     return () => {
+      screenEvents()?.removeEventListener("change", refresh);
       window.removeEventListener("online", refresh);
       window.removeEventListener("offline", refresh);
       window.removeEventListener("resize", refresh);
@@ -160,6 +194,17 @@ function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscr
       icon: Monitor,
     },
     {
+      id: "single-screen",
+      label: "One monitor only",
+      detail: extraScreens
+        ? "More than one monitor is connected. Disconnect or switch off the others; this check updates by itself."
+        : screensDetectable
+          ? "One monitor detected"
+          : "This browser can't detect extra monitors. Use one monitor only; Chrome or Edge can check this for you.",
+      ready: !extraScreens,
+      icon: Monitor,
+    },
+    {
       id: "fullscreen",
       label: "Fullscreen lockdown",
       detail: !enforceFullscreen
@@ -199,7 +244,7 @@ function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscr
 
 const LOCKDOWN_RULES = [
   "The assessment fills your screen from now until you submit. Leaving fullscreen pauses it.",
-  "Phones and tablets are not supported. Stay on this desktop or laptop.",
+  "Phones and tablets are not supported. Stay on this desktop or laptop, using one monitor.",
   "Monitoring starts only when the assessed section opens. Instructions and practice are not monitored.",
   "Once the assessed section opens, switching tabs or windows, leaving fullscreen, copying and pasting are recorded.",
 ];
@@ -351,6 +396,7 @@ export function AssessmentLockdown({
   const [device, setDevice] = useState<{ supported: boolean } | null>(null);
   const [entered, setEntered] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [extraScreens, setExtraScreens] = useState(false);
 
   useEffect(() => {
     const deviceCheck = detectAssessmentDevice();
@@ -359,8 +405,14 @@ export function AssessmentLockdown({
     if (isFullscreen()) setEntered(true);
     setFullscreen(isFullscreen());
     const update = () => setFullscreen(isFullscreen());
+    const updateScreens = () => setExtraScreens(hasExtraScreens());
+    updateScreens();
     document.addEventListener("fullscreenchange", update);
-    return () => document.removeEventListener("fullscreenchange", update);
+    screenEvents()?.addEventListener("change", updateScreens);
+    return () => {
+      document.removeEventListener("fullscreenchange", update);
+      screenEvents()?.removeEventListener("change", updateScreens);
+    };
   }, []);
 
   const preparationLocked = enforceFullscreen && entered && !attemptMonitored;
@@ -403,6 +455,22 @@ export function AssessmentLockdown({
   return (
     <>
       {children}
+      {preparationLocked && extraScreens ? (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="lockdown-screens-title"
+          className="fixed inset-0 z-[91] grid place-items-center bg-background p-6 text-foreground"
+        >
+          <section className="max-w-md rounded-lg border border-border bg-card p-6 text-center">
+            <MonitorX className="mx-auto h-8 w-8 text-destructive" aria-hidden="true" />
+            <h2 id="lockdown-screens-title" className="mt-4 text-xl font-semibold">Use one monitor only</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              Another monitor was connected. Disconnect or switch it off to carry on; this screen clears by itself. You&apos;re still in preparation, so nothing has been recorded.
+            </p>
+          </section>
+        </div>
+      ) : null}
       {preparationLocked && !fullscreen ? (
         <div
           role="alertdialog"

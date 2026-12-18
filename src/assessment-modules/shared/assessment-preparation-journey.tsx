@@ -28,7 +28,7 @@ import {
   type AssessmentDeviceEligibility,
 } from "@/lib/assessment-device-eligibility";
 import { AssessmentRuntimeClient } from "@/lib/assessment-runtime-client";
-import { AssessmentLockdown } from "@/components/assessment/lockdown/assessment-lockdown";
+import { AssessmentLockdown, hasExtraScreens } from "@/components/assessment/lockdown/assessment-lockdown";
 import { PreparationTray } from "./preparation-tray";
 import type { AssessmentReadiness, LaunchEnvelope } from "../types";
 
@@ -182,6 +182,10 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
     setDeviceEligibility(latestDeviceEligibility);
     if (!latestDeviceEligibility.supported) {
       setLaunchError(latestDeviceEligibility.detail);
+      return;
+    }
+    if (hasExtraScreens()) {
+      setLaunchError("More than one monitor is connected. Disconnect or switch off the others before you begin.");
       return;
     }
     setLaunching(true);
