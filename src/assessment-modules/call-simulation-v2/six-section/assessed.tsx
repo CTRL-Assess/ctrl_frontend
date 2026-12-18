@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, CheckCircle2, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { TrackedAssessmentShell } from "../../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../../types";
 import { SixSectionCallRunner } from "./call-runner";
-import { CALL_COPY } from "./copy";
+import { CALL_COPY, COMPLETE_COPY } from "./copy";
 import { emptyLog, submissionFor, type CallLog, type SixSectionCall } from "./model";
 import { callPage, CallSimulationPagePosition } from "./page-position";
 
@@ -27,6 +28,24 @@ function SkipBriefing({ advance }: { advance: () => Promise<void> }) {
     </p>
   );
 }
+
+/** Leaves fullscreen before navigating, as the shell's own lock screen does. */
+async function leaveTo(href: string) {
+  if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+  window.location.href = href;
+}
+
+/**
+ * An interrupted assessed call cannot be resumed or skipped (the guide: an
+ * interruption is not completion). The platform's support and exit actions
+ * are the way out; the organiser decides on a new attempt.
+ */
+const interruptedActions = (
+  <div className="flex flex-wrap gap-2">
+    <Button type="button" className="min-h-11 flex-1" onClick={() => void leaveTo("/candidate-dashboard/help-support")}>Open support</Button>
+    <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={() => void leaveTo("/candidate-dashboard")}>Exit</Button>
+  </div>
+);
 
 const WELCOME_STATUSES = new Set(["idle", "briefing", "ready"]);
 
@@ -67,6 +86,30 @@ export function SixSectionAssessed({
       // Each call carries its own Next once its log is complete.
       canManuallyAdvance={(stageIndex) => stageIndex > calls.length}
       showFooter={(stageIndex) => stageIndex > calls.length}
+      // Time is shown by each call's bars; the server deadline still applies.
+      showClock={false}
+      showMonitoredLabel={false}
+      renderReceipt={(receipt) => (
+        <section aria-labelledby="complete-title" className="rounded-xl border border-primary/20 bg-primary/5 p-8 text-center">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-primary">{COMPLETE_COPY.eyebrow}</p>
+          <h2 id="complete-title" className="mt-2 text-2xl font-semibold">{COMPLETE_COPY.title}</h2>
+          <p className="mx-auto mt-3 max-w-xl leading-7 text-muted-foreground">{COMPLETE_COPY.detail}</p>
+          <dl className="mx-auto mt-6 grid max-w-xl gap-3 border border-border bg-card p-4 text-left text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">Receipt</dt>
+              <dd className="font-mono">{receipt.receiptId}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Received</dt>
+              <dd>{new Date(receipt.submittedAt).toLocaleString("en-GB")}</dd>
+            </div>
+          </dl>
+          <Button className="mt-7 rounded-sm" onClick={() => { window.location.href = "/candidate-dashboard"; }}>
+            Return to candidate portal
+          </Button>
+        </section>
+      )}
       buildSubmission={(state) => ({ scenarios: state.logs.map(submissionFor) })}
       renderPosition={(stageIndex, state) => {
         if (stageIndex === 0) return <CallSimulationPagePosition page={5} />;
@@ -75,7 +118,7 @@ export function SixSectionAssessed({
         const status = state.logs[stageIndex - 1]?.status ?? "idle";
         return <CallSimulationPagePosition page={callPage(callNumber, WELCOME_STATUSES.has(status))} />;
       }}
-      renderStage={({ stageIndex, state, setState, advance }) => {
+      renderStage={({ stageIndex, state, setState, advance, submit, isSubmitting }) => {
         if (stageIndex === 0) return <SkipBriefing advance={advance} />;
         if (stageIndex >= 1 && stageIndex <= calls.length) {
           const index = stageIndex - 1;
@@ -93,7 +136,11 @@ export function SixSectionAssessed({
                 logs[index] = log;
                 setState({ ...state, logs });
               }}
-              onNext={() => void advance()}
+              // Call two's "Click here to finish the assessment" submits at
+              // once: page 10 appears only when the server confirms it.
+              onNext={() => void (index === calls.length - 1 ? submit() : advance())}
+              nextBusy={index === calls.length - 1 && isSubmitting}
+              interruptedActions={interruptedActions}
             />
           );
         }
