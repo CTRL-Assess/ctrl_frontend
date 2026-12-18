@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
-import { Check, CircleHelp } from "lucide-react";
+import { useCallback, useEffect, useRef, type CSSProperties } from "react";
+import { Check, CircleHelp, ThumbsDown, ThumbsUp } from "lucide-react";
 import { AssessmentPreparationJourney } from "../shared/assessment-preparation-journey";
 import { ExplorationPreview } from "../shared/exploration-preview";
 import { TrackedAssessmentShell } from "../shared/tracked-assessment-shell";
@@ -28,6 +28,43 @@ function responseState(scenarios: Array<Pick<Scenario, "id">>): State {
       ]),
     ),
   };
+}
+
+/**
+ * One colour and letter per response, fixed to the response (never to the
+ * candidate's choice or to correctness), so the cards are easy to tell apart.
+ * No red, amber or green. The chip lightness keeps white letters ≥ 4.5:1.
+ */
+const RESPONSE_HUES = [
+  { hue: 205, saturation: 80, chip: 36 },
+  { hue: 268, saturation: 60, chip: 36 },
+  { hue: 178, saturation: 65, chip: 26 },
+  { hue: 325, saturation: 65, chip: 36 },
+  { hue: 32, saturation: 45, chip: 36 },
+  { hue: 222, saturation: 22, chip: 36 },
+] as const;
+
+function responseColour(index: number): CSSProperties {
+  const { hue, saturation, chip } = RESPONSE_HUES[index % RESPONSE_HUES.length];
+  return {
+    "--response-stripe": `hsl(${hue} ${saturation}% 50%)`,
+    "--response-chip": `hsl(${hue} ${saturation}% ${chip}%)`,
+    "--response-tint": `hsl(${hue} ${saturation}% 50% / 0.07)`,
+  } as CSSProperties;
+}
+
+const responseLetter = (index: number) => String.fromCharCode(65 + index);
+
+function LetterChip({ index, className = "" }: { index: number; className?: string }) {
+  return (
+    <span
+      style={responseColour(index)}
+      className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-sm bg-[color:var(--response-chip)] px-1.5 text-sm font-bold text-white ${className}`}
+      aria-hidden="true"
+    >
+      {responseLetter(index)}
+    </span>
+  );
 }
 
 function BestWorstWorkspace({
@@ -82,23 +119,48 @@ function BestWorstWorkspace({
         </p>
       </div>
 
+      <div className="grid gap-2 border-b border-border px-5 py-3 text-sm sm:grid-cols-2 sm:px-6" aria-live="polite">
+        {(["bestOptionId", "worstOptionId"] as const).map((kind) => {
+          const chosen = scenario.options.findIndex((option) => option.id === response[kind]);
+          const Icon = kind === "bestOptionId" ? ThumbsUp : ThumbsDown;
+          return (
+            <p key={kind} className="flex items-center gap-2">
+              <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <span className="text-muted-foreground">{kind === "bestOptionId" ? "Most effective:" : "Least effective:"}</span>
+              {chosen >= 0 ? (
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <LetterChip index={chosen} className="h-6 min-w-6 text-xs" />
+                  Response {responseLetter(chosen)}
+                </span>
+              ) : (
+                <span className="font-medium text-muted-foreground">not chosen yet</span>
+              )}
+            </p>
+          );
+        })}
+      </div>
+
       <fieldset>
         <legend className="sr-only">Choose the most and least effective responses</legend>
-        <ul className="divide-y divide-border">
+        <ul className="space-y-2 p-3 sm:p-4">
           {scenario.options.map((option, index) => {
             const best = response.bestOptionId === option.id;
             const worst = response.worstOptionId === option.id;
             return (
               <li
                 key={option.id}
-                className={`grid gap-3 border-l-2 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6 ${
-                  best ? "border-l-success bg-success/5" : worst ? "border-l-destructive bg-destructive/5" : "border-l-transparent"
+                style={responseColour(index)}
+                className={`grid gap-3 rounded-md border border-l-[6px] border-border border-l-[color:var(--response-stripe)] bg-[color:var(--response-tint)] p-3 transition-shadow motion-reduce:transition-none sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-4 ${
+                  best || worst ? "shadow-sm ring-2 ring-primary/60" : ""
                 }`}
               >
-                <p className="text-sm leading-6">
-                  <span className="mr-2 font-semibold">{index + 1}.</span>
-                  {option.label}
-                </p>
+                <div className="flex items-start gap-3">
+                  <LetterChip index={index} />
+                  <p className="text-sm leading-6">
+                    <span className="sr-only">Response {responseLetter(index)}: </span>
+                    {option.label}
+                  </p>
+                </div>
                 <div className="grid grid-cols-2 gap-2 sm:w-[19rem]">
                   <ChoiceButton
                     name={`${scenario.id}-best`}
@@ -106,7 +168,7 @@ function BestWorstWorkspace({
                     checked={best}
                     tone="success"
                     label="Most effective"
-                    accessibleLabel={`${option.label}: most effective`}
+                    accessibleLabel={`Response ${responseLetter(index)}, ${option.label}: most effective`}
                     onSelect={() => choose("bestOptionId", option.id)}
                   />
                   <ChoiceButton
@@ -115,7 +177,7 @@ function BestWorstWorkspace({
                     checked={worst}
                     tone="destructive"
                     label="Least effective"
-                    accessibleLabel={`${option.label}: least effective`}
+                    accessibleLabel={`Response ${responseLetter(index)}, ${option.label}: least effective`}
                     onSelect={() => choose("worstOptionId", option.id)}
                   />
                 </div>
@@ -148,12 +210,14 @@ function ChoiceButton({
 }) {
   const selected =
     tone === "success"
-      ? "border-success bg-success/15 text-foreground"
-      : "border-destructive bg-destructive/15 text-foreground";
+      // Fixed darker fills: white text stays ≥ 4.5:1 in every theme.
+      ? "border-[hsl(152_65%_28%)] bg-[hsl(152_65%_28%)] text-white"
+      : "border-[hsl(0_70%_42%)] bg-[hsl(0_70%_42%)] text-white";
+  const Icon = tone === "success" ? ThumbsUp : ThumbsDown;
   return (
     <label
       className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border px-3 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
-        checked ? selected : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+        checked ? `${selected} font-semibold shadow-sm` : "border-border bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground"
       }`}
     >
       <input
@@ -165,7 +229,7 @@ function ChoiceButton({
         aria-label={accessibleLabel}
         className="sr-only"
       />
-      {checked ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+      <Icon className="h-4 w-4" aria-hidden="true" />
       {label}
     </label>
   );
