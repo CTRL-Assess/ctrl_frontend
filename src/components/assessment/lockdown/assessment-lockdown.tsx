@@ -97,6 +97,13 @@ function screenEvents(): EventTarget | null {
   return typeof target.addEventListener === "function" ? (target as unknown as EventTarget) : null;
 }
 
+/** Calls `listener` when a monitor is connected or removed (Chrome, Edge). Returns a cleanup. */
+export function onScreensChange(listener: () => void): () => void {
+  const target = screenEvents();
+  target?.addEventListener("change", listener);
+  return () => target?.removeEventListener("change", listener);
+}
+
 function canDetectExtraScreens(): boolean {
   return typeof window !== "undefined" && "isExtended" in window.screen;
 }
