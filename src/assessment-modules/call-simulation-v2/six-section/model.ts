@@ -55,6 +55,8 @@ export type SixSectionPractice = SixSectionCall & {
     sections: Array<{ title: string; text: string }>;
     mediaId: string | null;
     videoMediaId: string | null;
+    /** Turns of the example video, in order (onboarding-content.mjs demoClips). */
+    transcript?: Array<{ role: string; text: string }>;
   };
 };
 
