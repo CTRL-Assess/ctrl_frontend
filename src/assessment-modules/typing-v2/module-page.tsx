@@ -279,7 +279,9 @@ function TimedTypingWorkspace({
               const status = typed === undefined
                 ? "text-muted-foreground"
                 : typed === character
-                  ? "text-[hsl(var(--typing-correct))]"
+                  // Underlined like errors so typed text reads as typed; a
+                  // correct space also gets a green tint so it stays visible.
+                  ? `text-[hsl(var(--typing-correct))] underline decoration-[hsl(var(--typing-correct))] decoration-2 underline-offset-[5px]${character === " " ? " rounded-[2px] bg-[hsl(var(--typing-correct)/0.16)]" : ""}`
                   // Not colour alone: tinted background plus a thick underline,
                   // which also makes a mistyped space visible.
                   : "rounded-[2px] bg-[hsl(var(--typing-error)/0.14)] text-[hsl(var(--typing-error))] underline decoration-[hsl(var(--typing-error))] decoration-2 underline-offset-[5px]";
