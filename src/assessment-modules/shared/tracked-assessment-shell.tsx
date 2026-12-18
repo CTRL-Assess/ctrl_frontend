@@ -40,6 +40,7 @@ import {
   closedAttemptReason,
   type PageVisibility,
 } from "@/lib/assessment-runtime-client";
+import { hasExtraScreens, onScreensChange } from "@/components/assessment/lockdown/assessment-lockdown";
 import { CandidateSessionService } from "@/services/candidate-session.service";
 import type { LaunchEnvelope } from "../types";
 import { AssessmentPositionStrip } from "./assessment-position-strip";
@@ -519,6 +520,20 @@ export function TrackedAssessmentShell<TContent, TState>(
     }
     if (launch.integrity.pauseOnFullscreenExit)
       document.addEventListener("fullscreenchange", fullscreen);
+    // One monitor only: a monitor connected during the attempt is recorded
+    // and pauses the assessment until it is removed (Chrome, Edge).
+    const SCREEN_REASON =
+      "The assessment paused because another monitor is connected. Disconnect or switch it off to resume.";
+    const screens = () => {
+      if (!hasExtraScreens()) return;
+      void recordEvent("screen_extended");
+      setPauseReason(SCREEN_REASON);
+    };
+    let stopScreens = () => {};
+    if (launch.integrity.pauseOnHidden) {
+      stopScreens = onScreensChange(screens);
+      screens();
+    }
     if (launch.integrity.blockClipboard) {
       document.addEventListener("copy", blockClipboard);
       document.addEventListener("cut", blockClipboard);
@@ -537,6 +552,7 @@ export function TrackedAssessmentShell<TContent, TState>(
       document.removeEventListener("cut", blockClipboard);
       document.removeEventListener("paste", blockClipboard);
       document.removeEventListener("contextmenu", blockContext);
+      stopScreens();
     };
   }, [launch.integrity, locked, receipt, recordEvent]);
 
@@ -668,11 +684,17 @@ export function TrackedAssessmentShell<TContent, TState>(
   submitRef.current = submit;
 
   const resume = useCallback(async () => {
+    if (launch.integrity.pauseOnHidden && hasExtraScreens()) {
+      setPauseReason(
+        "Another monitor is still connected. Disconnect or switch it off to resume.",
+      );
+      return;
+    }
     if (document.fullscreenEnabled && !document.fullscreenElement) {
       await document.documentElement.requestFullscreen().catch(() => undefined);
     }
     setPauseReason(null);
-  }, []);
+  }, [launch.integrity.pauseOnHidden]);
 
   const restart = useCallback(async () => {
     setRestarting(true);
