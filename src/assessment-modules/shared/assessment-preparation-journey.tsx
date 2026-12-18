@@ -68,6 +68,8 @@ export type ModulePreparation<TPractice, TPracticeState> = {
 type Props<TPractice, TPracticeState, TContent> = {
   candidateSessionDocumentId: string;
   slug: string;
+  /** Wording of the display options panel; see AssessmentAccessibilityControl. */
+  accessibilityVariant?: "default" | "call-simulation";
   createPracticeState: (practice: TPractice) => TPracticeState;
   isPracticeComplete: (state: TPracticeState) => boolean;
   renderPractice: (
@@ -88,6 +90,7 @@ type Props<TPractice, TPracticeState, TContent> = {
 export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent>({
   candidateSessionDocumentId,
   slug,
+  accessibilityVariant = "default",
   createPracticeState,
   isPracticeComplete,
   renderPractice,
@@ -347,7 +350,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   return (
     <AssessmentLockdown assessmentTitle={readiness.module.title} needsAudio={needsAudio} attemptMonitored={false}>
     <main id="main-content" className="min-h-screen bg-background text-foreground">
-      <AssessmentAccessibilityControl settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} />
+      <AssessmentAccessibilityControl settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} variant={accessibilityVariant} />
       <header className="bg-primary text-primary-foreground">
         <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8 sm:py-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
