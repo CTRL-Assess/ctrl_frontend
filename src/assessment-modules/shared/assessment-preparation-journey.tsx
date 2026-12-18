@@ -30,6 +30,7 @@ import {
 import { AssessmentRuntimeClient } from "@/lib/assessment-runtime-client";
 import { AssessmentLockdown } from "@/components/assessment/lockdown/assessment-lockdown";
 import { AssessmentPositionStrip } from "./assessment-position-strip";
+import { InstructionsGuidance } from "./instructions-guidance";
 import type { AssessmentReadiness, LaunchEnvelope } from "../types";
 
 type Props<TPractice, TPracticeState, TContent> = {
@@ -371,15 +372,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
               <h2 ref={stageHeadingRef} tabIndex={-1} id="brief-title" className="mt-1 text-xl font-semibold">Instructions</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">Read the guidance below before you begin. You can return to this page during preparation.</p>
             </div>
-            <h3 className="px-5 pt-5 text-sm font-semibold">Written guidance</h3>
-            <ul className="divide-y divide-border">
-              {readiness.instructions.map((instruction) => (
-                <li key={instruction} className="flex gap-3 bg-card p-4 text-sm leading-6">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span>{instruction}</span>
-                </li>
-              ))}
-            </ul>
+            <InstructionsGuidance instructions={readiness.instructions} requirements={readiness.requirements} />
             {renderInstructionMedia?.(readiness.practice, readiness.media)}
           </section>}
 
