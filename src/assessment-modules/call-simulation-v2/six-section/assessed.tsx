@@ -8,7 +8,7 @@ import type { LaunchEnvelope } from "../../types";
 import { SixSectionCallRunner } from "./call-runner";
 import { CALL_COPY } from "./copy";
 import { emptyLog, submissionFor, type CallLog, type SixSectionCall } from "./model";
-import { callPage, CallSimulationPagePosition } from "./page-position";
+import { AssessmentPositionStrip } from "../../shared/assessment-position-strip";
 
 export type SixSectionContent = { scenarios: SixSectionCall[] };
 export type SixSectionState = { logs: CallLog[] };
@@ -56,7 +56,11 @@ function SkipBriefing({ advance }: { advance: () => Promise<void> }) {
   );
 }
 
-const WELCOME_STATUSES = new Set(["idle", "briefing", "ready"]);
+const ASSESSED_STEPS = [
+  { id: "call-1", kind: "call", title: "Assessed call 1", assessed: true },
+  { id: "call-2", kind: "call", title: "Assessed call 2", assessed: true },
+  { id: "submission", kind: "review", title: "Submission", assessed: true },
+] as const;
 
 /**
  * The assessed section of 2.0.0: one stage per call (each with its own
@@ -102,13 +106,16 @@ export function SixSectionAssessed({
         stageIndex >= 1 && stageIndex <= calls.length ? "Next becomes available when the recording ends." : null
       }
       buildSubmission={(state) => ({ scenarios: state.logs.map(submissionFor) })}
-      renderPosition={(stageIndex, state) => {
-        if (stageIndex === 0) return <CallSimulationPagePosition page={5} />;
-        if (stageIndex > calls.length) return <CallSimulationPagePosition page={9} />;
-        const callNumber = stageIndex === 1 ? 1 : 2;
-        const status = state.logs[stageIndex - 1]?.status ?? "idle";
-        return <CallSimulationPagePosition page={callPage(callNumber, WELCOME_STATUSES.has(status))} />;
-      }}
+      // The same strip as the other assessments: call one, call two,
+      // submission. Call one's welcome was "Ready to start" in preparation.
+      stageTitle={(stageIndex) => ASSESSED_STEPS[Math.min(Math.max(stageIndex, 1), calls.length + 1) - 1]?.title ?? null}
+      renderPosition={(stageIndex) => (
+        <AssessmentPositionStrip
+          nodes={ASSESSED_STEPS}
+          currentIndex={Math.min(Math.max(stageIndex, 1), calls.length + 1) - 1}
+          appearance="soft"
+        />
+      )}
       renderStage={({ stageIndex, state, setState, advance }) => {
         if (stageIndex === 0) return <SkipBriefing advance={advance} />;
         if (stageIndex >= 1 && stageIndex <= calls.length) {
