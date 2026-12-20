@@ -29,7 +29,7 @@ const SKILLS = [
   { title: "Using the log", text: "Finding the right section and putting information in the correct fields." },
 ] as const;
 
-export function CallSimulationWelcome({ headingRef, onNext }: { headingRef: HeadingRef; onNext: () => void }) {
+export function CallSimulationWelcome({ headingRef }: { headingRef: HeadingRef }) {
   return (
     <section aria-labelledby="welcome-title" className="rounded-xl border border-border bg-card p-6 sm:p-8">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(250px,360px)] lg:items-start">
@@ -63,9 +63,6 @@ export function CallSimulationWelcome({ headingRef, onNext }: { headingRef: Head
           </article>
         ))}
       </div>
-      <div className="mt-8 border-t border-border pt-6">
-        <Button type="button" className="min-h-11 px-6" onClick={onNext}>Next: instructions</Button>
-      </div>
     </section>
   );
 }
@@ -74,14 +71,10 @@ export function CallSimulationInstructions({
   headingRef,
   practice,
   media,
-  onBack,
-  onNext,
 }: {
   headingRef: HeadingRef;
   practice: SixSectionPractice;
   media: Record<string, MediaReference>;
-  onBack: () => void;
-  onNext: () => void;
 }) {
   const audioUrl = practice.instructions.mediaId ? media[practice.instructions.mediaId]?.url : undefined;
   const videoUrl = practice.instructions.videoMediaId ? media[practice.instructions.videoMediaId]?.url : undefined;
@@ -186,9 +179,7 @@ export function CallSimulationInstructions({
       <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <p className="text-sm">Next, you can explore the log yourself before the practice call.</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" className="min-h-11" onClick={onBack}>Back to welcome</Button>
           {soundCheck.button}
-          <Button type="button" className="min-h-11 px-6" onClick={onNext}>Next: explore the incident log</Button>
         </div>
         {soundCheck.status}
       </div>
