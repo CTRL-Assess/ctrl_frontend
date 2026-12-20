@@ -87,7 +87,7 @@ export function PreparationTray({
                 <li
                   key={title}
                   aria-current={isCurrent ? "step" : undefined}
-                  className={`flex min-w-0 items-center ${index < steps.length - 1 ? "flex-1" : ""}`}
+                  className={`flex items-center ${isCurrent ? "min-w-fit" : "min-w-0"} ${index < steps.length - 1 ? "flex-1" : ""}`}
                 >
                   {done && onJump ? (
                     <button
