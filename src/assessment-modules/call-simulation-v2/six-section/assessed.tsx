@@ -156,7 +156,7 @@ export function SixSectionAssessed({
         const status = state.logs[stageIndex - 1]?.status ?? "idle";
         return <CallSimulationPagePosition page={callPage(callNumber, WELCOME_STATUSES.has(status))} />;
       }}
-      renderStage={({ stageIndex, state, setState, advance, submit, isSubmitting }) => {
+      renderStage={({ stageIndex, state, setState, advance }) => {
         if (stageIndex === 0) return <SkipBriefing advance={advance} />;
         if (stageIndex >= 1 && stageIndex <= calls.length) {
           const index = stageIndex - 1;

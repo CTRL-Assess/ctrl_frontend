@@ -683,13 +683,14 @@ export function TrackedAssessmentShell<TContent, TState>(
         1,
         Math.round((Date.now() - startedAt.current) / 1_000),
       );
-      setReceipt(
-        await AssessmentRuntimeClient.submit(
-          launch.attemptId,
-          submissionKey.current,
-          buildSubmission(state, elapsedSeconds),
-        ),
+      const confirmed = await AssessmentRuntimeClient.submit(
+        launch.attemptId,
+        submissionKey.current,
+        buildSubmission(state, elapsedSeconds),
       );
+      // A failed earlier try left its error on screen: clear it with the receipt.
+      setError(null);
+      setReceipt(confirmed);
       CandidateSessionService.invalidateApplications();
       notifyAssessmentCompleted(launch.module.slug ?? title);
       setStageIndex(launch.stageGraph.nodes.length - 1);

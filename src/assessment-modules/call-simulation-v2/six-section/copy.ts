@@ -61,7 +61,7 @@ export const PHASE_COPY = {
   closed: { title: "Time ended · log locked", detail: "Listen to the closing instruction. Next will then become available." },
   done: { title: "Log complete", detail: "Your entries are locked. Select Next when you are ready." },
   // client.mjs: an interrupted call is closed, never complete.
-  interrupted: { title: "Call interrupted", detail: "Your entries are saved, but this call cannot be resumed. Return to welcome and contact your assessment organiser before starting another test." },
+  interrupted: { title: "Call interrupted", detail: "Your entries are saved, but this call cannot be resumed. Contact your assessment organiser before starting another test." },
   // Practice only: the same first sentence; the practice can run again.
   practiceInterrupted: { title: "Call interrupted", detail: "Your entries are saved, but this call cannot be resumed." },
 } as const;
