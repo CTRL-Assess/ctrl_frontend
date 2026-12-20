@@ -107,6 +107,8 @@ type Props<TContent, TState> = {
    * place of "This step moves on automatically." (null keeps that text).
    */
   footerNote?: (stageIndex: number) => string | null;
+  /** Header name for a stage, in place of the stage graph's title. */
+  stageTitle?: (stageIndex: number) => string | null;
 };
 
 /** Stages named in the header rather than counted ("Briefing", "Break"). */
@@ -222,6 +224,7 @@ export function TrackedAssessmentShell<TContent, TState>(
     renderPosition,
     showFooter = () => true,
     footerNote,
+    stageTitle,
   } = props;
   const [restoredProgress] = useState(() =>
     restoreAssessmentProgress(
@@ -785,7 +788,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           <div className="min-w-0 flex-1">
             <p className={`truncate text-xs ${redesigned ? "font-medium text-primary" : "text-muted-foreground"}`}>{title}</p>
             <p className="truncate text-sm font-semibold">
-              {currentNode?.title ?? "Assessment"}
+              {stageTitle?.(stageIndex) ?? currentNode?.title ?? "Assessment"}
               {progressLabel ? (
                 <span className="ml-2 font-normal tabular-nums text-muted-foreground">
                   {progressLabel}
