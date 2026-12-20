@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -19,6 +20,13 @@ type Props = {
  * steps can be revisited by clicking them; later ones are reached by Continue.
  */
 export function PreparationTray({ steps, current, nextLabel, onBack, onNext, onJump }: Props) {
+  const hasNext = Boolean(nextLabel);
+  // Keep the last label while the button slides out, so it does not go blank.
+  const [shownLabel, setShownLabel] = useState(nextLabel);
+  useEffect(() => {
+    if (nextLabel) setShownLabel(nextLabel);
+  }, [nextLabel]);
+
   return (
     <nav
       aria-label="Your place in preparation"
@@ -95,27 +103,39 @@ export function PreparationTray({ steps, current, nextLabel, onBack, onNext, onJ
           </ol>
         </div>
 
-        <div className="flex items-center justify-between gap-3 lg:justify-end">
+        <div className="flex items-center justify-between gap-3 lg:min-w-[28rem] lg:justify-end">
           <p className="hidden text-xs font-medium tabular-nums text-muted-foreground sm:block lg:hidden">
             Step {current + 1} of {steps.length}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center">
             <Button
               type="button"
               variant="outline"
-              className="min-h-11"
+              className="min-h-11 lg:w-24 lg:shrink-0"
               onClick={onBack}
               disabled={current === 0}
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </Button>
-            {nextLabel ? (
-              <Button type="button" className="min-h-11" onClick={onNext}>
-                {nextLabel}
+            {/* Next slides in and out instead of leaving a blank slot. The
+                padding keeps its focus ring clear of the clipping edge. */}
+            <div
+              aria-hidden={!hasNext}
+              className={`-my-1 overflow-hidden py-1 transition-all duration-300 ease-out motion-reduce:transition-none [html[data-ctrl-motion=reduced]_&]:transition-none ${
+                hasNext ? "-mr-1 ml-1 max-w-[16.5rem] px-1 opacity-100" : "mx-0 max-w-0 px-0 opacity-0"
+              }`}
+            >
+              <Button
+                type="button"
+                className="min-h-11 shrink-0 whitespace-nowrap lg:w-[16rem]"
+                onClick={onNext}
+                tabIndex={hasNext ? undefined : -1}
+              >
+                {shownLabel}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
-            ) : null}
+            </div>
           </div>
         </div>
       </div>
