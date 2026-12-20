@@ -97,10 +97,11 @@ export function callClocks(timing: CallTiming, status: CallStatus, phase: CallPh
 }
 
 /**
- * Full-width call and review countdowns in minutes and seconds, side by side.
- * The running clock is highlighted; the review clock turns amber for its last
- * ten seconds. Times come from the recording itself, so they stay in step
- * with the audio.
+ * Full-width countdown for the part of the call that is running: call time
+ * until the call ends, then review time. One clock at a time; when the call
+ * ends the review clock slides in (a plain swap with Reduce motion). The
+ * review clock turns amber for its last ten seconds. Times come from the
+ * recording itself, so they stay in step with the audio.
  */
 export function CallTimeBand({
   timing,
@@ -115,19 +116,22 @@ export function CallTimeBand({
 }) {
   const clocks = callClocks(timing, status, phase, seconds);
   const warning = phase === "review" && seconds >= timing.warningSeconds;
+  const showReview = clocks.call.state === "finished";
+  const meter: Meter = showReview
+    ? { label: "Review time", ...clocks.review, warning, waitingText: "Starts in a moment" }
+    : { label: "Call time", ...clocks.call, warning: false, waitingText: "Starts when the caller begins" };
   return (
-    <div className="border-y border-primary/20 bg-primary/5 px-5 py-4 sm:px-6">
-      <p className="sr-only">Time for this call</p>
-      <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:items-stretch">
-        <span className="hidden h-full items-center text-primary sm:flex" aria-hidden="true">
+    <div className="overflow-hidden border-t border-primary/20 bg-primary/5 px-5 py-4 sm:px-6">
+      <div className="flex items-stretch gap-3">
+        <span className="hidden items-center text-primary sm:flex" aria-hidden="true">
           <Clock3 className="h-5 w-5" />
         </span>
-        <TimeMeter
-          meter={{ label: "Call time", ...clocks.call, warning: false, waitingText: "Starts when the caller begins" }}
-        />
-        <TimeMeter
-          meter={{ label: "Review time", ...clocks.review, warning, waitingText: "Starts after the call" }}
-        />
+        <div
+          key={meter.label}
+          className="min-w-0 flex-1 duration-500 ease-out animate-in fade-in slide-in-from-right-8 motion-reduce:animate-none [html[data-ctrl-motion=reduced]_&]:animate-none"
+        >
+          <TimeMeter meter={meter} />
+        </div>
       </div>
     </div>
   );
