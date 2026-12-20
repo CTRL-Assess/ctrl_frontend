@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { TrackedAssessmentShell } from "../../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../../types";
 import { SixSectionCallRunner } from "./call-runner";
-import { CALL_COPY, COMPLETE_COPY, FINISH_LABEL, NEXT_CALL_LABEL } from "./copy";
+import { CALL_COPY, COMPLETE_COPY } from "./copy";
 import { emptyLog, submissionFor, type CallLog, type SixSectionCall } from "./model";
 import { callPage, CallSimulationPagePosition } from "./page-position";
 
@@ -110,20 +110,12 @@ export function SixSectionAssessed({
         }
         return null;
       }}
-      // As in the other assessments, the way on sits in the sticky footer.
-      // It appears on a call's log once the recording has ended; call two's
-      // submits at once, and the receipt appears only when the server
-      // confirms it. An interrupted assessed call has no way on (see above).
-      canManuallyAdvance={(stageIndex, state) =>
-        stageIndex > calls.length || (stageIndex >= 1 && state.logs[stageIndex - 1]?.status === "done")
+      // Each call's Next sits in its countdown band once the log closes.
+      // While the recording plays, the footer says when Next will appear.
+      canManuallyAdvance={(stageIndex) => stageIndex > calls.length}
+      showFooter={(stageIndex, state) =>
+        stageIndex > calls.length || (stageIndex >= 1 && state.logs[stageIndex - 1]?.status === "playing")
       }
-      continueLabel={(stageIndex) => (stageIndex === calls.length ? FINISH_LABEL : NEXT_CALL_LABEL)}
-      submitsFrom={(stageIndex) => stageIndex === calls.length}
-      showFooter={(stageIndex, state) => {
-        if (stageIndex > calls.length) return true;
-        const status = state.logs[stageIndex - 1]?.status ?? "idle";
-        return stageIndex >= 1 && !WELCOME_STATUSES.has(status) && status !== "interrupted";
-      }}
       footerNote={(stageIndex) =>
         stageIndex >= 1 && stageIndex <= calls.length ? "Next becomes available when the recording ends." : null
       }
@@ -156,7 +148,7 @@ export function SixSectionAssessed({
         const status = state.logs[stageIndex - 1]?.status ?? "idle";
         return <CallSimulationPagePosition page={callPage(callNumber, WELCOME_STATUSES.has(status))} />;
       }}
-      renderStage={({ stageIndex, state, setState, advance }) => {
+      renderStage={({ stageIndex, state, setState, advance, submit, isSubmitting }) => {
         if (stageIndex === 0) return <SkipBriefing advance={advance} />;
         if (stageIndex >= 1 && stageIndex <= calls.length) {
           const index = stageIndex - 1;
@@ -174,6 +166,10 @@ export function SixSectionAssessed({
                 logs[index] = log;
                 setState({ ...state, logs });
               }}
+              // Call two's "Click here to finish the assessment" submits at
+              // once: page 10 appears only when the server confirms it.
+              onNext={() => void (index === calls.length - 1 ? submit() : advance())}
+              nextBusy={index === calls.length - 1 && isSubmitting}
               interruptedActions={interruptedActions}
             />
           );

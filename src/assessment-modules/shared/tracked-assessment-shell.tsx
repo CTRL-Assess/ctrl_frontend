@@ -119,11 +119,6 @@ type Props<TContent, TState> = {
   showMonitoredLabel?: boolean;
   /** Replaces the default receipt page once the server confirms submission. */
   renderReceipt?: (receipt: Receipt) => ReactNode;
-  /**
-   * Stages whose footer button submits the assessment instead of moving on
-   * (Call Simulation submits from call two's log; there is no review page).
-   */
-  submitsFrom?: (stageIndex: number) => boolean;
   /** Wording of the redesigned display options panel. */
   accessibilityVariant?: "default" | "call-simulation";
 };
@@ -241,7 +236,6 @@ export function TrackedAssessmentShell<TContent, TState>(
     renderPosition,
     showFooter = () => true,
     footerNote,
-    submitsFrom = () => false,
     accessibilityVariant = "default",
     showClock = true,
     showMonitoredLabel = true,
@@ -968,10 +962,10 @@ export function TrackedAssessmentShell<TContent, TState>(
                   {stageIndex < reviewIndex && canManuallyAdvance(stageIndex, state) ? (
                     <Button
                       className="min-h-11 rounded-sm px-6"
-                      onClick={() => void (submitsFrom(stageIndex) ? submit() : next())}
-                      disabled={saving || submitting || locked || timeExpired || advanceHeld}
+                      onClick={() => void next()}
+                      disabled={saving || locked || timeExpired || advanceHeld}
                     >
-                      {saving || submitting ? (
+                      {saving ? (
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                       ) : null}
                       {advanceHeld && stageTimer
