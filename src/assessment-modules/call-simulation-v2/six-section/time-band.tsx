@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Clock3 } from "lucide-react";
 import { formatClock } from "../../shared/stage-timer";
 import type { CallPhase, CallStatus, CallTiming } from "./model";
@@ -108,11 +109,14 @@ export function CallTimeBand({
   status,
   phase,
   seconds,
+  action,
 }: {
   timing: CallTiming;
   status: CallStatus;
   phase: CallPhase | null;
   seconds: number;
+  /** The way on (Next, or Return to welcome), beside the countdown once the log closes. */
+  action?: ReactNode;
 }) {
   const clocks = callClocks(timing, status, phase, seconds);
   const warning = phase === "review" && seconds >= timing.warningSeconds;
@@ -122,7 +126,8 @@ export function CallTimeBand({
     : { label: "Call time", ...clocks.call, warning: false, waitingText: "Starts when the caller begins" };
   return (
     <div className="overflow-hidden border-t border-primary/20 bg-primary/5 px-5 py-4 sm:px-6">
-      <div className="flex items-stretch gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+        <div className="flex min-w-0 flex-1 items-stretch gap-3">
         <span className="hidden items-center text-primary sm:flex" aria-hidden="true">
           <Clock3 className="h-5 w-5" />
         </span>
@@ -132,6 +137,12 @@ export function CallTimeBand({
         >
           <TimeMeter meter={meter} />
         </div>
+        </div>
+        {action ? (
+          <div className="flex shrink-0 flex-col justify-center gap-2 duration-500 animate-in fade-in motion-reduce:animate-none [html[data-ctrl-motion=reduced]_&]:animate-none sm:w-72">
+            {action}
+          </div>
+        ) : null}
       </div>
     </div>
   );
