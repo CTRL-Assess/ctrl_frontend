@@ -20,16 +20,19 @@ const preparation: ModulePreparation<SixSectionPractice, CallLog> = {
   header: { eyebrow: "CTRL / Call Simulation", tagline: "Listen, understand and record." },
   // The readiness dialog uses the approved sound-check wording (T18, T40).
   soundCheck: { label: SOUND_CHECK.label, confirmed: SOUND_CHECK.playing },
-  renderPage: (stage, { headingRef, goTo, practice, media }) =>
+  renderPage: (stage, { headingRef, practice, media }) =>
     stage === 0 ? (
-      <CallSimulationWelcome headingRef={headingRef} onNext={() => goTo(1)} />
+      <CallSimulationWelcome headingRef={headingRef} />
     ) : stage === 1 ? (
-      <CallSimulationInstructions headingRef={headingRef} practice={practice} media={media} onBack={() => goTo(0)} onNext={() => goTo(2)} />
+      <CallSimulationInstructions headingRef={headingRef} practice={practice} media={media} />
     ) : (
-      <SixSectionWalkthrough practice={practice} media={media} headingRef={headingRef} onFinish={() => goTo(3)} />
+      <SixSectionWalkthrough practice={practice} media={media} headingRef={headingRef} />
     ),
-  // The tray lists the preparation steps only, as in the other assessments.
-  renderPosition: (stage) => <CallSimulationPreparationTray step={stage} />,
+  // The tray lists the preparation steps only and carries Back and Next, as
+  // in the other assessments.
+  renderPosition: (stage, practiceState, goTo) => (
+    <CallSimulationPreparationTray step={stage} callRunning={stage === 3 && practiceState.status === "playing"} goTo={goTo} />
+  ),
   // Page 6: confirming assessed call one starts the attempt, then the call.
   renderAssessedWelcome: ({ headingRef, begin, launching }) => (
     <CallWelcome id="assessed-call-1" callNumber={1} headingRef={headingRef} onConfirm={begin} busy={launching} />

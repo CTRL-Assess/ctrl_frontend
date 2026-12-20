@@ -17,12 +17,10 @@ export function SixSectionWalkthrough({
   practice,
   media,
   headingRef,
-  onFinish,
 }: {
   practice: SixSectionPractice;
   media: Record<string, MediaReference>;
   headingRef?: RefObject<HTMLHeadingElement>;
-  onFinish: () => void;
 }) {
   const groups = practice.groups;
   const sections = practice.walkthrough;
@@ -47,11 +45,6 @@ export function SixSectionWalkthrough({
     }
   }, [active, spoken, audioUrl]);
   useEffect(() => () => audioRef.current?.pause(), []);
-  const finish = () => {
-    audioRef.current?.pause();
-    onFinish();
-  };
-
   return (
     <section aria-labelledby="walkthrough-title" className="rounded-xl border border-border bg-card p-6 sm:p-8">
       <audio ref={audioRef} preload="none" />
@@ -134,10 +127,9 @@ export function SixSectionWalkthrough({
           </div>
           <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
             <Button type="button" variant="outline" className="min-h-11" disabled={active === 0} onClick={() => setActive(active - 1)}>Previous</Button>
-            <Button type="button" className="min-h-11" onClick={() => (last ? finish() : setActive(active + 1))}>
-              {last ? "Continue to practice welcome" : "Next section"}
+            <Button type="button" className="min-h-11" disabled={last} onClick={() => setActive(active + 1)}>
+              Next section
             </Button>
-            <Button type="button" variant="outline" className="min-h-11" onClick={finish}>Finish walkthrough</Button>
           </div>
         </aside>
       </div>
