@@ -112,6 +112,14 @@ function isFullscreen() {
   return typeof document !== "undefined" && Boolean(document.fullscreenElement);
 }
 
+/**
+ * Wording of the audio check. A module can use its own approved sound-check
+ * wording (Call Simulation: "Check my sound"); the check itself is the same.
+ */
+export type SoundCheckCopy = { label: string; confirmed: string };
+
+const DEFAULT_SOUND_CHECK: SoundCheckCopy = { label: "Play test tone", confirmed: "Test tone confirmed" };
+
 type ReadinessCheck = {
   id: string;
   label: string;
@@ -121,7 +129,7 @@ type ReadinessCheck = {
   action?: { label: string; run: () => void };
 };
 
-function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscreen: boolean) {
+function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscreen: boolean, soundCheck: SoundCheckCopy) {
   const [device, setDevice] = useState<AssessmentDeviceEligibility | null>(null);
   const [screen, setScreen] = useState<ScreenEligibility | null>(null);
   const [extraScreens, setExtraScreens] = useState(false);
@@ -226,10 +234,10 @@ function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscr
       ? [{
           id: "audio",
           label: "Audio output",
-          detail: audioReady ? "Test tone confirmed" : "Play a short test tone and check you can hear it",
+          detail: audioReady ? soundCheck.confirmed : "Play a short test tone and check you can hear it",
           ready: audioReady,
           icon: Headphones,
-          action: audioReady ? undefined : { label: audioTesting ? "Playing…" : "Play test tone", run: () => void testAudio() },
+          action: audioReady ? undefined : { label: audioTesting ? "Playing…" : soundCheck.label, run: () => void testAudio() },
         }]
       : []),
   ];
@@ -260,16 +268,18 @@ export function ReadinessChecksDialog({
   onReady,
   onCancel,
   cancelLabel = "Not now",
+  soundCheck = DEFAULT_SOUND_CHECK,
 }: {
   open: boolean;
   assessmentTitle: string;
   needsAudio?: boolean;
+  soundCheck?: SoundCheckCopy;
   onReady: () => void | Promise<void>;
   onCancel: () => void;
   cancelLabel?: string;
 }) {
   const { enforceFullscreen } = useContext(AssessmentLockdownPolicy);
-  const { checks, allReady } = useReadinessChecks(open, needsAudio, enforceFullscreen);
+  const { checks, allReady } = useReadinessChecks(open, needsAudio, enforceFullscreen, soundCheck);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -385,11 +395,13 @@ export function AssessmentLockdown({
   assessmentTitle,
   needsAudio = false,
   attemptMonitored,
+  soundCheck,
   children,
 }: {
   assessmentTitle: string;
   needsAudio?: boolean;
   attemptMonitored: boolean;
+  soundCheck?: SoundCheckCopy;
   children: ReactNode;
 }) {
   const { enforceFullscreen } = useContext(AssessmentLockdownPolicy);
@@ -444,6 +456,7 @@ export function AssessmentLockdown({
           open
           assessmentTitle={assessmentTitle}
           needsAudio={needsAudio}
+          soundCheck={soundCheck}
           onReady={() => setEntered(true)}
           onCancel={() => { window.location.href = "/candidate-dashboard"; }}
           cancelLabel="Back to dashboard"

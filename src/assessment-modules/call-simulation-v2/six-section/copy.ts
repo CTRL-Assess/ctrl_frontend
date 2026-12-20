@@ -60,6 +60,17 @@ export const PHASE_COPY = {
   warning: { title: "Review your incident log", detail: "Ten seconds remaining." },
   closed: { title: "Time ended · log locked", detail: "Listen to the closing instruction. Next will then become available." },
   done: { title: "Log complete", detail: "Your entries are locked. Select Next when you are ready." },
+  // client.mjs: an interrupted call is closed, never complete.
+  interrupted: { title: "Call interrupted", detail: "Your entries are saved, but this call cannot be resumed. Contact your assessment organiser before starting another test." },
+  // Practice only: the same first sentence; the practice can run again.
+  practiceInterrupted: { title: "Call interrupted", detail: "Your entries are saved, but this call cannot be resumed." },
+} as const;
+
+/** Page 10 (client.mjs #complete), without the results it showed in the prototype. */
+export const COMPLETE_COPY = {
+  eyebrow: "All three calls complete",
+  title: "Your test is complete.",
+  detail: "Your assessed logs are now locked. Practice is unscored.",
 } as const;
 
 export const NEXT_CALL_LABEL = "Click here to move onto the next call";

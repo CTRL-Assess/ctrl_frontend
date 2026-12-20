@@ -46,7 +46,7 @@ import type { LaunchEnvelope } from "../types";
 import { AssessmentPositionStrip } from "./assessment-position-strip";
 import { StageTimerContext, formatClock, type StageTimer } from "./stage-timer";
 
-type Receipt = { receiptId: string; status: "received"; submittedAt: string };
+export type Receipt = { receiptId: string; status: "received"; submittedAt: string };
 type LockReason = NonNullable<ReturnType<typeof closedAttemptReason>>;
 
 /** How often the page saves a ready-to-submit draft for the server. */
@@ -76,6 +76,9 @@ type StageContext<TState> = {
   setState: (next: TState) => void;
   advance: (nextState?: TState) => Promise<void>;
   isSaving: boolean;
+  /** Submits from this stage, for stages that end the assessment themselves. */
+  submit: () => Promise<void>;
+  isSubmitting: boolean;
 };
 
 type Props<TContent, TState> = {
@@ -109,6 +112,15 @@ type Props<TContent, TState> = {
   footerNote?: (stageIndex: number) => string | null;
   /** Header name for a stage, in place of the stage graph's title. */
   stageTitle?: (stageIndex: number) => string | null;
+  /**
+   * False hides the header clock and its spoken time warnings. The server
+   * deadline and the automatic submission at the deadline still apply.
+   */
+  showClock?: boolean;
+  /** False hides the "Monitored" label; monitoring itself is unchanged. */
+  showMonitoredLabel?: boolean;
+  /** Replaces the default receipt page once the server confirms submission. */
+  renderReceipt?: (receipt: Receipt) => ReactNode;
   /** Wording of the redesigned display options panel. */
   accessibilityVariant?: "default" | "call-simulation";
 };
@@ -228,6 +240,9 @@ export function TrackedAssessmentShell<TContent, TState>(
     footerNote,
     stageTitle,
     accessibilityVariant = "default",
+    showClock = true,
+    showMonitoredLabel = true,
+    renderReceipt,
   } = props;
   const [restoredProgress] = useState(() =>
     restoreAssessmentProgress(
@@ -268,7 +283,11 @@ export function TrackedAssessmentShell<TContent, TState>(
   const stageIndexRef = useRef<number>(restoredProgress.stageIndex);
   const lastDraft = useRef<string | null>(null);
   const busy = useRef(false);
+  const submittingRef = useRef(false);
   const submitRef = useRef<(auto?: boolean) => Promise<void>>(async () => undefined);
+  // One idempotency key per attempt's submission: a retry after a lost
+  // response reuses it, so the server can recognise the same submission.
+  const submissionKey = useRef<string | null>(null);
   stateRef.current = state;
   stageIndexRef.current = stageIndex;
 
@@ -643,7 +662,7 @@ export function TrackedAssessmentShell<TContent, TState>(
   }, [beforeAdvance, closeFromServer, draftFor, launch.attemptId, stageIndex, state, validateStage]);
 
   const submit = useCallback(async (auto = false) => {
-    if (locked || autoSubmitted || receipt) return;
+    if (locked || autoSubmitted || receipt || submittingRef.current) return;
     if (!auto) {
       if (timeExpired) return;
       const validationError = validateStage(stageIndex, state);
@@ -653,19 +672,22 @@ export function TrackedAssessmentShell<TContent, TState>(
       }
     }
     setSubmitting(true);
+    submittingRef.current = true;
     busy.current = true;
+    submissionKey.current ??= crypto.randomUUID();
     try {
       const elapsedSeconds = Math.max(
         1,
         Math.round((Date.now() - startedAt.current) / 1_000),
       );
-      setReceipt(
-        await AssessmentRuntimeClient.submit(
-          launch.attemptId,
-          crypto.randomUUID(),
-          buildSubmission(state, elapsedSeconds),
-        ),
+      const confirmed = await AssessmentRuntimeClient.submit(
+        launch.attemptId,
+        submissionKey.current,
+        buildSubmission(state, elapsedSeconds),
       );
+      // A failed earlier try left its error on screen: clear it with the receipt.
+      setError(null);
+      setReceipt(confirmed);
       CandidateSessionService.invalidateApplications();
       notifyAssessmentCompleted(launch.module.slug ?? title);
       setStageIndex(launch.stageGraph.nodes.length - 1);
@@ -684,6 +706,7 @@ export function TrackedAssessmentShell<TContent, TState>(
       }
     } finally {
       busy.current = false;
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }, [
@@ -791,7 +814,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           <div className="min-w-0 flex-1">
             <p className={`truncate text-xs ${redesigned ? "font-medium text-primary" : "text-muted-foreground"}`}>{title}</p>
             <p className="truncate text-sm font-semibold">
-              {stageTitle?.(stageIndex) ?? currentNode?.title ?? "Assessment"}
+              {stageTitle?.(stageIndex) ?? currentNode?.title ?? "Assessment"}{" "}
               {progressLabel ? (
                 <span className="ml-2 font-normal tabular-nums text-muted-foreground">
                   {progressLabel}
@@ -799,13 +822,13 @@ export function TrackedAssessmentShell<TContent, TState>(
               ) : null}
             </p>
           </div>
-          <span
+          {showMonitoredLabel ? <span
             className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex"
             title="This attempt is monitored"
           >
             <RadioTower className="h-3.5 w-3.5" aria-hidden="true" /> Monitored
-          </span>
-          {clock ? (
+          </span> : null}
+          {clock && showClock ? (
             <div className="flex min-w-[6.5rem] flex-col items-end border-l border-border pl-4">
               <span className="text-[11px] leading-4 text-muted-foreground">{clock.label}</span>
               <span
@@ -821,7 +844,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           ) : null}
           {accessibilityControl}
           <span className="sr-only" aria-live="polite" aria-atomic="true">
-            {timerAnnouncement}
+            {showClock ? timerAnnouncement : null}
           </span>
         </div>
         <div
@@ -892,6 +915,8 @@ export function TrackedAssessmentShell<TContent, TState>(
                   Return to candidate portal
                 </Button>
               </section>
+            ) : receipt && renderReceipt ? (
+              renderReceipt(receipt)
             ) : receipt ? (
               <section
                 className="border border-border bg-card p-8 text-center"
@@ -933,7 +958,7 @@ export function TrackedAssessmentShell<TContent, TState>(
               <>
                 <div className="pb-8">
                   <StageTimerContext.Provider value={setStageTimer}>
-                    {renderStage({ stageIndex, state, setState, advance: next, isSaving: saving }, launch.content)}
+                    {renderStage({ stageIndex, state, setState, advance: next, isSaving: saving, submit: () => submit(), isSubmitting: submitting }, launch.content)}
                   </StageTimerContext.Provider>
                 </div>
                 {stageIndex === reviewIndex || showFooter(stageIndex, state) ? <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex min-h-16 items-center justify-end gap-4 border-t border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6">

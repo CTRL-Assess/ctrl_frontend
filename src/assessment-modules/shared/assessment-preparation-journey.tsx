@@ -24,7 +24,7 @@ import {
   type AssessmentDeviceEligibility,
 } from "@/lib/assessment-device-eligibility";
 import { AssessmentRuntimeClient } from "@/lib/assessment-runtime-client";
-import { AssessmentLockdown, hasExtraScreens } from "@/components/assessment/lockdown/assessment-lockdown";
+import { AssessmentLockdown, hasExtraScreens, type SoundCheckCopy } from "@/components/assessment/lockdown/assessment-lockdown";
 import { InstructionsGuidance } from "./instructions-guidance";
 import { PreparationTray } from "./preparation-tray";
 import type { AssessmentReadiness, LaunchEnvelope } from "../types";
@@ -51,6 +51,8 @@ export type PreparationPageContext<TPractice> = {
  */
 export type ModulePreparation<TPractice, TPracticeState> = {
   header: { eyebrow: string; tagline: string };
+  /** Wording of the audio check in the technical readiness dialog. */
+  soundCheck?: SoundCheckCopy;
   renderPage: (stage: 0 | 1 | 2, context: PreparationPageContext<TPractice>) => ReactNode;
   renderPosition: (
     stage: PreparationStage,
@@ -60,8 +62,9 @@ export type ModulePreparation<TPractice, TPracticeState> = {
   /**
    * The last stage: the module's own welcome for the first assessed call.
    * Its confirmation calls `begin`, which starts the attempt; the journey
-   * keeps device, network and launch messages and the support contact
-   * beneath it, with no second "begin" control or confirmation.
+   * keeps device, network and launch messages beneath it, with no second
+   * "begin" control or confirmation. Support stays in the platform layer:
+   * a locked or interrupted launch offers "Open support".
    */
   renderAssessedWelcome: (context: {
     headingRef: RefObject<HTMLHeadingElement>;
@@ -238,7 +241,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
 
   if (launch) {
     return (
-      <AssessmentLockdown assessmentTitle={readiness?.module.title ?? "Assessment"} needsAudio={needsAudio} attemptMonitored>
+      <AssessmentLockdown assessmentTitle={readiness?.module.title ?? "Assessment"} needsAudio={needsAudio} attemptMonitored soundCheck={preparation?.soundCheck}>
         {renderAssessment(launch, launchOrigin)}
       </AssessmentLockdown>
     );
@@ -361,7 +364,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   const readinessSteps = ["Welcome", "Instructions", "Explore", "Practice", "Assessed welcome"];
 
   return (
-    <AssessmentLockdown assessmentTitle={readiness.module.title} needsAudio={needsAudio} attemptMonitored={false}>
+    <AssessmentLockdown assessmentTitle={readiness.module.title} needsAudio={needsAudio} attemptMonitored={false} soundCheck={preparation?.soundCheck}>
     <main id="main-content" className="min-h-screen bg-background text-foreground">
       <AssessmentAccessibilityControl settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} variant={accessibilityVariant} />
       <header className="bg-primary text-primary-foreground">
@@ -538,9 +541,6 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             <div className="space-y-4">
               {preparation.renderAssessedWelcome({ headingRef: stageHeadingRef, begin: () => void begin(), launching })}
               {launchNotices}
-              <p className="text-sm text-muted-foreground">
-                {readiness.support.label}: <a className="underline underline-offset-4" href={`mailto:${readiness.support.email}`}>{readiness.support.email}</a>
-              </p>
             </div>
           ) : null}
           {!preparation && preparationStage === 4 && <section aria-labelledby="assessed-welcome-title" className="border border-border bg-card p-6 sm:p-8">

@@ -9,6 +9,7 @@ import type { LaunchEnvelope } from "../types";
 import { SixSectionAssessed, type SixSectionContent } from "./six-section/assessed";
 import { SixSectionCallRunner } from "./six-section/call-runner";
 import { CallWelcome } from "./six-section/call-welcome";
+import { SOUND_CHECK } from "./six-section/copy";
 import { emptyLog, type CallLog, type SixSectionPractice } from "./six-section/model";
 import { CallSimulationPreparationTray } from "./six-section/page-position";
 import { CallSimulationInstructions, CallSimulationWelcome } from "./six-section/preparation-pages";
@@ -17,6 +18,8 @@ import { SixSectionWalkthrough } from "./six-section/walkthrough";
 /** Welcome, instructions and walkthrough in the finalised CTRL wording. */
 const preparation: ModulePreparation<SixSectionPractice, CallLog> = {
   header: { eyebrow: "CTRL / Call Simulation", tagline: "Listen, understand and record." },
+  // The readiness dialog uses the approved sound-check wording (T18, T40).
+  soundCheck: { label: SOUND_CHECK.label, confirmed: SOUND_CHECK.playing },
   renderPage: (stage, { headingRef, practice, media }) =>
     stage === 0 ? (
       <CallSimulationWelcome headingRef={headingRef} />

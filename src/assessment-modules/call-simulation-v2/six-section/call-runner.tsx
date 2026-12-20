@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { MediaReference } from "../../types";
@@ -45,6 +45,8 @@ export function SixSectionCallRunner({
   onNext,
   onRestartPractice,
   autoStart = false,
+  nextBusy = false,
+  interruptedActions,
 }: {
   call: SixSectionCall;
   callNumber: CallNumber;
@@ -57,6 +59,10 @@ export function SixSectionCallRunner({
   onRestartPractice?: () => void;
   /** Skip the welcome: the candidate already confirmed this call elsewhere. */
   autoStart?: boolean;
+  /** Disables the next / finish action while it is being carried out. */
+  nextBusy?: boolean;
+  /** Assessed calls: platform actions offered when the call is interrupted. */
+  interruptedActions?: ReactNode;
 }) {
   const practice = callNumber === 0;
   const copy = CALL_COPY[callNumber];
@@ -274,7 +280,7 @@ export function SixSectionCallRunner({
   let banner: { title: string; detail: string };
   if (status === "countdown") banner = PHASE_COPY.countdown;
   else if (status === "done") banner = PHASE_COPY.done;
-  else if (status === "interrupted") banner = { title: "Call interrupted", detail: "The log was closed with the entries saved so far. It cannot be restarted." };
+  else if (status === "interrupted") banner = practice ? PHASE_COPY.practiceInterrupted : PHASE_COPY.interrupted;
   else if (phase === "instructions") banner = PHASE_COPY.instructions;
   else if (phase === "call") banner = PHASE_COPY.call;
   else if (phase === "transition") banner = PHASE_COPY.transition;
@@ -322,10 +328,10 @@ export function SixSectionCallRunner({
           phase={phase}
           seconds={seconds}
           action={
-            ((status === "done" || (status === "interrupted" && !practice)) && onNext) || (status === "interrupted" && practice && onRestartPractice) ? (
+            (status === "done" && onNext) || (status === "interrupted" && (practice ? onRestartPractice : interruptedActions)) ? (
               <>
-                {(status === "done" || (status === "interrupted" && !practice)) && onNext ? (
-                  <Button type="button" className="min-h-11 w-full whitespace-normal" onClick={onNext}>
+                {status === "done" && onNext ? (
+                  <Button type="button" className="min-h-11 w-full whitespace-normal" disabled={nextBusy} onClick={onNext}>
                     {callNumber === 2 ? FINISH_LABEL : NEXT_CALL_LABEL}
                   </Button>
                 ) : null}
@@ -334,6 +340,7 @@ export function SixSectionCallRunner({
                     Return to welcome
                   </Button>
                 ) : null}
+                {status === "interrupted" && !practice ? interruptedActions : null}
               </>
             ) : null
           }
