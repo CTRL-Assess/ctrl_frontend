@@ -29,7 +29,7 @@ export function PreparationTray({ steps, current, nextLabel, onBack, onNext, onJ
           <p className="mb-1 text-xs font-medium tabular-nums text-muted-foreground sm:hidden">
             Step {current + 1} of {steps.length} · <span className="font-semibold text-foreground">{steps[current]}</span>
           </p>
-        <ol className="grid grid-cols-5 items-center">
+          <ol className="flex items-center">
             {steps.map((title, index) => {
               const done = index < current;
               const isCurrent = index === current;
@@ -62,7 +62,7 @@ export function PreparationTray({ steps, current, nextLabel, onBack, onNext, onJ
                 <li
                   key={title}
                   aria-current={isCurrent ? "step" : undefined}
-                  className="flex min-w-0 items-center"
+                  className={`flex min-w-0 items-center ${index < steps.length - 1 ? "flex-1" : ""}`}
                 >
                   {done ? (
                     <button
@@ -85,7 +85,7 @@ export function PreparationTray({ steps, current, nextLabel, onBack, onNext, onJ
                   )}
                   {index < steps.length - 1 ? (
                     <span
-                      className={`mx-1.5 h-0.5 min-w-0 flex-1 rounded-full ${index < current ? "bg-primary" : "bg-border"}`}
+                      className={`mx-1.5 h-0.5 min-w-6 flex-1 rounded-full ${index < current ? "bg-primary" : "bg-border"}`}
                       aria-hidden="true"
                     />
                   ) : null}
