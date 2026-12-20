@@ -109,6 +109,8 @@ type Props<TContent, TState> = {
   footerNote?: (stageIndex: number) => string | null;
   /** Header name for a stage, in place of the stage graph's title. */
   stageTitle?: (stageIndex: number) => string | null;
+  /** Wording of the redesigned display options panel. */
+  accessibilityVariant?: "default" | "call-simulation";
 };
 
 /** Stages named in the header rather than counted ("Briefing", "Break"). */
@@ -225,6 +227,7 @@ export function TrackedAssessmentShell<TContent, TState>(
     showFooter = () => true,
     footerNote,
     stageTitle,
+    accessibilityVariant = "default",
   } = props;
   const [restoredProgress] = useState(() =>
     restoreAssessmentProgress(
@@ -777,7 +780,7 @@ export function TrackedAssessmentShell<TContent, TState>(
   const advanceHeld = Boolean(stageTimer?.holdsAdvance && stageTimer.seconds > 0);
   const redesigned = presentation === "redesign";
   const accessibilityControl = redesigned ? (
-    <AssessmentAccessibilityControl settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} />
+    <AssessmentAccessibilityControl settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} variant={accessibilityVariant} />
   ) : (
     <AccessibilityDropdown settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} description="Adjust the assessment display and reading preferences." />
   );

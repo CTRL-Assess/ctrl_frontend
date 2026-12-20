@@ -54,6 +54,7 @@ export function CallSimulationReadinessPage({
       candidateSessionDocumentId={candidateSessionDocumentId}
       slug={slug}
       preparation={preparation}
+      accessibilityVariant="call-simulation"
       createPracticeState={createPracticeState}
       // An interrupted practice is closed but not complete: it goes back to its welcome.
       isPracticeComplete={(state) => state.status === "done"}

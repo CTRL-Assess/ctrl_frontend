@@ -86,6 +86,7 @@ export function SixSectionAssessed({
       launch={launch}
       title="Call Simulation Assessment"
       presentation="redesign"
+      accessibilityVariant="call-simulation"
       restartNoun="call"
       initialState={(content) => ({ logs: content.scenarios.map(emptyLog) })}
       validateStage={(stageIndex, state) => {
