@@ -79,7 +79,11 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   const [preparationStage, setPreparationStage] = useState<0 | 1 | 2 | 3 | 4>(0);
   const [startConfirmOpen, setStartConfirmOpen] = useState(false);
   const stageHeadingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { stageHeadingRef.current?.focus(); }, [preparationStage]);
+  useEffect(() => {
+    // Announce the new preparation stage without letting the browser jump the
+    // viewport to the newly mounted heading.
+    stageHeadingRef.current?.focus({ preventScroll: true });
+  }, [preparationStage]);
   const {
     settings: accessibilitySettings,
     updateSettings: updateAccessibilitySettings,
@@ -297,7 +301,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
         onJump={(index) => setPreparationStage(index as 0 | 1 | 2 | 3 | 4)}
       />
 
-      <div className={`mx-auto grid max-w-7xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 ${preparationStage === 4 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
+      <div className={`mx-auto grid min-h-[min(70vh,52rem)] max-w-7xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 ${preparationStage === 4 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
         <div className="min-w-0 space-y-6">
           {preparationStage === 0 ? (
             <section className="grid gap-6 rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(250px,360px)] lg:items-center" aria-labelledby="welcome-title">
