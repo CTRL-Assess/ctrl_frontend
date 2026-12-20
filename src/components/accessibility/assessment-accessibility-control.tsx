@@ -124,7 +124,7 @@ export function AssessmentAccessibilityControl({ settings, updateSettings, reset
             <Help id="display-help-spacing" text={copy.help.spacing} />
           </label>
           <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-            <input aria-describedby={helpId("motion")} type="checkbox" checked={settings.motion === "reduced"} onChange={(event) => updateSettings({ motion: event.target.checked ? "reduced" : "full" })} className="h-5 w-5 accent-primary" />
+            <input aria-describedby={helpId("motion")} type="checkbox" checked={settings.motion === "reduced"} onChange={(event) => updateSettings({ motion: event.target.checked ? "reduced" : "full" })} className="assessment-checkbox" />
             Reduce motion
           </label>
           <Help id="display-help-motion" text={copy.help.motion} />

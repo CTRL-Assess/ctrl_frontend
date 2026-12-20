@@ -194,7 +194,7 @@ export function SecurePreflightModal({
               type="checkbox"
               checked={acknowledged}
               onChange={(e) => setAcknowledged(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-border text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+              className="assessment-checkbox mt-1"
             />
             <span className="text-xs leading-normal text-muted-foreground">
               I acknowledge the security policies, including active fullscreen lockdown, cursor trap focus, and keyboard shortcut monitoring.

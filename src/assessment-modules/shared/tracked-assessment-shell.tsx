@@ -87,7 +87,7 @@ type Props<TContent, TState> = {
   buildSubmission: (state: TState, elapsedSeconds: number) => unknown;
   renderStage: (context: StageContext<TState>, content: TContent) => ReactNode;
   restartNoun: string;
-  canManuallyAdvance?: (stageIndex: number) => boolean;
+  canManuallyAdvance?: (stageIndex: number, state: TState) => boolean;
   continueLabel?: (stageIndex: number) => string;
   /**
    * Applied to the state when the candidate presses continue, before it is
@@ -101,7 +101,12 @@ type Props<TContent, TState> = {
    * False for stages that carry their own way forward: the sticky footer
    * with the continue button is not shown. Review always shows submit.
    */
-  showFooter?: (stageIndex: number) => boolean;
+  showFooter?: (stageIndex: number, state: TState) => boolean;
+  /**
+   * Shown in the footer while the continue button is not available, in
+   * place of "This step moves on automatically." (null keeps that text).
+   */
+  footerNote?: (stageIndex: number) => string | null;
   /** Wording of the redesigned display options panel. */
   accessibilityVariant?: "default" | "call-simulation";
 };
@@ -218,6 +223,7 @@ export function TrackedAssessmentShell<TContent, TState>(
     beforeAdvance,
     renderPosition,
     showFooter = () => true,
+    footerNote,
     accessibilityVariant = "default",
   } = props;
   const [restoredProgress] = useState(() =>
@@ -777,7 +783,6 @@ export function TrackedAssessmentShell<TContent, TState>(
   );
   return (
     <main className="flex min-h-[100dvh] flex-col bg-background text-foreground">
-      {redesigned && !currentNode?.assessed ? accessibilityControl : null}
       <header className={`sticky top-0 z-30 border-b ${redesigned ? "border-primary/20 bg-primary/5" : "border-border bg-background"}`}>
         <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <div className="min-w-0 flex-1">
@@ -811,7 +816,7 @@ export function TrackedAssessmentShell<TContent, TState>(
               </span>
             </div>
           ) : null}
-          {!redesigned ? accessibilityControl : null}
+          {accessibilityControl}
           <span className="sr-only" aria-live="polite" aria-atomic="true">
             {timerAnnouncement}
           </span>
@@ -928,8 +933,8 @@ export function TrackedAssessmentShell<TContent, TState>(
                     {renderStage({ stageIndex, state, setState, advance: next, isSaving: saving }, launch.content)}
                   </StageTimerContext.Provider>
                 </div>
-                {stageIndex === reviewIndex || showFooter(stageIndex) ? <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex min-h-16 items-center justify-end gap-4 border-t border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6">
-                  {stageIndex < reviewIndex && canManuallyAdvance(stageIndex) ? (
+                {stageIndex === reviewIndex || showFooter(stageIndex, state) ? <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex min-h-16 items-center justify-end gap-4 border-t border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6">
+                  {stageIndex < reviewIndex && canManuallyAdvance(stageIndex, state) ? (
                     <Button
                       className="min-h-11 rounded-sm px-6"
                       onClick={() => void next()}
@@ -957,7 +962,7 @@ export function TrackedAssessmentShell<TContent, TState>(
                     </Button>
                   ) : (
                     <span className="text-xs text-muted-foreground">
-                      This step moves on automatically.
+                      {footerNote?.(stageIndex) ?? "This step moves on automatically."}
                     </span>
                   )}
                 </div> : null}
