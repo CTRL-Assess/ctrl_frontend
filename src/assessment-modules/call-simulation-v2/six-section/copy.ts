@@ -41,7 +41,7 @@ export const CALL_COPY: Record<CallNumber, {
 export const LANDING_STEPS = [
   { lead: "1. Get comfortable.", text: "Check your volume. The instructions you have read apply to this call." },
   { lead: "2. Choose Next when you are ready.", text: "Confirm that you are ready. Your incident log will then open, with five seconds to settle in before the recording starts." },
-  { lead: "3. Listen and record.", text: "After the call, you will have one minute to check your entries. The time bars will guide you." },
+  { lead: "3. Listen and record.", text: "After the call, you will have one minute to check your entries. The timer will guide you." },
 ] as const;
 
 export const CONFIRM_DESCRIPTION = "Your incident log will open. You will have five seconds before the recording begins.";
@@ -91,3 +91,19 @@ export async function playSoundCheck(): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Transcript of the worked example (onboarding-content.mjs demoClips), used
+ * when the readiness payload does not carry its own. Captions do not replace
+ * it: candidates can read every turn without playing the video.
+ */
+export const EXAMPLE_TRANSCRIPT: ReadonlyArray<{ role: string; text: string }> = [
+  { role: "Guide", text: "Here is a short example. Listen to the caller, then watch the details go into the incident log. This example is not part of your assessment." },
+  { role: "Operator", text: "Hello Police, What is your emergency?" },
+  { role: "Caller", text: "Someone has just stolen my bag. I am outside number eight Oak Road, in Bromley." },
+  { role: "Guide", text: "In incident details, enter eight as the building number, Oak Road as the street, and Bromley as the town. In Notes, record that the bag has just been stolen and the caller is outside. Record all relevant information you hear, keeping the details clear and accurate. You can use shorthand or bullet points rather than full sentences, but make sure they preserve the meaning and detail." },
+  { role: "Operator", text: "Can I take your name, please?" },
+  { role: "Caller", text: "Sam Reed." },
+  { role: "Guide", text: "Now choose caller information and enter Sam Reed in the name field. The heading and the area you are using are highlighted. The details stay in place when you move to another section." },
+  { role: "Guide", text: "That is the end of the example. You can replay it, read the instructions, or continue to the walkthrough and try the log yourself." },
+];

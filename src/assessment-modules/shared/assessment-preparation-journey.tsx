@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   AlertCircle,
@@ -28,6 +29,36 @@ import { InstructionsGuidance } from "./instructions-guidance";
 import { PreparationTray } from "./preparation-tray";
 import type { AssessmentReadiness, LaunchEnvelope } from "../types";
 
+export type PreparationStage = 0 | 1 | 2 | 3 | 4;
+
+type PreparationMedia = Record<string, { url: string; sha256: string }>;
+
+export type PreparationPageContext<TPractice> = {
+  /** Put on the page's main heading: it takes focus when the page opens. */
+  headingRef: RefObject<HTMLHeadingElement>;
+  goTo: (stage: PreparationStage) => void;
+  practice: TPractice;
+  media: PreparationMedia;
+};
+
+/**
+ * A module that brings its own preparation pages (Call Simulation follows
+ * its finalised CTRL wording). The journey keeps loading, device checks,
+ * practice state and the launch; the module supplies the header text, the
+ * welcome, instructions and exploration pages, and its own preparation tray
+ * (it can move between stages with goTo). Practice cannot be
+ * skipped and must be complete before the last stage opens.
+ */
+export type ModulePreparation<TPractice, TPracticeState> = {
+  header: { eyebrow: string; tagline: string };
+  renderPage: (stage: 0 | 1 | 2, context: PreparationPageContext<TPractice>) => ReactNode;
+  renderPosition: (
+    stage: PreparationStage,
+    practiceState: TPracticeState,
+    goTo: (stage: PreparationStage) => void,
+  ) => ReactNode;
+};
+
 type Props<TPractice, TPracticeState, TContent> = {
   candidateSessionDocumentId: string;
   slug: string;
@@ -37,18 +68,13 @@ type Props<TPractice, TPracticeState, TContent> = {
     practice: TPractice,
     state: TPracticeState,
     setState: (state: TPracticeState) => void,
-    media: Record<string, { url: string; sha256: string }>,
+    media: PreparationMedia,
+    /** Moves on from a complete practice (used with `preparation`). */
+    onComplete: () => void,
   ) => ReactNode;
-  renderExploration: (
-    practice: TPractice,
-    media: Record<string, { url: string; sha256: string }>,
-  ) => ReactNode;
-  /** Optional media around the written guidance: "top" above it (spoken instructions), "bottom" below it (example video). */
-  renderInstructionMedia?: (
-    practice: TPractice,
-    media: Record<string, { url: string; sha256: string }>,
-    placement: "top" | "bottom",
-  ) => ReactNode;
+  /** Generic exploration page; not used when `preparation` is set. */
+  renderExploration?: (practice: TPractice, media: PreparationMedia) => ReactNode;
+  preparation?: ModulePreparation<TPractice, TPracticeState>;
   renderAssessment: (launch: LaunchEnvelope<TContent>) => ReactNode;
 };
 
@@ -59,7 +85,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   isPracticeComplete,
   renderPractice,
   renderExploration,
-  renderInstructionMedia,
+  preparation,
   renderAssessment,
 }: Props<TPractice, TPracticeState, TContent>) {
   const [readiness, setReadiness] =
@@ -76,14 +102,18 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   const [resuming, setResuming] = useState(false);
   const [practiceSkipped, setPracticeSkipped] = useState(false);
   const [skipConfirmOpen, setSkipConfirmOpen] = useState(false);
-  const [preparationStage, setPreparationStage] = useState<0 | 1 | 2 | 3 | 4>(0);
+  const [preparationStage, setPreparationStage] = useState<PreparationStage>(0);
   const [startConfirmOpen, setStartConfirmOpen] = useState(false);
   const stageHeadingRef = useRef<HTMLHeadingElement>(null);
+  // Module pages put their own Next at the foot of the page: start the new
+  // page at the top rather than where the last one was scrolled to.
+  const scrollToTopOnStageChange = Boolean(preparation);
   useEffect(() => {
+    if (scrollToTopOnStageChange) window.scrollTo({ top: 0 });
     // Announce the new preparation stage without letting the browser jump the
     // viewport to the newly mounted heading.
     stageHeadingRef.current?.focus({ preventScroll: true });
-  }, [preparationStage]);
+  }, [preparationStage, scrollToTopOnStageChange]);
   const {
     settings: accessibilitySettings,
     updateSettings: updateAccessibilitySettings,
@@ -150,7 +180,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   const needsAudio = readiness?.checks.includes("audio-output") ?? false;
   const fullscreenSupported = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
   const practiceComplete =
-    practiceSkipped ||
+    (!preparation && practiceSkipped) ||
     (practiceState !== null && isPracticeComplete(practiceState));
   // Audio, monitor and fullscreen were confirmed in the readiness dialog
   // before preparation opened; begin() re-checks monitors and fullscreen.
@@ -269,17 +299,17 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             <div className="flex min-w-0 items-start gap-4 sm:gap-6">
               <div className="max-w-3xl">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-foreground/85">
-                Assessment preparation
+                {preparation ? preparation.header.eyebrow : "Assessment preparation"}
               </p>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
                 {readiness.module.title}
               </h1>
               <p className="mt-2 text-sm leading-6 text-primary-foreground/90 sm:text-base">
-                {readiness.module.description}
+                {preparation ? preparation.header.tagline : readiness.module.description}
               </p>
               </div>
             </div>
-            <div className="flex items-center gap-3 text-primary-foreground lg:shrink-0">
+            {preparation ? null : <div className="flex items-center gap-3 text-primary-foreground lg:shrink-0">
               <Clock3 className="h-5 w-5 text-primary-foreground/90" aria-hidden="true" />
               <dl className="text-sm">
                 <dt className="text-sm font-semibold text-primary-foreground/90">Duration</dt>
@@ -287,23 +317,31 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                   {readiness.module.durationMinutes.minimum}–{readiness.module.durationMinutes.maximum} min
                 </dd>
               </dl>
-            </div>
+            </div>}
           </div>
         </div>
       </header>
 
-      <PreparationTray
+      {preparation ? preparation.renderPosition(preparationStage, practiceState, setPreparationStage) : <PreparationTray
         steps={readinessSteps}
         current={preparationStage}
         nextLabel={["Continue to instructions", "Explore the workspace", "Continue to practice", "Continue to assessed welcome"][preparationStage]}
-        onBack={() => setPreparationStage(Math.max(0, preparationStage - 1) as 0 | 1 | 2 | 3 | 4)}
-        onNext={() => setPreparationStage(Math.min(4, preparationStage + 1) as 0 | 1 | 2 | 3 | 4)}
-        onJump={(index) => setPreparationStage(index as 0 | 1 | 2 | 3 | 4)}
-      />
+        onBack={() => setPreparationStage(Math.max(0, preparationStage - 1) as PreparationStage)}
+        onNext={() => setPreparationStage(Math.min(4, preparationStage + 1) as PreparationStage)}
+        onJump={(index) => setPreparationStage(index as PreparationStage)}
+      />}
 
       <div className={`mx-auto grid min-h-[min(70vh,52rem)] max-w-7xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 ${preparationStage === 4 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
         <div className="min-w-0 space-y-6">
-          {preparationStage === 0 ? (
+          {preparation && preparationStage <= 2
+            ? preparation.renderPage(preparationStage as 0 | 1 | 2, {
+                headingRef: stageHeadingRef,
+                goTo: setPreparationStage,
+                practice: readiness.practice,
+                media: readiness.media,
+              })
+            : null}
+          {!preparation && preparationStage === 0 ? (
             <section className="grid gap-6 rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(250px,360px)] lg:items-center" aria-labelledby="welcome-title">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">Your assessment</p>
@@ -321,28 +359,26 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
               </div>
             </section>
           ) : null}
-          {preparationStage === 1 && <section className="border border-border bg-card" aria-labelledby="brief-title">
+          {!preparation && preparationStage === 1 && <section className="border border-border bg-card" aria-labelledby="brief-title">
             <div className="border-b border-border px-5 py-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Before you start</p>
               <h2 ref={stageHeadingRef} tabIndex={-1} id="brief-title" className="mt-1 text-xl font-semibold">Instructions</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">Read the guidance below before you begin. You can return to this page during preparation.</p>
             </div>
-            {renderInstructionMedia?.(readiness.practice, readiness.media, "top")}
             <InstructionsGuidance instructions={readiness.instructions} requirements={readiness.requirements} />
-            {renderInstructionMedia?.(readiness.practice, readiness.media, "bottom")}
           </section>}
 
-          {preparationStage === 2 && <section aria-labelledby="explore-title" className="space-y-4">
+          {!preparation && preparationStage === 2 && <section aria-labelledby="explore-title" className="space-y-4">
             <div className="border-b border-border pb-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Unscored preparation</p>
               <h2 ref={stageHeadingRef} tabIndex={-1} id="explore-title" className="mt-1 text-xl font-semibold">Explore the workspace</h2>
               <p className="mt-2 text-sm text-muted-foreground">Look over the layout and try the controls. Nothing here is timed, saved or marked.</p>
             </div>
-            {renderExploration(readiness.practice, readiness.media)}
+            {renderExploration?.(readiness.practice, readiness.media)}
           </section>}
 
-          {preparationStage === 3 && <section aria-labelledby="practice-title">
-            <div className="mb-3 flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
+          {preparationStage === 3 && <section aria-labelledby={preparation ? undefined : "practice-title"} aria-label={preparation ? "Practice call" : undefined}>
+            {preparation ? null : <div className="mb-3 flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Unscored</p>
                 <h2 ref={stageHeadingRef} tabIndex={-1} id="practice-title" className="mt-1 text-xl font-semibold">Practice</h2>
@@ -397,14 +433,16 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                   </p>
                 ) : null}
               </div>
-            </div>
+            </div>}
             {deviceEligibility === null ? (
               <div className="flex min-h-40 items-center justify-center border border-border bg-card p-5 text-sm text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 Checking device compatibility…
               </div>
             ) : deviceEligibility.supported ? (
-              renderPractice(readiness.practice, practiceState, setPracticeState, readiness.media)
+              renderPractice(readiness.practice, practiceState, setPracticeState, readiness.media, () => {
+                if (practiceState !== null && isPracticeComplete(practiceState)) setPreparationStage(4);
+              })
             ) : (
               <div
                 className="border border-destructive/40 bg-destructive/10 p-5"
