@@ -74,9 +74,11 @@ export function CallSimulationPagePosition({ page }: { page: CallSimulationPage 
 export const PREPARATION_STEPS = [
   "Welcome",
   "Instructions",
-  "Explore the incident log",
+  "Explore the log",
   "Practice call",
-  "Assessed call 1 welcome",
+  // Assessed call one's welcome: the step that gets the candidate ready,
+  // as the other assessments end on their start step.
+  "Ready to start",
 ] as const;
 
 /**
