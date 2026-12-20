@@ -14,6 +14,8 @@ import {
   type CallNumber,
 } from "./copy";
 import { IncidentLog } from "./incident-log";
+import { useStageTimer } from "../../shared/stage-timer";
+import { callClocks, CallTimeBand } from "./time-band";
 import {
   absoluteSeconds,
   canEdit,
@@ -23,39 +25,6 @@ import {
   type CallLog,
   type SixSectionCall,
 } from "./model";
-
-function ProgressBar({
-  label,
-  value,
-  valueText,
-  tone = "primary",
-}: {
-  label: string;
-  value: number;
-  valueText: string;
-  tone?: "primary" | "warning";
-}) {
-  const clamped = Math.max(0, Math.min(100, value));
-  return (
-    <div>
-      <p className="mb-2 text-xs font-semibold">{label}</p>
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(clamped)}
-        aria-valuetext={valueText}
-        className="h-2.5 overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className={`h-full rounded-full transition-[width] duration-200 ease-linear motion-reduce:transition-none ${tone === "warning" ? "bg-amber-600" : "bg-primary"}`}
-          style={{ width: `${clamped}%` }}
-        />
-      </div>
-    </div>
-  );
-}
 
 /**
  * Runs one call on the six-section log. The call opens on its own welcome
@@ -296,11 +265,17 @@ export function SixSectionCallRunner({
 
   const phase = status === "playing" ? phaseAt(timing, seconds) : null;
   const editable = status === "playing" && canEdit(timing, seconds) && !log.locked;
-  // Remaining time, as in the reference: call bar from call start to call
-  // end, review bar over the 60 seconds before the deadline.
-  const callLeft = Math.max(0, Math.min(100, ((timing.callEndSeconds - seconds) / (timing.callEndSeconds - timing.callStartSeconds)) * 100));
-  const reviewLeft = Math.max(0, Math.min(100, ((timing.deadlineSeconds - seconds) / 60) * 100));
   const warning = seconds >= timing.warningSeconds;
+  // The running call or review clock also shows in the assessment header,
+  // where the other assessments show their time (does nothing in practice).
+  const clocks = callClocks(timing, status, phase, seconds);
+  useStageTimer(
+    clocks.call.state === "running"
+      ? { label: "Call time", seconds: Math.ceil(clocks.call.left) }
+      : clocks.review.state === "running"
+        ? { label: "Review time", seconds: Math.ceil(clocks.review.left) }
+        : null,
+  );
 
   let banner: { title: string; detail: string };
   if (status === "countdown") banner = PHASE_COPY.countdown;
@@ -337,42 +312,32 @@ export function SixSectionCallRunner({
     <>
     {audio}
     <section aria-labelledby={`${call.id}-runner-title`} className="space-y-5">
-      <div className="grid gap-4 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
-        <div>
-          {practice ? <p className="text-xs font-semibold uppercase tracking-wide text-primary">Practice · unscored</p> : null}
-          <h2 ref={headingRef} tabIndex={-1} id={`${call.id}-runner-title`} className="mt-1 text-xl font-semibold focus:outline-none">{copy.title}</h2>
-          <p className="mt-3 text-sm font-semibold" role="status">{banner.title}</p>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{banner.detail}</p>
-          {mediaError ? <p role="alert" className="mt-2 text-sm text-destructive">{mediaError}</p> : null}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">{practice ? "Practice · unscored" : "Assessed call"}</p>
+            <h2 ref={headingRef} tabIndex={-1} id={`${call.id}-runner-title`} className="mt-1 text-xl font-semibold focus:outline-none">{copy.title}</h2>
+            <p className="mt-2 text-sm font-semibold" role="status">{banner.title}</p>
+            <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{banner.detail}</p>
+            {mediaError ? <p role="alert" className="mt-2 text-sm text-destructive">{mediaError}</p> : null}
+          </div>
+          {(status === "done" && onNext) || (status === "interrupted" && (practice ? onRestartPractice : interruptedActions)) ? (
+            <div className="flex shrink-0 flex-col gap-2 sm:w-72">
+              {status === "done" && onNext ? (
+                <Button type="button" className="min-h-11 w-full whitespace-normal" disabled={nextBusy} onClick={onNext}>
+                  {callNumber === 2 ? FINISH_LABEL : NEXT_CALL_LABEL}
+                </Button>
+              ) : null}
+              {status === "interrupted" && practice && onRestartPractice ? (
+                <Button type="button" variant="outline" className="min-h-11 w-full" onClick={onRestartPractice}>
+                  Return to welcome
+                </Button>
+              ) : null}
+              {status === "interrupted" && !practice ? interruptedActions : null}
+            </div>
+          ) : null}
         </div>
-        <div className="space-y-3 rounded-lg border border-border bg-card p-4">
-          {status === "playing" && (phase === "instructions" || phase === "call") ? (
-            <ProgressBar
-              label="Call time remaining"
-              value={phase === "instructions" ? 100 : callLeft}
-              valueText={phase === "instructions" ? "Call not started" : callLeft === 0 ? "Call finished" : `${Math.round(callLeft)} percent of call time remaining`}
-            />
-          ) : null}
-          {status === "playing" && (phase === "transition" || phase === "review" || phase === "closed") ? (
-            <ProgressBar
-              label="Review time remaining · 1 minute"
-              value={phase === "transition" ? 100 : reviewLeft}
-              valueText={phase === "transition" ? "Review not started" : reviewLeft === 0 ? "Review finished" : `${Math.round(reviewLeft)} percent of review time remaining`}
-              tone={warning ? "warning" : "primary"}
-            />
-          ) : null}
-          {status === "done" && onNext ? (
-            <Button type="button" className="min-h-11 w-full whitespace-normal" disabled={nextBusy} onClick={onNext}>
-              {callNumber === 2 ? FINISH_LABEL : NEXT_CALL_LABEL}
-            </Button>
-          ) : null}
-          {status === "interrupted" && practice && onRestartPractice ? (
-            <Button type="button" variant="outline" className="min-h-11 w-full" onClick={onRestartPractice}>
-              Return to welcome
-            </Button>
-          ) : null}
-          {status === "interrupted" && !practice ? interruptedActions : null}
-        </div>
+        <CallTimeBand timing={timing} status={status} phase={phase} seconds={seconds} />
       </div>
 
       <IncidentLog

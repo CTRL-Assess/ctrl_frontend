@@ -41,7 +41,7 @@ export const CALL_COPY: Record<CallNumber, {
 export const LANDING_STEPS = [
   { lead: "1. Get comfortable.", text: "Check your volume. The instructions you have read apply to this call." },
   { lead: "2. Choose Next when you are ready.", text: "Confirm that you are ready. Your incident log will then open, with five seconds to settle in before the recording starts." },
-  { lead: "3. Listen and record.", text: "After the call, you will have one minute to check your entries. The time bars will guide you." },
+  { lead: "3. Listen and record.", text: "After the call, you will have one minute to check your entries. The timer will guide you." },
 ] as const;
 
 export const CONFIRM_DESCRIPTION = "Your incident log will open. You will have five seconds before the recording begins.";

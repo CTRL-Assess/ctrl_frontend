@@ -53,10 +53,10 @@ export function SixSectionWalkthrough({
   };
 
   return (
-    <section aria-labelledby="walkthrough-title" className="rounded-xl border border-border bg-card p-5 sm:p-7">
+    <section aria-labelledby="walkthrough-title" className="rounded-xl border border-border bg-card p-6 sm:p-8">
       <audio ref={audioRef} preload="none" />
       <p className="text-xs font-semibold uppercase tracking-wide text-primary">Try the log · no time limit</p>
-      <h2 ref={headingRef} tabIndex={-1} id="walkthrough-title" className="mt-1 text-xl font-semibold focus:outline-none">Get to know the log</h2>
+      <h2 ref={headingRef} tabIndex={-1} id="walkthrough-title" className="mt-1 text-2xl font-semibold tracking-tight focus:outline-none">Get to know the log</h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
         Choose a heading. Read or listen to the guidance, then try the boxes. Your entries here are not marked.
       </p>
@@ -106,7 +106,7 @@ export function SixSectionWalkthrough({
             <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
               <input
                 type="checkbox"
-                className="h-5 w-5 accent-primary"
+                className="assessment-checkbox"
                 checked={spoken}
                 disabled={!audioUrl}
                 onChange={(event) => setSpoken(event.target.checked)}
