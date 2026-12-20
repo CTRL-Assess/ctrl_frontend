@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { TrackedAssessmentShell } from "../../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../../types";
 import { SixSectionCallRunner } from "./call-runner";
-import { CALL_COPY, FINISH_LABEL, NEXT_CALL_LABEL } from "./copy";
+import { CALL_COPY } from "./copy";
 import { emptyLog, submissionFor, type CallLog, type SixSectionCall } from "./model";
 import { callPage, CallSimulationPagePosition } from "./page-position";
 
@@ -91,15 +91,11 @@ export function SixSectionAssessed({
         }
         return null;
       }}
-      // As in the other assessments, the way on sits in the sticky footer:
-      // it appears on a call's log once the log is complete.
-      canManuallyAdvance={(stageIndex, state) =>
-        stageIndex > calls.length || (stageIndex >= 1 && state.logs[stageIndex - 1]?.completed === true)
-      }
-      continueLabel={(stageIndex) => (stageIndex === calls.length ? FINISH_LABEL : NEXT_CALL_LABEL)}
+      // Each call's Next sits in its countdown band once the log closes.
+      // While the recording plays, the footer says when Next will appear.
+      canManuallyAdvance={(stageIndex) => stageIndex > calls.length}
       showFooter={(stageIndex, state) =>
-        stageIndex > calls.length ||
-        (stageIndex >= 1 && !WELCOME_STATUSES.has(state.logs[stageIndex - 1]?.status ?? "idle"))
+        stageIndex > calls.length || (stageIndex >= 1 && state.logs[stageIndex - 1]?.status === "playing")
       }
       footerNote={(stageIndex) =>
         stageIndex >= 1 && stageIndex <= calls.length ? "Next becomes available when the recording ends." : null
@@ -130,6 +126,7 @@ export function SixSectionAssessed({
                 logs[index] = log;
                 setState({ ...state, logs });
               }}
+              onNext={() => void advance()}
             />
           );
         }
