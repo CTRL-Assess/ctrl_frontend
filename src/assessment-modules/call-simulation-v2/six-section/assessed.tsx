@@ -1,21 +1,84 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { TrackedAssessmentShell } from "../../shared/tracked-assessment-shell";
 import type { LaunchEnvelope } from "../../types";
 import { SixSectionCallRunner } from "./call-runner";
+import { CALL_COPY } from "./copy";
 import { emptyLog, submissionFor, type CallLog, type SixSectionCall } from "./model";
+import { AssessmentPositionStrip } from "../../shared/assessment-position-strip";
 
 export type SixSectionContent = { scenarios: SixSectionCall[] };
 export type SixSectionState = { logs: CallLog[] };
 
 /**
- * The assessed section of 2.0.0: a briefing, one stage per call (each with
- * its own welcome, confirmation, countdown and fresh log), then submission.
- * Earlier logs stay locked. Stage indexes follow the backend stage graph:
- * 0 briefing, 1..n calls, n+1 review, n+2 completion.
+ * Stage 0 (briefing) has no page of its own: it moves on to call one at once.
+ * If saving that move fails (the shell shows why), the candidate can try
+ * again instead of waiting on a spinner with no way forward.
  */
-export function SixSectionAssessed({ launch }: { launch: LaunchEnvelope<SixSectionContent> }) {
+function SkipBriefing({ advance }: { advance: () => Promise<void> }) {
+  const started = useRef(false);
+  const mounted = useRef(true);
+  const [failed, setFailed] = useState(false);
+  const move = useCallback(async () => {
+    setFailed(false);
+    await advance();
+    // Still here: the shell kept this stage because the save did not go through.
+    if (mounted.current) setFailed(true);
+  }, [advance]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void move();
+  }, [move]);
+  if (failed) {
+    return (
+      <section aria-labelledby="open-call-title" className="rounded-xl border border-border bg-card p-6">
+        <h2 id="open-call-title" className="text-lg font-semibold">{CALL_COPY[1].title}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">The call could not open. Check your connection, then try again.</p>
+        <Button type="button" className="mt-4 min-h-11 px-6" onClick={() => void move()}>Try again</Button>
+      </section>
+    );
+  }
+  return (
+    <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+      <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      <span className="sr-only">{CALL_COPY[1].title}</span>
+    </p>
+  );
+}
+
+const ASSESSED_STEPS = [
+  { id: "call-1", kind: "call", title: "Assessed call 1", assessed: true },
+  { id: "call-2", kind: "call", title: "Assessed call 2", assessed: true },
+  { id: "submission", kind: "review", title: "Submission", assessed: true },
+] as const;
+
+/**
+ * The assessed section of 2.0.0: one stage per call (each with its own
+ * welcome, confirmation, countdown and fresh log), then submission. Earlier
+ * logs stay locked. Stage indexes follow the backend stage graph and are not
+ * renumbered: 0 briefing, 1..n calls, n+1 review, n+2 completion. The
+ * candidate sees CTRL's ten pages instead: the briefing is skipped, and the
+ * welcome for call one was already confirmed in preparation when
+ * `firstCallConfirmed` is set, so that call opens straight on its log. After
+ * a reload the call shows its welcome again.
+ */
+export function SixSectionAssessed({
+  launch,
+  firstCallConfirmed = false,
+}: {
+  launch: LaunchEnvelope<SixSectionContent>;
+  firstCallConfirmed?: boolean;
+}) {
   const calls = launch.content.scenarios;
   const reviewStage = calls.length + 1;
   return (
@@ -32,31 +95,28 @@ export function SixSectionAssessed({ launch }: { launch: LaunchEnvelope<SixSecti
         }
         return null;
       }}
-      canManuallyAdvance={() => true}
-      continueLabel={(stageIndex) =>
-        stageIndex === 0
-          ? "Continue to assessed call 1"
-          : stageIndex < calls.length
-            ? `Continue to assessed call ${stageIndex + 1}`
-            : stageIndex === calls.length
-              ? "Continue to submission"
-              : "Submit assessment"
+      // Each call's Next sits in its countdown band once the log closes.
+      // While the recording plays, the footer says when Next will appear.
+      canManuallyAdvance={(stageIndex) => stageIndex > calls.length}
+      showFooter={(stageIndex, state) =>
+        stageIndex > calls.length || (stageIndex >= 1 && state.logs[stageIndex - 1]?.status === "playing")
+      }
+      footerNote={(stageIndex) =>
+        stageIndex >= 1 && stageIndex <= calls.length ? "Next becomes available when the recording ends." : null
       }
       buildSubmission={(state) => ({ scenarios: state.logs.map(submissionFor) })}
-      renderStage={({ stageIndex, state, setState }) => {
-        if (stageIndex === 0) {
-          return (
-            <section className="rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Monitoring active</p>
-              <h1 className="mt-2 text-2xl font-semibold">Two assessed calls</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
-                Each call opens with its own instructions. When you confirm you are ready, a five-second countdown runs and the
-                call plays once. Record relevant information in the incident log while you listen. After the call there is one
-                minute to review your entries, then the log locks. Each call has a fresh log.
-              </p>
-            </section>
-          );
-        }
+      // The same strip as the other assessments: call one, call two,
+      // submission. Call one's welcome was "Ready to start" in preparation.
+      stageTitle={(stageIndex) => ASSESSED_STEPS[Math.min(Math.max(stageIndex, 1), calls.length + 1) - 1]?.title ?? null}
+      renderPosition={(stageIndex) => (
+        <AssessmentPositionStrip
+          nodes={ASSESSED_STEPS}
+          currentIndex={Math.min(Math.max(stageIndex, 1), calls.length + 1) - 1}
+          appearance="soft"
+        />
+      )}
+      renderStage={({ stageIndex, state, setState, advance }) => {
+        if (stageIndex === 0) return <SkipBriefing advance={advance} />;
         if (stageIndex >= 1 && stageIndex <= calls.length) {
           const index = stageIndex - 1;
           const call = calls[index]!;
@@ -67,11 +127,13 @@ export function SixSectionAssessed({ launch }: { launch: LaunchEnvelope<SixSecti
               callNumber={index === 0 ? 1 : 2}
               media={launch.media}
               log={state.logs[index] ?? emptyLog(call)}
+              autoStart={index === 0 && firstCallConfirmed}
               onLogChange={(log) => {
                 const logs = [...state.logs];
                 logs[index] = log;
                 setState({ ...state, logs });
               }}
+              onNext={() => void advance()}
             />
           );
         }

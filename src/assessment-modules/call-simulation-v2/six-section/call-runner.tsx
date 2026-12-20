@@ -2,24 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import type { MediaReference } from "../../types";
+import { CallWelcome } from "./call-welcome";
 import {
   CALL_COPY,
-  CONFIRM_DESCRIPTION,
   COUNTDOWN_COPY,
   FINISH_LABEL,
-  LANDING_STEPS,
   NEXT_CALL_LABEL,
   PHASE_COPY,
   type CallNumber,
@@ -36,7 +25,6 @@ import {
   type CallLog,
   type SixSectionCall,
 } from "./model";
-import { useSoundCheck } from "./sound-check";
 
 /**
  * Runs one call on the six-section log. The call opens on its own welcome
@@ -79,7 +67,6 @@ export function SixSectionCallRunner({
   logRef.current = log;
   const [seconds, setSeconds] = useState(0);
   const [briefingPlaying, setBriefingPlaying] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [section, setSection] = useState(0);
   const [mediaError, setMediaError] = useState<string | null>(null);
@@ -126,8 +113,13 @@ export function SixSectionCallRunner({
 
   // A log found mid-recording on mount was interrupted (reload, navigation).
   // Otherwise the call waits on its welcome page: listening to the optional
-  // spoken instructions is never required before Next.
+  // spoken instructions is never required before Next. Runs once per mount:
+  // a second pass (React strict mode) would see its own countdown and close
+  // the call as interrupted.
+  const mountChecked = useRef(false);
   useEffect(() => {
+    if (mountChecked.current) return;
+    mountChecked.current = true;
     if (logRef.current.status === "countdown" || logRef.current.status === "playing") {
       update(closeLog(logRef.current, "interrupted"));
     } else if (logRef.current.status === "idle" || logRef.current.status === "briefing") {
@@ -257,7 +249,6 @@ export function SixSectionCallRunner({
     if (next !== logRef.current) update(next);
   };
 
-  const soundCheck = useSoundCheck(briefingPlaying);
   const status = log.status;
   const onWelcome = status === "idle" || status === "briefing" || status === "ready";
 
@@ -290,21 +281,6 @@ export function SixSectionCallRunner({
   else if (phase === "closed") banner = PHASE_COPY.closed;
   else banner = warning ? PHASE_COPY.warning : PHASE_COPY.review;
 
-  const confirmDialog = (
-    <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{copy.confirm}</AlertDialogTitle>
-          <AlertDialogDescription>{CONFIRM_DESCRIPTION}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Back to previous page</AlertDialogCancel>
-          <AlertDialogAction onClick={beginCountdown}>Yes</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-
   // One audio element for the whole call, so the recording primed by the
   // "Yes" click survives the switch from the welcome page to the log.
   const audio = <audio ref={audioRef} preload="auto" onEnded={onEnded} onPause={onPause} onError={onError} />;
@@ -313,38 +289,15 @@ export function SixSectionCallRunner({
     return (
       <>
       {audio}
-      <section aria-labelledby={`${call.id}-landing-title`} className="rounded-xl border border-border bg-card p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{practice ? "Practice · unscored" : "Assessed call"}</p>
-        <h2 ref={headingRef} tabIndex={-1} id={`${call.id}-landing-title`} className="mt-1 text-2xl font-semibold tracking-tight focus:outline-none">
-          {copy.title}
-        </h2>
-        <p className="mt-3 max-w-3xl text-base leading-7">{copy.intro}</p>
-        <div className="mt-5 max-w-3xl space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-5 text-sm leading-6">
-          {LANDING_STEPS.map((step) => (
-            <p key={step.lead}>
-              <strong>{step.lead}</strong> {step.text}
-            </p>
-          ))}
-        </div>
-        <p className="mt-8 border-t border-border pt-6 text-base font-semibold">{copy.prompt}</p>
-        <p role="status" className="mt-1 text-sm text-muted-foreground">
-          {briefingPlaying ? "Listening to instructions…" : copy.ready}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button type="button" className="min-h-11 px-6" onClick={() => setConfirmOpen(true)}>
-            Next
-          </Button>
-          {briefingUrl ? (
-            <Button type="button" variant="outline" className="min-h-11" onClick={toggleBriefing}>
-              {briefingPlaying ? "Pause instructions" : "Listen to instructions"}
-            </Button>
-          ) : null}
-          {soundCheck.button}
-        </div>
-        {soundCheck.status}
+      <CallWelcome
+        id={call.id}
+        callNumber={callNumber}
+        headingRef={headingRef}
+        onConfirm={beginCountdown}
+        briefing={briefingUrl ? { playing: briefingPlaying, toggle: toggleBriefing } : undefined}
+      >
         {mediaError ? <p role="alert" className="mt-3 text-sm text-destructive">{mediaError}</p> : null}
-        {confirmDialog}
-      </section>
+      </CallWelcome>
       </>
     );
   }

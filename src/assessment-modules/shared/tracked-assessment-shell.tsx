@@ -87,7 +87,7 @@ type Props<TContent, TState> = {
   buildSubmission: (state: TState, elapsedSeconds: number) => unknown;
   renderStage: (context: StageContext<TState>, content: TContent) => ReactNode;
   restartNoun: string;
-  canManuallyAdvance?: (stageIndex: number) => boolean;
+  canManuallyAdvance?: (stageIndex: number, state: TState) => boolean;
   continueLabel?: (stageIndex: number) => string;
   /**
    * Applied to the state when the candidate presses continue, before it is
@@ -95,6 +95,20 @@ type Props<TContent, TState> = {
    * "confirm" step instead of a second button.
    */
   beforeAdvance?: (stageIndex: number, state: TState) => TState;
+  /** Replaces the stage-graph position strip (redesign only). */
+  renderPosition?: (stageIndex: number, state: TState) => ReactNode;
+  /**
+   * False for stages that carry their own way forward: the sticky footer
+   * with the continue button is not shown. Review always shows submit.
+   */
+  showFooter?: (stageIndex: number, state: TState) => boolean;
+  /**
+   * Shown in the footer while the continue button is not available, in
+   * place of "This step moves on automatically." (null keeps that text).
+   */
+  footerNote?: (stageIndex: number) => string | null;
+  /** Header name for a stage, in place of the stage graph's title. */
+  stageTitle?: (stageIndex: number) => string | null;
 };
 
 /** Stages named in the header rather than counted ("Briefing", "Break"). */
@@ -207,6 +221,10 @@ export function TrackedAssessmentShell<TContent, TState>(
     canManuallyAdvance = () => true,
     continueLabel = () => "Save and continue",
     beforeAdvance,
+    renderPosition,
+    showFooter = () => true,
+    footerNote,
+    stageTitle,
   } = props;
   const [restoredProgress] = useState(() =>
     restoreAssessmentProgress(
@@ -770,7 +788,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           <div className="min-w-0 flex-1">
             <p className={`truncate text-xs ${redesigned ? "font-medium text-primary" : "text-muted-foreground"}`}>{title}</p>
             <p className="truncate text-sm font-semibold">
-              {currentNode?.title ?? "Assessment"}
+              {stageTitle?.(stageIndex) ?? currentNode?.title ?? "Assessment"}
               {progressLabel ? (
                 <span className="ml-2 font-normal tabular-nums text-muted-foreground">
                   {progressLabel}
@@ -818,7 +836,11 @@ export function TrackedAssessmentShell<TContent, TState>(
           />
         </div>
       </header>
-      {redesigned ? <AssessmentPositionStrip nodes={launch.stageGraph.nodes} currentIndex={stageIndex} appearance="soft" /> : null}
+      {redesigned
+        ? renderPosition
+          ? renderPosition(stageIndex, state)
+          : <AssessmentPositionStrip nodes={launch.stageGraph.nodes} currentIndex={stageIndex} appearance="soft" />
+        : null}
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-1 flex-col">
             {error ? (
@@ -911,8 +933,8 @@ export function TrackedAssessmentShell<TContent, TState>(
                     {renderStage({ stageIndex, state, setState, advance: next, isSaving: saving }, launch.content)}
                   </StageTimerContext.Provider>
                 </div>
-                <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex min-h-16 items-center justify-end gap-4 border-t border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6">
-                  {stageIndex < reviewIndex && canManuallyAdvance(stageIndex) ? (
+                {stageIndex === reviewIndex || showFooter(stageIndex, state) ? <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex min-h-16 items-center justify-end gap-4 border-t border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6">
+                  {stageIndex < reviewIndex && canManuallyAdvance(stageIndex, state) ? (
                     <Button
                       className="min-h-11 rounded-sm px-6"
                       onClick={() => void next()}
@@ -940,10 +962,10 @@ export function TrackedAssessmentShell<TContent, TState>(
                     </Button>
                   ) : (
                     <span className="text-xs text-muted-foreground">
-                      This step moves on automatically.
+                      {footerNote?.(stageIndex) ?? "This step moves on automatically."}
                     </span>
                   )}
-                </div>
+                </div> : null}
               </>
             )}
         </div>
