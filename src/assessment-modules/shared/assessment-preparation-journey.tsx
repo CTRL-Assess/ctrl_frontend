@@ -395,7 +395,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
         onJump={(index) => setPreparationStage(index as PreparationStage)}
       />}
 
-      <div className={`mx-auto grid min-h-[min(70vh,52rem)] max-w-7xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 ${preparationStage === 4 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
+      <div className={`mx-auto grid min-h-[min(70vh,52rem)] max-w-7xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 ${preparationStage === 4 && !preparation ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
         <div className="min-w-0 space-y-6">
           {preparation && preparationStage <= 2
             ? preparation.renderPage(preparationStage as 0 | 1 | 2, {
