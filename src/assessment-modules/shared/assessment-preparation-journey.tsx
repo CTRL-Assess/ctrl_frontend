@@ -101,11 +101,15 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   const [preparationStage, setPreparationStage] = useState<PreparationStage>(0);
   const [startConfirmOpen, setStartConfirmOpen] = useState(false);
   const stageHeadingRef = useRef<HTMLHeadingElement>(null);
+  // Module pages put their own Next at the foot of the page: start the new
+  // page at the top rather than where the last one was scrolled to.
+  const scrollToTopOnStageChange = Boolean(preparation);
   useEffect(() => {
+    if (scrollToTopOnStageChange) window.scrollTo({ top: 0 });
     // Announce the new preparation stage without letting the browser jump the
     // viewport to the newly mounted heading.
     stageHeadingRef.current?.focus({ preventScroll: true });
-  }, [preparationStage]);
+  }, [preparationStage, scrollToTopOnStageChange]);
   const {
     settings: accessibilitySettings,
     updateSettings: updateAccessibilitySettings,
