@@ -31,21 +31,21 @@ const SKILLS = [
 
 export function CallSimulationWelcome({ headingRef, onNext }: { headingRef: HeadingRef; onNext: () => void }) {
   return (
-    <section aria-labelledby="welcome-title" className="rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
+    <section aria-labelledby="welcome-title" className="rounded-xl border border-border bg-card p-6 sm:p-8">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(250px,360px)] lg:items-start">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">CTRL call simulation</p>
-          <h2 ref={headingRef} tabIndex={-1} id="welcome-title" className="mt-3 text-2xl font-semibold tracking-tight focus:outline-none sm:text-3xl">
+          <h2 ref={headingRef} tabIndex={-1} id="welcome-title" className="mt-1 text-2xl font-semibold tracking-tight focus:outline-none">
             Welcome to the assessment
           </h2>
-          <p className="mt-4 max-w-2xl text-base leading-7">
+          <p className="mt-3 max-w-2xl text-base leading-7">
             You will listen to fictional police calls and enter the important details in an incident log.
           </p>
           <p className="mt-3 max-w-2xl text-base leading-7">
             You do not need policing experience. The calls give you the information you need.
           </p>
         </div>
-        <aside aria-label="Your assessment" className="space-y-3 rounded-lg border border-border bg-card p-5 text-sm leading-6 sm:p-6">
+        <aside aria-label="Your assessment" className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-5 text-sm leading-6">
           <h3 className="text-base font-semibold">One practice. Two assessed calls.</h3>
           <p>The practice call helps you get used to the log. It does not count towards your score.</p>
           <p>
@@ -54,16 +54,16 @@ export function CallSimulationWelcome({ headingRef, onNext }: { headingRef: Head
           <p>There is no time limit on these pages or the walkthrough.</p>
         </aside>
       </div>
-      <h3 className="mt-8 text-lg font-semibold">What we are looking at</h3>
+      <h3 className="mt-8 border-t border-border pt-6 text-base font-semibold">What we are looking at</h3>
       <div className="mt-3 grid gap-3 md:grid-cols-3">
         {SKILLS.map((skill) => (
-          <article key={skill.title} className="rounded-lg border border-border bg-card p-4">
+          <article key={skill.title} className="rounded-lg border border-border bg-muted/30 p-4">
             <h4 className="text-sm font-semibold">{skill.title}</h4>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">{skill.text}</p>
           </article>
         ))}
       </div>
-      <div className="mt-6">
+      <div className="mt-8 border-t border-border pt-6">
         <Button type="button" className="min-h-11 px-6" onClick={onNext}>Next: instructions</Button>
       </div>
     </section>
@@ -97,9 +97,9 @@ export function CallSimulationInstructions({
 
   return (
     <section aria-labelledby="instructions-title" className="space-y-6">
-      <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+      <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-primary">Before you start</p>
-        <h2 ref={headingRef} tabIndex={-1} id="instructions-title" className="mt-1 text-2xl font-semibold focus:outline-none">Instructions</h2>
+        <h2 ref={headingRef} tabIndex={-1} id="instructions-title" className="mt-1 text-2xl font-semibold tracking-tight focus:outline-none">Instructions</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           Read the instructions below, listen to them, or watch the example. Take your time. Nothing on this page is scored.
         </p>
