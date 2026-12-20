@@ -315,22 +315,29 @@ export function SixSectionCallRunner({
             <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{banner.detail}</p>
             {mediaError ? <p role="alert" className="mt-2 text-sm text-destructive">{mediaError}</p> : null}
           </div>
-          {((status === "done" || (status === "interrupted" && !practice)) && onNext) || (status === "interrupted" && practice && onRestartPractice) ? (
-            <div className="flex shrink-0 flex-col gap-2 sm:w-72">
-              {(status === "done" || (status === "interrupted" && !practice)) && onNext ? (
-                <Button type="button" className="min-h-11 w-full whitespace-normal" onClick={onNext}>
-                  {callNumber === 2 ? FINISH_LABEL : NEXT_CALL_LABEL}
-                </Button>
-              ) : null}
-              {status === "interrupted" && practice && onRestartPractice ? (
-                <Button type="button" variant="outline" className="min-h-11 w-full" onClick={onRestartPractice}>
-                  Return to welcome
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
         </div>
-        <CallTimeBand timing={timing} status={status} phase={phase} seconds={seconds} />
+        <CallTimeBand
+          timing={timing}
+          status={status}
+          phase={phase}
+          seconds={seconds}
+          action={
+            ((status === "done" || (status === "interrupted" && !practice)) && onNext) || (status === "interrupted" && practice && onRestartPractice) ? (
+              <>
+                {(status === "done" || (status === "interrupted" && !practice)) && onNext ? (
+                  <Button type="button" className="min-h-11 w-full whitespace-normal" onClick={onNext}>
+                    {callNumber === 2 ? FINISH_LABEL : NEXT_CALL_LABEL}
+                  </Button>
+                ) : null}
+                {status === "interrupted" && practice && onRestartPractice ? (
+                  <Button type="button" variant="outline" className="min-h-11 w-full" onClick={onRestartPractice}>
+                    Return to welcome
+                  </Button>
+                ) : null}
+              </>
+            ) : null
+          }
+        />
       </div>
 
       <IncidentLog
