@@ -774,7 +774,6 @@ export function TrackedAssessmentShell<TContent, TState>(
   );
   return (
     <main className="flex min-h-[100dvh] flex-col bg-background text-foreground">
-      {redesigned && !currentNode?.assessed ? accessibilityControl : null}
       <header className={`sticky top-0 z-30 border-b ${redesigned ? "border-primary/20 bg-primary/5" : "border-border bg-background"}`}>
         <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <div className="min-w-0 flex-1">
@@ -808,7 +807,7 @@ export function TrackedAssessmentShell<TContent, TState>(
               </span>
             </div>
           ) : null}
-          {!redesigned ? accessibilityControl : null}
+          {accessibilityControl}
           <span className="sr-only" aria-live="polite" aria-atomic="true">
             {timerAnnouncement}
           </span>

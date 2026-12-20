@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   AlertCircle,
+  Clock3,
   Loader2,
   LockKeyhole,
   ShieldCheck,
@@ -113,7 +114,15 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
   const [preparationStage, setPreparationStage] = useState<PreparationStage>(0);
   const [startConfirmOpen, setStartConfirmOpen] = useState(false);
   const stageHeadingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { stageHeadingRef.current?.focus(); }, [preparationStage]);
+  // Module pages put their own Next at the foot of the page: start the new
+  // page at the top rather than where the last one was scrolled to.
+  const scrollToTopOnStageChange = Boolean(preparation);
+  useEffect(() => {
+    if (scrollToTopOnStageChange) window.scrollTo({ top: 0 });
+    // Announce the new preparation stage without letting the browser jump the
+    // viewport to the newly mounted heading.
+    stageHeadingRef.current?.focus({ preventScroll: true });
+  }, [preparationStage, scrollToTopOnStageChange]);
   const {
     settings: accessibilitySettings,
     updateSettings: updateAccessibilitySettings,
@@ -364,14 +373,13 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
               </p>
               </div>
             </div>
-            {preparation ? null : <div className="flex items-start lg:shrink-0">
-              <dl className="rounded-md border border-border bg-card text-card-foreground text-sm">
-              <div className="px-4 py-3">
-                <dt className="text-xs text-muted-foreground">Duration</dt>
-                <dd className="mt-1 font-semibold tabular-nums">
+            {preparation ? null : <div className="flex items-center gap-3 text-primary-foreground lg:shrink-0">
+              <Clock3 className="h-5 w-5 text-primary-foreground/90" aria-hidden="true" />
+              <dl className="text-sm">
+                <dt className="text-sm font-semibold text-primary-foreground/90">Duration</dt>
+                <dd className="mt-0.5 text-base font-semibold tabular-nums text-primary-foreground/90">
                   {readiness.module.durationMinutes.minimum}–{readiness.module.durationMinutes.maximum} min
                 </dd>
-              </div>
               </dl>
             </div>}
           </div>
@@ -387,7 +395,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
         onJump={(index) => setPreparationStage(index as PreparationStage)}
       />}
 
-      <div className={`mx-auto grid max-w-7xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 ${preparationStage === 4 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
+      <div className={`mx-auto grid min-h-[min(70vh,52rem)] max-w-7xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 ${preparationStage === 4 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
         <div className="min-w-0 space-y-6">
           {preparation && preparationStage <= 2
             ? preparation.renderPage(preparationStage as 0 | 1 | 2, {

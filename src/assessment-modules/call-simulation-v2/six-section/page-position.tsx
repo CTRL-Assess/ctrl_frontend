@@ -1,3 +1,5 @@
+import { PreparationTray } from "../../shared/preparation-tray";
+
 /**
  * "Your place in the assessment": the ten reference pages of Call
  * Simulation (page-position.mjs in the CTRL handover). Dialogs and the six
@@ -59,5 +61,21 @@ export function CallSimulationPagePosition({ page }: { page: CallSimulationPage 
         </ol>
       </div>
     </nav>
+  );
+}
+
+/**
+ * Pages 1-6 in the shared preparation tray, so Call Simulation's preparation
+ * looks like the other assessments'. Read-only: each page carries its own
+ * CTRL-worded actions, and practice cannot be skipped.
+ */
+export function CallSimulationPreparationTray({ page }: { page: CallSimulationPage }) {
+  return (
+    <PreparationTray
+      steps={CALL_SIMULATION_PAGES}
+      current={page}
+      countLabel="Page"
+      ariaLabel="Your place in the assessment"
+    />
   );
 }

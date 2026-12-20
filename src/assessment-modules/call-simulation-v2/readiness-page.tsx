@@ -10,7 +10,7 @@ import { SixSectionAssessed, type SixSectionContent } from "./six-section/assess
 import { SixSectionCallRunner } from "./six-section/call-runner";
 import { CallWelcome } from "./six-section/call-welcome";
 import { emptyLog, type CallLog, type SixSectionPractice } from "./six-section/model";
-import { callPage, CallSimulationPagePosition, type CallSimulationPage } from "./six-section/page-position";
+import { callPage, CallSimulationPreparationTray, type CallSimulationPage } from "./six-section/page-position";
 import { CallSimulationInstructions, CallSimulationWelcome } from "./six-section/preparation-pages";
 import { SixSectionWalkthrough } from "./six-section/walkthrough";
 
@@ -27,7 +27,7 @@ const preparation: ModulePreparation<SixSectionPractice, CallLog> = {
     ),
   // Pages 1-6 of 10: stage 3 holds the practice welcome and practice log.
   renderPosition: (stage, practiceState) => (
-    <CallSimulationPagePosition
+    <CallSimulationPreparationTray
       page={stage === 3 ? callPage(0, ["idle", "briefing", "ready"].includes(practiceState.status)) : (stage === 4 ? 5 : stage) as CallSimulationPage}
     />
   ),
