@@ -10,7 +10,7 @@ import { SixSectionAssessed, type SixSectionContent } from "./six-section/assess
 import { SixSectionCallRunner } from "./six-section/call-runner";
 import { CallWelcome } from "./six-section/call-welcome";
 import { emptyLog, type CallLog, type SixSectionPractice } from "./six-section/model";
-import { callPage, CallSimulationPreparationTray, type CallSimulationPage } from "./six-section/page-position";
+import { CallSimulationPreparationTray } from "./six-section/page-position";
 import { CallSimulationInstructions, CallSimulationWelcome } from "./six-section/preparation-pages";
 import { SixSectionWalkthrough } from "./six-section/walkthrough";
 
@@ -25,12 +25,8 @@ const preparation: ModulePreparation<SixSectionPractice, CallLog> = {
     ) : (
       <SixSectionWalkthrough practice={practice} media={media} headingRef={headingRef} onFinish={() => goTo(3)} />
     ),
-  // Pages 1-6 of 10: stage 3 holds the practice welcome and practice log.
-  renderPosition: (stage, practiceState) => (
-    <CallSimulationPreparationTray
-      page={stage === 3 ? callPage(0, ["idle", "briefing", "ready"].includes(practiceState.status)) : (stage === 4 ? 5 : stage) as CallSimulationPage}
-    />
-  ),
+  // The tray lists the preparation steps only, as in the other assessments.
+  renderPosition: (stage) => <CallSimulationPreparationTray step={stage} />,
   // Page 6: confirming assessed call one starts the attempt, then the call.
   renderAssessedWelcome: ({ headingRef, begin, launching }) => (
     <CallWelcome id="assessed-call-1" callNumber={1} headingRef={headingRef} onConfirm={begin} busy={launching} />
