@@ -45,14 +45,18 @@ export type PreparationPageContext<TPractice> = {
  * A module that brings its own preparation pages (Call Simulation follows
  * its finalised CTRL wording). The journey keeps loading, device checks,
  * practice state and the launch; the module supplies the header text, the
- * welcome, instructions and exploration pages with their own actions, and a
- * read-only position in place of the preparation tray. Practice cannot be
+ * welcome, instructions and exploration pages, and its own preparation tray
+ * (it can move between stages with goTo). Practice cannot be
  * skipped and must be complete before the last stage opens.
  */
 export type ModulePreparation<TPractice, TPracticeState> = {
   header: { eyebrow: string; tagline: string };
   renderPage: (stage: 0 | 1 | 2, context: PreparationPageContext<TPractice>) => ReactNode;
-  renderPosition: (stage: PreparationStage, practiceState: TPracticeState) => ReactNode;
+  renderPosition: (
+    stage: PreparationStage,
+    practiceState: TPracticeState,
+    goTo: (stage: PreparationStage) => void,
+  ) => ReactNode;
   /**
    * The last stage: the module's own welcome for the first assessed call.
    * Its confirmation calls `begin`, which starts the attempt; the journey
@@ -386,7 +390,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
         </div>
       </header>
 
-      {preparation ? preparation.renderPosition(preparationStage, practiceState) : <PreparationTray
+      {preparation ? preparation.renderPosition(preparationStage, practiceState, setPreparationStage) : <PreparationTray
         steps={readinessSteps}
         current={preparationStage}
         nextLabel={["Continue to instructions", "Explore the workspace", "Continue to practice", "Continue to assessed welcome"][preparationStage]}
