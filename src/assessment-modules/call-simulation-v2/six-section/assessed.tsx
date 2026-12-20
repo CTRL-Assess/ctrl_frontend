@@ -64,6 +64,7 @@ export function SixSectionAssessed({ launch }: { launch: LaunchEnvelope<SixSecti
             <SixSectionCallRunner
               key={call.id}
               call={call}
+              callNumber={index === 0 ? 1 : 2}
               media={launch.media}
               log={state.logs[index] ?? emptyLog(call)}
               onLogChange={(log) => {

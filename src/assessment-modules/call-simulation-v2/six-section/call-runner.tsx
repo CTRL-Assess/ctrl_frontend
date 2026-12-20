@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Headphones, Pause, Play, RotateCcw } from "lucide-react";
+import { Play } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +14,19 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import type { MediaReference } from "../../types";
+import {
+  CALL_COPY,
+  CONFIRM_DESCRIPTION,
+  COUNTDOWN_COPY,
+  FINISH_LABEL,
+  LANDING_STEPS,
+  NEXT_CALL_LABEL,
+  PHASE_COPY,
+  type CallNumber,
+} from "./copy";
 import { IncidentLog } from "./incident-log";
+import { useStageTimer } from "../../shared/stage-timer";
+import { callClocks, CallTimeBand } from "./time-band";
 import {
   absoluteSeconds,
   canEdit,
@@ -24,51 +36,45 @@ import {
   type CallLog,
   type SixSectionCall,
 } from "./model";
-
-function ProgressBar({ label, value, tone = "primary" }: { label: string; value: number; tone?: "primary" | "warning" }) {
-  const clamped = Math.max(0, Math.min(100, value));
-  return (
-    <div>
-      <p className="mb-2 text-xs font-semibold">{label}</p>
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(clamped)}
-        className="h-2.5 overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className={`h-full rounded-full transition-[width] duration-200 ease-linear motion-reduce:transition-none ${tone === "warning" ? "bg-amber-600" : "bg-primary"}`}
-          style={{ width: `${clamped}%` }}
-        />
-      </div>
-    </div>
-  );
-}
+import { useSoundCheck } from "./sound-check";
 
 /**
- * Runs one call on the six-section log: optional spoken briefing, a "ready?"
- * confirmation, a five-second countdown, then the recording with no pause,
- * replay or seek. Editing opens at call start and closes at the review
- * deadline; the log then locks for good. A reload or media failure during the
- * recording closes the log as interrupted: there is no hidden restart.
+ * Runs one call on the six-section log. The call opens on its own welcome
+ * page (CTRL's "landing"): Next asks "Are you ready…?", and Yes opens the
+ * incident log with a five-second countdown before the recording plays with
+ * no pause, replay or seek. Editing opens at call start and closes at the
+ * review deadline; the call is complete only when the recording ends, so the
+ * closing narration plays out before Next appears. A reload or media failure
+ * during the recording closes the log as interrupted: there is no hidden
+ * restart.
  */
 export function SixSectionCallRunner({
   call,
+  callNumber,
   media,
   log,
   onLogChange,
-  practice = false,
+  onNext,
+  onRestartPractice,
+  autoStart = false,
 }: {
   call: SixSectionCall;
+  callNumber: CallNumber;
   media: Record<string, MediaReference>;
   log: CallLog;
   onLogChange: (log: CallLog) => void;
-  practice?: boolean;
+  /** Shows CTRL's next-call / finish action once the log is complete. */
+  onNext?: () => void;
+  /** Practice only: an interrupted practice can go back to its welcome. */
+  onRestartPractice?: () => void;
+  /** Skip the welcome: the candidate already confirmed this call elsewhere. */
+  autoStart?: boolean;
 }) {
+  const practice = callNumber === 0;
+  const copy = CALL_COPY[callNumber];
   const timing = call.timing;
   const audioRef = useRef<HTMLAudioElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const logRef = useRef(log);
   logRef.current = log;
   const [seconds, setSeconds] = useState(0);
@@ -92,12 +98,43 @@ export function SixSectionCallRunner({
     onLogChange(next);
   }, [onLogChange]);
 
+  // Runs inside the "Yes" click: load the recording and play it muted for a
+  // moment so the browser lets it start unattended after the countdown.
+  const beginCountdown = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      setBriefingPlaying(false);
+    }
+    if (audio && runUrl) {
+      audio.src = runUrl;
+      audio.muted = true;
+      void audio.play().then(
+        () => {
+          // Only while still counting down: a slow load can resolve after
+          // the recording has already started.
+          if (logRef.current.status !== "countdown") return;
+          audio.pause();
+          audio.currentTime = callOffset;
+        },
+        () => undefined
+      );
+    }
+    update({ ...logRef.current, status: "countdown" });
+    setCountdown(timing.countdownSeconds);
+  }, [callOffset, runUrl, timing.countdownSeconds, update]);
+
   // A log found mid-recording on mount was interrupted (reload, navigation).
+  // Otherwise the call waits on its welcome page: listening to the optional
+  // spoken instructions is never required before Next.
   useEffect(() => {
     if (logRef.current.status === "countdown" || logRef.current.status === "playing") {
       update(closeLog(logRef.current, "interrupted"));
-    } else if (logRef.current.status === "idle" && !call.media.briefing) {
-      update({ ...logRef.current, status: "ready" });
+    } else if (logRef.current.status === "idle" || logRef.current.status === "briefing") {
+      if (autoStart) beginCountdown();
+      else update({ ...logRef.current, status: "ready" });
+    } else if (logRef.current.status === "ready" && autoStart) {
+      beginCountdown();
     }
     // Mount only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,37 +153,46 @@ export function SixSectionCallRunner({
       setSeconds(t);
       if (t >= timing.deadlineSeconds && !logRef.current.locked) {
         // Editing closes at the deadline even if closing narration continues.
-        update(closeLog(logRef.current, "done"));
+        // The call completes only when the recording ends.
+        update({ ...logRef.current, locked: true });
       }
     }, 100);
     return () => window.clearInterval(timer);
   }, [log.status, timing, update]);
 
   const startRecording = useCallback(() => {
+    // The recording may already have failed during the countdown.
+    if (logRef.current.status !== "countdown") return;
     const audio = audioRef.current;
     if (!audio || !runUrl) {
       update(closeLog(logRef.current, "interrupted"));
       setMediaError("The call recording could not be loaded.");
       return;
     }
-    audio.muted = false;
-    audio.currentTime = callOffset;
-    void audio.play().then(
-      () => {
-        setNeedsTap(false);
-        setSeconds(absoluteSeconds(timing, audio.currentTime));
-        update({ ...logRef.current, status: "playing" });
-      },
-      (error: unknown) => {
-        if (error instanceof DOMException && error.name === "NotAllowedError") {
-          // Autoplay was blocked: ask for one tap rather than losing the call.
-          setNeedsTap(true);
-          return;
+    const play = () => {
+      audio.muted = false;
+      audio.currentTime = callOffset;
+      void audio.play().then(
+        () => {
+          setNeedsTap(false);
+          setSeconds(absoluteSeconds(timing, audio.currentTime));
+          update({ ...logRef.current, status: "playing" });
+        },
+        (error: unknown) => {
+          if (error instanceof DOMException && error.name === "NotAllowedError") {
+            // Autoplay was blocked: ask for one tap rather than losing the call.
+            setNeedsTap(true);
+            return;
+          }
+          update(closeLog(logRef.current, "interrupted"));
+          setMediaError("The call recording could not start.");
         }
-        update(closeLog(logRef.current, "interrupted"));
-        setMediaError("The call recording could not start.");
-      }
-    );
+      );
+    };
+    // A seek before the metadata has loaded is dropped and the recording
+    // would start from the beginning: wait for it on slow connections.
+    if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) play();
+    else audio.addEventListener("loadedmetadata", play, { once: true });
   }, [callOffset, runUrl, timing, update]);
 
   // Countdown, then the recording.
@@ -161,54 +207,28 @@ export function SixSectionCallRunner({
     return () => window.clearTimeout(timer);
   }, [countdown, startRecording]);
 
-  // Runs inside the "Yes, start" click: load the recording and play it muted
-  // for a moment so the browser lets it start unattended after the countdown.
-  const beginCountdown = () => {
-    const audio = audioRef.current;
-    if (audio && runUrl) {
-      audio.src = runUrl;
-      audio.muted = true;
-      void audio.play().then(
-        () => {
-          audio.pause();
-          audio.currentTime = callOffset;
-        },
-        () => undefined
-      );
-    }
-    update({ ...logRef.current, status: "countdown" });
-    setCountdown(timing.countdownSeconds);
-  };
-
-  const playBriefing = () => {
+  const toggleBriefing = () => {
     const audio = audioRef.current;
     if (!audio || !briefingUrl) return;
-    if (logRef.current.status === "idle" || audio.src !== new URL(briefingUrl, window.location.href).href) {
+    if (briefingPlaying) {
+      audio.pause();
+      setBriefingPlaying(false);
+      return;
+    }
+    if (audio.src !== new URL(briefingUrl, window.location.href).href) {
       audio.src = briefingUrl;
       audio.currentTime = 0;
     }
-    if (logRef.current.status === "idle") update({ ...logRef.current, status: "briefing" });
     void audio.play().then(() => setBriefingPlaying(true)).catch(() => setMediaError("The instructions could not play."));
-  };
-  const pauseBriefing = () => {
-    audioRef.current?.pause();
-    setBriefingPlaying(false);
-  };
-  const replayBriefing = () => {
-    const audio = audioRef.current;
-    if (!audio || !briefingUrl) return;
-    audio.src = briefingUrl;
-    audio.currentTime = 0;
-    void audio.play().then(() => setBriefingPlaying(true)).catch(() => undefined);
   };
 
   const onEnded = () => {
-    if (logRef.current.status === "briefing" || logRef.current.status === "ready") {
-      setBriefingPlaying(false);
-      if (logRef.current.status === "briefing") update({ ...logRef.current, status: "ready" });
+    if (logRef.current.status === "playing") {
+      update(closeLog(logRef.current, "done"));
       return;
     }
-    if (logRef.current.status === "playing") update(closeLog(logRef.current, "done"));
+    // The optional spoken instructions finished: this never completes a call.
+    setBriefingPlaying(false);
   };
   const onPause = () => {
     // The recording cannot be paused: resume anything that pauses it.
@@ -219,6 +239,12 @@ export function SixSectionCallRunner({
     if (logRef.current.status === "playing") {
       update(closeLog(logRef.current, "interrupted"));
       setMediaError("The call recording stopped. Your entries are saved; contact support if this happens again.");
+    } else if (logRef.current.status === "countdown") {
+      // The recording failed to load: the call cannot start, so it closes
+      // rather than waiting on "Get ready" for audio that will never play.
+      setCountdown(null);
+      update(closeLog(logRef.current, "interrupted"));
+      setMediaError("The call recording could not be loaded.");
     } else {
       setMediaError("The audio could not be loaded.");
     }
@@ -231,71 +257,133 @@ export function SixSectionCallRunner({
     if (next !== logRef.current) update(next);
   };
 
+  const soundCheck = useSoundCheck(briefingPlaying);
   const status = log.status;
+  const onWelcome = status === "idle" || status === "briefing" || status === "ready";
+
+  // Each view announces itself: the welcome on arrival, the log once it opens.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, [onWelcome]);
+
   const phase = status === "playing" ? phaseAt(timing, seconds) : null;
   const editable = status === "playing" && canEdit(timing, seconds) && !log.locked;
-  const callProgress = ((seconds - timing.callStartSeconds) / (timing.callEndSeconds - timing.callStartSeconds)) * 100;
-  const reviewLeft = ((timing.deadlineSeconds - seconds) / (timing.deadlineSeconds - timing.reviewStartSeconds)) * 100;
   const warning = seconds >= timing.warningSeconds;
+  // The running call or review clock also shows in the assessment header,
+  // where the other assessments show their time (does nothing in practice).
+  const clocks = callClocks(timing, status, phase, seconds);
+  useStageTimer(
+    clocks.call.state === "running"
+      ? { label: "Call time", seconds: Math.ceil(clocks.call.left) }
+      : clocks.review.state === "running"
+        ? { label: "Review time", seconds: Math.ceil(clocks.review.left) }
+        : null,
+  );
 
   let banner: { title: string; detail: string };
-  if (status === "idle" || status === "briefing") {
-    banner = { title: "Listen to the instructions", detail: "The incident log opens for typing when the call starts." };
-  } else if (status === "ready") {
-    banner = { title: "Ready when you are", detail: "When you start, a five-second countdown runs and then the call plays. It cannot be paused or replayed." };
-  } else if (status === "countdown") {
-    banner = { title: "The call is about to start", detail: "The incident log opens as soon as the countdown ends." };
-  } else if (status === "done") {
-    banner = { title: "Log closed", detail: practice ? "Practice is complete. Your practice entries are not marked." : "This log is now locked and saved." };
-  } else if (status === "interrupted") {
-    banner = { title: "Recording interrupted", detail: "The log was closed with the entries saved so far. It cannot be restarted." };
-  } else if (phase === "instructions") {
-    banner = { title: "The call is about to start", detail: "Typing opens when the caller begins." };
-  } else if (phase === "call") {
-    banner = { title: "Call in progress", detail: "Record relevant information in the incident log." };
-  } else if (phase === "transition") {
-    banner = { title: "The call has ended", detail: "You can keep editing. The review minute starts shortly." };
-  } else {
-    banner = warning
-      ? { title: "Review closing soon", detail: "Finish your last changes now. The log locks automatically." }
-      : { title: "Review your log", detail: "You have one minute to check and complete your entries." };
+  if (status === "countdown") banner = PHASE_COPY.countdown;
+  else if (status === "done") banner = PHASE_COPY.done;
+  else if (status === "interrupted") banner = { title: "Call interrupted", detail: "The log was closed with the entries saved so far. It cannot be restarted." };
+  else if (phase === "instructions") banner = PHASE_COPY.instructions;
+  else if (phase === "call") banner = PHASE_COPY.call;
+  else if (phase === "transition") banner = PHASE_COPY.transition;
+  else if (phase === "closed") banner = PHASE_COPY.closed;
+  else banner = warning ? PHASE_COPY.warning : PHASE_COPY.review;
+
+  const confirmDialog = (
+    <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{copy.confirm}</AlertDialogTitle>
+          <AlertDialogDescription>{CONFIRM_DESCRIPTION}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Back to previous page</AlertDialogCancel>
+          <AlertDialogAction onClick={beginCountdown}>Yes</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
+  // One audio element for the whole call, so the recording primed by the
+  // "Yes" click survives the switch from the welcome page to the log.
+  const audio = <audio ref={audioRef} preload="auto" onEnded={onEnded} onPause={onPause} onError={onError} />;
+
+  if (onWelcome) {
+    return (
+      <>
+      {audio}
+      <section aria-labelledby={`${call.id}-landing-title`} className="rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
+        <h2 ref={headingRef} tabIndex={-1} id={`${call.id}-landing-title`} className="text-2xl font-semibold tracking-tight focus:outline-none">
+          {copy.title}
+        </h2>
+        <p className="mt-3 max-w-3xl text-base leading-7">{copy.intro}</p>
+        <div className="mt-5 max-w-3xl space-y-3 rounded-lg border border-border bg-card p-5 text-sm leading-6">
+          {LANDING_STEPS.map((step) => (
+            <p key={step.lead}>
+              <strong>{step.lead}</strong> {step.text}
+            </p>
+          ))}
+        </div>
+        <p className="mt-5 text-base font-semibold">{copy.prompt}</p>
+        <p role="status" className="mt-1 text-sm text-muted-foreground">
+          {briefingPlaying ? "Listening to instructions…" : copy.ready}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {briefingUrl ? (
+            <Button type="button" variant="outline" className="min-h-11" onClick={toggleBriefing}>
+              {briefingPlaying ? "Pause instructions" : "Listen to instructions"}
+            </Button>
+          ) : null}
+          <Button type="button" className="min-h-11 px-6" onClick={() => setConfirmOpen(true)}>
+            Next
+          </Button>
+          {soundCheck.button}
+        </div>
+        {soundCheck.status}
+        {mediaError ? <p role="alert" className="mt-3 text-sm text-destructive">{mediaError}</p> : null}
+        {confirmDialog}
+      </section>
+      </>
+    );
   }
 
   return (
+    <>
+    {audio}
     <section aria-labelledby={`${call.id}-runner-title`} className="space-y-5">
-      <audio ref={audioRef} preload="auto" onEnded={onEnded} onPause={onPause} onError={onError} />
-      <div className="grid gap-4 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">{practice ? "Unscored practice" : "Assessed call"}</p>
-          <h2 id={`${call.id}-runner-title`} className="mt-1 text-xl font-semibold">{call.title}</h2>
-          <p className="mt-3 text-sm font-semibold" aria-live="polite">{banner.title}</p>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{banner.detail}</p>
-          {mediaError ? <p role="alert" className="mt-2 text-sm text-destructive">{mediaError}</p> : null}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">{practice ? "Practice · unscored" : "Assessed call"}</p>
+            <h2 ref={headingRef} tabIndex={-1} id={`${call.id}-runner-title`} className="mt-1 text-xl font-semibold focus:outline-none">{copy.title}</h2>
+            <p className="mt-2 text-sm font-semibold" role="status">{banner.title}</p>
+            <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{banner.detail}</p>
+            {mediaError ? <p role="alert" className="mt-2 text-sm text-destructive">{mediaError}</p> : null}
+          </div>
         </div>
-        <div className="space-y-3 rounded-lg border border-border bg-card p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold"><Headphones className="h-4 w-4 text-primary" aria-hidden="true" /> Call audio</p>
-          {(status === "idle" || status === "briefing" || status === "ready") && briefingUrl ? (
-            <div className="flex flex-wrap gap-2">
-              {briefingPlaying ? (
-                <Button type="button" variant="outline" className="min-h-11" onClick={pauseBriefing}><Pause className="h-4 w-4" aria-hidden="true" /> Pause instructions</Button>
-              ) : status === "ready" ? (
-                <Button type="button" variant="outline" className="min-h-11" onClick={replayBriefing}><RotateCcw className="h-4 w-4" aria-hidden="true" /> Replay instructions</Button>
-              ) : (
-                <Button type="button" className="min-h-11" onClick={playBriefing}><Play className="h-4 w-4" aria-hidden="true" /> {status === "idle" ? "Play instructions" : "Resume instructions"}</Button>
-              )}
-            </div>
-          ) : null}
-          {status === "ready" ? (
-            <Button type="button" className="min-h-11 w-full" onClick={() => { pauseBriefing(); setConfirmOpen(true); }}>Start the call</Button>
-          ) : null}
-          {status === "playing" && phase !== "review" && phase !== "closed" ? (
-            <ProgressBar label={phase === "instructions" ? "Call starting" : "Call progress"} value={phase === "instructions" ? 0 : phase === "transition" ? 100 : callProgress} />
-          ) : null}
-          {status === "playing" && (phase === "review" || phase === "closed") ? (
-            <ProgressBar label="Review time" value={reviewLeft} tone={warning ? "warning" : "primary"} />
-          ) : null}
-          {status === "done" || status === "interrupted" ? <p className="text-sm text-muted-foreground">The recording has finished.</p> : null}
-        </div>
+        <CallTimeBand
+          timing={timing}
+          status={status}
+          phase={phase}
+          seconds={seconds}
+          action={
+            ((status === "done" || (status === "interrupted" && !practice)) && onNext) || (status === "interrupted" && practice && onRestartPractice) ? (
+              <>
+                {(status === "done" || (status === "interrupted" && !practice)) && onNext ? (
+                  <Button type="button" className="min-h-11 w-full whitespace-normal" onClick={onNext}>
+                    {callNumber === 2 ? FINISH_LABEL : NEXT_CALL_LABEL}
+                  </Button>
+                ) : null}
+                {status === "interrupted" && practice && onRestartPractice ? (
+                  <Button type="button" variant="outline" className="min-h-11 w-full" onClick={onRestartPractice}>
+                    Return to welcome
+                  </Button>
+                ) : null}
+              </>
+            ) : null
+          }
+        />
       </div>
 
       <IncidentLog
@@ -308,23 +396,6 @@ export function SixSectionCallRunner({
         idPrefix={`${call.id}-log`}
       />
 
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you ready to start the call?</AlertDialogTitle>
-            <AlertDialogDescription>
-              A five-second countdown runs, then the call plays once. It cannot be paused, replayed or skipped.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Back</AlertDialogCancel>
-            <AlertDialogAction onClick={beginCountdown}>
-              Yes, start
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       {needsTap && countdown === null ? (
         <div role="alertdialog" aria-modal="true" aria-label="Start the call" className="fixed inset-0 z-50 grid place-items-center bg-background/85">
           <div className="max-w-sm space-y-4 text-center">
@@ -335,13 +406,16 @@ export function SixSectionCallRunner({
       ) : null}
 
       {countdown !== null ? (
-        <div role="alertdialog" aria-modal="true" aria-label="Call starting" className="fixed inset-0 z-50 grid place-items-center bg-background/85">
-          <div className="text-center">
-            <p className="text-sm font-semibold text-muted-foreground">The call starts in</p>
-            <p className="mt-2 text-8xl font-semibold tabular-nums text-primary" aria-live="assertive">{countdown}</p>
+        // The log stays visible behind the countdown; typing opens with the call.
+        <div role="dialog" aria-modal="true" aria-labelledby={`${call.id}-countdown-title`} className="fixed inset-0 z-50 grid place-items-center bg-background/40">
+          <div className="rounded-xl border border-border bg-card px-10 py-8 text-center shadow-lg">
+            <h3 id={`${call.id}-countdown-title`} className="text-lg font-semibold">{COUNTDOWN_COPY.title}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{COUNTDOWN_COPY.detail}</p>
+            <p className="mt-3 text-8xl font-semibold tabular-nums text-primary" role="status" aria-live="polite">{countdown}</p>
           </div>
         </div>
       ) : null}
     </section>
+    </>
   );
 }

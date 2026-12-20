@@ -26,11 +26,19 @@ export function CallSimulationReadinessPage({
       candidateSessionDocumentId={candidateSessionDocumentId}
       slug={slug}
       createPracticeState={createPracticeState}
-      isPracticeComplete={(state) => state.completed}
+      // An interrupted practice is closed but not complete: it goes back to its welcome.
+      isPracticeComplete={(state) => state.status === "done"}
       renderInstructionMedia={(practice, media, placement) => <SixSectionInstructionMedia practice={practice} media={media} placement={placement} />}
       renderExploration={(practice, media) => <SixSectionWalkthrough practice={practice} media={media} />}
       renderPractice={(practice, state, setState, media) => (
-        <SixSectionCallRunner practice call={practice} media={media} log={state} onLogChange={setState} />
+        <SixSectionCallRunner
+          call={practice}
+          callNumber={0}
+          media={media}
+          log={state}
+          onLogChange={setState}
+          onRestartPractice={() => setState(emptyLog(practice))}
+        />
       )}
       renderAssessment={(launch: LaunchEnvelope<SixSectionContent>) => <SixSectionAssessed launch={launch} />}
     />
