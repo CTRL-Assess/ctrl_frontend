@@ -106,7 +106,7 @@ export function SixSectionWalkthrough({
             <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
               <input
                 type="checkbox"
-                className="h-5 w-5 accent-primary"
+                className="assessment-checkbox"
                 checked={spoken}
                 disabled={!audioUrl}
                 onChange={(event) => setSpoken(event.target.checked)}
