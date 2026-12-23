@@ -1,3 +1,7 @@
+import type {
+  RejectionEmailResult,
+  RejectionMessage,
+} from "@/lib/hiring-manager/rejection-message";
 import { validateCandidateReport } from "@/lib/hiring-manager/validate-report";
 import {
   getPortalCacheUpdatedAt,
@@ -17,6 +21,7 @@ export type {
   HiringManagerCampaignDetail,
   HiringManagerCampaignListItem,
   HiringManagerCandidateReport,
+  HiringManagerRejectionEmail,
   HiringManagerResolvedStackItem,
   HiringManagerResolvedStackSummary,
   HiringManagerSessionListItem,
@@ -207,9 +212,9 @@ export class HiringManagerPortalClientService {
 
   static async submitCandidateDecision(input: {
     candidateSessionId: string;
-    decision: "approve" | "reject";
+    decision: "approve" | "reject" | "reopen";
     note?: string;
-  }): Promise<{ hmDecision: "approved" | "rejected" }> {
+  }): Promise<{ hmDecision: "approved" | "rejected" | "pending" }> {
     const response = await fetch(
       `/api/hiring-manager/candidate-sessions/${encodeURIComponent(input.candidateSessionId)}/decision`,
       {
@@ -225,15 +230,35 @@ export class HiringManagerPortalClientService {
       }
     );
     const body = await readJson<{
-      data?: { hmDecision?: "approved" | "rejected" };
+      data: { hmDecision: "approved" | "rejected" | "pending" };
       error?: string;
     }>(response);
 
     this.invalidate();
 
-    return {
-      hmDecision: body.data?.hmDecision ?? (input.decision === "approve" ? "approved" : "rejected"),
-    };
+    return { hmDecision: body.data.hmDecision };
+  }
+
+  static async getRejectionEmailTemplate(): Promise<RejectionMessage> {
+    const body = await readJson<{ data: RejectionMessage; error?: string }>(
+      await fetch("/api/hiring-manager/rejection-emails"),
+    );
+    return body.data;
+  }
+
+  /** Emails each rejected candidate once. Sending again skips them. */
+  static async sendRejectionEmails(
+    input: RejectionMessage & { assignmentIds: string[] },
+  ): Promise<RejectionEmailResult> {
+    const body = await readJson<{ data: RejectionEmailResult; error?: string }>(
+      await fetch("/api/hiring-manager/rejection-emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      }),
+    );
+    this.invalidate();
+    return body.data;
   }
 
   static async inviteCandidatesToSession(

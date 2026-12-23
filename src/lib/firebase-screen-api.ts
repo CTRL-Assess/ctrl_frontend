@@ -26,6 +26,23 @@ export type FirebaseHiringManagerOverview = Readonly<{
   reports: Readonly<
     Record<string, ReadonlyArray<FirebaseAssignmentAssessmentReport>>
   >;
+  /**
+   * Decisions on this hiring manager's own candidates, by assignment. Absent
+   * until the backend that sends it is deployed.
+   */
+  screening?: Readonly<Record<string, FirebaseScreeningOutcome>>;
+}>;
+
+type FirebaseDecision = "progress" | "hold" | "reject" | "hire" | "reopen";
+
+export type FirebaseScreeningOutcome = Readonly<{
+  decision: FirebaseDecision;
+  decidedAt: string;
+  clientDecision: FirebaseDecision | null;
+  rejectionEmail: Readonly<{
+    sentAt: string;
+    status: "sending" | "sent" | "failed";
+  }> | null;
 }>;
 
 export type FirebaseClientDashboard = Readonly<{

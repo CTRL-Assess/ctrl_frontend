@@ -50,6 +50,7 @@ export async function GET(request: Request) {
             workspace,
             assignments,
             reportsByAssignmentId,
+            overview.screening,
           ),
         ),
         sessions: overview.campaigns.flatMap(({ workspace, assignments }) =>

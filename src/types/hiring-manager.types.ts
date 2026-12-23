@@ -78,6 +78,11 @@ export type HiringManagerSessionListItem = {
   }>;
 };
 
+export type HiringManagerRejectionEmail = {
+  sentAt: string;
+  status: "sending" | "sent" | "failed";
+};
+
 export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
   /** Display string ("05 Nov 2026, 09:00"); see startsOn for comparisons. */
   startDate: string;
@@ -94,6 +99,8 @@ export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
     status?: string;
     inviteStatus?: "invited" | "registered" | "started" | null;
     hmDecision?: "pending" | "approved" | "rejected" | null;
+    /** Null while a rejected candidate hasn't been told. */
+    rejectionEmail?: HiringManagerRejectionEmail | null;
     sharedCandidateDocumentId?: string | null;
     clientReviewStatus?: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected" | null;
     clientReviewStatusChangedAt?: string | null;

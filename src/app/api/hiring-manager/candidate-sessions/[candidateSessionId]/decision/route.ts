@@ -8,6 +8,13 @@ import { requireFirebaseRecruitmentSession } from "@/lib/firebase-recruitment-bf
 
 import { handleBffRouteError } from "@/lib/auth/bff-session";
 import { rejectMutatingCrossOrigin } from "@/lib/security/bff-mutation-guard";
+
+const DECISIONS = {
+  approve: { decision: "progress", hmDecision: "approved" },
+  reject: { decision: "reject", hmDecision: "rejected" },
+  reopen: { decision: "reopen", hmDecision: "pending" },
+} as const;
+
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ candidateSessionId: string }> }
@@ -50,15 +57,16 @@ export async function POST(
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
 
-    if (!body.decision || !["approve", "reject"].includes(body.decision)) {
+    const requested = DECISIONS[body.decision as keyof typeof DECISIONS];
+    if (!requested) {
       return NextResponse.json(
-        { error: "decision must be approve or reject" },
+        { error: "decision must be approve, reject or reopen" },
         { status: 400 }
       );
     }
 
     const rationale = body.note?.trim() || `Hiring manager decision: ${body.decision}`;
-    const decision = body.decision === "approve" ? "progress" : "reject";
+    const { decision, hmDecision } = requested;
     const result = await recruitment.addDecision(candidateSessionId, {
       decision,
       rationale,
@@ -78,7 +86,7 @@ export async function POST(
       data: {
         documentId: result.decisionId,
         decision: body.decision,
-        hmDecision: body.decision === "approve" ? "approved" : "rejected",
+        hmDecision,
         note: rationale,
       },
     });

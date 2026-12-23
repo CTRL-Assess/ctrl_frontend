@@ -8,6 +8,7 @@ import {
   type FirebaseCampaignWorkspace,
   type FirebaseSession,
 } from "@/lib/firebase-recruitment-api";
+import type { FirebaseScreeningOutcome } from "@/lib/firebase-screen-api";
 import { getCachedDomainUserContext } from "@/lib/firebase-user-context-cache";
 import { normalizeResolvedStackSummary } from "@/lib/hiring-manager/campaign-stack-score";
 import {
@@ -212,6 +213,36 @@ export function toHiringManagerSession(
   };
 }
 
+/** Where a candidate stands with the hiring manager, then with the client. */
+function screeningStatus(
+  assignment: FirebaseAssignment,
+  outcome: FirebaseScreeningOutcome | undefined,
+): Pick<
+  HiringManagerCampaignDetail["joinedCandidates"][number],
+  "hmDecision" | "rejectionEmail" | "clientReviewStatus"
+> {
+  const clientStatus = {
+    progress: "progressed",
+    hold: "reviewed",
+    reject: "rejected",
+    hire: "hired",
+    reopen: "pending_review",
+  } as const;
+  return {
+    hmDecision:
+      outcome?.decision === "progress"
+        ? "approved"
+        : outcome?.decision === "reject"
+          ? "rejected"
+          : "pending",
+    rejectionEmail: outcome?.rejectionEmail ?? null,
+    clientReviewStatus:
+      assignment.visibility === "released"
+        ? clientStatus[outcome?.clientDecision ?? "reopen"]
+        : null,
+  };
+}
+
 export function toHiringManagerCampaignDetail(
   workspace: FirebaseCampaignWorkspace,
   assignments: readonly FirebaseAssignment[],
@@ -219,6 +250,7 @@ export function toHiringManagerCampaignDetail(
     string,
     ReadonlyArray<FirebaseAssignmentAssessmentReport>
   > = new Map(),
+  screening: Readonly<Record<string, FirebaseScreeningOutcome>> = {},
 ): HiringManagerCampaignDetail {
   const base = toHiringManagerCampaign(workspace.campaign, workspace);
   const sessions = workspace.sessions.map((session) =>
@@ -243,13 +275,14 @@ export function toHiringManagerCampaignDetail(
       .filter((assignment) => assignment.candidateUserId !== null)
       .map((assignment) => ({
         id: assignment.id,
-        name: assignment.inviteEmail,
+        name: assignment.candidateDisplayName?.trim() || assignment.inviteEmail,
         email: assignment.inviteEmail,
         status: assignment.status,
         inviteStatus:
           assignment.invitationDeliveryStatus === "accepted"
             ? ("registered" as const)
             : null,
+        ...screeningStatus(assignment, screening[assignment.id]),
         sessionName:
           workspace.sessions.find((session) => session.id === assignment.sessionId)
             ?.name ?? "Unscheduled",

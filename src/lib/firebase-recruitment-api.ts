@@ -3,6 +3,10 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
+import type {
+  RejectionEmailResult,
+  RejectionMessage,
+} from "@/lib/hiring-manager/rejection-message";
 import { invalidateOrganizationScreenCaches } from "@/lib/portal-cache-invalidation";
 
 export type FirebaseCampaign = Readonly<{
@@ -329,6 +333,15 @@ export function createFirebaseRecruitmentApi(
         `/v1/assignments/${encodeURIComponent(assignmentId)}/decisions`,
         { method: "POST", body },
       );
+    },
+    getRejectionEmailTemplate() {
+      return request<RejectionMessage>("/v1/rejection-emails/template");
+    },
+    sendRejectionEmails(body: RejectionMessage & { assignmentIds: string[] }) {
+      return request<RejectionEmailResult>("/v1/rejection-emails", {
+        method: "POST",
+        body,
+      });
     },
     addNote(assignmentId: string, body: Record<string, unknown>) {
       return request<{ noteId: string; alreadyCreated: boolean }>(
