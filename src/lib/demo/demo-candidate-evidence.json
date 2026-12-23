@@ -11,14 +11,14 @@
     "availability": "available",
     "sections": [
       {
-        "id": "ta-v2-base-assessment-2",
-        "title": "Test 1 — Easy passage 2",
-        "context": "A bus driver calls to report a passenger refusing to leave the vehicle at Hilltop Road. The passenger boarded without paying, shouted at the driver, and then sat near the front doors blocking other passengers from getting on. He is described as a male in his forties, wearing a green coat, black wool hat, and carrying two large shopping bags. The driver says the passenger smells strongly of alcohol and is slurring his speech. No one has been injured, but the driver does not feel safe continuing the route. The bus is stationary with hazard lights on. Traffic is moving around it slowly, and several passengers are waiting on the pavement.",
+        "id": "example-passage-easy",
+        "title": "Test 1 — Easy example passage",
+        "context": "The library opens at nine on weekdays and at ten on Saturdays. Before the doors open, the team switches on the lights, checks the returns box and puts the new magazines on the rack. Most people who come in early want to read the paper or use a computer. By eleven the children's corner is busy, and a volunteer reads two short stories to anyone who would like to listen. After lunch the building is quieter, which is a good time to put books back on the shelves. The last hour is spent tidying the tables, watering the plants and making sure that every window is closed before the alarm is set for the night.",
         "rows": [
           {
             "id": "text",
             "label": "Submitted text",
-            "response": "A bus driver calls to report a passenger refusing to leave the vehicle at Hilltop Road. The passenger boarded without paying, shouted at the driver, and then sat near the front doors blocking other passengers from getting on. He is described as a male in his forties, wearing a green coat, black wool hat, and carrying two large shopping bags. The driver says the passenger smells strongly of alcohol and is slurring his speech. No one has been injured, but the driver does not feel safe continuing the route. The bus is stationary with hazard lights on. Traffic is moving around it slowly, and several passengers are waiting on the pavement.",
+            "response": "The library opens at nine on weekdays and at ten on Saturdays. Before the doors open, the team switches on the lights, checks the returns box and puts the new magazines on the rack. Most people who come in early want to read the paper or use a computer. By eleven the children's corner is busy, and a volunteer reads two short stories to anyone who would like to listen. After lunch the building is quieter, which is a good time to put books back on the shelves. The last hour is spent tidying the tables, watering the plants and making sure that every window is closed before the alarm is set for the night.",
             "score": null,
             "maximum": null
           },
@@ -32,14 +32,14 @@
         ]
       },
       {
-        "id": "ta-v2-intermediate-assessment-3",
-        "title": "Test 2 — Intermediate passage 3",
-        "context": "A caller reports a group of teenagers throwing stones at passing cars from a footbridge over the A417. The caller is parked safely at a nearby petrol station after a stone struck his windscreen and caused a crack across the passenger side. He says four teenagers are on the bridge, all wearing dark clothing, and one is carrying what looks like a sports bag. The caller saw another vehicle swerve after being hit, but it continued driving. He cannot confirm whether anyone is injured. Traffic is still moving quickly below the bridge. The caller believes the teenagers ran towards Oakfield Park when another driver sounded their horn.",
+        "id": "example-passage-intermediate",
+        "title": "Test 2 — Intermediate example passage",
+        "context": "The leisure centre's annual open day will be held on Saturday 14 June, from 10:30 until 16:00. Visitors can try badminton, table tennis and a 25-minute water aerobics class, although places in the pool are limited to 30 people per session. Tickets cost £4 for adults and £2.50 for children; members should bring their card to enter free of charge. Parking is available behind the main building, but the overflow car park closes at 15:15. The café will serve hot food between 12:00 and 14:30. If you would like to help on the day, please leave your name at reception by Friday 30 May.",
         "rows": [
           {
             "id": "text",
             "label": "Submitted text",
-            "response": "A caller reports a group of teenagers throwing stones at passing cars from a footbridge over the A417. The caller is parked safely at a nearby petrol station after a stone struck his windscreen and caused a crack across the passenger side. He says four teenagers are on the bridge, all wearing dark clothing, and one is carrying what looks like a sports bag. The caller saw another vehicle swerve after being hit, but it continued driving. He cannot confirm whether anyone is injured. Traffic is still moving quickly below the bridge. The caller believes the teenagers ran towards Oakfield Park when another driver sounded their horn.",
+            "response": "The leisure centre's annual open day will be held on Saturday 14 June, from 10:30 until 16:00. Visitors can try badminton, table tennis and a 25-minute water aerobics class, although places in the pool are limited to 30 people per session. Tickets cost £4 for adults and £2.50 for children; members should bring their card to enter free of charge. Parking is available behind the main building, but the overflow car park closes at 15:15. The café will serve hot food between 12:00 and 14:30. If you would like to help on the day, please leave your name at reception by Friday 30 May.",
             "score": null,
             "maximum": null
           },
@@ -53,14 +53,14 @@
         ]
       },
       {
-        "id": "ta-v2-advanced-assessment-2",
-        "title": "Test 3 — Advanced passage 2",
-        "context": "A caller reports that her ex-partner has arrived outside her workplace on Granton Avenue despite bail conditions preventing contact. The caller, Sophie Ellis, says the male is Mark Vale, aged thirty-nine, and he is sitting in a dark grey BMW across from the staff entrance. She believes the registration is KP17 LME, but she is viewing it through rain on the office window. Mark has sent six messages in the last hour, including one saying, \"You will have to speak to me eventually.\" Sophie says he has previously followed her after work and knows she finishes at 17:30. She is inside a locked office with two colleagues. She is frightened he may wait by her car, which is parked behind the building.",
+        "id": "example-passage-advanced-1",
+        "title": "Test 3 — Advanced example passage 1",
+        "context": "Room bookings (ref. LC-2048/B) were reviewed on 03/02: 17 of the 64 requests had an incorrect postcode, and 5 had no contact number at all. The hall's capacity is 120 seated or 180 standing; however, the balcony - which holds a further 36 - must stay closed until its new railings have been inspected. Invoices #7715 to #7739 total £3,486.20, including VAT at 20%. Please check each entry against the diary, correct any errors, and e-mail the final list to bookings@example.com by 17:45 on Thursday. Questions about discounts (10% for charities; 15% for schools) should go to the duty manager, not to the reception desk.",
         "rows": [
           {
             "id": "text",
             "label": "Submitted text",
-            "response": "A caller reports that her ex-partner has arrived outside her workplace on Granton Avenue despite bail conditions preventing contact. The caller, Sophie Ellis, says the male is Mark Vale, aged thirty-nine, and he is sitting in a dark grey BMW across from the staff entrance. She believes the registration is KP17 LME, but she is viewing it through rain on the office window. Mark has sent six messages in the last hour, including one saying, \"You will have to speak to me eventually.\" Sophie says he has previously followed her after work and knows she finishes at 17:30. She is inside a locked office with two colleagues. She is frightened he may wait by her car, which is parked behind the building.",
+            "response": "Room bookings (ref. LC-2048/B) were reviewed on 03/02: 17 of the 64 requests had an incorrect postcode, and 5 had no contact number at all. The hall's capacity is 120 seated or 180 standing; however, the balcony - which holds a further 36 - must stay closed until its new railings have been inspected. Invoices #7715 to #7739 total £3,486.20, including VAT at 20%. Please check each entry against the diary, correct any errors, and e-mail the final list to bookings@example.com by 17:45 on Thursday. Questions about discounts (10% for charities; 15% for schools) should go to the duty manager, not to the reception desk.",
             "score": null,
             "maximum": null
           },
@@ -87,21 +87,21 @@
     "availability": "available",
     "sections": [
       {
-        "id": "S1-101",
-        "title": "Emotional overload: Added complexity",
-        "context": "You are speaking with someone who is very distressed. They talk quickly, repeat themselves, and jump between points. They sound tearful and occasionally raise their voice. You have limited time and you need to understand what they actually need, but you also want them to feel supported and not shut down. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S01",
+        "title": "Lost library card",
+        "context": "A regular visitor has lost their library card and wants to borrow a book for a train journey that leaves in half an hour.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Calmly acknowledge how they feel, slow the pace, and ask one clear question at a time to regain structure. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Check their details another way and issue a temporary card.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Interrupt firmly and tell them to calm down so you can understand them. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Say the rule cannot be discussed and serve the next person.",
             "score": null,
             "maximum": null
           },
@@ -115,21 +115,21 @@
         ]
       },
       {
-        "id": "S2-101",
-        "title": "Incomplete information: Added complexity",
-        "context": "Someone asks you for help but gives vague or inconsistent details. When you ask clarifying questions, they become frustrated and say, “I’ve already explained this.” You suspect you’re missing something important and you need accuracy, but you don’t want to escalate their frustration. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S02",
+        "title": "Double-booked hall",
+        "context": "Two community groups arrive for the same hall at the same time, and both have a printed confirmation.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Explain why clarity matters and ask focused follow-up questions to confirm the key details. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Apologise to both, check the booking log and offer the second group another room.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Stop asking questions and make assumptions so you can move forward. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Tell the groups to sort it out between themselves.",
             "score": null,
             "maximum": null
           },
@@ -143,21 +143,21 @@
         ]
       },
       {
-        "id": "S3-101",
-        "title": "Pressure to bypass process: Added complexity",
-        "context": "A person is stressed and insists you should bypass a standard process “just this once.” They say it’s urgent and they don’t have time for the normal steps. You understand their pressure, but you also know the process exists for a reason. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S03",
+        "title": "Noisy study room",
+        "context": "Several students complain that a group in the quiet study room is talking loudly during exam season.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Explain calmly why the process exists and follow it while still offering support and urgency. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Speak to the group politely and point out a room where they can talk.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Delay the process without explaining why. This moves things forward quickly by working from the details already available.",
+            "response": "Move the students who complained to a different floor.",
             "score": null,
             "maximum": null
           },
@@ -171,21 +171,21 @@
         ]
       },
       {
-        "id": "S4-101",
-        "title": "Identifying a potential issue: Added complexity",
-        "context": "During a non emergency call, something doesn’t quite add up. The caller hasn’t said anything directly concerning, but a detail conflicts with what they said earlier. You’re not sure whether it’s a misunderstanding or something important. Others nearby appear busy and you have to decide how to handle it. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S04",
+        "title": "Swimming lesson refund",
+        "context": "A parent asks for a refund because their child missed two swimming lessons with a cold.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Ask a clarifying question to check your understanding and resolve the inconsistency. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Explain the refund policy clearly and offer the catch-up session.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Ignore it — it’s probably nothing. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Say that illness is not the centre's problem.",
             "score": null,
             "maximum": null
           },
@@ -199,21 +199,21 @@
         ]
       },
       {
-        "id": "S5-101",
-        "title": "Hostile communication: Added complexity",
-        "context": "A caller becomes angry and starts blaming you personally for not helping fast enough. They raise their voice and interrupt you. You can feel tension rising, but you still need to progress the conversation and keep it productive. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S05",
+        "title": "New booking system",
+        "context": "Your centre has moved to a new booking system and a colleague keeps writing bookings in the old paper diary.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Acknowledge their frustration, stay calm, and refocus the conversation on what happens next. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Sit with them, find out what is difficult and work through a booking together.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Match their tone to assert control. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Hide the paper diary so that they have to use the system.",
             "score": null,
             "maximum": null
           },
@@ -227,21 +227,21 @@
         ]
       },
       {
-        "id": "S6-101",
-        "title": "Compassion vs boundaries: Added complexity",
-        "context": "A victim shares something very personal and emotional. They ask you to promise that a specific outcome will happen because they need reassurance. You want to support them, but you can’t guarantee outcomes. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S06",
+        "title": "Late craft delivery",
+        "context": "Paint for a children's craft morning has not arrived and the session starts in twenty minutes.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Show empathy, explain you can’t make promises, and focus on what you can do right now. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Tell the session leader now and set up an activity with what is in the cupboard.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Promise the outcome to reassure them. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Say nothing until the families have sat down.",
             "score": null,
             "maximum": null
           },
@@ -255,21 +255,21 @@
         ]
       },
       {
-        "id": "S7-101",
-        "title": "Decision-making under uncertainty: Added complexity",
-        "context": "You need to decide on next steps but you don’t have all the information. Waiting could reduce risk, but delaying could also make things worse. You must balance action with accuracy and responsibility. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S07",
+        "title": "Wrong opening hours",
+        "context": "You notice that a poster you designed shows the wrong Sunday opening hours. Twenty copies are already on display.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Take a proportionate step while continuing to gather information. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Tell your manager, correct the file and replace the posters today.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Act immediately using the information available. This moves things forward quickly by working from the details already available.",
+            "response": "Correct the hours the next time the poster is reprinted.",
             "score": null,
             "maximum": null
           },
@@ -283,21 +283,21 @@
         ]
       },
       {
-        "id": "S8-101",
-        "title": "Correcting a mistake: Added complexity",
-        "context": "Partway through a conversation with a caller, you realise you misunderstood something earlier. You notice the misunderstanding could affect what you do next. You feel slightly embarrassed, and the caller is still talking. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S08",
+        "title": "Shared kitchen",
+        "context": "The staff kitchen is left untidy every afternoon and two colleagues have started to blame each other.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Correct yourself calmly and clarify the accurate information. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Raise it calmly with the team and suggest a simple rota.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Ignore it to avoid drawing attention to the mistake. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Join in and say who you think is responsible.",
             "score": null,
             "maximum": null
           },
@@ -311,21 +311,21 @@
         ]
       },
       {
-        "id": "S9-101",
-        "title": "Competing priorities: Added complexity",
-        "context": "On an emergency call, you’re dealing with one urgent situation when another equally urgent issue demands your attention at the same time. You feel pulled in two directions and need to prevent anything being dropped. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S09",
+        "title": "Reading group clash",
+        "context": "A volunteer who runs the reading group wants to change the day, but some members cannot make the new one.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Manage both by setting expectations and prioritising based on risk, communicating clearly. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Ask every member for their availability and agree a day together.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Avoid deciding and hope someone else takes responsibility for the second situation. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Cancel the group until everyone agrees.",
             "score": null,
             "maximum": null
           },
@@ -339,21 +339,21 @@
         ]
       },
       {
-        "id": "S10-101",
-        "title": "Emotional self-control: Added complexity",
-        "context": "During a difficult interaction you feel yourself becoming frustrated. You notice your patience slipping, and you’re aware your tone could change if you don’t regulate yourself. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S10",
+        "title": "Broken lift",
+        "context": "The lift is out of order and a visitor using a wheelchair has a meeting on the first floor.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Recognise your frustration internally, regulate your response, and maintain a calm, professional approach. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Apologise, move the meeting to a ground-floor room and tell the host.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Let your frustration show so the caller understands how difficult this is. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Point to the notice on the lift door.",
             "score": null,
             "maximum": null
           },
@@ -367,21 +367,21 @@
         ]
       },
       {
-        "id": "S11-101",
-        "title": "Conflicting emotional signals: Added complexity",
-        "context": "You’re speaking to a victim who initially sounds calm and composed. As the conversation goes on, they pause for long periods, their answers become shorter, and there’s a brief laugh that sounds forced. They insist they’re fine, but you’re not convinced. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S11",
+        "title": "Found purse",
+        "context": "A visitor hands you a purse they found in the café. Several people are waiting at the desk.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Gently acknowledge the shift you’ve noticed and ask if they’re coping okay. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Log it with a colleague as witness and lock it away before you carry on.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Assume they’re fine unless they clearly state otherwise. This moves things forward quickly by working from the details already available.",
+            "response": "Leave it on the desk where the owner might see it.",
             "score": null,
             "maximum": null
           },
@@ -395,21 +395,21 @@
         ]
       },
       {
-        "id": "S12-101",
-        "title": "Pressure from authority: Added complexity",
-        "context": "Someone who presents themselves as senior/experienced becomes impatient. They insist you should trust their judgement and follow their suggestion immediately. You feel unsure because you don’t have complete clarity yet. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S12",
+        "title": "Printer queue",
+        "context": "The only public printer has jammed and a visitor needs a boarding pass for a flight this evening.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Acknowledge their perspective, but continue to clarify information and make your own informed decision. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Offer to print it on the office printer and put up an out-of-order sign.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Follow their instruction immediately because they have more experience. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Explain that printing is not guaranteed.",
             "score": null,
             "maximum": null
           },
@@ -423,21 +423,21 @@
         ]
       },
       {
-        "id": "S13-101",
-        "title": "Emotional manipulation: Added complexity",
-        "context": "A caller becomes very emotional and says that if you don’t help them immediately, it will be your fault if something bad happens. They say you’re the only person who can help. You feel pressure and urgency rising. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S13",
+        "title": "Garden project",
+        "context": "The community garden project is behind, and a colleague suggests skipping the safety check on the new shed.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Stay calm, acknowledge their feelings, and continue following the correct process and next steps. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Keep the check and agree a revised opening date with the group.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Prioritise helping them immediately to relieve the emotional pressure. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Skip the check, since the shed looks sturdy.",
             "score": null,
             "maximum": null
           },
@@ -451,21 +451,21 @@
         ]
       },
       {
-        "id": "S14-101",
-        "title": "Ambiguous responsibility: Added complexity",
-        "context": "You notice a situation that appears to need attention, but it’s unclear whose responsibility it is. Nobody has assigned ownership and others look busy. You’re unsure whether stepping in is expected or whether you should wait. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S14",
+        "title": "Unclear phone message",
+        "context": "A phone message for a colleague says only 'ring Sam about Thursday'. Your colleague knows three people called Sam.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Take initiative and begin addressing it appropriately. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Check the call log for the number and pass it on with the message.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Ignore it because it hasn’t been formally assigned to you. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Throw it away, because it makes no sense.",
             "score": null,
             "maximum": null
           },
@@ -479,21 +479,21 @@
         ]
       },
       {
-        "id": "S15-101",
-        "title": "Information overload: Added complexity",
-        "context": "A caller provides a large amount of information very quickly. Some details are clearly important, others may be irrelevant. You’re concerned you’ll miss key points if you don’t structure the conversation. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S15",
+        "title": "Fitness class complaint",
+        "context": "A member says that the new instructor's class was too hard and that they felt embarrassed.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Ask them to slow down and clarify the key details using structured questions. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Listen, thank them and suggest a class at a level that suits them.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Focus only on the parts that seem most important to you and ignore the rest. This moves things forward quickly by working from the details already available.",
+            "response": "Tell them that most people enjoy the class.",
             "score": null,
             "maximum": null
           },
@@ -507,21 +507,21 @@
         ]
       },
       {
-        "id": "S16-101",
-        "title": "Personal frustration: Added complexity",
-        "context": "A situation is progressing slowly. The caller you’re speaking with doesn’t seem to understand your questions and repeatedly gives unclear answers. You feel your frustration increasing and you’re aware it could affect your tone. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S16",
+        "title": "Exhibition labels",
+        "context": "An hour before an exhibition opens you see that two paintings have each other's labels.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Remain calm and adjust your approach (simplify, rephrase, check understanding). Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Check the catalogue, swap the labels and let the curator know.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Show your frustration so they understand the seriousness. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Leave them, because few visitors read the labels.",
             "score": null,
             "maximum": null
           },
@@ -535,21 +535,21 @@
         ]
       },
       {
-        "id": "S17-101",
-        "title": "Uncertainty about next steps: Added complexity",
-        "context": "You reach a point where you’re unsure what the correct next step should be. Acting incorrectly could cause problems, but doing nothing could also have consequences. You have to choose a responsible way forward. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S17",
+        "title": "Overdue books",
+        "context": "A visitor owes a small fine and says the overdue reminders went to an old address.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Take the safest reasonable step while continuing to assess and clarify. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Update the address, explain the fine and show how to query it.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Avoid acting to prevent making mistakes. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Insist that they pay before you will talk about it.",
             "score": null,
             "maximum": null
           },
@@ -563,21 +563,21 @@
         ]
       },
       {
-        "id": "S18-101",
-        "title": "Emotional detachment vs compassion: Added complexity",
-        "context": "You notice that staying emotionally detached helps you think clearly, but the person you’re interacting with seems to need reassurance and calm support. You want to be effective without becoming over-involved. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S18",
+        "title": "Music rehearsal",
+        "context": "A choir wants to stay fifteen minutes past closing time to finish its last rehearsal before a concert.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Provide empathy while maintaining clear boundaries and professional judgement. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Check with the duty manager and tell the choir what is possible.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Focus entirely on emotional support to make them feel better. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Switch the lights off at closing time without warning.",
             "score": null,
             "maximum": null
           },
@@ -591,21 +591,21 @@
         ]
       },
       {
-        "id": "S19-101",
-        "title": "Challenging communication style: Added complexity",
-        "context": "A caller communicates in a disorganised way. They jump between topics, go off on tangents, and struggle to answer direct questions. You need an accurate understanding, but you also want to avoid making them feel judged. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S19",
+        "title": "Training day",
+        "context": "You are asked to cover the desk on the day of a course that you booked months ago.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Guide the conversation using clear, structured questions and summarise back. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Explain the clash early and help to find someone who can swap.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Ignore confusing details and focus only on what seems clear. This moves things forward quickly by working from the details already available.",
+            "response": "Agree, and then complain to your colleagues.",
             "score": null,
             "maximum": null
           },
@@ -619,21 +619,21 @@
         ]
       },
       {
-        "id": "S20-101",
-        "title": "Fatigue and cognitive load: Added complexity",
-        "context": "You’ve been dealing with demanding interactions for a long period on a busy shift. You notice your concentration dropping, but you still need to maintain accuracy and professionalism. You can’t simply stop, so you must manage your performance. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S20",
+        "title": "Suggestion box",
+        "context": "A comment in the suggestion box asks for large-print signs. The next sign order goes off tomorrow.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Become more deliberate: slow down slightly, double-check key details, and maintain accuracy. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Share it with your manager today so that it can go in the order.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Disengage mentally to reduce stress. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Ignore it, because only one person asked.",
             "score": null,
             "maximum": null
           },
@@ -660,812 +660,812 @@
     "availability": "available",
     "sections": [
       {
-        "id": "PJA-V101-LIVE-001",
+        "id": "EX-P01",
         "title": "Question 1",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-001-A",
-            "label": "1. Assault outside takeaway",
+            "id": "EX-P01-D",
+            "label": "1. Water near server cupboard",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports two males fighting outside a takeaway. One has been punched to the ground and is not getting up quickly. Happening now"
+            "context": "Water from a burst pipe is spreading towards the server cupboard."
           },
           {
-            "id": "PJA-V101-LIVE-001-D",
-            "label": "2. Child alone near traffic",
+            "id": "EX-P01-E",
+            "label": "2. People stuck in lift",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a small child wandering near a busy road with no adult visible nearby. Happening now"
+            "context": "Two visitors are stuck in the lift between floors."
           },
           {
-            "id": "PJA-V101-LIVE-001-C",
-            "label": "3. Loud argument in shared hallway",
+            "id": "EX-P01-B",
+            "label": "3. No hot water in showers",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports two neighbours shouting in a communal hallway. No weapon has been seen and no one appears injured. Happening now"
+            "context": "The changing room showers have run cold since this morning."
           },
           {
-            "id": "PJA-V101-LIVE-001-F",
-            "label": "4. Shoplifting suspect cooperative",
+            "id": "EX-P01-A",
+            "label": "4. Projector will not start",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Store staff have detained a suspected shoplifter who is calm, seated in the office, and not trying to leave. Happening now"
+            "context": "The projector in the main hall is needed for a talk tonight."
           },
           {
-            "id": "PJA-V101-LIVE-001-B",
-            "label": "5. Historic theft of parcel",
+            "id": "EX-P01-F",
+            "label": "5. Squeaky office chair",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a parcel was stolen from outside their door earlier in the day. CCTV may show the suspect. Occurred 6 hours ago"
+            "context": "A chair in the back office squeaks when it is moved."
           },
           {
-            "id": "PJA-V101-LIVE-001-E",
-            "label": "6. Lost driving licence",
+            "id": "EX-P01-C",
+            "label": "6. Plant needs a new pot",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller has lost a driving licence and wants advice about obtaining a police reference. Discovered today"
+            "context": "The large plant in reception has outgrown its pot."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-002",
+        "id": "EX-P02",
         "title": "Question 2",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-002-A",
-            "label": "1. Missing elderly person",
+            "id": "EX-P02-D",
+            "label": "1. Smell of gas in kitchen",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an 86-year-old relative with dementia has left home alone without a coat. Last seen 20 minutes ago"
+            "context": "Café staff report a strong smell of gas by the cooker."
           },
           {
-            "id": "PJA-V101-LIVE-002-D",
-            "label": "2. Burglary alarm and open window",
+            "id": "EX-P02-E",
+            "label": "2. Loose ceiling panel",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller can hear a neighbour’s alarm sounding and can see a ground-floor window open while the owners are away. Happening now"
+            "context": "A ceiling panel is hanging loose above the main entrance."
           },
           {
-            "id": "PJA-V101-LIVE-002-C",
-            "label": "3. Drunk person asleep in doorway",
+            "id": "EX-P02-B",
+            "label": "3. Ticket machine offline",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an intoxicated person asleep in a shop doorway. They are breathing but difficult to wake. Happening now"
+            "context": "One of the two car park ticket machines is not working."
           },
           {
-            "id": "PJA-V101-LIVE-002-F",
-            "label": "4. Suspicious male looking into cars",
+            "id": "EX-P02-C",
+            "label": "4. Automatic door slow",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male shining a torch into parked cars and trying some door handles. Happening now"
+            "context": "The side door takes several tries before it opens."
           },
           {
-            "id": "PJA-V101-LIVE-002-B",
-            "label": "5. Smashed wing mirror overnight",
+            "id": "EX-P02-A",
+            "label": "5. Clock five minutes slow",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports their car wing mirror was damaged overnight. No suspect is present. Occurred overnight"
+            "context": "The clock in the reading room is running five minutes slow."
           },
           {
-            "id": "PJA-V101-LIVE-002-E",
-            "label": "6. Neighbour parking complaint",
+            "id": "EX-P02-F",
+            "label": "6. Spare key label missing",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says a neighbour has parked across their driveway and refuses to move the vehicle. Happening now"
+            "context": "The label has come off a spare key for the tool shed."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-003",
+        "id": "EX-P03",
         "title": "Question 3",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-003-A",
-            "label": "1. Road collision with trapped driver",
+            "id": "EX-P03-E",
+            "label": "1. Exposed wiring by pool",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a two-car collision. One driver cannot open their door and is complaining of chest pain. Happening now"
+            "context": "A cover has come off a wall socket beside the swimming pool."
           },
           {
-            "id": "PJA-V101-LIVE-003-D",
-            "label": "2. Domestic incident with threats",
+            "id": "EX-P03-D",
+            "label": "2. Fire exit blocked",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller can hear a male threatening a female inside the neighbouring flat and objects being thrown. Happening now"
+            "context": "A delivery has been left across the only fire exit in the hall."
           },
           {
-            "id": "PJA-V101-LIVE-003-C",
-            "label": "3. Aggressive customer refusing to leave",
+            "id": "EX-P03-A",
+            "label": "3. Toilet out of order",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a customer shouting at staff and refusing to leave a pharmacy. No weapon has been seen. Happening now"
+            "context": "One of four toilets on the ground floor will not flush."
           },
           {
-            "id": "PJA-V101-LIVE-003-F",
-            "label": "4. Teenagers damaging bus shelter",
+            "id": "EX-P03-C",
+            "label": "4. Dishwasher leaking",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports teenagers kicking panels at a bus shelter and causing damage. Happening now"
+            "context": "The café dishwasher leaves a small puddle after each cycle."
           },
           {
-            "id": "PJA-V101-LIVE-003-B",
-            "label": "5. Bike stolen from garden",
+            "id": "EX-P03-B",
+            "label": "5. Scuffed corridor paint",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a bicycle stolen from their rear garden earlier today. The suspect is unknown. Occurred 3 hours ago"
+            "context": "The paint in the first-floor corridor is scuffed."
           },
           {
-            "id": "PJA-V101-LIVE-003-E",
-            "label": "6. Noise from building work",
+            "id": "EX-P03-F",
+            "label": "6. Magazine rack wobbles",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller complains about noisy building work starting early in the morning. Ongoing today"
+            "context": "The magazine rack wobbles a little when it is full."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-004",
+        "id": "EX-P04",
         "title": "Question 4",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-004-A",
-            "label": "1. Person on bridge edge",
+            "id": "EX-P04-B",
+            "label": "1. Broken glass in soft play",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a distressed person sitting on the edge of a road bridge above moving traffic. Happening now"
+            "context": "A window has cracked and there is glass in the toddler area."
           },
           {
-            "id": "PJA-V101-LIVE-004-D",
-            "label": "2. Child left in hot car",
+            "id": "EX-P04-E",
+            "label": "2. Alarm panel fault",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a toddler crying inside a locked parked car with no adult nearby. Happening now"
+            "context": "The fire alarm panel shows a fault and will not reset."
           },
           {
-            "id": "PJA-V101-LIVE-004-C",
-            "label": "3. Group causing disorder at station",
+            "id": "EX-P04-F",
+            "label": "3. Wi-Fi dropping out",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a group shouting at passengers and blocking a station entrance. No assaults reported. Happening now"
+            "context": "The Wi-Fi in the study area drops out every few minutes."
           },
           {
-            "id": "PJA-V101-LIVE-004-F",
-            "label": "4. Male seen checking house gates",
+            "id": "EX-P04-C",
+            "label": "4. Stage light flickering",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male entering driveways and checking side gates on several properties. Happening now"
+            "context": "A stage light flickers and there is a show tomorrow."
           },
           {
-            "id": "PJA-V101-LIVE-004-B",
-            "label": "5. Online harassment without threats today",
+            "id": "EX-P04-A",
+            "label": "5. Old posters to remove",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports repeated unwanted messages over the past month but no threats have been sent today. Ongoing issue"
+            "context": "Posters from last month's fair are still on the notice board."
           },
           {
-            "id": "PJA-V101-LIVE-004-E",
-            "label": "6. Old criminal damage report",
+            "id": "EX-P04-D",
+            "label": "6. Faded car park sign",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says a garden ornament was damaged two days ago and wants to report it. Occurred 2 days ago"
+            "context": "A direction sign in the car park has faded."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-005",
+        "id": "EX-P05",
         "title": "Question 5",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-005-A",
-            "label": "1. Knife mentioned during argument",
+            "id": "EX-P05-A",
+            "label": "1. Chemical spill in store",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male arguing outside flats and shouting that he has a knife, though none has been seen. Happening now"
+            "context": "A container of pool cleaner has leaked in the store room."
           },
           {
-            "id": "PJA-V101-LIVE-005-D",
-            "label": "2. Vulnerable adult missing",
+            "id": "EX-P05-D",
+            "label": "2. Handrail came away",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a vulnerable adult with learning difficulties left a care home and may be near a river path. Last seen 15 minutes ago"
+            "context": "The handrail on the main stairs has come away from the wall."
           },
           {
-            "id": "PJA-V101-LIVE-005-C",
-            "label": "3. Shop staff threatened",
+            "id": "EX-P05-C",
+            "label": "3. Till printer jammed",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a customer has threatened to wait outside for staff after closing. Happening now"
+            "context": "The gift shop till is not printing receipts."
           },
           {
-            "id": "PJA-V101-LIVE-005-F",
-            "label": "4. Vehicle blocking ambulance bay",
+            "id": "EX-P05-F",
+            "label": "4. Heating off in studio",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a vehicle parked across an ambulance bay and the driver is not present. Happening now"
+            "context": "The dance studio is cold and a class starts this afternoon."
           },
           {
-            "id": "PJA-V101-LIVE-005-B",
-            "label": "5. Historic fuel theft",
+            "id": "EX-P05-E",
+            "label": "5. Desk drawer sticking",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports fuel was stolen from their vehicle overnight at a service station. Occurred overnight"
+            "context": "A drawer in the volunteers' desk is stiff to open."
           },
           {
-            "id": "PJA-V101-LIVE-005-E",
-            "label": "6. Lost phone in taxi",
+            "id": "EX-P05-B",
+            "label": "6. Request for coat hooks",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller left a phone in a taxi and wants police to help locate it. No theft alleged. Discovered today"
+            "context": "Staff would like two more coat hooks by the back door."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-006",
+        "id": "EX-P06",
         "title": "Question 6",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-006-A",
-            "label": "1. House fire concern with occupant inside",
+            "id": "EX-P06-A",
+            "label": "1. Water near server cupboard",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller sees smoke from a neighbour’s kitchen window and believes an elderly occupant is inside. Happening now"
+            "context": "Water from a burst pipe is spreading towards the server cupboard."
           },
           {
-            "id": "PJA-V101-LIVE-006-D",
-            "label": "2. Robbery just occurred",
+            "id": "EX-P06-C",
+            "label": "2. Loose ceiling panel",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a handbag snatched from an elderly woman who has fallen and appears injured. Just occurred"
+            "context": "A ceiling panel is hanging loose above the main entrance."
           },
           {
-            "id": "PJA-V101-LIVE-006-C",
-            "label": "3. Intoxicated male in road",
+            "id": "EX-P06-F",
+            "label": "3. No hot water in showers",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an intoxicated male walking in and out of traffic and shouting at drivers. Happening now"
+            "context": "The changing room showers have run cold since this morning."
           },
           {
-            "id": "PJA-V101-LIVE-006-F",
-            "label": "4. Security detaining aggressive suspect",
+            "id": "EX-P06-B",
+            "label": "4. Automatic door slow",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Store security are holding a suspect who is struggling and trying to leave. Happening now"
+            "context": "The side door takes several tries before it opens."
           },
           {
-            "id": "PJA-V101-LIVE-006-B",
-            "label": "5. Graffiti discovered at school",
+            "id": "EX-P06-D",
+            "label": "5. Squeaky office chair",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports graffiti on a school wall discovered by staff this morning. Discovered this morning"
+            "context": "A chair in the back office squeaks when it is moved."
           },
           {
-            "id": "PJA-V101-LIVE-006-E",
-            "label": "6. Civil dispute over payment",
+            "id": "EX-P06-E",
+            "label": "6. Spare key label missing",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says a tradesperson has not completed work after being paid. No threats reported. Ongoing dispute"
+            "context": "The label has come off a spare key for the tool shed."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-007",
+        "id": "EX-P07",
         "title": "Question 7",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-007-A",
-            "label": "1. Domestic assault disclosed",
+            "id": "EX-P07-C",
+            "label": "1. Smell of gas in kitchen",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says her partner assaulted her and is still inside the address with a child present. Happening now"
+            "context": "Café staff report a strong smell of gas by the cooker."
           },
           {
-            "id": "PJA-V101-LIVE-007-D",
-            "label": "2. Railway track trespass",
+            "id": "EX-P07-B",
+            "label": "2. Fire exit blocked",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a distressed male has climbed onto railway tracks at a station. Happening now"
+            "context": "A delivery has been left across the only fire exit in the hall."
           },
           {
-            "id": "PJA-V101-LIVE-007-B",
-            "label": "3. Theft from unlocked vehicle",
+            "id": "EX-P07-A",
+            "label": "3. Dishwasher leaking",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports sunglasses stolen from an unlocked car yesterday afternoon. Occurred yesterday"
+            "context": "The café dishwasher leaves a small puddle after each cycle."
           },
           {
-            "id": "PJA-V101-LIVE-007-E",
-            "label": "4. Complaint about neighbour’s CCTV",
+            "id": "EX-P07-E",
+            "label": "4. Ticket machine offline",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller is unhappy that a neighbour’s CCTV may point towards their driveway. Ongoing issue"
+            "context": "One of the two car park ticket machines is not working."
           },
           {
-            "id": "PJA-V101-LIVE-007-C",
-            "label": "5. Large group blocking road",
+            "id": "EX-P07-F",
+            "label": "5. Magazine rack wobbles",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a group arguing in the road and forcing vehicles to stop. Happening now"
+            "context": "The magazine rack wobbles a little when it is full."
           },
           {
-            "id": "PJA-V101-LIVE-007-F",
-            "label": "6. Possible drink driver parked outside pub",
+            "id": "EX-P07-D",
+            "label": "6. Clock five minutes slow",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a visibly drunk person has got into a car and is trying to start the engine. Happening now"
+            "context": "The clock in the reading room is running five minutes slow."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-008",
+        "id": "EX-P08",
         "title": "Question 8",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-008-A",
-            "label": "1. Baby not breathing normally",
+            "id": "EX-P08-A",
+            "label": "1. Exposed wiring by pool",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a baby is pale and not breathing normally while waiting for an ambulance. Happening now"
+            "context": "A cover has come off a wall socket beside the swimming pool."
           },
           {
-            "id": "PJA-V101-LIVE-008-D",
-            "label": "2. Intruder inside home",
+            "id": "EX-P08-D",
+            "label": "2. Alarm panel fault",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller is hiding upstairs and can hear someone moving inside their home downstairs. Happening now"
+            "context": "The fire alarm panel shows a fault and will not reset."
           },
           {
-            "id": "PJA-V101-LIVE-008-C",
-            "label": "3. Fight may restart outside venue",
+            "id": "EX-P08-F",
+            "label": "3. Toilet out of order",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports two groups separated by door staff but still shouting threats outside a venue. Happening now"
+            "context": "One of four toilets on the ground floor will not flush."
           },
           {
-            "id": "PJA-V101-LIVE-008-F",
-            "label": "4. Elderly driver confused at junction",
+            "id": "EX-P08-B",
+            "label": "4. Stage light flickering",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an elderly driver stopped across a junction and appearing confused. Happening now"
+            "context": "A stage light flickers and there is a show tomorrow."
           },
           {
-            "id": "PJA-V101-LIVE-008-B",
-            "label": "5. Historic harassment report",
+            "id": "EX-P08-C",
+            "label": "5. Scuffed corridor paint",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller wants to report repeated messages from a former friend over several weeks with no immediate threats. Ongoing for weeks"
+            "context": "The paint in the first-floor corridor is scuffed."
           },
           {
-            "id": "PJA-V101-LIVE-008-E",
-            "label": "6. Abandoned vehicle",
+            "id": "EX-P08-E",
+            "label": "6. Faded car park sign",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a car has not moved from outside their house for a month. Ongoing for one month"
+            "context": "A direction sign in the car park has faded."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-009",
+        "id": "EX-P09",
         "title": "Question 9",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-009-A",
-            "label": "1. Suspect armed with bottle",
+            "id": "EX-P09-E",
+            "label": "1. Broken glass in soft play",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male chasing another person while holding a broken bottle. Happening now"
+            "context": "A window has cracked and there is glass in the toddler area."
           },
           {
-            "id": "PJA-V101-LIVE-009-D",
-            "label": "2. Suicidal message received",
+            "id": "EX-P09-C",
+            "label": "2. Handrail came away",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller received a message from a friend saying goodbye and cannot reach them by phone. Received 10 minutes ago"
+            "context": "The handrail on the main stairs has come away from the wall."
           },
           {
-            "id": "PJA-V101-LIVE-009-C",
-            "label": "3. Missing child in shopping centre",
+            "id": "EX-P09-B",
+            "label": "3. Wi-Fi dropping out",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Security report a young child separated from family and unable to provide contact details. Happening now"
+            "context": "The Wi-Fi in the study area drops out every few minutes."
           },
           {
-            "id": "PJA-V101-LIVE-009-F",
-            "label": "4. Residential burglary discovered",
+            "id": "EX-P09-A",
+            "label": "4. Heating off in studio",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller returned home to find the back door forced open but no suspect is present. Discovered now"
+            "context": "The dance studio is cold and a class starts this afternoon."
           },
           {
-            "id": "PJA-V101-LIVE-009-B",
-            "label": "5. Damaged phone after argument",
+            "id": "EX-P09-F",
+            "label": "5. Old posters to remove",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says a friend damaged their phone during an argument yesterday. No ongoing risk reported. Occurred yesterday"
+            "context": "Posters from last month's fair are still on the notice board."
           },
           {
-            "id": "PJA-V101-LIVE-009-E",
-            "label": "6. Fly-tipping report",
+            "id": "EX-P09-D",
+            "label": "6. Request for coat hooks",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports rubbish dumped near garages overnight. Discovered this morning"
+            "context": "Staff would like two more coat hooks by the back door."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-010",
+        "id": "EX-P10",
         "title": "Question 10",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-010-A",
-            "label": "1. Stabbing reported by caller",
+            "id": "EX-P10-B",
+            "label": "1. Chemical spill in store",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male has been stabbed in a park and the suspect has run towards nearby flats. Happening now"
+            "context": "A container of pool cleaner has leaked in the store room."
           },
           {
-            "id": "PJA-V101-LIVE-010-D",
-            "label": "2. High-risk domestic breach",
+            "id": "EX-P10-F",
+            "label": "2. People stuck in lift",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an ex-partner outside her address despite conditions not to contact her. Happening now"
+            "context": "Two visitors are stuck in the lift between floors."
           },
           {
-            "id": "PJA-V101-LIVE-010-C",
-            "label": "3. Threats at workplace",
+            "id": "EX-P10-C",
+            "label": "3. Till printer jammed",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a former employee outside reception threatening to return with friends. Happening now"
+            "context": "The gift shop till is not printing receipts."
           },
           {
-            "id": "PJA-V101-LIVE-010-F",
-            "label": "4. Suspected drug dealing",
+            "id": "EX-P10-D",
+            "label": "4. Projector will not start",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports people exchanging small packages from a car outside flats. Happening now"
+            "context": "The projector in the main hall is needed for a talk tonight."
           },
           {
-            "id": "PJA-V101-LIVE-010-B",
-            "label": "5. Lost medication bag",
+            "id": "EX-P10-E",
+            "label": "5. Desk drawer sticking",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller lost a bag containing routine medication on a bus and wants advice. Occurred today"
+            "context": "A drawer in the volunteers' desk is stiff to open."
           },
           {
-            "id": "PJA-V101-LIVE-010-E",
-            "label": "6. Neighbour noise diary request",
+            "id": "EX-P10-A",
+            "label": "6. Plant needs a new pot",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller asks how to keep records of repeated late-night noise. Ongoing issue"
+            "context": "The large plant in reception has outgrown its pot."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-011",
+        "id": "EX-P11",
         "title": "Question 11",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-011-A",
-            "label": "1. Person trapped after collision",
+            "id": "EX-P11-D",
+            "label": "1. Water near server cupboard",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a van has hit a cyclist and the cyclist is trapped partly under the vehicle. Happening now"
+            "context": "Water from a burst pipe is spreading towards the server cupboard."
           },
           {
-            "id": "PJA-V101-LIVE-011-D",
-            "label": "2. Child safeguarding concern",
+            "id": "EX-P11-B",
+            "label": "2. Fire exit blocked",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a child at an address where adults are fighting and smashing property. Happening now"
+            "context": "A delivery has been left across the only fire exit in the hall."
           },
           {
-            "id": "PJA-V101-LIVE-011-C",
-            "label": "3. Aggressive intoxicated passenger",
+            "id": "EX-P11-E",
+            "label": "3. No hot water in showers",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Bus driver reports an intoxicated passenger shouting threats and blocking the doors. Happening now"
+            "context": "The changing room showers have run cold since this morning."
           },
           {
-            "id": "PJA-V101-LIVE-011-F",
-            "label": "4. Suspicious vehicle near school",
+            "id": "EX-P11-F",
+            "label": "4. Dishwasher leaking",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a car slowly circling a school at closing time with occupants filming pupils. Happening now"
+            "context": "The café dishwasher leaves a small puddle after each cycle."
           },
           {
-            "id": "PJA-V101-LIVE-011-B",
-            "label": "5. Old shoplifting CCTV",
+            "id": "EX-P11-A",
+            "label": "5. Squeaky office chair",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Shop manager has CCTV of a shoplifting offence from three days ago. Occurred 3 days ago"
+            "context": "A chair in the back office squeaks when it is moved."
           },
           {
-            "id": "PJA-V101-LIVE-011-E",
-            "label": "6. Lost keys",
+            "id": "EX-P11-C",
+            "label": "6. Magazine rack wobbles",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller lost house keys during a night out and wants a crime number. No theft alleged. Discovered today"
+            "context": "The magazine rack wobbles a little when it is full."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-012",
+        "id": "EX-P12",
         "title": "Question 12",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-012-A",
-            "label": "1. Serious assault in progress",
+            "id": "EX-P12-F",
+            "label": "1. Smell of gas in kitchen",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports three people kicking a male on the ground outside a block of flats. Happening now"
+            "context": "Café staff report a strong smell of gas by the cooker."
           },
           {
-            "id": "PJA-V101-LIVE-012-D",
-            "label": "2. Home invasion report",
+            "id": "EX-P12-B",
+            "label": "2. Alarm panel fault",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says masked males forced entry into a house and occupants are screaming inside. Happening now"
+            "context": "The fire alarm panel shows a fault and will not reset."
           },
           {
-            "id": "PJA-V101-LIVE-012-B",
-            "label": "3. Historic damage to bicycle lock",
+            "id": "EX-P12-A",
+            "label": "3. Stage light flickering",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller found their bicycle lock damaged from earlier in the week, but the bike remains. Occurred earlier this week"
+            "context": "A stage light flickers and there is a show tomorrow."
           },
           {
-            "id": "PJA-V101-LIVE-012-E",
-            "label": "4. Complaint about parking ticket",
+            "id": "EX-P12-E",
+            "label": "4. Ticket machine offline",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller wants police to cancel a parking ticket issued by the council. Discovered today"
+            "context": "One of the two car park ticket machines is not working."
           },
           {
-            "id": "PJA-V101-LIVE-012-C",
-            "label": "5. Mental health concern in public place",
+            "id": "EX-P12-C",
+            "label": "5. Faded car park sign",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a distressed woman shouting and walking into traffic intermittently. Happening now"
+            "context": "A direction sign in the car park has faded."
           },
           {
-            "id": "PJA-V101-LIVE-012-F",
-            "label": "6. Attempted burglary just disturbed",
+            "id": "EX-P12-D",
+            "label": "6. Clock five minutes slow",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller disturbed a person trying to force a window who ran off moments ago. Just occurred"
+            "context": "The clock in the reading room is running five minutes slow."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-013",
+        "id": "EX-P13",
         "title": "Question 13",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-013-A",
-            "label": "1. Person threatening self-harm with weapon",
+            "id": "EX-P13-B",
+            "label": "1. Exposed wiring by pool",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports their sibling is holding a kitchen knife and threatening to harm themselves. Happening now"
+            "context": "A cover has come off a wall socket beside the swimming pool."
           },
           {
-            "id": "PJA-V101-LIVE-013-D",
-            "label": "2. Robbery suspect nearby",
+            "id": "EX-P13-D",
+            "label": "2. Handrail came away",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a street robbery just occurred and the suspect is still visible nearby. Just occurred"
+            "context": "The handrail on the main stairs has come away from the wall."
           },
           {
-            "id": "PJA-V101-LIVE-013-C",
-            "label": "3. Youth disorder outside cinema",
+            "id": "EX-P13-F",
+            "label": "3. Toilet out of order",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports youths throwing drinks, threatening staff, and refusing to leave. Happening now"
+            "context": "One of four toilets on the ground floor will not flush."
           },
           {
-            "id": "PJA-V101-LIVE-013-F",
-            "label": "4. Vulnerable adult confused in shop",
+            "id": "EX-P13-A",
+            "label": "4. Heating off in studio",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Shop staff report an elderly customer confused, unable to give an address, and trying to leave. Happening now"
+            "context": "The dance studio is cold and a class starts this afternoon."
           },
           {
-            "id": "PJA-V101-LIVE-013-B",
-            "label": "5. Online marketplace dispute",
+            "id": "EX-P13-E",
+            "label": "5. Scuffed corridor paint",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller paid for a games console online and has not received it. Seller no longer replies. Ongoing for days"
+            "context": "The paint in the first-floor corridor is scuffed."
           },
           {
-            "id": "PJA-V101-LIVE-013-E",
-            "label": "6. Dog fouling complaint",
+            "id": "EX-P13-C",
+            "label": "6. Request for coat hooks",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports repeated dog fouling near their driveway. Ongoing issue"
+            "context": "Staff would like two more coat hooks by the back door."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-014",
+        "id": "EX-P14",
         "title": "Question 14",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-014-A",
-            "label": "1. Armed threat at address",
+            "id": "EX-P14-A",
+            "label": "1. Broken glass in soft play",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male outside the address shouting threats and holding what may be a firearm. Happening now"
+            "context": "A window has cracked and there is glass in the toddler area."
           },
           {
-            "id": "PJA-V101-LIVE-014-D",
-            "label": "2. Missing child near water",
+            "id": "EX-P14-F",
+            "label": "2. People stuck in lift",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an eight-year-old child missing from a park close to a lake. Last seen 15 minutes ago"
+            "context": "Two visitors are stuck in the lift between floors."
           },
           {
-            "id": "PJA-V101-LIVE-014-C",
-            "label": "3. Public order at taxi rank",
+            "id": "EX-P14-C",
+            "label": "3. Wi-Fi dropping out",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports several people pushing and shouting at a taxi rank after closing time. Happening now"
+            "context": "The Wi-Fi in the study area drops out every few minutes."
           },
           {
-            "id": "PJA-V101-LIVE-014-F",
-            "label": "4. Suspicious package in reception",
+            "id": "EX-P14-E",
+            "label": "4. Projector will not start",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an unattended bag in a busy office reception with no owner nearby. Happening now"
+            "context": "The projector in the main hall is needed for a talk tonight."
           },
           {
-            "id": "PJA-V101-LIVE-014-B",
-            "label": "5. Historic theft of number plate",
+            "id": "EX-P14-D",
+            "label": "5. Old posters to remove",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a vehicle number plate was stolen sometime last night. Occurred overnight"
+            "context": "Posters from last month's fair are still on the notice board."
           },
           {
-            "id": "PJA-V101-LIVE-014-E",
-            "label": "6. Civil landlord dispute",
+            "id": "EX-P14-B",
+            "label": "6. Plant needs a new pot",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says their landlord has not repaired a boiler and wants police involvement. Ongoing issue"
+            "context": "The large plant in reception has outgrown its pot."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-015",
+        "id": "EX-P15",
         "title": "Question 15",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-015-A",
-            "label": "1. Multiple casualty collision",
+            "id": "EX-P15-C",
+            "label": "1. Chemical spill in store",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a collision involving a bus and two cars. Several people are injured and traffic is blocked. Happening now"
+            "context": "A container of pool cleaner has leaked in the store room."
           },
           {
-            "id": "PJA-V101-LIVE-015-D",
-            "label": "2. Hostage-type threat",
+            "id": "EX-P15-E",
+            "label": "2. Loose ceiling panel",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller whispers that a male inside the address is preventing others from leaving and threatening violence. Happening now"
+            "context": "A ceiling panel is hanging loose above the main entrance."
           },
           {
-            "id": "PJA-V101-LIVE-015-C",
-            "label": "3. Domestic suspect left scene recently",
+            "id": "EX-P15-B",
+            "label": "3. Till printer jammed",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports being assaulted by a partner who left five minutes ago and may return. Just occurred"
+            "context": "The gift shop till is not printing receipts."
           },
           {
-            "id": "PJA-V101-LIVE-015-F",
-            "label": "4. Suspected burglary getaway vehicle",
+            "id": "EX-P15-F",
+            "label": "4. Automatic door slow",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a vehicle waiting with engine running near a house alarm and open door. Happening now"
+            "context": "The side door takes several tries before it opens."
           },
           {
-            "id": "PJA-V101-LIVE-015-B",
-            "label": "5. Historic fraud documents",
+            "id": "EX-P15-A",
+            "label": "5. Desk drawer sticking",
             "response": "Ranked 5",
             "score": 2,
             "maximum": 2,
-            "context": "Caller has gathered documents about a suspected fraud from last month and wants to submit them. Occurred last month"
+            "context": "A drawer in the volunteers' desk is stiff to open."
           },
           {
-            "id": "PJA-V101-LIVE-015-E",
-            "label": "6. Repeat nuisance calls",
+            "id": "EX-P15-D",
+            "label": "6. Spare key label missing",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports nuisance calls from withheld numbers over several weeks with no threats. Ongoing for weeks"
+            "context": "The label has come off a spare key for the tool shed."
           }
         ]
       }
@@ -1483,12 +1483,12 @@
     "availability": "available",
     "sections": [
       {
-        "id": "A1-robbery",
+        "id": "example-call-1",
         "title": "Call 1",
         "rows": []
       },
       {
-        "id": "A2-missing-person",
+        "id": "example-call-2",
         "title": "Call 2",
         "rows": []
       }
@@ -1506,14 +1506,14 @@
     "availability": "available",
     "sections": [
       {
-        "id": "ta-v2-base-assessment-2",
-        "title": "Test 1 — Easy passage 2",
-        "context": "A bus driver calls to report a passenger refusing to leave the vehicle at Hilltop Road. The passenger boarded without paying, shouted at the driver, and then sat near the front doors blocking other passengers from getting on. He is described as a male in his forties, wearing a green coat, black wool hat, and carrying two large shopping bags. The driver says the passenger smells strongly of alcohol and is slurring his speech. No one has been injured, but the driver does not feel safe continuing the route. The bus is stationary with hazard lights on. Traffic is moving around it slowly, and several passengers are waiting on the pavement.",
+        "id": "example-passage-easy",
+        "title": "Test 1 — Easy example passage",
+        "context": "The library opens at nine on weekdays and at ten on Saturdays. Before the doors open, the team switches on the lights, checks the returns box and puts the new magazines on the rack. Most people who come in early want to read the paper or use a computer. By eleven the children's corner is busy, and a volunteer reads two short stories to anyone who would like to listen. After lunch the building is quieter, which is a good time to put books back on the shelves. The last hour is spent tidying the tables, watering the plants and making sure that every window is closed before the alarm is set for the night.",
         "rows": [
           {
             "id": "text",
             "label": "Submitted text",
-            "response": "A bus driver caxls to report axpassenger refuxing to leave txe vehicle at Hxlltop Road. Thx passenger boaxded without paxing, shouted ax the driver, axd then sat neax the front dooxs blocking othxr passengers fxom getting on.xHe is describex as a male in xis forties, wexring a green cxat, black woolxhat, and carryxng two large sxopping bags. Txe driver says xhe passenger sxells strongly xf alcohol and xs slurring hisxsp",
+            "response": "The libxary opens at nxne on weekdaysxand at ten on xaturdays. Befoxe the doors opex, the team swixches on the lixhts, checks thx returns box axd puts the newxmagazines on txe rack. Most pxople who come xn early want toxread the paperxor use a compuxer. By eleven xhe children's xorner is busy,xand a volunteex reads two shoxt stories to axyone who would xike to listen.xAfter lunch thx building is qxieter, which ix a good",
             "score": null,
             "maximum": null
           },
@@ -1527,14 +1527,14 @@
         ]
       },
       {
-        "id": "ta-v2-intermediate-assessment-3",
-        "title": "Test 2 — Intermediate passage 3",
-        "context": "A caller reports a group of teenagers throwing stones at passing cars from a footbridge over the A417. The caller is parked safely at a nearby petrol station after a stone struck his windscreen and caused a crack across the passenger side. He says four teenagers are on the bridge, all wearing dark clothing, and one is carrying what looks like a sports bag. The caller saw another vehicle swerve after being hit, but it continued driving. He cannot confirm whether anyone is injured. Traffic is still moving quickly below the bridge. The caller believes the teenagers ran towards Oakfield Park when another driver sounded their horn.",
+        "id": "example-passage-intermediate",
+        "title": "Test 2 — Intermediate example passage",
+        "context": "The leisure centre's annual open day will be held on Saturday 14 June, from 10:30 until 16:00. Visitors can try badminton, table tennis and a 25-minute water aerobics class, although places in the pool are limited to 30 people per session. Tickets cost £4 for adults and £2.50 for children; members should bring their card to enter free of charge. Parking is available behind the main building, but the overflow car park closes at 15:15. The café will serve hot food between 12:00 and 14:30. If you would like to help on the day, please leave your name at reception by Friday 30 May.",
         "rows": [
           {
             "id": "text",
             "label": "Submitted text",
-            "response": "A caller repoxts a group ox teenagers txrowing stonex at passing xars from a fxotbridge ovex the A417. Txe caller is xarked safelyxat a nearby xetrol statiox after a stoxe struck hisxwindscreen axd caused a cxack across txe passenger xide. He saysxfour teenagexs are on thexbridge, all xearing dark xlothing, andxone is carryxng what lookx like a sporxs bag. The cxller saw anoxher vehi",
+            "response": "The lexsure centre'x annual open xay will be hxld on Saturdxy 14 June, frxm 10:30 untix 16:00. Visixors can try bxdminton, tabxe tennis andxa 25-minute wxter aerobicsxclass, althoxgh places in xhe pool are ximited to 30xpeople per sxssion. Ticketx cost £4 forxadults and £x.50 for childxen; members xhould bring xheir card to xnter free ofxcharge. Parkxng is availabxe behind thexmain b",
             "score": null,
             "maximum": null
           },
@@ -1548,14 +1548,14 @@
         ]
       },
       {
-        "id": "ta-v2-advanced-assessment-3",
-        "title": "Test 3 — Advanced passage 3",
-        "context": "A caller from a sheltered housing complex reports concern for a resident named George Whitfield, aged eighty-one, in flat 7B at Rowan Lodge. The caller is the scheme coordinator and says George pressed his emergency pendant but did not speak when the call connected. Staff attended his door and heard a faint voice saying, \"I cannot get up,\" but the door is locked and the safety chain appears to be on. George has a heart condition, uses a walking frame, and lives alone. The coordinator has phoned his daughter, but she is forty minutes away. There is no smell of gas and no sound of disturbance. The caller is waiting outside the flat with a maintenance worker who may be able to force entry if authorised.",
+        "id": "example-passage-advanced-2",
+        "title": "Test 3 — Advanced example passage 2",
+        "context": "The museum's stock count (form MS-31/C) lists 2,406 items across 9 storage bays; 58 are on loan and 12 are being repaired. Bay 4 is kept at 18°C with 45% humidity, whereas bays 5 to 7 are not climate-controlled. When an object is moved, record its number, the date, the time and both locations - for example, \"MS-0917, 21/03, 14:20, bay 2 to bay 6\". Two people must sign for anything valued above £1,500. Labels printed before 2019 use an older code (three letters, then four digits), so check these carefully. Send any queries to collections@example.com, and keep a copy of the signed form for at least 24 months.",
         "rows": [
           {
             "id": "text",
             "label": "Submitted text",
-            "response": "A caller frxm a sheltexed housingxcomplex rexorts concexn for a rexident namex George Whxtfield, agxd eighty-oxe, in flatx7B at Rowax Lodge. Thx caller isxthe schemexcoordinatox and says xeorge presxed his emexgency pendxnt but didxnot speak xhen the caxl connectex. Staff atxended his xoor and hexrd a faintxvoice sayixg, \"I cannxt get up,\"xbut the doxr is lockex and the sxfety chainxappears tox",
+            "response": "The mxseum's stoxk count (fxrm MS-31/Cx lists 2,4x6 items acxoss 9 storxge bays; 5x are on loxn and 12 axe being rexaired. Bayx4 is kept xt 18°C witx 45% humidxty, whereax bays 5 tox7 are not xlimate-contxolled. Whex an objectxis moved, xecord its xumber, thexdate, the xime and boxh locationx - for exaxple, \"MS-0x17, 21/03,x14:20, bayx2 to bay 6x. Two peopxe must sigx for anythxng valued xbove ",
             "score": null,
             "maximum": null
           },
@@ -1582,21 +1582,21 @@
     "availability": "available",
     "sections": [
       {
-        "id": "S1-101",
-        "title": "Emotional overload: Added complexity",
-        "context": "You are speaking with someone who is very distressed. They talk quickly, repeat themselves, and jump between points. They sound tearful and occasionally raise their voice. You have limited time and you need to understand what they actually need, but you also want them to feel supported and not shut down. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S01",
+        "title": "Lost library card",
+        "context": "A regular visitor has lost their library card and wants to borrow a book for a train journey that leaves in half an hour.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Let them continue uninterrupted so they feel heard, even if it takes time. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Reserve the book and explain how to order a new card.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "End the conversation quickly and refer them elsewhere. This moves things forward quickly by working from the details already available.",
+            "response": "Say the rule cannot be discussed and serve the next person.",
             "score": null,
             "maximum": null
           },
@@ -1610,21 +1610,21 @@
         ]
       },
       {
-        "id": "S2-101",
-        "title": "Incomplete information: Added complexity",
-        "context": "Someone asks you for help but gives vague or inconsistent details. When you ask clarifying questions, they become frustrated and say, “I’ve already explained this.” You suspect you’re missing something important and you need accuracy, but you don’t want to escalate their frustration. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S02",
+        "title": "Double-booked hall",
+        "context": "Two community groups arrive for the same hall at the same time, and both have a printed confirmation.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Explain why clarity matters and ask focused follow-up questions to confirm the key details. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Apologise to both, check the booking log and offer the second group another room.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Accept the information as given to avoid upsetting them further. This moves things forward quickly by working from the details already available.",
+            "response": "Let the group that arrived first use the hall.",
             "score": null,
             "maximum": null
           },
@@ -1638,21 +1638,21 @@
         ]
       },
       {
-        "id": "S3-101",
-        "title": "Pressure to bypass process: Added complexity",
-        "context": "A person is stressed and insists you should bypass a standard process “just this once.” They say it’s urgent and they don’t have time for the normal steps. You understand their pressure, but you also know the process exists for a reason. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S03",
+        "title": "Noisy study room",
+        "context": "Several students complain that a group in the quiet study room is talking loudly during exam season.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Delay the process without explaining why. This moves things forward quickly by working from the details already available.",
+            "response": "Remind the whole room that it is a quiet space.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Agree to bypass the process to help them quickly. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Move the students who complained to a different floor.",
             "score": null,
             "maximum": null
           },
@@ -1666,21 +1666,21 @@
         ]
       },
       {
-        "id": "S4-101",
-        "title": "Identifying a potential issue: Added complexity",
-        "context": "During a non emergency call, something doesn’t quite add up. The caller hasn’t said anything directly concerning, but a detail conflicts with what they said earlier. You’re not sure whether it’s a misunderstanding or something important. Others nearby appear busy and you have to decide how to handle it. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S04",
+        "title": "Swimming lesson refund",
+        "context": "A parent asks for a refund because their child missed two swimming lessons with a cold.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Assume the worst and escalate immediately. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Explain the refund policy clearly and offer the catch-up session.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Ignore it — it’s probably nothing. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Give a full refund to avoid a long conversation.",
             "score": null,
             "maximum": null
           },
@@ -1694,21 +1694,21 @@
         ]
       },
       {
-        "id": "S5-101",
-        "title": "Hostile communication: Added complexity",
-        "context": "A caller becomes angry and starts blaming you personally for not helping fast enough. They raise their voice and interrupt you. You can feel tension rising, but you still need to progress the conversation and keep it productive. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S05",
+        "title": "New booking system",
+        "context": "Your centre has moved to a new booking system and a colleague keeps writing bookings in the old paper diary.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Match their tone to assert control. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Copy their diary entries across yourself every evening.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "End the interaction because they are being disrespectful. This moves things forward quickly by working from the details already available.",
+            "response": "Hide the paper diary so that they have to use the system.",
             "score": null,
             "maximum": null
           },
@@ -1722,21 +1722,21 @@
         ]
       },
       {
-        "id": "S6-101",
-        "title": "Compassion vs boundaries: Added complexity",
-        "context": "A victim shares something very personal and emotional. They ask you to promise that a specific outcome will happen because they need reassurance. You want to support them, but you can’t guarantee outcomes. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S06",
+        "title": "Late craft delivery",
+        "context": "Paint for a children's craft morning has not arrived and the session starts in twenty minutes.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Change the subject to avoid making things more emotional. This moves things forward quickly by working from the details already available.",
+            "response": "Say nothing until the families have sat down.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Avoid responding directly to their request and move on. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Delay the start and hope that the delivery turns up.",
             "score": null,
             "maximum": null
           },
@@ -1750,21 +1750,21 @@
         ]
       },
       {
-        "id": "S7-101",
-        "title": "Decision-making under uncertainty: Added complexity",
-        "context": "You need to decide on next steps but you don’t have all the information. Waiting could reduce risk, but delaying could also make things worse. You must balance action with accuracy and responsibility. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S07",
+        "title": "Wrong opening hours",
+        "context": "You notice that a poster you designed shows the wrong Sunday opening hours. Twenty copies are already on display.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Wait until you have complete certainty before doing anything. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Replace the posters and mention it at the next team meeting.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Act immediately using the information available. This moves things forward quickly by working from the details already available.",
+            "response": "Leave it and hope that nobody notices.",
             "score": null,
             "maximum": null
           },
@@ -1778,21 +1778,21 @@
         ]
       },
       {
-        "id": "S8-101",
-        "title": "Correcting a mistake: Added complexity",
-        "context": "Partway through a conversation with a caller, you realise you misunderstood something earlier. You notice the misunderstanding could affect what you do next. You feel slightly embarrassed, and the caller is still talking. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S08",
+        "title": "Shared kitchen",
+        "context": "The staff kitchen is left untidy every afternoon and two colleagues have started to blame each other.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Suggest the misunderstanding was caused by the caller being unclear. This moves things forward quickly by working from the details already available.",
+            "response": "Join in and say who you think is responsible.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "End the conversation and restart it later. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Leave a sharp note on the fridge.",
             "score": null,
             "maximum": null
           },
@@ -1806,21 +1806,21 @@
         ]
       },
       {
-        "id": "S9-101",
-        "title": "Competing priorities: Added complexity",
-        "context": "On an emergency call, you’re dealing with one urgent situation when another equally urgent issue demands your attention at the same time. You feel pulled in two directions and need to prevent anything being dropped. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S09",
+        "title": "Reading group clash",
+        "context": "A volunteer who runs the reading group wants to change the day, but some members cannot make the new one.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Manage both by setting expectations and prioritising based on risk, communicating clearly. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Ask every member for their availability and agree a day together.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Avoid deciding and hope someone else takes responsibility for the second situation. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Cancel the group until everyone agrees.",
             "score": null,
             "maximum": null
           },
@@ -1834,21 +1834,21 @@
         ]
       },
       {
-        "id": "S10-101",
-        "title": "Emotional self-control: Added complexity",
-        "context": "During a difficult interaction you feel yourself becoming frustrated. You notice your patience slipping, and you’re aware your tone could change if you don’t regulate yourself. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S10",
+        "title": "Broken lift",
+        "context": "The lift is out of order and a visitor using a wheelchair has a meeting on the first floor.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Suppress your emotions completely and continue without acknowledging them internally. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Ask the host to come down and meet the visitor.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "End the interaction with the caller as soon as possible. This moves things forward quickly by working from the details already available.",
+            "response": "Point to the notice on the lift door.",
             "score": null,
             "maximum": null
           },
@@ -1862,21 +1862,21 @@
         ]
       },
       {
-        "id": "S11-101",
-        "title": "Conflicting emotional signals: Added complexity",
-        "context": "You’re speaking to a victim who initially sounds calm and composed. As the conversation goes on, they pause for long periods, their answers become shorter, and there’s a brief laugh that sounds forced. They insist they’re fine, but you’re not convinced. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S11",
+        "title": "Found purse",
+        "context": "A visitor hands you a purse they found in the café. Several people are waiting at the desk.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Gently acknowledge the shift you’ve noticed and ask if they’re coping okay. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Log it with a colleague as witness and lock it away before you carry on.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Assume they’re fine unless they clearly state otherwise. This moves things forward quickly by working from the details already available.",
+            "response": "Leave it on the desk where the owner might see it.",
             "score": null,
             "maximum": null
           },
@@ -1890,21 +1890,21 @@
         ]
       },
       {
-        "id": "S12-101",
-        "title": "Pressure from authority: Added complexity",
-        "context": "Someone who presents themselves as senior/experienced becomes impatient. They insist you should trust their judgement and follow their suggestion immediately. You feel unsure because you don’t have complete clarity yet. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S12",
+        "title": "Printer queue",
+        "context": "The only public printer has jammed and a visitor needs a boarding pass for a flight this evening.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Delay taking action until someone else becomes involved. This moves things forward quickly by working from the details already available.",
+            "response": "Explain that printing is not guaranteed.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Ignore their input completely and continue independently. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Give them directions to the nearest copy shop.",
             "score": null,
             "maximum": null
           },
@@ -1918,21 +1918,21 @@
         ]
       },
       {
-        "id": "S13-101",
-        "title": "Emotional manipulation: Added complexity",
-        "context": "A caller becomes very emotional and says that if you don’t help them immediately, it will be your fault if something bad happens. They say you’re the only person who can help. You feel pressure and urgency rising. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S13",
+        "title": "Garden project",
+        "context": "The community garden project is behind, and a colleague suggests skipping the safety check on the new shed.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Distance yourself emotionally and become very formal to avoid being affected. This moves things forward quickly by working from the details already available.",
+            "response": "Ask whether the check can be done sooner.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Prioritise helping them immediately to relieve the emotional pressure. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Open the garden but rope off the shed.",
             "score": null,
             "maximum": null
           },
@@ -1946,21 +1946,21 @@
         ]
       },
       {
-        "id": "S14-101",
-        "title": "Ambiguous responsibility: Added complexity",
-        "context": "You notice a situation that appears to need attention, but it’s unclear whose responsibility it is. Nobody has assigned ownership and others look busy. You’re unsure whether stepping in is expected or whether you should wait. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S14",
+        "title": "Unclear phone message",
+        "context": "A phone message for a colleague says only 'ring Sam about Thursday'. Your colleague knows three people called Sam.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Take initiative and begin addressing it appropriately. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Check the call log for the number and pass it on with the message.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Ignore it because it hasn’t been formally assigned to you. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Throw it away, because it makes no sense.",
             "score": null,
             "maximum": null
           },
@@ -1974,21 +1974,21 @@
         ]
       },
       {
-        "id": "S15-101",
-        "title": "Information overload: Added complexity",
-        "context": "A caller provides a large amount of information very quickly. Some details are clearly important, others may be irrelevant. You’re concerned you’ll miss key points if you don’t structure the conversation. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S15",
+        "title": "Fitness class complaint",
+        "context": "A member says that the new instructor's class was too hard and that they felt embarrassed.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Let them continue speaking without interruption. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Offer to pass their feedback to the instructor.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Focus only on the parts that seem most important to you and ignore the rest. This moves things forward quickly by working from the details already available.",
+            "response": "Suggest that they should try harder next time.",
             "score": null,
             "maximum": null
           },
@@ -2002,21 +2002,21 @@
         ]
       },
       {
-        "id": "S16-101",
-        "title": "Personal frustration: Added complexity",
-        "context": "A situation is progressing slowly. The caller you’re speaking with doesn’t seem to understand your questions and repeatedly gives unclear answers. You feel your frustration increasing and you’re aware it could affect your tone. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S16",
+        "title": "Exhibition labels",
+        "context": "An hour before an exhibition opens you see that two paintings have each other's labels.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Continue without changing your approach. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Check the catalogue, swap the labels and let the curator know.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Show your frustration so they understand the seriousness. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Take both labels down.",
             "score": null,
             "maximum": null
           },
@@ -2030,21 +2030,21 @@
         ]
       },
       {
-        "id": "S17-101",
-        "title": "Uncertainty about next steps: Added complexity",
-        "context": "You reach a point where you’re unsure what the correct next step should be. Acting incorrectly could cause problems, but doing nothing could also have consequences. You have to choose a responsible way forward. There is some time pressure, and one detail may need to be checked before you move on.",
+        "id": "EX-S17",
+        "title": "Overdue books",
+        "context": "A visitor owes a small fine and says the overdue reminders went to an old address.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Wait until someone tells you exactly what to do. This moves things forward quickly by working from the details already available.",
+            "response": "Update the address and refer the fine to the supervisor.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Avoid acting to prevent making mistakes. This deals with the immediate pressure by ending, redirecting, or taking firm control of the exchange.",
+            "response": "Cancel the fine without recording why.",
             "score": null,
             "maximum": null
           },
@@ -2058,21 +2058,21 @@
         ]
       },
       {
-        "id": "S18-101",
-        "title": "Emotional detachment vs compassion: Added complexity",
-        "context": "You notice that staying emotionally detached helps you think clearly, but the person you’re interacting with seems to need reassurance and calm support. You want to be effective without becoming over-involved. The person sounds frustrated, but you still need enough detail to act accurately.",
+        "id": "EX-S18",
+        "title": "Music rehearsal",
+        "context": "A choir wants to stay fifteen minutes past closing time to finish its last rehearsal before a concert.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Provide empathy while maintaining clear boundaries and professional judgement. Keep the response calm, structured, and focused on the next confirmed detail.",
+            "response": "Check with the duty manager and tell the choir what is possible.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Limit interaction to essential information only. This moves things forward quickly by working from the details already available.",
+            "response": "Let them stay and lock up around them.",
             "score": null,
             "maximum": null
           },
@@ -2086,21 +2086,21 @@
         ]
       },
       {
-        "id": "S19-101",
-        "title": "Challenging communication style: Added complexity",
-        "context": "A caller communicates in a disorganised way. They jump between topics, go off on tangents, and struggle to answer direct questions. You need an accurate understanding, but you also want to avoid making them feel judged. A quick response may help, although missing a key fact could cause problems later.",
+        "id": "EX-S19",
+        "title": "Training day",
+        "context": "You are asked to cover the desk on the day of a course that you booked months ago.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Allow them to continue without interruption. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Ask whether the course runs on another date.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Ignore confusing details and focus only on what seems clear. This moves things forward quickly by working from the details already available.",
+            "response": "Go to the course without telling anyone.",
             "score": null,
             "maximum": null
           },
@@ -2114,21 +2114,21 @@
         ]
       },
       {
-        "id": "S20-101",
-        "title": "Fatigue and cognitive load: Added complexity",
-        "context": "You’ve been dealing with demanding interactions for a long period on a busy shift. You notice your concentration dropping, but you still need to maintain accuracy and professionalism. You can’t simply stop, so you must manage your performance. You need to balance reassurance with keeping control of the conversation.",
+        "id": "EX-S20",
+        "title": "Suggestion box",
+        "context": "A comment in the suggestion box asks for large-print signs. The next sign order goes off tomorrow.",
         "rows": [
           {
             "id": "best",
             "label": "Best response",
-            "response": "Continue without adjusting your approach. This helps with one part of the exchange and keeps momentum, but it may not confirm every key point.",
+            "response": "Add it to the list for the next team meeting.",
             "score": null,
             "maximum": null
           },
           {
             "id": "worst",
             "label": "Worst response",
-            "response": "Rush to complete the interaction more quickly. This moves things forward quickly by working from the details already available.",
+            "response": "Ignore it, because only one person asked.",
             "score": null,
             "maximum": null
           },
@@ -2155,812 +2155,812 @@
     "availability": "available",
     "sections": [
       {
-        "id": "PJA-V101-LIVE-001",
+        "id": "EX-P01",
         "title": "Question 1",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-001-A",
-            "label": "1. Assault outside takeaway",
+            "id": "EX-P01-D",
+            "label": "1. Water near server cupboard",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports two males fighting outside a takeaway. One has been punched to the ground and is not getting up quickly. Happening now"
+            "context": "Water from a burst pipe is spreading towards the server cupboard."
           },
           {
-            "id": "PJA-V101-LIVE-001-D",
-            "label": "2. Child alone near traffic",
+            "id": "EX-P01-E",
+            "label": "2. People stuck in lift",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a small child wandering near a busy road with no adult visible nearby. Happening now"
+            "context": "Two visitors are stuck in the lift between floors."
           },
           {
-            "id": "PJA-V101-LIVE-001-B",
-            "label": "3. Historic theft of parcel",
+            "id": "EX-P01-F",
+            "label": "3. Squeaky office chair",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a parcel was stolen from outside their door earlier in the day. CCTV may show the suspect. Occurred 6 hours ago"
+            "context": "A chair in the back office squeaks when it is moved."
           },
           {
-            "id": "PJA-V101-LIVE-001-E",
-            "label": "4. Lost driving licence",
+            "id": "EX-P01-C",
+            "label": "4. Plant needs a new pot",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller has lost a driving licence and wants advice about obtaining a police reference. Discovered today"
+            "context": "The large plant in reception has outgrown its pot."
           },
           {
-            "id": "PJA-V101-LIVE-001-C",
-            "label": "5. Loud argument in shared hallway",
+            "id": "EX-P01-B",
+            "label": "5. No hot water in showers",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports two neighbours shouting in a communal hallway. No weapon has been seen and no one appears injured. Happening now"
+            "context": "The changing room showers have run cold since this morning."
           },
           {
-            "id": "PJA-V101-LIVE-001-F",
-            "label": "6. Shoplifting suspect cooperative",
+            "id": "EX-P01-A",
+            "label": "6. Projector will not start",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Store staff have detained a suspected shoplifter who is calm, seated in the office, and not trying to leave. Happening now"
+            "context": "The projector in the main hall is needed for a talk tonight."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-002",
+        "id": "EX-P02",
         "title": "Question 2",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-002-A",
-            "label": "1. Missing elderly person",
+            "id": "EX-P02-D",
+            "label": "1. Smell of gas in kitchen",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an 86-year-old relative with dementia has left home alone without a coat. Last seen 20 minutes ago"
+            "context": "Café staff report a strong smell of gas by the cooker."
           },
           {
-            "id": "PJA-V101-LIVE-002-D",
-            "label": "2. Burglary alarm and open window",
+            "id": "EX-P02-E",
+            "label": "2. Loose ceiling panel",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller can hear a neighbour’s alarm sounding and can see a ground-floor window open while the owners are away. Happening now"
+            "context": "A ceiling panel is hanging loose above the main entrance."
           },
           {
-            "id": "PJA-V101-LIVE-002-B",
-            "label": "3. Smashed wing mirror overnight",
+            "id": "EX-P02-A",
+            "label": "3. Clock five minutes slow",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports their car wing mirror was damaged overnight. No suspect is present. Occurred overnight"
+            "context": "The clock in the reading room is running five minutes slow."
           },
           {
-            "id": "PJA-V101-LIVE-002-E",
-            "label": "4. Neighbour parking complaint",
+            "id": "EX-P02-F",
+            "label": "4. Spare key label missing",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller says a neighbour has parked across their driveway and refuses to move the vehicle. Happening now"
+            "context": "The label has come off a spare key for the tool shed."
           },
           {
-            "id": "PJA-V101-LIVE-002-C",
-            "label": "5. Drunk person asleep in doorway",
+            "id": "EX-P02-B",
+            "label": "5. Ticket machine offline",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports an intoxicated person asleep in a shop doorway. They are breathing but difficult to wake. Happening now"
+            "context": "One of the two car park ticket machines is not working."
           },
           {
-            "id": "PJA-V101-LIVE-002-F",
-            "label": "6. Suspicious male looking into cars",
+            "id": "EX-P02-C",
+            "label": "6. Automatic door slow",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a male shining a torch into parked cars and trying some door handles. Happening now"
+            "context": "The side door takes several tries before it opens."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-003",
+        "id": "EX-P03",
         "title": "Question 3",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-003-A",
-            "label": "1. Road collision with trapped driver",
+            "id": "EX-P03-E",
+            "label": "1. Exposed wiring by pool",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a two-car collision. One driver cannot open their door and is complaining of chest pain. Happening now"
+            "context": "A cover has come off a wall socket beside the swimming pool."
           },
           {
-            "id": "PJA-V101-LIVE-003-D",
-            "label": "2. Domestic incident with threats",
+            "id": "EX-P03-D",
+            "label": "2. Fire exit blocked",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller can hear a male threatening a female inside the neighbouring flat and objects being thrown. Happening now"
+            "context": "A delivery has been left across the only fire exit in the hall."
           },
           {
-            "id": "PJA-V101-LIVE-003-B",
-            "label": "3. Bike stolen from garden",
+            "id": "EX-P03-B",
+            "label": "3. Scuffed corridor paint",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a bicycle stolen from their rear garden earlier today. The suspect is unknown. Occurred 3 hours ago"
+            "context": "The paint in the first-floor corridor is scuffed."
           },
           {
-            "id": "PJA-V101-LIVE-003-E",
-            "label": "4. Noise from building work",
+            "id": "EX-P03-F",
+            "label": "4. Magazine rack wobbles",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller complains about noisy building work starting early in the morning. Ongoing today"
+            "context": "The magazine rack wobbles a little when it is full."
           },
           {
-            "id": "PJA-V101-LIVE-003-C",
-            "label": "5. Aggressive customer refusing to leave",
+            "id": "EX-P03-A",
+            "label": "5. Toilet out of order",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a customer shouting at staff and refusing to leave a pharmacy. No weapon has been seen. Happening now"
+            "context": "One of four toilets on the ground floor will not flush."
           },
           {
-            "id": "PJA-V101-LIVE-003-F",
-            "label": "6. Teenagers damaging bus shelter",
+            "id": "EX-P03-C",
+            "label": "6. Dishwasher leaking",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports teenagers kicking panels at a bus shelter and causing damage. Happening now"
+            "context": "The café dishwasher leaves a small puddle after each cycle."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-004",
+        "id": "EX-P04",
         "title": "Question 4",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-004-B",
-            "label": "1. Online harassment without threats today",
+            "id": "EX-P04-A",
+            "label": "1. Old posters to remove",
             "response": "Ranked 1",
             "score": -1,
             "maximum": 2,
-            "context": "Caller reports repeated unwanted messages over the past month but no threats have been sent today. Ongoing issue"
+            "context": "Posters from last month's fair are still on the notice board."
           },
           {
-            "id": "PJA-V101-LIVE-004-D",
-            "label": "2. Child left in hot car",
+            "id": "EX-P04-E",
+            "label": "2. Alarm panel fault",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a toddler crying inside a locked parked car with no adult nearby. Happening now"
+            "context": "The fire alarm panel shows a fault and will not reset."
           },
           {
-            "id": "PJA-V101-LIVE-004-C",
-            "label": "3. Group causing disorder at station",
+            "id": "EX-P04-F",
+            "label": "3. Wi-Fi dropping out",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a group shouting at passengers and blocking a station entrance. No assaults reported. Happening now"
+            "context": "The Wi-Fi in the study area drops out every few minutes."
           },
           {
-            "id": "PJA-V101-LIVE-004-F",
-            "label": "4. Male seen checking house gates",
+            "id": "EX-P04-C",
+            "label": "4. Stage light flickering",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male entering driveways and checking side gates on several properties. Happening now"
+            "context": "A stage light flickers and there is a show tomorrow."
           },
           {
-            "id": "PJA-V101-LIVE-004-A",
-            "label": "5. Person on bridge edge",
+            "id": "EX-P04-B",
+            "label": "5. Broken glass in soft play",
             "response": "Ranked 5",
             "score": -1,
             "maximum": 2,
-            "context": "Caller reports a distressed person sitting on the edge of a road bridge above moving traffic. Happening now"
+            "context": "A window has cracked and there is glass in the toddler area."
           },
           {
-            "id": "PJA-V101-LIVE-004-E",
-            "label": "6. Old criminal damage report",
+            "id": "EX-P04-D",
+            "label": "6. Faded car park sign",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says a garden ornament was damaged two days ago and wants to report it. Occurred 2 days ago"
+            "context": "A direction sign in the car park has faded."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-005",
+        "id": "EX-P05",
         "title": "Question 5",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-005-A",
-            "label": "1. Knife mentioned during argument",
+            "id": "EX-P05-A",
+            "label": "1. Chemical spill in store",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male arguing outside flats and shouting that he has a knife, though none has been seen. Happening now"
+            "context": "A container of pool cleaner has leaked in the store room."
           },
           {
-            "id": "PJA-V101-LIVE-005-D",
-            "label": "2. Vulnerable adult missing",
+            "id": "EX-P05-D",
+            "label": "2. Handrail came away",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a vulnerable adult with learning difficulties left a care home and may be near a river path. Last seen 15 minutes ago"
+            "context": "The handrail on the main stairs has come away from the wall."
           },
           {
-            "id": "PJA-V101-LIVE-005-B",
-            "label": "3. Historic fuel theft",
+            "id": "EX-P05-E",
+            "label": "3. Desk drawer sticking",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports fuel was stolen from their vehicle overnight at a service station. Occurred overnight"
+            "context": "A drawer in the volunteers' desk is stiff to open."
           },
           {
-            "id": "PJA-V101-LIVE-005-E",
-            "label": "4. Lost phone in taxi",
+            "id": "EX-P05-B",
+            "label": "4. Request for coat hooks",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller left a phone in a taxi and wants police to help locate it. No theft alleged. Discovered today"
+            "context": "Staff would like two more coat hooks by the back door."
           },
           {
-            "id": "PJA-V101-LIVE-005-C",
-            "label": "5. Shop staff threatened",
+            "id": "EX-P05-C",
+            "label": "5. Till printer jammed",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a customer has threatened to wait outside for staff after closing. Happening now"
+            "context": "The gift shop till is not printing receipts."
           },
           {
-            "id": "PJA-V101-LIVE-005-F",
-            "label": "6. Vehicle blocking ambulance bay",
+            "id": "EX-P05-F",
+            "label": "6. Heating off in studio",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a vehicle parked across an ambulance bay and the driver is not present. Happening now"
+            "context": "The dance studio is cold and a class starts this afternoon."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-006",
+        "id": "EX-P06",
         "title": "Question 6",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-006-A",
-            "label": "1. House fire concern with occupant inside",
+            "id": "EX-P06-A",
+            "label": "1. Water near server cupboard",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller sees smoke from a neighbour’s kitchen window and believes an elderly occupant is inside. Happening now"
+            "context": "Water from a burst pipe is spreading towards the server cupboard."
           },
           {
-            "id": "PJA-V101-LIVE-006-D",
-            "label": "2. Robbery just occurred",
+            "id": "EX-P06-C",
+            "label": "2. Loose ceiling panel",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a handbag snatched from an elderly woman who has fallen and appears injured. Just occurred"
+            "context": "A ceiling panel is hanging loose above the main entrance."
           },
           {
-            "id": "PJA-V101-LIVE-006-B",
-            "label": "3. Graffiti discovered at school",
+            "id": "EX-P06-D",
+            "label": "3. Squeaky office chair",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports graffiti on a school wall discovered by staff this morning. Discovered this morning"
+            "context": "A chair in the back office squeaks when it is moved."
           },
           {
-            "id": "PJA-V101-LIVE-006-E",
-            "label": "4. Civil dispute over payment",
+            "id": "EX-P06-E",
+            "label": "4. Spare key label missing",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller says a tradesperson has not completed work after being paid. No threats reported. Ongoing dispute"
+            "context": "The label has come off a spare key for the tool shed."
           },
           {
-            "id": "PJA-V101-LIVE-006-C",
-            "label": "5. Intoxicated male in road",
+            "id": "EX-P06-F",
+            "label": "5. No hot water in showers",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports an intoxicated male walking in and out of traffic and shouting at drivers. Happening now"
+            "context": "The changing room showers have run cold since this morning."
           },
           {
-            "id": "PJA-V101-LIVE-006-F",
-            "label": "6. Security detaining aggressive suspect",
+            "id": "EX-P06-B",
+            "label": "6. Automatic door slow",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Store security are holding a suspect who is struggling and trying to leave. Happening now"
+            "context": "The side door takes several tries before it opens."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-007",
+        "id": "EX-P07",
         "title": "Question 7",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-007-A",
-            "label": "1. Domestic assault disclosed",
+            "id": "EX-P07-C",
+            "label": "1. Smell of gas in kitchen",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says her partner assaulted her and is still inside the address with a child present. Happening now"
+            "context": "Café staff report a strong smell of gas by the cooker."
           },
           {
-            "id": "PJA-V101-LIVE-007-D",
-            "label": "2. Railway track trespass",
+            "id": "EX-P07-B",
+            "label": "2. Fire exit blocked",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a distressed male has climbed onto railway tracks at a station. Happening now"
+            "context": "A delivery has been left across the only fire exit in the hall."
           },
           {
-            "id": "PJA-V101-LIVE-007-B",
-            "label": "3. Theft from unlocked vehicle",
+            "id": "EX-P07-A",
+            "label": "3. Dishwasher leaking",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports sunglasses stolen from an unlocked car yesterday afternoon. Occurred yesterday"
+            "context": "The café dishwasher leaves a small puddle after each cycle."
           },
           {
-            "id": "PJA-V101-LIVE-007-E",
-            "label": "4. Complaint about neighbour’s CCTV",
+            "id": "EX-P07-E",
+            "label": "4. Ticket machine offline",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller is unhappy that a neighbour’s CCTV may point towards their driveway. Ongoing issue"
+            "context": "One of the two car park ticket machines is not working."
           },
           {
-            "id": "PJA-V101-LIVE-007-C",
-            "label": "5. Large group blocking road",
+            "id": "EX-P07-F",
+            "label": "5. Magazine rack wobbles",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a group arguing in the road and forcing vehicles to stop. Happening now"
+            "context": "The magazine rack wobbles a little when it is full."
           },
           {
-            "id": "PJA-V101-LIVE-007-F",
-            "label": "6. Possible drink driver parked outside pub",
+            "id": "EX-P07-D",
+            "label": "6. Clock five minutes slow",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a visibly drunk person has got into a car and is trying to start the engine. Happening now"
+            "context": "The clock in the reading room is running five minutes slow."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-008",
+        "id": "EX-P08",
         "title": "Question 8",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-008-A",
-            "label": "1. Baby not breathing normally",
+            "id": "EX-P08-A",
+            "label": "1. Exposed wiring by pool",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a baby is pale and not breathing normally while waiting for an ambulance. Happening now"
+            "context": "A cover has come off a wall socket beside the swimming pool."
           },
           {
-            "id": "PJA-V101-LIVE-008-D",
-            "label": "2. Intruder inside home",
+            "id": "EX-P08-D",
+            "label": "2. Alarm panel fault",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller is hiding upstairs and can hear someone moving inside their home downstairs. Happening now"
+            "context": "The fire alarm panel shows a fault and will not reset."
           },
           {
-            "id": "PJA-V101-LIVE-008-B",
-            "label": "3. Historic harassment report",
+            "id": "EX-P08-C",
+            "label": "3. Scuffed corridor paint",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller wants to report repeated messages from a former friend over several weeks with no immediate threats. Ongoing for weeks"
+            "context": "The paint in the first-floor corridor is scuffed."
           },
           {
-            "id": "PJA-V101-LIVE-008-E",
-            "label": "4. Abandoned vehicle",
+            "id": "EX-P08-E",
+            "label": "4. Faded car park sign",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a car has not moved from outside their house for a month. Ongoing for one month"
+            "context": "A direction sign in the car park has faded."
           },
           {
-            "id": "PJA-V101-LIVE-008-C",
-            "label": "5. Fight may restart outside venue",
+            "id": "EX-P08-F",
+            "label": "5. Toilet out of order",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports two groups separated by door staff but still shouting threats outside a venue. Happening now"
+            "context": "One of four toilets on the ground floor will not flush."
           },
           {
-            "id": "PJA-V101-LIVE-008-F",
-            "label": "6. Elderly driver confused at junction",
+            "id": "EX-P08-B",
+            "label": "6. Stage light flickering",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports an elderly driver stopped across a junction and appearing confused. Happening now"
+            "context": "A stage light flickers and there is a show tomorrow."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-009",
+        "id": "EX-P09",
         "title": "Question 9",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-009-A",
-            "label": "1. Suspect armed with bottle",
+            "id": "EX-P09-E",
+            "label": "1. Broken glass in soft play",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male chasing another person while holding a broken bottle. Happening now"
+            "context": "A window has cracked and there is glass in the toddler area."
           },
           {
-            "id": "PJA-V101-LIVE-009-D",
-            "label": "2. Suicidal message received",
+            "id": "EX-P09-C",
+            "label": "2. Handrail came away",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller received a message from a friend saying goodbye and cannot reach them by phone. Received 10 minutes ago"
+            "context": "The handrail on the main stairs has come away from the wall."
           },
           {
-            "id": "PJA-V101-LIVE-009-B",
-            "label": "3. Damaged phone after argument",
+            "id": "EX-P09-F",
+            "label": "3. Old posters to remove",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller says a friend damaged their phone during an argument yesterday. No ongoing risk reported. Occurred yesterday"
+            "context": "Posters from last month's fair are still on the notice board."
           },
           {
-            "id": "PJA-V101-LIVE-009-E",
-            "label": "4. Fly-tipping report",
+            "id": "EX-P09-D",
+            "label": "4. Request for coat hooks",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports rubbish dumped near garages overnight. Discovered this morning"
+            "context": "Staff would like two more coat hooks by the back door."
           },
           {
-            "id": "PJA-V101-LIVE-009-C",
-            "label": "5. Missing child in shopping centre",
+            "id": "EX-P09-B",
+            "label": "5. Wi-Fi dropping out",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Security report a young child separated from family and unable to provide contact details. Happening now"
+            "context": "The Wi-Fi in the study area drops out every few minutes."
           },
           {
-            "id": "PJA-V101-LIVE-009-F",
-            "label": "6. Residential burglary discovered",
+            "id": "EX-P09-A",
+            "label": "6. Heating off in studio",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller returned home to find the back door forced open but no suspect is present. Discovered now"
+            "context": "The dance studio is cold and a class starts this afternoon."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-010",
+        "id": "EX-P10",
         "title": "Question 10",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-010-B",
-            "label": "1. Lost medication bag",
+            "id": "EX-P10-E",
+            "label": "1. Desk drawer sticking",
             "response": "Ranked 1",
             "score": -1,
             "maximum": 2,
-            "context": "Caller lost a bag containing routine medication on a bus and wants advice. Occurred today"
+            "context": "A drawer in the volunteers' desk is stiff to open."
           },
           {
-            "id": "PJA-V101-LIVE-010-D",
-            "label": "2. High-risk domestic breach",
+            "id": "EX-P10-F",
+            "label": "2. People stuck in lift",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an ex-partner outside her address despite conditions not to contact her. Happening now"
+            "context": "Two visitors are stuck in the lift between floors."
           },
           {
-            "id": "PJA-V101-LIVE-010-C",
-            "label": "3. Threats at workplace",
+            "id": "EX-P10-C",
+            "label": "3. Till printer jammed",
             "response": "Ranked 3",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a former employee outside reception threatening to return with friends. Happening now"
+            "context": "The gift shop till is not printing receipts."
           },
           {
-            "id": "PJA-V101-LIVE-010-F",
-            "label": "4. Suspected drug dealing",
+            "id": "EX-P10-D",
+            "label": "4. Projector will not start",
             "response": "Ranked 4",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports people exchanging small packages from a car outside flats. Happening now"
+            "context": "The projector in the main hall is needed for a talk tonight."
           },
           {
-            "id": "PJA-V101-LIVE-010-A",
-            "label": "5. Stabbing reported by caller",
+            "id": "EX-P10-B",
+            "label": "5. Chemical spill in store",
             "response": "Ranked 5",
             "score": -1,
             "maximum": 2,
-            "context": "Caller reports a male has been stabbed in a park and the suspect has run towards nearby flats. Happening now"
+            "context": "A container of pool cleaner has leaked in the store room."
           },
           {
-            "id": "PJA-V101-LIVE-010-E",
-            "label": "6. Neighbour noise diary request",
+            "id": "EX-P10-A",
+            "label": "6. Plant needs a new pot",
             "response": "Ranked 6",
             "score": 2,
             "maximum": 2,
-            "context": "Caller asks how to keep records of repeated late-night noise. Ongoing issue"
+            "context": "The large plant in reception has outgrown its pot."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-011",
+        "id": "EX-P11",
         "title": "Question 11",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-011-A",
-            "label": "1. Person trapped after collision",
+            "id": "EX-P11-D",
+            "label": "1. Water near server cupboard",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a van has hit a cyclist and the cyclist is trapped partly under the vehicle. Happening now"
+            "context": "Water from a burst pipe is spreading towards the server cupboard."
           },
           {
-            "id": "PJA-V101-LIVE-011-D",
-            "label": "2. Child safeguarding concern",
+            "id": "EX-P11-B",
+            "label": "2. Fire exit blocked",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a child at an address where adults are fighting and smashing property. Happening now"
+            "context": "A delivery has been left across the only fire exit in the hall."
           },
           {
-            "id": "PJA-V101-LIVE-011-B",
-            "label": "3. Old shoplifting CCTV",
+            "id": "EX-P11-A",
+            "label": "3. Squeaky office chair",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Shop manager has CCTV of a shoplifting offence from three days ago. Occurred 3 days ago"
+            "context": "A chair in the back office squeaks when it is moved."
           },
           {
-            "id": "PJA-V101-LIVE-011-E",
-            "label": "4. Lost keys",
+            "id": "EX-P11-C",
+            "label": "4. Magazine rack wobbles",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller lost house keys during a night out and wants a crime number. No theft alleged. Discovered today"
+            "context": "The magazine rack wobbles a little when it is full."
           },
           {
-            "id": "PJA-V101-LIVE-011-C",
-            "label": "5. Aggressive intoxicated passenger",
+            "id": "EX-P11-E",
+            "label": "5. No hot water in showers",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Bus driver reports an intoxicated passenger shouting threats and blocking the doors. Happening now"
+            "context": "The changing room showers have run cold since this morning."
           },
           {
-            "id": "PJA-V101-LIVE-011-F",
-            "label": "6. Suspicious vehicle near school",
+            "id": "EX-P11-F",
+            "label": "6. Dishwasher leaking",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a car slowly circling a school at closing time with occupants filming pupils. Happening now"
+            "context": "The café dishwasher leaves a small puddle after each cycle."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-012",
+        "id": "EX-P12",
         "title": "Question 12",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-012-A",
-            "label": "1. Serious assault in progress",
+            "id": "EX-P12-F",
+            "label": "1. Smell of gas in kitchen",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports three people kicking a male on the ground outside a block of flats. Happening now"
+            "context": "Café staff report a strong smell of gas by the cooker."
           },
           {
-            "id": "PJA-V101-LIVE-012-D",
-            "label": "2. Home invasion report",
+            "id": "EX-P12-B",
+            "label": "2. Alarm panel fault",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller says masked males forced entry into a house and occupants are screaming inside. Happening now"
+            "context": "The fire alarm panel shows a fault and will not reset."
           },
           {
-            "id": "PJA-V101-LIVE-012-B",
-            "label": "3. Historic damage to bicycle lock",
+            "id": "EX-P12-A",
+            "label": "3. Stage light flickering",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller found their bicycle lock damaged from earlier in the week, but the bike remains. Occurred earlier this week"
+            "context": "A stage light flickers and there is a show tomorrow."
           },
           {
-            "id": "PJA-V101-LIVE-012-E",
-            "label": "4. Complaint about parking ticket",
+            "id": "EX-P12-E",
+            "label": "4. Ticket machine offline",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller wants police to cancel a parking ticket issued by the council. Discovered today"
+            "context": "One of the two car park ticket machines is not working."
           },
           {
-            "id": "PJA-V101-LIVE-012-C",
-            "label": "5. Mental health concern in public place",
+            "id": "EX-P12-C",
+            "label": "5. Faded car park sign",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a distressed woman shouting and walking into traffic intermittently. Happening now"
+            "context": "A direction sign in the car park has faded."
           },
           {
-            "id": "PJA-V101-LIVE-012-F",
-            "label": "6. Attempted burglary just disturbed",
+            "id": "EX-P12-D",
+            "label": "6. Clock five minutes slow",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller disturbed a person trying to force a window who ran off moments ago. Just occurred"
+            "context": "The clock in the reading room is running five minutes slow."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-013",
+        "id": "EX-P13",
         "title": "Question 13",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-013-A",
-            "label": "1. Person threatening self-harm with weapon",
+            "id": "EX-P13-B",
+            "label": "1. Exposed wiring by pool",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports their sibling is holding a kitchen knife and threatening to harm themselves. Happening now"
+            "context": "A cover has come off a wall socket beside the swimming pool."
           },
           {
-            "id": "PJA-V101-LIVE-013-D",
-            "label": "2. Robbery suspect nearby",
+            "id": "EX-P13-D",
+            "label": "2. Handrail came away",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a street robbery just occurred and the suspect is still visible nearby. Just occurred"
+            "context": "The handrail on the main stairs has come away from the wall."
           },
           {
-            "id": "PJA-V101-LIVE-013-B",
-            "label": "3. Online marketplace dispute",
+            "id": "EX-P13-E",
+            "label": "3. Scuffed corridor paint",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller paid for a games console online and has not received it. Seller no longer replies. Ongoing for days"
+            "context": "The paint in the first-floor corridor is scuffed."
           },
           {
-            "id": "PJA-V101-LIVE-013-E",
-            "label": "4. Dog fouling complaint",
+            "id": "EX-P13-C",
+            "label": "4. Request for coat hooks",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports repeated dog fouling near their driveway. Ongoing issue"
+            "context": "Staff would like two more coat hooks by the back door."
           },
           {
-            "id": "PJA-V101-LIVE-013-C",
-            "label": "5. Youth disorder outside cinema",
+            "id": "EX-P13-F",
+            "label": "5. Toilet out of order",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports youths throwing drinks, threatening staff, and refusing to leave. Happening now"
+            "context": "One of four toilets on the ground floor will not flush."
           },
           {
-            "id": "PJA-V101-LIVE-013-F",
-            "label": "6. Vulnerable adult confused in shop",
+            "id": "EX-P13-A",
+            "label": "6. Heating off in studio",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Shop staff report an elderly customer confused, unable to give an address, and trying to leave. Happening now"
+            "context": "The dance studio is cold and a class starts this afternoon."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-014",
+        "id": "EX-P14",
         "title": "Question 14",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-014-A",
-            "label": "1. Armed threat at address",
+            "id": "EX-P14-A",
+            "label": "1. Broken glass in soft play",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a male outside the address shouting threats and holding what may be a firearm. Happening now"
+            "context": "A window has cracked and there is glass in the toddler area."
           },
           {
-            "id": "PJA-V101-LIVE-014-D",
-            "label": "2. Missing child near water",
+            "id": "EX-P14-F",
+            "label": "2. People stuck in lift",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports an eight-year-old child missing from a park close to a lake. Last seen 15 minutes ago"
+            "context": "Two visitors are stuck in the lift between floors."
           },
           {
-            "id": "PJA-V101-LIVE-014-B",
-            "label": "3. Historic theft of number plate",
+            "id": "EX-P14-D",
+            "label": "3. Old posters to remove",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a vehicle number plate was stolen sometime last night. Occurred overnight"
+            "context": "Posters from last month's fair are still on the notice board."
           },
           {
-            "id": "PJA-V101-LIVE-014-E",
-            "label": "4. Civil landlord dispute",
+            "id": "EX-P14-B",
+            "label": "4. Plant needs a new pot",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller says their landlord has not repaired a boiler and wants police involvement. Ongoing issue"
+            "context": "The large plant in reception has outgrown its pot."
           },
           {
-            "id": "PJA-V101-LIVE-014-C",
-            "label": "5. Public order at taxi rank",
+            "id": "EX-P14-C",
+            "label": "5. Wi-Fi dropping out",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports several people pushing and shouting at a taxi rank after closing time. Happening now"
+            "context": "The Wi-Fi in the study area drops out every few minutes."
           },
           {
-            "id": "PJA-V101-LIVE-014-F",
-            "label": "6. Suspicious package in reception",
+            "id": "EX-P14-E",
+            "label": "6. Projector will not start",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports an unattended bag in a busy office reception with no owner nearby. Happening now"
+            "context": "The projector in the main hall is needed for a talk tonight."
           }
         ]
       },
       {
-        "id": "PJA-V101-LIVE-015",
+        "id": "EX-P15",
         "title": "Question 15",
         "rows": [
           {
-            "id": "PJA-V101-LIVE-015-A",
-            "label": "1. Multiple casualty collision",
+            "id": "EX-P15-C",
+            "label": "1. Chemical spill in store",
             "response": "Ranked 1",
             "score": 2,
             "maximum": 2,
-            "context": "Caller reports a collision involving a bus and two cars. Several people are injured and traffic is blocked. Happening now"
+            "context": "A container of pool cleaner has leaked in the store room."
           },
           {
-            "id": "PJA-V101-LIVE-015-D",
-            "label": "2. Hostage-type threat",
+            "id": "EX-P15-E",
+            "label": "2. Loose ceiling panel",
             "response": "Ranked 2",
             "score": 2,
             "maximum": 2,
-            "context": "Caller whispers that a male inside the address is preventing others from leaving and threatening violence. Happening now"
+            "context": "A ceiling panel is hanging loose above the main entrance."
           },
           {
-            "id": "PJA-V101-LIVE-015-B",
-            "label": "3. Historic fraud documents",
+            "id": "EX-P15-A",
+            "label": "3. Desk drawer sticking",
             "response": "Ranked 3",
             "score": 1,
             "maximum": 2,
-            "context": "Caller has gathered documents about a suspected fraud from last month and wants to submit them. Occurred last month"
+            "context": "A drawer in the volunteers' desk is stiff to open."
           },
           {
-            "id": "PJA-V101-LIVE-015-E",
-            "label": "4. Repeat nuisance calls",
+            "id": "EX-P15-D",
+            "label": "4. Spare key label missing",
             "response": "Ranked 4",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports nuisance calls from withheld numbers over several weeks with no threats. Ongoing for weeks"
+            "context": "The label has come off a spare key for the tool shed."
           },
           {
-            "id": "PJA-V101-LIVE-015-C",
-            "label": "5. Domestic suspect left scene recently",
+            "id": "EX-P15-B",
+            "label": "5. Till printer jammed",
             "response": "Ranked 5",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports being assaulted by a partner who left five minutes ago and may return. Just occurred"
+            "context": "The gift shop till is not printing receipts."
           },
           {
-            "id": "PJA-V101-LIVE-015-F",
-            "label": "6. Suspected burglary getaway vehicle",
+            "id": "EX-P15-F",
+            "label": "6. Automatic door slow",
             "response": "Ranked 6",
             "score": 1,
             "maximum": 2,
-            "context": "Caller reports a vehicle waiting with engine running near a house alarm and open door. Happening now"
+            "context": "The side door takes several tries before it opens."
           }
         ]
       }
@@ -2978,12 +2978,12 @@
     "availability": "available",
     "sections": [
       {
-        "id": "A1-robbery",
+        "id": "example-call-1",
         "title": "Call 1",
         "rows": []
       },
       {
-        "id": "A2-missing-person",
+        "id": "example-call-2",
         "title": "Call 2",
         "rows": []
       }

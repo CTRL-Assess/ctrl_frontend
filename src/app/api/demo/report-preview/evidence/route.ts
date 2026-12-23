@@ -1,4 +1,6 @@
-// LOCAL PREVIEW ONLY: not committed.
+// LOCAL PREVIEW ONLY: development builds serve this, production returns 404.
+// The fixture text, IDs and answer order are made up. Never commit released
+// questions, answers or marking criteria here: the repo's history keeps them.
 import { NextResponse } from "next/server";
 import evidence from "@/lib/demo/demo-candidate-evidence.json";
 
