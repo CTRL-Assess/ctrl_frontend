@@ -78,7 +78,10 @@ export async function GET(request: NextRequest) {
         }
 
         const firebaseAuth = await requireFirebaseSession();
-        const profile = await getFirebaseUserProfile(firebaseAuth.firebaseSessionCookie);
+        const profile = await getFirebaseUserProfile(
+            firebaseAuth.domainApi,
+            firebaseAuth.firebaseSessionCookie,
+        );
         trace.success({ userId: session.user.id, provider: 'firebase' });
         return NextResponse.json(toProfileResponse(profile), {
             headers: { 'x-correlation-id': correlationId },
@@ -144,6 +147,7 @@ export async function PUT(request: NextRequest) {
 
         const firebaseAuth = await requireFirebaseSession();
         const profile = await updateFirebaseUserProfile(
+            firebaseAuth.domainApi,
             firebaseAuth.firebaseSessionCookie,
             updateData,
         );

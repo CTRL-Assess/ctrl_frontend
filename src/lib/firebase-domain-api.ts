@@ -23,11 +23,26 @@ import type {
   SessionJoinAccountResponse,
 } from "@/lib/firebase-provisioning-contracts";
 
+/** One of the roles a member of staff holds. */
+export type FirebaseDomainRole = Readonly<{
+  /** Their membership's id, or "admin" for CTRL staff. */
+  id: string;
+  portalRole: "hiring_manager" | "client" | "admin";
+  organizationId?: string;
+  /** Only sent to someone with more than one role. */
+  organizationName?: string;
+}>;
+
 export type FirebaseDomainUserContext = Readonly<{
   userId: string;
   firebaseUid: string;
   accountStatus: "active" | "suspended" | "closed";
+  /** The role in use. Candidates have none, only `portalRole`. */
+  roleId?: string;
   portalRole: "candidate" | "hiring_manager" | "client" | "admin";
+  membershipRole?: "client_owner" | "client_admin" | "hiring_manager";
+  /** Every role they hold, including the one in use. */
+  roles?: readonly FirebaseDomainRole[];
   displayName?: string;
   email?: string;
   organizationId?: string;
@@ -194,12 +209,16 @@ function getIdentityTokenProvider(
   return provider;
 }
 
-export function createFirebaseDomainApi(
-  environment = getFirebaseDomainEnvironment(),
-) {
+/**
+ * `role` is the id of the role in use. Routes for signed-in people get a client
+ * that already has it from `requireFirebaseSession`.
+ */
+export function createFirebaseDomainApi(options: { role?: string } = {}) {
+  const environment = getFirebaseDomainEnvironment();
   const transport = createCloudRunBffClient({
     baseUrl: environment.baseUrl,
     getIdentityToken: getIdentityTokenProvider(environment),
+    role: options.role,
   });
 
   return {

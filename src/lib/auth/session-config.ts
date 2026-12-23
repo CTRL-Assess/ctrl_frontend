@@ -70,6 +70,9 @@ type SessionUserFields = {
   firstName?: string;
   lastName?: string;
   role: string;
+  roleId?: string;
+  hasSeveralRoles?: boolean;
+  roleOrganizationName?: string;
   authProvider?: "firebase";
   firebaseUid?: string;
   organization?: string;
@@ -97,6 +100,9 @@ export async function encodeSessionToken(user: SessionUserFields) {
       email: user.email,
       name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
       role: user.role,
+      roleId: user.roleId,
+      hasSeveralRoles: user.hasSeveralRoles,
+      roleOrganizationName: user.roleOrganizationName,
       authProvider: "firebase",
       firebaseUid: user.firebaseUid,
       firstName: user.firstName,

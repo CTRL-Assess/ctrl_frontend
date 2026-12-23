@@ -7,6 +7,7 @@ import type {
   AdminClientEntitlementRow,
   AdminClientRow,
   AdminOverview,
+  AdminUserRole,
   AdminUserRow,
   AdminUsersSummary,
 } from "@/types/admin-platform";
@@ -85,6 +86,8 @@ export type FirebaseDirectoryUser = Readonly<{
   email: string;
   accountStatus: "active" | "suspended" | "closed";
   portalRole: "candidate" | "hiring_manager" | "client" | "admin";
+  /** Every role they hold, `portalRole` first. */
+  portalRoles?: ReadonlyArray<FirebaseDirectoryUser["portalRole"]>;
   organizationId: string | null;
   organizationName: string | null;
   platformRoles: ReadonlyArray<
@@ -439,8 +442,9 @@ function toAdminUserFromMembership(
     id: membership.userId,
     name: membership.displayName ?? membership.email ?? "Unnamed user",
     email: membership.email ?? "No email recorded",
-    role:
+    roles: [
       membership.role === "hiring_manager" ? "Hiring Manager" : "Client Contact",
+    ],
     client: workspace.organization.legalName,
     status: membership.status === "active" ? "Active" : "Disabled",
     lastLogin: formatAdminTimestamp(membership.createdAt),
@@ -482,6 +486,16 @@ function directoryUserStatus(
   return "Active";
 }
 
+const DIRECTORY_ROLE_NAMES: Record<
+  FirebaseDirectoryUser["portalRole"],
+  AdminUserRole
+> = {
+  admin: "CTRL Admin",
+  client: "Client Contact",
+  hiring_manager: "Hiring Manager",
+  candidate: "Candidate",
+};
+
 export function toAdminUsersSummary(
   users: readonly FirebaseDirectoryUser[],
 ): AdminUsersSummary {
@@ -489,14 +503,9 @@ export function toAdminUsersSummary(
     id: user.id,
     name: user.displayName,
     email: user.email,
-    role:
-      user.portalRole === "admin"
-        ? "CTRL Admin"
-        : user.portalRole === "client"
-          ? "Client Contact"
-          : user.portalRole === "hiring_manager"
-            ? "Hiring Manager"
-            : "Candidate",
+    roles: (user.portalRoles ?? [user.portalRole]).map(
+      (role) => DIRECTORY_ROLE_NAMES[role],
+    ),
     client: user.organizationName ?? (user.portalRole === "admin" ? "CTRL Internal" : "Unassigned"),
     status: directoryUserStatus(user),
     lastLogin:
@@ -511,10 +520,10 @@ export function toAdminUsersSummary(
     users: rows,
     totals: {
       all: rows.length,
-      ctrlAdmins: rows.filter((row) => row.role === "CTRL Admin").length,
-      clientContacts: rows.filter((row) => row.role === "Client Contact").length,
-      hiringManagers: rows.filter((row) => row.role === "Hiring Manager").length,
-      candidates: rows.filter((row) => row.role === "Candidate").length,
+      ctrlAdmins: rows.filter((row) => row.roles.includes("CTRL Admin")).length,
+      clientContacts: rows.filter((row) => row.roles.includes("Client Contact")).length,
+      hiringManagers: rows.filter((row) => row.roles.includes("Hiring Manager")).length,
+      candidates: rows.filter((row) => row.roles.includes("Candidate")).length,
       active: rows.filter((row) => row.status === "Active").length,
       invited: rows.filter((row) => row.status === "Invited").length,
       disabled: rows.filter((row) => row.status === "Disabled").length,

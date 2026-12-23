@@ -9,7 +9,7 @@ export async function requireFirebaseSupportSession(
 ) {
   const auth = await requireFirebaseSession(...roles);
   const context = await getCachedDomainUserContext({
-    firebaseUid: auth.firebaseUid,
+    cacheOwner: auth.cacheOwner,
     load: () => auth.domainApi.getUserContext(auth.firebaseSessionCookie),
   });
   if (context.accountStatus !== "active") {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { handleBffRouteError } from "@/lib/auth/bff-session";
+import { CloudRunDomainError } from "@/lib/cloud-run-bff-client";
 import {
   defaultInvitationExpiry,
   requireFirebaseTenancySession,
@@ -18,12 +19,14 @@ function parseSeatNumber(value: unknown) {
 }
 
 export async function POST(request: NextRequest) {
+  let isOwner = false;
   try {
     const crossOriginResponse = rejectMutatingCrossOrigin(request);
     if (crossOriginResponse) return crossOriginResponse;
 
     const { session, context, tenancy } =
       await requireFirebaseTenancySession("client");
+    isOwner = context.membershipRole === "client_owner";
     if (!context.organizationId) {
       return NextResponse.json(
         { error: "Organisation membership is required" },
@@ -45,6 +48,7 @@ export async function POST(request: NextRequest) {
       typeof body?.accessCodeDocumentId === "string"
         ? body.accessCodeDocumentId
         : undefined;
+    const allowBothRoles = body?.allowBothRoles === true;
 
     if (!email) {
       return NextResponse.json(
@@ -84,10 +88,12 @@ export async function POST(request: NextRequest) {
             role: "hiring_manager",
             seatId: seat.id,
             expiresAt,
+            ...(allowBothRoles ? { allowBothRoles } : {}),
           })
         : await tenancy.replaceSeatOccupant(context.organizationId, seat.id, {
             email,
             expiresAt,
+            ...(allowBothRoles ? { allowBothRoles } : {}),
           });
 
     const acceptUrl = invitationAcceptUrl(request, result.token, email);
@@ -110,6 +116,12 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
+    if (error instanceof CloudRunDomainError && error.code === "BothRolesError") {
+      return NextResponse.json(
+        { error: error.detail, code: "both_roles", canAllow: isOwner },
+        { status: 409 },
+      );
+    }
     return handleBffRouteError(error, "Hiring-manager invite could not be sent");
   }
 }

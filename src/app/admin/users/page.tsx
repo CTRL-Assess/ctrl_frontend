@@ -34,7 +34,7 @@ type AdminUser = {
   id: string;
   name: string;
   email: string;
-  role: UserRole;
+  roles: UserRole[];
   client: string;
   status: UserStatus;
   lastLogin: string;
@@ -86,10 +86,10 @@ export default function AdminUsersPage() {
     return payload.users.filter((user) => {
       const matchesRole =
         roleFilter === "all" ||
-        (roleFilter === "Disabled" ? user.status === "Disabled" : user.role === roleFilter);
+        (roleFilter === "Disabled" ? user.status === "Disabled" : user.roles.includes(roleFilter));
       const matchesQuery =
         !query ||
-        [user.name, user.email, user.role, user.client, user.status]
+        [user.name, user.email, ...user.roles, user.client, user.status]
         .join(" ")
         .toLowerCase()
           .includes(query);
@@ -197,7 +197,7 @@ export default function AdminUsersPage() {
                     <div className="font-semibold text-foreground">{user.name}</div>
                     <div className="text-xs text-muted-foreground/80 mt-0.5">{user.email}</div>
                   </TableCell>
-                  <TableCell className="text-sm font-medium">{user.role}</TableCell>
+                  <TableCell className="text-sm font-medium">{user.roles.join(", ")}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{user.client}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={statusBadgeClass(user.status)}>

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
+import { handleBffRouteError } from "@/lib/auth/bff-route-errors";
 import { requireFirebaseProvisioningSession } from "@/lib/auth/firebase-bff-session";
+import { CloudRunDomainError } from "@/lib/cloud-run-bff-client";
 import { attachFirebaseSessionProjection } from "@/lib/auth/firebase-session-projection";
 import { parseDisplayName } from "@/lib/firebase-provisioning-contracts";
 import { rejectRateLimitedMutation } from "@/lib/security/api-rate-limit";
@@ -89,7 +91,11 @@ export async function POST(request: Request) {
     response.headers.set("cache-control", "no-store");
     await attachFirebaseSessionProjection(response, userContext);
     return response;
-  } catch {
+  } catch (error) {
+    // Staff can't take assessments on their work login. They need to know why.
+    if (error instanceof CloudRunDomainError && error.code === "StaffLoginError") {
+      return handleBffRouteError(error, GENERIC_CLAIM_ERROR);
+    }
     return NextResponse.json(
       { error: GENERIC_CLAIM_ERROR },
       { status: 400, headers: { "cache-control": "no-store" } },

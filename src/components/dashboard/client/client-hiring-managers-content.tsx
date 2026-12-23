@@ -59,11 +59,19 @@ export function ClientHiringManagersContent() {
   const [selectedSeat, setSelectedSeat] = useState<SeatSlot | null>(null);
   const [inviteEmail, setInviteEmail] = useState("");
   const [lastInviteAcceptUrl, setLastInviteAcceptUrl] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [bothRoles, setBothRoles] = useState<{ canAllow: boolean } | null>(null);
+
+  const clearInviteResult = () => {
+    setLastInviteAcceptUrl(null);
+    setInviteError(null);
+    setBothRoles(null);
+  };
 
   const openEmptySeat = (seat: Extract<SeatSlot, { type: "empty" }>) => {
     setInviteEmail(seat.accessCode?.invitedEmail ?? "");
     setSelectedSeat(seat);
-    setLastInviteAcceptUrl(null);
+    clearInviteResult();
   };
 
   const handleRelease = async (manager: ClientHiringManagerSeat) => {
@@ -71,18 +79,30 @@ export function ClientHiringManagersContent() {
     setSelectedSeat(null);
   };
 
-  const handleSendInvite = async (seat: Extract<SeatSlot, { type: "empty" }>) => {
+  const handleSendInvite = async (
+    seat: Extract<SeatSlot, { type: "empty" }>,
+    allowBothRoles = false,
+  ) => {
     const email = inviteEmail.trim();
     if (!email) return;
 
-    const result = await sendSeatInvite(
-      seat.label,
-      email,
-      seat.accessCode?.status === "reserved"
-        ? seat.accessCode.documentId
-        : undefined,
-    );
-    setLastInviteAcceptUrl(result?.inviteAcceptUrl ?? null);
+    clearInviteResult();
+    try {
+      const result = await sendSeatInvite(
+        seat.label,
+        email,
+        seat.accessCode?.status === "reserved"
+          ? seat.accessCode.documentId
+          : undefined,
+        allowBothRoles,
+      );
+      if (result.bothRoles) setBothRoles(result.bothRoles);
+      else setLastInviteAcceptUrl(result.inviteAcceptUrl);
+    } catch (problem) {
+      setInviteError(
+        problem instanceof Error ? problem.message : "Invite could not be sent",
+      );
+    }
   };
 
   return (
@@ -207,7 +227,7 @@ export function ClientHiringManagersContent() {
         }
         description={
           selectedSeat?.type === "empty"
-            ? "Send an invitation email. If SMTP is gated on Preview, copy the accept link below."
+            ? "They get an email with a link to join. You can also copy the link and send it yourself."
             : selectedSeat?.manager.email
         }
         icon={selectedSeat?.type === "empty" ? UserPlus : BriefcaseBusiness}
@@ -225,7 +245,11 @@ export function ClientHiringManagersContent() {
                       type="email"
                       placeholder="name@company.com"
                       value={inviteEmail}
-                      onChange={(event) => setInviteEmail(event.target.value)}
+                      onChange={(event) => {
+                        setInviteEmail(event.target.value);
+                        // The answer was about the address they've just changed.
+                        clearInviteResult();
+                      }}
                       className="rounded-md"
                     />
                     <Button
@@ -238,6 +262,37 @@ export function ClientHiringManagersContent() {
                       {inviteBusy === selectedSeat.label ? "Sending…" : "Send invite"}
                     </Button>
                   </div>
+                  {inviteError ? (
+                    <p role="alert" className="text-sm text-destructive">
+                      {inviteError}
+                    </p>
+                  ) : null}
+                  {bothRoles ? (
+                    <div
+                      role="alert"
+                      className="space-y-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-foreground"
+                    >
+                      <p className="break-words">
+                        <strong className="font-semibold">
+                          {inviteEmail.trim()} already sees final candidates.
+                        </strong>{" "}
+                        {bothRoles.canAllow
+                          ? "Hiring managers don't usually see them too, because that person would decide on candidates they put forward. You can allow it, and it will show on their record."
+                          : "Only the owner of this client account can also make them a hiring manager. Nothing was sent."}
+                      </p>
+                      {bothRoles.canAllow ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-auto min-h-11 w-full whitespace-normal rounded-md"
+                          onClick={() => void handleSendInvite(selectedSeat, true)}
+                          disabled={inviteBusy === selectedSeat.label}
+                        >
+                          Allow both and send invite
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {selectedSeat.accessCode?.invitedEmail ? (
                     <p className="text-xs text-muted-foreground">
                       Pending invite: {selectedSeat.accessCode.invitedEmail}

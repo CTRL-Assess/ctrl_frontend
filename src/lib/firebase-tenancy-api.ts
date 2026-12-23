@@ -134,6 +134,8 @@ export function createFirebaseTenancyApi(
       seatId?: string | null;
       seatNumber?: number | null;
       expiresAt: string;
+      /** The owner lets this person see final candidates and be a hiring manager. */
+      allowBothRoles?: boolean;
     }) {
       return request<{
         invitationId: string;
@@ -161,7 +163,7 @@ export function createFirebaseTenancyApi(
     replaceSeatOccupant(
       organizationId: string,
       seatId: string,
-      body: { email: string; expiresAt: string },
+      body: { email: string; expiresAt: string; allowBothRoles?: boolean },
     ) {
       return request<{
         invitationId: string;

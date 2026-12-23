@@ -85,7 +85,7 @@ type ClientDetails = {
     assessmentDataRetentionMonths?: number | null;
     effectiveAssessmentDataRetentionMonths?: number;
   } | null;
-  users: Array<{ id: string; name: string; email: string; role: string; status: string }>;
+  users: Array<{ id: string; name: string; email: string; roles: string[]; status: string }>;
   campaigns: Array<{ id: string; title: string; status: string; createdAt: string | null }>;
   accessCodes: Array<{ id: string; status: string; targetRole: string; expiresAt: string | null; createdAt: string | null }>;
 };
@@ -748,7 +748,7 @@ export function AdminClientDetailContent() {
               description="Client-side account contacts. Admin only issues or replaces the client signup invite."
               empty="No client contacts are attached to this client."
               rows={client.users
-                .filter((user) => user.role === "Client Contact")
+                .filter((user) => user.roles.includes("Client Contact"))
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,
@@ -761,7 +761,7 @@ export function AdminClientDetailContent() {
               description="Current HM occupants are controlled by the client and count against contract capacity."
               empty="No active hiring-manager occupants are attached to this client."
               rows={client.users
-                .filter((user) => user.role === "Hiring Manager" && user.status !== "Disabled")
+                .filter((user) => user.roles.includes("Hiring Manager") && user.status !== "Disabled")
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,
@@ -789,7 +789,7 @@ export function AdminClientDetailContent() {
               description="Disabled HM users are retained as history and no longer occupy a seat."
               empty="No previous hiring-manager records are attached to this client."
               rows={client.users
-                .filter((user) => user.role === "Hiring Manager" && user.status === "Disabled")
+                .filter((user) => user.roles.includes("Hiring Manager") && user.status === "Disabled")
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,

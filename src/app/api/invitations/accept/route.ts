@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { attachFirebaseSessionProjection, resolveFirebaseSessionRole } from "@/lib/auth/firebase-session-projection";
 import { handleBffRouteError } from "@/lib/auth/bff-route-errors";
+import { createDomainApi } from "@/lib/domain-api";
 import { requireFirebaseProvisioningSession } from "@/lib/auth/firebase-bff-session";
 import {
   parseDisplayName,
@@ -52,9 +53,11 @@ export async function POST(request: Request) {
       auth.firebaseSessionCookie,
       { token, displayName },
     );
-    const userContext = await auth.domainApi.getUserContext(
-      auth.firebaseSessionCookie,
-    );
+    // They carry on in the role they just accepted, whichever others they hold.
+    // Joining CTRL's own staff isn't a membership, so it has no id.
+    const userContext = await createDomainApi({
+      role: result.membershipId || "admin",
+    }).getUserContext(auth.firebaseSessionCookie);
     const response = NextResponse.json({
       data: {
         ...result,

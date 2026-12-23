@@ -23,8 +23,13 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { context: actorContext, domainApi, firebaseSessionCookie, recruitment } =
-      await requireFirebaseRecruitmentSession("client");
+    const {
+      cacheOwner,
+      context: actorContext,
+      domainApi,
+      firebaseSessionCookie,
+      recruitment,
+    } = await requireFirebaseRecruitmentSession("client");
     // Named `id` to match the sibling routes under this segment: Next.js
     // requires one slug name per dynamic path position, and five other routes
     // here already use `[id]`.
@@ -52,7 +57,7 @@ export async function GET(
 
     const report = await portalServerCacheGetOrSet(
       portalClientSharedCandidateReportCacheKeyWithGeneration(
-        actorContext.firebaseUid,
+        cacheOwner,
         assignmentId,
         generation,
       ),

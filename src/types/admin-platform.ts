@@ -99,11 +99,17 @@ export type AdminRevenueAnalytics = {
   }>;
 };
 
+export type AdminUserRole =
+  | "CTRL Admin"
+  | "Client Contact"
+  | "Hiring Manager"
+  | "Candidate";
+
 export type AdminUserRow = {
   id: string;
   name: string;
   email: string;
-  role: "CTRL Admin" | "Client Contact" | "Hiring Manager" | "Candidate";
+  roles: AdminUserRole[];
   client: string;
   status: "Active" | "Invited" | "Disabled";
   lastLogin: string;

@@ -49,6 +49,9 @@ export const authOptions: AuthOptions = {
                     : `${token.firstName || ''} ${token.lastName || ''}`.trim() ||
                       session.user.name;
                 session.user.role = token.role;
+                session.user.roleId = token.roleId;
+                session.user.hasSeveralRoles = token.hasSeveralRoles;
+                session.user.roleOrganizationName = token.roleOrganizationName;
                 session.user.authProvider = 'firebase';
                 session.user.firebaseUid = token.firebaseUid;
                 session.user.firstName = token.firstName;

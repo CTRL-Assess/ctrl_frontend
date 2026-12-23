@@ -6,6 +6,8 @@ import {
   attachSessionCookie,
   encodeSessionToken,
 } from "@/lib/auth/session-config";
+import { BffAuthError } from "@/lib/auth/bff-route-errors";
+import { resolveAppRole } from "@/lib/auth/role-model";
 import { mapPlatformRolesToAdminPortalRole } from "@/lib/auth/admin-portal-permissions";
 import type { FirebaseDomainUserContext } from "@/lib/firebase-domain-api";
 import { splitDisplayName } from "@/lib/portal-user-label";
@@ -40,11 +42,24 @@ export async function attachFirebaseSessionProjection(
     secondFactorSatisfied: userContext.secondFactorSatisfied === true,
   },
 ): Promise<void> {
+  const role = resolveFirebaseSessionRole(userContext);
+  if (!resolveAppRole(role)) {
+    // The backend can add a role before this website has screens for it.
+    throw new BffAuthError(
+      "Your role can't be opened on this website yet. Contact CTRL support.",
+      403,
+    );
+  }
   const { firstName, lastName } = splitDisplayName(userContext.displayName);
   const token = await encodeSessionToken({
     id: userContext.userId,
     email: userContext.email,
-    role: resolveFirebaseSessionRole(userContext),
+    role,
+    roleId: userContext.roleId,
+    hasSeveralRoles: (userContext.roles?.length ?? 0) > 1,
+    roleOrganizationName: userContext.roles?.find(
+      ({ id }) => id === userContext.roleId,
+    )?.organizationName,
     authProvider: "firebase",
     firebaseUid: userContext.firebaseUid,
     organization: userContext.organizationId,

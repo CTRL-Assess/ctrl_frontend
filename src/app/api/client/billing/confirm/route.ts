@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     );
     const confirmation = await billing.confirmCheckout(stripeCheckoutSessionId);
     void invalidateFirebaseClientPortalCaches({
-      firebaseUid: firebaseAuth.firebaseUid,
+      cacheOwner: firebaseAuth.cacheOwner,
       organizationId:
         typeof (confirmation as { organizationId?: string }).organizationId ===
         "string"

@@ -8,6 +8,11 @@ export type CloudRunBffClientConfig = Readonly<{
    * downloaded service-account JSON key.
    */
   getIdentityToken: (audience: string) => Promise<string>;
+  /**
+   * The role the person is using, sent with every request so the backend
+   * allows only what that role can do. Left out, the backend picks their first.
+   */
+  role?: string;
   fetchImpl?: typeof fetch;
 }>;
 
@@ -29,6 +34,10 @@ export class CloudRunDomainError extends Error {
     message: string,
     readonly status: number,
     readonly requestId?: string,
+    /** The backend's name for the problem, such as "BothRolesError". */
+    readonly code?: string,
+    /** The backend's wording, without that name in front. */
+    readonly detail?: string,
   ) {
     super(message);
     this.name = "CloudRunDomainError";
@@ -38,6 +47,7 @@ export class CloudRunDomainError extends Error {
 const RESERVED_HEADERS = new Set([
   "authorization",
   "x-ctrl-firebase-session",
+  "x-ctrl-role",
   "content-type",
   "accept",
 ]);
@@ -79,6 +89,7 @@ export function createCloudRunBffClient(config: CloudRunBffClientConfig) {
           ...(request.firebaseSessionCookie
             ? { "x-ctrl-firebase-session": request.firebaseSessionCookie }
             : {}),
+          ...(config.role ? { "x-ctrl-role": config.role } : {}),
           ...(request.body === undefined ? {} : { "content-type": "application/json" }),
         },
         body: request.body === undefined ? undefined : JSON.stringify(request.body),
@@ -94,12 +105,16 @@ export function createCloudRunBffClient(config: CloudRunBffClientConfig) {
       if (!response.ok) {
         const detail =
           typeof body.message === "string" && body.message.trim()
-            ? `${body.error ?? "DomainAPIError"}: ${body.message}`
-            : body.error ?? `Domain API request failed (${response.status})`;
+            ? body.message
+            : undefined;
         throw new CloudRunDomainError(
-          detail,
+          detail
+            ? `${body.error ?? "DomainAPIError"}: ${detail}`
+            : body.error ?? `Domain API request failed (${response.status})`,
           response.status,
           body.requestId ?? response.headers.get("x-request-id") ?? undefined,
+          body.error,
+          detail,
         );
       }
 

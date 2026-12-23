@@ -7,7 +7,7 @@ import {
 } from "@/lib/auth/bff-api-middleware";
 import {
     isElevatedAdminPortalRole,
-    normalizeRole,
+    resolveAppRole,
     routeForRole,
 } from "@/lib/auth/role-model";
 import { rejectCrossOriginRequest } from "@/lib/security/origin-guard";
@@ -121,18 +121,18 @@ export default withAuth(
             }
         }
 
-        const normalizedRole = normalizeRole(token?.role);
+        const role = resolveAppRole(token?.role);
 
-        if (pathname.startsWith('/candidate-dashboard') && normalizedRole !== 'candidate') {
-            return NextResponse.redirect(new URL(routeForRole(normalizedRole), req.url));
+        if (pathname.startsWith('/candidate-dashboard') && role !== 'candidate') {
+            return NextResponse.redirect(new URL(routeForRole(role), req.url));
         }
 
-        if (pathname.startsWith('/client-dashboard') && normalizedRole !== 'client') {
-            return NextResponse.redirect(new URL(routeForRole(normalizedRole), req.url));
+        if (pathname.startsWith('/client-dashboard') && role !== 'client') {
+            return NextResponse.redirect(new URL(routeForRole(role), req.url));
         }
 
-        if (pathname.startsWith('/hiring-manager-dashboard') && normalizedRole !== 'hiring_manager') {
-            return NextResponse.redirect(new URL(routeForRole(normalizedRole), req.url));
+        if (pathname.startsWith('/hiring-manager-dashboard') && role !== 'hiring_manager') {
+            return NextResponse.redirect(new URL(routeForRole(role), req.url));
         }
 
         const response = NextResponse.next({

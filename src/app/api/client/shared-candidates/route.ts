@@ -14,7 +14,7 @@ import type { ClientSharedCandidate } from "@/types/client-portal";
 
 export async function GET(request: NextRequest) {
   try {
-    const { context, domainApi, firebaseSessionCookie } =
+    const { cacheOwner, context, domainApi, firebaseSessionCookie } =
       await requireFirebaseRecruitmentSession("client");
     if (!context.organizationId) {
       return NextResponse.json(
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
     const data = await portalServerCacheGetOrSet(
       portalClientSharedCandidatesCacheKeyWithGeneration(
-        context.firebaseUid,
+        cacheOwner,
         generation,
       ),
       PORTAL_USER_SCOPED_TTL_MS,

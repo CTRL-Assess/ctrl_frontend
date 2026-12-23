@@ -4,7 +4,7 @@ import { AuthAPI } from '@/services/auth-api';
 import { IUser } from '@/types/users.types';
 import { UserProfileService } from '@/services/user-profile.service';
 import { isFirebaseAuthProvider } from '@/lib/auth/auth-provider';
-import { normalizeRole, routeForRole } from '@/lib/auth/role-model';
+import { resolveAppRole, routeForRole } from '@/lib/auth/role-model';
 import { clearClientSessionCache, getClientSession, primeClientSession, type ClientAuthSession } from '@/lib/auth/client-session';
 import { useAuthStore } from '@/store/auth.store';
 import {
@@ -102,7 +102,7 @@ export function useAuth() {
         if (!userData) return false;
 
         // For non-candidates, profile is always considered complete
-        if (normalizeRole(userData.role) !== 'candidate') {
+        if (resolveAppRole(userData.role) !== 'candidate') {
             return true;
         }
 
@@ -114,28 +114,7 @@ export function useAuth() {
 
     // Helper function to route user after login based on role and profile
     const routeAfterLogin = (userData?: any) => {
-        console.log('🔄 Routing user after login:', userData);
-
-        const userRole = normalizeRole(userData?.role || 'candidate');
-
-        console.log('🎯 Determined user role:', userRole);
-
-        // Admin users go directly to admin panel
-        if (userRole === 'admin') {
-            console.log('👤 Admin user, redirecting by role');
-            routeByRole(userRole);
-            return;
-        }
-
-        // Non-candidate users go by their role routing
-        if (userRole !== 'candidate') {
-            console.log('👤 Non-candidate user, redirecting by role');
-            routeByRole(userRole);
-            return;
-        }
-
-        console.log('👤 Candidate user, redirecting to dashboard');
-        router.push('/candidate-dashboard');
+        router.push(routeForRole(userData?.role));
     };
 
     const login = async (email: string, password: string) => {
@@ -172,19 +151,8 @@ export function useAuth() {
                     return { success: true, provisioningRequired: true };
                 }
 
-                const firebaseUser = {
-                    id: result.session.user.userId,
-                    role: result.session.user.portalRole,
-                    organization: result.session.user.organizationId,
-                    authProvider: 'firebase',
-                };
-                const nextSession: ClientAuthSession = {
-                    user: firebaseUser,
-                    expires: result.session.expiresAt,
-                };
-                primeClientSession(nextSession);
-                setSession(nextSession);
-                setStatus('authenticated');
+                // The full session, so the name and role are right straight away.
+                await loadSession({ force: true });
                 if (result.session.user.portalRole === 'candidate') {
                     const claimedPath = await claimPendingJoinIfPresent().catch(() => null);
                     if (claimedPath) {
@@ -308,19 +276,8 @@ export function useAuth() {
                     );
                     return { success: true, provisioningRequired: true };
                 }
-                const firebaseUser = {
-                    id: result.session.user.userId,
-                    role: result.session.user.portalRole,
-                    organization: result.session.user.organizationId,
-                    authProvider: 'firebase',
-                };
-                const nextSession: ClientAuthSession = {
-                    user: firebaseUser,
-                    expires: result.session.expiresAt,
-                };
-                primeClientSession(nextSession);
-                setSession(nextSession);
-                setStatus('authenticated');
+                // The full session, so the name and role are right straight away.
+                await loadSession({ force: true });
                 if (result.session.user.portalRole === 'candidate') {
                     const claimedPath = await claimPendingJoinIfPresent().catch(() => null);
                     if (claimedPath) {

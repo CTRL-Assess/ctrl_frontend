@@ -72,12 +72,18 @@ type ClientPortalContextValue = {
     seatLabel: string,
     email: string,
     accessCodeDocumentId?: string,
-  ) => Promise<{ inviteAcceptUrl: string | null }>;
+    allowBothRoles?: boolean,
+  ) => Promise<SeatInviteResult>;
   releaseHiringManager: (manager: ClientHiringManagerSeat) => Promise<any>;
   updateAutoRenew: (checked: boolean) => Promise<void>;
   autoRenewBusy: boolean;
   redirectToBillingPortal: () => Promise<void>;
 };
+
+/** `bothRoles`: nothing was sent, because this person already sees final candidates. */
+export type SeatInviteResult =
+  | { inviteAcceptUrl: string | null; bothRoles?: undefined }
+  | { bothRoles: { canAllow: boolean } };
 
 export type ClientOverviewData = {
   summary: ClientDashboardSummary | null;
@@ -399,8 +405,9 @@ export function useClientPortalState(): ClientPortalContextValue {
   const sendSeatInvite = async (
     seatLabel: string,
     email: string,
-    accessCodeDocumentId?: string
-  ) => {
+    accessCodeDocumentId?: string,
+    allowBothRoles?: boolean,
+  ): Promise<SeatInviteResult> => {
     setInviteBusy(seatLabel);
     try {
       const response = await fetch("/api/client/hiring-managers/invite", {
@@ -411,11 +418,19 @@ export function useClientPortalState(): ClientPortalContextValue {
           accessCodeDocumentId,
           seatLabel,
           seatNumber: parseSeatNumber(seatLabel),
+          allowBothRoles,
         }),
       });
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Invite could not be sent");
+        const body = (await response.json().catch(() => ({}))) as {
+          error?: string;
+          code?: string;
+          canAllow?: boolean;
+        };
+        if (body.code === "both_roles") {
+          return { bothRoles: { canAllow: body.canAllow === true } };
+        }
+        throw new Error(body.error || "Invite could not be sent");
       }
       const body = (await response.json().catch(() => ({}))) as {
         data?: { inviteAcceptUrl?: string; inviteUrl?: string };
@@ -426,9 +441,6 @@ export function useClientPortalState(): ClientPortalContextValue {
         inviteAcceptUrl:
           body.data?.inviteAcceptUrl ?? body.data?.inviteUrl ?? null,
       };
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Invite could not be sent");
-      throw err;
     } finally {
       setInviteBusy(null);
     }

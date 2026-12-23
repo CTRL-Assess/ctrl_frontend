@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { attachFirebaseSessionProjection, resolveFirebaseSessionRole } from "@/lib/auth/firebase-session-projection";
 import { createDomainApi } from "@/lib/domain-api";
+import { BffAuthError, handleBffRouteError } from "@/lib/auth/bff-route-errors";
 import { CloudRunDomainError } from "@/lib/cloud-run-bff-client";
 import {
   FIREBASE_SESSION_CSRF_COOKIE_NAME,
@@ -170,6 +171,11 @@ export async function POST(request: Request) {
     clearFirebaseCsrfCookie(response);
     return response;
   } catch (error) {
+    if (error instanceof BffAuthError) {
+      const response = handleBffRouteError(error);
+      clearFirebaseCsrfCookie(response);
+      return response;
+    }
     console.error("[firebase-session] exchange failed", {
       error: error instanceof Error ? error.name : "UnknownError",
       status: error instanceof CloudRunDomainError ? error.status : undefined,

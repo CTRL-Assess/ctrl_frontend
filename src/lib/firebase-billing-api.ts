@@ -212,7 +212,7 @@ export function platformPricingFromFirebasePrices(
 }
 
 export function createFirebaseBillingApi(
-  domainApi = createDomainApi(),
+  domainApi: ReturnType<typeof createDomainApi>,
   firebaseSessionCookie: string,
 ) {
   return {

@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const autoRenew = body.autoRenew === true;
 
-    const { context, domainApi, firebaseSessionCookie } =
+    const { cacheOwner, context, domainApi, firebaseSessionCookie } =
       await requireFirebaseTenancySession("client");
     if (!context.organizationId) {
       return NextResponse.json(
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       firebaseSessionCookie,
     ).setAutoRenew(autoRenew);
     void invalidateFirebaseClientPortalCaches({
-      firebaseUid: context.firebaseUid,
+      cacheOwner,
       organizationId: context.organizationId,
     });
     return NextResponse.json({
