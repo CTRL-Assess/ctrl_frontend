@@ -51,6 +51,8 @@ export type FirebaseDomainUserContext = Readonly<{
     "super_admin" | "support_admin" | "billing_admin" | "operations_admin"
   >;
   secondFactorSatisfied?: boolean;
+  /** What a client user can open. Only sent for clients. */
+  clientAreas?: readonly string[];
   permissions: readonly string[];
 }>;
 

@@ -1,6 +1,9 @@
 import "server-only";
 
-import type { FirebaseClientTeamWorkspace } from "@/lib/firebase-client-portal-api";
+import type {
+  FirebaseClientTeamWorkspace,
+  FirebaseOrganization,
+} from "@/lib/firebase-tenancy-api";
 import type {
   FirebaseAssignment,
   FirebaseCampaign,
@@ -45,14 +48,12 @@ export type FirebaseScreeningOutcome = Readonly<{
   }> | null;
 }>;
 
+/** Everything but the organisation is null for someone without that area. */
 export type FirebaseClientDashboard = Readonly<{
-  workspace: FirebaseClientTeamWorkspace;
-  campaigns: FirebaseCampaign[];
-  /** Keyed by campaign id; absent for archived campaigns and older APIs. */
-  assessmentStacks?: Readonly<
-    Record<string, FirebaseCampaignWorkspace["assessmentStack"]>
-  >;
-  releasedAssignmentCount: number;
+  organization: FirebaseOrganization;
+  workspace: FirebaseClientTeamWorkspace | null;
+  openCampaignsBySeatId: Readonly<Record<string, number>> | null;
+  candidatesToReview: number | null;
 }>;
 
 export type FirebaseClientSharedCandidate = Readonly<{

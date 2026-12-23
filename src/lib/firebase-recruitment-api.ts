@@ -310,6 +310,8 @@ export function createFirebaseRecruitmentApi(
           createdAt: string;
         }>;
         adjustment: unknown | null;
+        /** Every assessment in the campaign. Only for clients who can see reports. */
+        assessmentStack?: FirebaseCampaignWorkspace["assessmentStack"];
       }>(`/v1/assignments/${encodeURIComponent(assignmentId)}`);
     },
     createAssignment(campaignId: string, body: Record<string, unknown>) {

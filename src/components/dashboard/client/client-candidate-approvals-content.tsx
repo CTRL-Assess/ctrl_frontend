@@ -60,6 +60,7 @@ export function ClientCandidateApprovalsContent() {
     sharedCandidates,
     sharedLoading,
     error,
+    can,
     reviewingCandidateId,
     loadOverview,
     loadSharedCandidates,
@@ -219,10 +220,12 @@ export function ClientCandidateApprovalsContent() {
                       </ClientCandidateOutreachDialog>
                     </div>
                   </div>
-                  <ClientCandidateAssessmentPanel
-                    sharedCandidateDocumentId={candidate.documentId}
-                    className="mt-4"
-                  />
+                  {can("reports") ? (
+                    <ClientCandidateAssessmentPanel
+                      sharedCandidateDocumentId={candidate.documentId}
+                      className="mt-4"
+                    />
+                  ) : null}
                   <SharedCandidateNotesPanel
                     sharedCandidateDocumentId={candidate.documentId}
                     portal="client"

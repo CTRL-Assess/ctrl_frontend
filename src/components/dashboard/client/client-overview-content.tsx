@@ -2,20 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import {
-  KeyRound,
-  Loader2,
-  UserCheck,
-  Users,
-} from "lucide-react";
+import { Loader2, UserCheck, Users } from "lucide-react";
 import {
   ClientErrorBanner,
   ClientPageHeader,
+  ClientQuickLink,
   ClientRefreshButton,
   ClientStatTile,
 } from "@/components/dashboard/client/client-portal-ui";
 import { useClientPortal } from "@/context/client-portal-provider";
 import { Button } from "@/components/ui/button";
+import { clientNavGroups } from "@/lib/client-nav";
 import { formatMoney } from "@/lib/money";
 import { PortalDecisionLedger } from "@/components/dashboard/portal/portal-ui";
 import {
@@ -23,23 +20,34 @@ import {
   type PendingPayment,
 } from "@/components/dashboard/client/client-payment-confirm-dialog";
 
+const QUICK_LINK_TEXT: Record<string, string> = {
+  Team: "Invite people, and choose what they can open.",
+  Billing: "Your plan, seats and invoices.",
+  Activity: "Who did what, and when.",
+  Support: "Ask CTRL for help.",
+};
+
 export function ClientOverviewContent() {
   const {
+    access,
+    accessError,
+    can,
     summary,
     entitlements,
     upgradeRequests,
     loading,
     error,
-    pendingSharedCandidates,
+    loadAccess,
     loadOverview,
     loadEntitlements,
     loadUpgradeRequests,
   } = useClientPortal();
 
+  const canPay = can("billing");
   useEffect(() => {
     void loadEntitlements(false);
-    void loadUpgradeRequests(false);
-  }, [loadEntitlements, loadUpgradeRequests]);
+    if (canPay) void loadUpgradeRequests(false);
+  }, [canPay, loadEntitlements, loadUpgradeRequests]);
 
   const [payingRequestId, setPayingRequestId] = useState<string | null>(null);
   const [pendingPayment, setPendingPayment] = useState<PendingPayment | null>(
@@ -60,13 +68,13 @@ export function ClientOverviewContent() {
   const attentionItems = useMemo(
     () => [
       {
-        count: summary?.candidatesPendingReview ?? pendingSharedCandidates.length,
+        count: summary?.candidatesPendingReview ?? 0,
         href: "/client-dashboard/candidates",
         label: "Candidates awaiting a decision",
-        description: "Review shared candidate evidence and record an outcome.",
+        description: "Decide on the candidates your hiring managers passed on.",
       },
     ].filter((item) => item.count > 0),
-    [pendingSharedCandidates.length, summary]
+    [summary]
   );
 
   const payForActivation = async (billingRequestDocumentId: string) => {
@@ -102,11 +110,11 @@ export function ClientOverviewContent() {
     <div className="space-y-8">
       <ClientPageHeader
         title={summary?.client?.name ?? "Overview"}
-        description="See hiring manager seats and review shared candidates from one place."
+        description="What needs your attention at this organisation."
         notice={
           payError ? (
             <ClientErrorBanner tone="error">{payError}</ClientErrorBanner>
-          ) : activationInvoice ? (
+          ) : canPay && activationInvoice ? (
             <ClientErrorBanner tone="warning">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p>
@@ -142,68 +150,88 @@ export function ClientOverviewContent() {
                 <p>
                   {entitlements?.lockState?.userMessage ??
                     "Your organisation contract is inactive or payment is pending. Complete billing to restore full access."}
+                  {canPay ? null : " Someone with Billing access needs to do this."}
                 </p>
-                <Button asChild size="sm" className="shrink-0 border-warning/40 bg-warning text-warning-foreground hover:bg-warning/90">
-                  <Link href="/client-dashboard/billing">Pay now</Link>
-                </Button>
+                {canPay ? (
+                  <Button asChild size="sm" className="shrink-0 border-warning/40 bg-warning text-warning-foreground hover:bg-warning/90">
+                    <Link href="/client-dashboard/billing">Pay now</Link>
+                  </Button>
+                ) : null}
               </div>
             </ClientErrorBanner>
-          ) : error ? (
-            <ClientErrorBanner tone="error">{error}</ClientErrorBanner>
+          ) : (error ?? accessError) ? (
+            <ClientErrorBanner tone="error">{error ?? accessError}</ClientErrorBanner>
           ) : null
         }
         action={
           <ClientRefreshButton
             onClick={() => {
+              void loadAccess(true);
               void loadOverview(true);
               void loadEntitlements(true);
-              void loadUpgradeRequests(true);
+              if (canPay) void loadUpgradeRequests(true);
             }}
             loading={loading}
           />
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <ClientStatTile
-          label="Hiring manager seats"
-          value={summary ? `${summary.seats.used}/${summary.seats.limit}` : "…"}
-          loading={loading && !summary}
-          detail={
-            summary
-              ? `${summary.seats.available} seat${summary.seats.available === 1 ? "" : "s"} available`
-              : "Loading seat capacity…"
-          }
-          icon={Users}
-        />
-        <ClientStatTile
-          label="Available invites"
-          value={summary?.availableAccessCodes ?? "…"}
-          loading={loading && !summary}
-          detail="Unused hiring-manager invite codes"
-          icon={KeyRound}
-        />
-        <ClientStatTile
-          label="Candidates pending review"
-          value={summary?.candidatesPendingReview ?? pendingSharedCandidates.length}
-          loading={loading && !summary}
-          detail="Shared candidates awaiting a decision"
-          icon={UserCheck}
-        />
-      </div>
+      {can("final_candidates") || can("team") ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {can("final_candidates") ? (
+            <ClientStatTile
+              label="Candidates to review"
+              value={summary?.candidatesPendingReview ?? "…"}
+              loading={loading && !summary}
+              detail="Final candidates waiting for a decision"
+              icon={UserCheck}
+            />
+          ) : null}
+          {can("team") ? (
+            <ClientStatTile
+              label="Hiring manager seats"
+              value={summary?.seats ? `${summary.seats.used}/${summary.seats.limit}` : "…"}
+              loading={loading && !summary}
+              detail={
+                summary?.seats
+                  ? `${summary.seats.available} seat${summary.seats.available === 1 ? "" : "s"} available`
+                  : "Loading seats…"
+              }
+              icon={Users}
+            />
+          ) : null}
+        </div>
+      ) : null}
 
-      <PortalDecisionLedger
-        description="Decisions that currently require a client response."
-        loading={loading && !summary}
-        items={attentionItems.map((item) => ({
-          id: item.href,
-          title: item.label,
-          detail: item.description,
-          href: item.href,
-          count: item.count,
-        }))}
-        emptyDescription="Candidate reviews are up to date."
-      />
+      {can("final_candidates") ? (
+        <PortalDecisionLedger
+          description="Decisions that currently require a client response."
+          loading={loading && !summary}
+          items={attentionItems.map((item) => ({
+            id: item.href,
+            title: item.label,
+            detail: item.description,
+            href: item.href,
+            count: item.count,
+          }))}
+          emptyDescription="Candidate reviews are up to date."
+        />
+      ) : access ? (
+        <nav aria-label="What you can open" className="grid gap-3 sm:grid-cols-2">
+          {clientNavGroups(access.areas)
+            .flatMap(({ items }) => items)
+            .filter(({ href }) => href !== "/client-dashboard")
+            .map(({ href, icon, label }) => (
+              <ClientQuickLink
+                key={href}
+                href={href}
+                icon={icon}
+                title={label}
+                description={QUICK_LINK_TEXT[label] ?? ""}
+              />
+            ))}
+        </nav>
+      ) : null}
 
       <ClientPaymentConfirmDialog
         payment={pendingPayment}

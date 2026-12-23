@@ -311,8 +311,6 @@ export function ClientUpgradeContent() {
   };
 
   const seatLimit = seats?.limit ?? contract?.seatCount ?? null;
-  const seatUsed = seats?.used ?? 0;
-  const seatAvailable = seats?.available ?? 0;
 
   return (
     <div className="relative mx-auto max-w-6xl space-y-10 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
@@ -483,13 +481,18 @@ export function ClientUpgradeContent() {
             <div>
               <p className={portalLabelClass}>Hiring manager seats</p>
               <p className="mt-2 font-display text-4xl font-semibold tabular-nums tracking-tight text-foreground">
-                {seatUsed}
-                <span className="text-2xl text-muted-foreground">
-                  /{seatLimit ?? "—"}
-                </span>
+                {seats ? (
+                  <>
+                    {seats.used}
+                    <span className="text-2xl text-muted-foreground">/{seats.limit}</span>
+                  </>
+                ) : (
+                  (seatLimit ?? "—")
+                )}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {seatAvailable} available
+                {/* Who has a seat belongs to Team, which not everyone here can open. */}
+                {seats ? `${seats.available} available` : "In your contract"}
                 {contract?.seatCount != null &&
                 seats?.limit != null &&
                 contract.seatCount !== seats.limit

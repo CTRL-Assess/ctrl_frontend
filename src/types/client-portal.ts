@@ -1,9 +1,4 @@
-import type { HiringManagerCampaignListItem } from "@/types/hiring-manager.types";
-
-export type ClientCampaignListItem = HiringManagerCampaignListItem & {
-  createdAt?: string;
-  createdBy: string;
-};
+import type { ClientArea } from "@/lib/client/areas";
 
 export type ClientContract = {
   documentId?: string;
@@ -24,13 +19,14 @@ export type ClientDashboardSummary = {
     stripeCustomerId?: string | null;
     stripeSubscriptionId?: string | null;
   };
+  /** Null without Team access. */
   seats: {
     limit: number;
     used: number;
     available: number;
-  };
-  availableAccessCodes: number;
-  candidatesPendingReview: number;
+  } | null;
+  /** Null without Final candidates. */
+  candidatesPendingReview: number | null;
   activeContract?: ClientContract | null;
 };
 
@@ -44,23 +40,6 @@ export type ClientSharedCandidate = {
   hiringManagerName: string;
   campaignName: string;
   role: string;
-};
-
-export type ClientCampaignWorkspace = ClientCampaignListItem & {
-  startDate?: string | null;
-  endDate?: string | null;
-  location?: string | null;
-  vacancyCount?: number | null;
-  sessionsDetail: Array<{
-    documentId: string;
-    name: string;
-    sessionStatus: string;
-    startsAt?: string | null;
-    location?: string | null;
-    mode?: string;
-    candidateLimit?: number;
-  }>;
-  sharedCandidates: ClientSharedCandidate[];
 };
 
 export type ClientOutreachTemplateKey = "inperson" | "phone";
@@ -98,22 +77,32 @@ export type ClientHiringManagerSeat = {
   seatNumber?: number | null;
   seatLabel?: string | null;
   accessCodeDocumentId?: string | null;
-  candidatesOnboarded: number;
   /** For someone who has left: the ones still waiting for a new owner. */
-  campaigns: Array<{
-    documentId: string;
-    name: string;
-    jobRole: string;
-    campaignStatus: string;
-    candidatesOnboarded: number;
-  }>;
+  openCampaigns: number;
+};
+
+/** Who is signed in to the client portal, and what they can open. */
+export type ClientAccess = {
+  membershipId: string;
+  isOwner: boolean;
+  areas: ClientArea[];
+};
+
+export type ClientPortalUser = {
+  /** Of the invitation, for someone who hasn't joined yet. */
+  id: string;
+  name: string;
+  email: string;
+  isOwner: boolean;
+  areas: ClientArea[];
+  invited: boolean;
 };
 
 export type ClientOverviewData = {
   summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignListItem[];
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
+  portalUsers: ClientPortalUser[];
 };
 
 export type ClientAuditLog = {

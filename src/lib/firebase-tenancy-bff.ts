@@ -1,20 +1,19 @@
 import "server-only";
 
+import { NextResponse } from "next/server";
+import { z } from "zod";
+
 import { requireFirebaseSession } from "@/lib/auth/firebase-bff-session";
+import { CLIENT_AREAS, type ClientArea } from "@/lib/client/areas";
+import { CloudRunDomainError } from "@/lib/cloud-run-bff-client";
 import {
   createFirebaseTenancyApi,
   type FirebaseClientTeamWorkspace,
   type FirebaseInvitation,
-  type FirebaseMembership,
   type FirebaseSeat,
 } from "@/lib/firebase-tenancy-api";
 import { getCachedDomainUserContext } from "@/lib/firebase-user-context-cache";
-import type {
-  ClientAccessCode,
-  ClientDashboardSummary,
-  ClientHiringManagerSeat,
-  ClientOverviewData,
-} from "@/types/client-portal";
+import type { ClientAccessCode } from "@/types/client-portal";
 
 export async function requireFirebaseTenancySession(
   ...roles: Array<"candidate" | "hiring_manager" | "client" | "admin">
@@ -41,35 +40,26 @@ export async function requireFirebaseTenancySession(
   };
 }
 
+export const clientAreasSchema = z
+  .array(z.enum(CLIENT_AREAS.map(({ key }) => key) as [ClientArea, ...ClientArea[]]))
+  .min(1);
+
+/**
+ * The backend refused because one person would pass candidates on and receive
+ * them. Only the client's owner can agree to that.
+ */
+export function bothRolesResponse(error: unknown, isOwner: boolean) {
+  if (!(error instanceof CloudRunDomainError) || error.code !== "BothRolesError") {
+    return null;
+  }
+  return NextResponse.json(
+    { error: error.detail, code: "both_roles", canAllow: isOwner },
+    { status: 409 },
+  );
+}
+
 function seatById(workspace: FirebaseClientTeamWorkspace) {
   return new Map(workspace.seats.map((seat) => [seat.id, seat] as const));
-}
-
-function campaignStatusFromRole(_role: FirebaseMembership["role"]): never[] {
-  return [];
-}
-
-export function toClientHiringManagers(
-  workspace: FirebaseClientTeamWorkspace,
-): ClientHiringManagerSeat[] {
-  const seats = seatById(workspace);
-  return workspace.memberships
-    .filter((membership) => membership.role === "hiring_manager")
-    .map((membership) => {
-      const seat = membership.seatId ? seats.get(membership.seatId) : undefined;
-      return {
-        documentId: membership.id,
-        name: membership.displayName || membership.email || "Hiring manager",
-        email: membership.email || "No email recorded",
-        status: membership.status === "active" ? "active" : "previous",
-        createdAt: membership.createdAt,
-        seatNumber: seat?.seatNumber ?? null,
-        seatLabel: seat?.seatLabel ?? (seat ? `Seat ${seat.seatNumber}` : null),
-        accessCodeDocumentId: seat?.pendingInvitationId ?? null,
-        candidatesOnboarded: 0,
-        campaigns: campaignStatusFromRole(membership.role),
-      } satisfies ClientHiringManagerSeat;
-    });
 }
 
 export function toClientAccessCodes(
@@ -120,55 +110,6 @@ function toAccessCodeFromInvitation(
     invitedEmail: invitation.email,
     seatNumber: seat.seatNumber,
     seatLabel: seat.seatLabel ?? `Seat ${seat.seatNumber}`,
-  };
-}
-
-export function toClientDashboardSummary(
-  workspace: FirebaseClientTeamWorkspace,
-): ClientDashboardSummary {
-  const seatEntitlement = workspace.entitlements.find(
-    (entitlement) =>
-      entitlement.entitlementKey === "hiring_manager_seats" &&
-      entitlement.status === "active",
-  );
-  return {
-    client: {
-      documentId: workspace.organization.id,
-      name: workspace.organization.legalName,
-      features: null,
-      stripeCustomerId: null,
-      stripeSubscriptionId: null,
-    },
-    seats: {
-      limit: workspace.seatSummary.limit,
-      used: workspace.seatSummary.used,
-      available: workspace.seatSummary.available,
-    },
-    availableAccessCodes: workspace.seatSummary.available,
-    candidatesPendingReview: 0,
-    activeContract: seatEntitlement
-      ? {
-          documentId: seatEntitlement.id,
-          seatCount: seatEntitlement.quantity,
-          startDate: seatEntitlement.validFrom,
-          endDate: seatEntitlement.validUntil ?? undefined,
-          status: seatEntitlement.status,
-          tier: seatEntitlement.source,
-          minimumContractedSeats: seatEntitlement.quantity,
-          notes: null,
-        }
-      : null,
-  };
-}
-
-export function toClientOverview(
-  workspace: FirebaseClientTeamWorkspace,
-): ClientOverviewData {
-  return {
-    summary: toClientDashboardSummary(workspace),
-    campaigns: [],
-    accessCodes: toClientAccessCodes(workspace),
-    hiringManagers: toClientHiringManagers(workspace),
   };
 }
 

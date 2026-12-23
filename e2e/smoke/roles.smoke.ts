@@ -24,15 +24,14 @@ const overview = {
   summary: {
     client: { documentId: "o1", name: NORTH.organizationName, features: null },
     seats: { limit: 1, used: 0, available: 1 },
-    availableAccessCodes: 1,
-    candidatesPendingReview: 0,
+    candidatesPendingReview: null,
     activeContract: null,
   },
-  campaigns: [],
   accessCodes: [
     { documentId: "s1", expiresAt: "2030-01-01T00:00:00Z", status: "available", targetRole: "hiring_manager", invitedEmail: null, seatNumber: 1, seatLabel: "Seat 1" },
   ],
   hiringManagers: [],
+  portalUsers: [],
 };
 
 async function signIn(context: BrowserContext, { several = true, answer, rolesFail }: Setup = {}) {
@@ -89,7 +88,7 @@ test("someone with several roles can switch, and their other tabs follow", async
   await expect(page.getByRole("link", { name: /CTRL.*Client portal.*Northshire Control/ })).toBeVisible();
   const otherTab = await context.newPage();
   await otherTab.goto(SCREEN);
-  await expect(otherTab.getByRole("heading", { name: "Hiring managers" })).toBeVisible();
+  await expect(otherTab.getByRole("heading", { name: "Team" })).toBeVisible();
   expect(looked(), "looked up before the menu opened").toBe(0);
 
   await openMenu(page);
@@ -109,7 +108,7 @@ test("choosing the role already in use changes nothing", async ({ context, page 
   await openMenu(page);
   await page.getByRole("menuitemradio", { name: /Client portal/ }).click();
   await expect(page.getByRole("menu")).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Hiring managers" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Team" })).toBeVisible();
   expect(calls).toEqual([]);
 });
 

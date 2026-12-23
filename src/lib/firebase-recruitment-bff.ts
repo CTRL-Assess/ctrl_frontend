@@ -20,10 +20,6 @@ import type {
   HiringManagerCampaignListItem,
   HiringManagerSessionListItem,
 } from "@/types/hiring-manager.types";
-import type {
-  ClientCampaignListItem,
-  ClientCampaignWorkspace,
-} from "@/types/client-portal";
 
 export async function requireFirebaseRecruitmentSession(
   ...roles: Array<"candidate" | "hiring_manager" | "client" | "admin">
@@ -290,75 +286,6 @@ export function toHiringManagerCampaignDetail(
         campaignName: workspace.campaign.title,
         assessmentStack: base.assessmentStack,
         results: [],
-      })),
-  };
-}
-
-/**
- * The HM milestone is the hiring manager's own to-do ("Create a session"); a
- * client cannot act on it, so the client gets the same state in its own words.
- */
-function clientNextMilestone(
-  campaign: FirebaseCampaign,
-  workspace?: Partial<FirebaseCampaignWorkspace>,
-): string {
-  if (campaign.status === "closed") return "Archived by the hiring manager";
-  // The dashboard sends no sessions, so only claim a count when one is known.
-  const sessionCount = workspace?.sessions?.length;
-  if (sessionCount === undefined) {
-    return "The hiring manager schedules sessions";
-  }
-  return sessionCount > 0
-    ? `${sessionCount} session${sessionCount === 1 ? "" : "s"} scheduled`
-    : "Waiting for the hiring manager to schedule sessions";
-}
-
-export function toClientCampaign(
-  campaign: FirebaseCampaign,
-  workspace?: Partial<FirebaseCampaignWorkspace>,
-  createdBy = "Hiring manager",
-): ClientCampaignListItem {
-  return {
-    ...toHiringManagerCampaign(campaign, workspace),
-    nextMilestone: clientNextMilestone(campaign, workspace),
-    createdAt: campaign.createdAt,
-    createdBy,
-  };
-}
-
-export function toClientCampaignWorkspace(
-  workspace: FirebaseCampaignWorkspace,
-  assignments: readonly FirebaseAssignment[],
-  createdBy?: string,
-): ClientCampaignWorkspace {
-  return {
-    ...toClientCampaign(workspace.campaign, workspace, createdBy),
-    startDate: workspace.campaign.startDate,
-    endDate: workspace.campaign.endDate,
-    location: workspace.campaign.location,
-    vacancyCount: workspace.campaign.vacancyCount,
-    sessionsDetail: workspace.sessions.map((session) => ({
-      documentId: session.id,
-      name: session.name,
-      sessionStatus: session.status,
-      startsAt: session.startsAt,
-      location: session.location,
-      mode: session.mode,
-      candidateLimit: session.capacity,
-    })),
-    sharedCandidates: assignments
-      .filter((assignment) => assignment.visibility === "released")
-      .map((assignment) => ({
-        documentId: assignment.id,
-        reviewStatus:
-          assignment.status === "completed" ? ("reviewed" as const) : ("pending_review" as const),
-        sharedAt: assignment.updatedAt,
-        reviewStatusChangedAt: assignment.updatedAt,
-        candidateName: assignment.inviteEmail,
-        candidateEmail: assignment.inviteEmail,
-        hiringManagerName: workspace.campaign.ownerSeatId,
-        campaignName: workspace.campaign.title,
-        role: workspace.campaign.jobRole,
       })),
   };
 }

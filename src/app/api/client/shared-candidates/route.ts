@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { handleBffRouteError } from "@/lib/auth/bff-session";
+import { requireClientArea } from "@/lib/client/require-area";
 import { requireFirebaseRecruitmentSession } from "@/lib/firebase-recruitment-bff";
 import { createFirebaseScreenApi } from "@/lib/firebase-screen-api";
 import { resolvePortalOrgGenerationFromDomain } from "@/lib/portal-cache-invalidation";
@@ -16,6 +17,7 @@ export async function GET(request: NextRequest) {
   try {
     const { cacheOwner, context, domainApi, firebaseSessionCookie } =
       await requireFirebaseRecruitmentSession("client");
+    requireClientArea(context, "final_candidates");
     if (!context.organizationId) {
       return NextResponse.json(
         { error: "Organisation membership is required" },

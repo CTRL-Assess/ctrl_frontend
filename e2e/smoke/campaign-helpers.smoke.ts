@@ -152,12 +152,9 @@ test("a deleted campaign's helpers can't change", async ({ context, page }) => {
   await expect(page.getByRole("button", { name: "Add helper" })).toHaveCount(0);
 });
 
-const seat = (name: string, seatNumber: number, campaigns: string[], status = "active") => ({
+const seat = (name: string, seatNumber: number, openCampaigns: number, status = "active") => ({
   documentId: `m-${name}`, name, email: `${name.toLowerCase()}@example.test`, status,
-  seatId: `seat-${seatNumber}`, seatNumber, seatLabel: `Seat ${seatNumber}`, candidatesOnboarded: 0,
-  campaigns: campaigns.map((title) => ({
-    documentId: title, name: title, jobRole: "Call handler", campaignStatus: "Live", candidatesOnboarded: 0,
-  })),
+  seatId: `seat-${seatNumber}`, seatNumber, seatLabel: `Seat ${seatNumber}`, openCampaigns,
 });
 
 async function openTeam(
@@ -182,9 +179,9 @@ async function openTeam(
             summary: {
               client: { documentId: "o1", name: "Northshire Control", features: null },
               seats: { limit: 2, used: hiringManagers.length, available: 0 },
-              availableAccessCodes: 0, candidatesPendingReview: 0, activeContract: null,
+              candidatesPendingReview: null, activeContract: null,
             },
-            campaigns: [], accessCodes: [], hiringManagers,
+            accessCodes: [], hiringManagers, portalUsers: [],
           },
         };
       }
@@ -195,10 +192,10 @@ async function openTeam(
   // Signing in reports itself; only the changes to the team matter here.
   return () => calls.filter(({ path }) => path.startsWith("/client/")).map(({ path, body }) => [path, body]);
 }
-const release = (page: Page) => page.getByRole("button", { name: "Release seat" }).first().click();
+const release = (page: Page) => page.getByRole("button", { name: "Release seat for Harry" }).click();
 
 test("removing someone asks who takes over their campaigns, and moves them first", async ({ context, page }) => {
-  const calls = await openTeam(context, page, [seat("Harry", 1, ["Nights", "Days"]), seat("Hana", 2, [])]);
+  const calls = await openTeam(context, page, [seat("Harry", 1, 2), seat("Hana", 2, 0)]);
   await release(page);
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByRole("heading")).toHaveText("Remove Harry from Seat 1?");
@@ -216,7 +213,7 @@ test("removing someone asks who takes over their campaigns, and moves them first
 test("nobody is removed if their campaigns can't be moved", async ({ context, page }) => {
   const calls = await openTeam(
     context, page,
-    [seat("Harry", 1, ["Nights"]), seat("Hana", 2, [])],
+    [seat("Harry", 1, 1), seat("Hana", 2, 0)],
     ({ path }) => path.endsWith("move-campaigns") ? { status: 409, body: { error: "Nobody has that seat." } } : undefined,
   );
   await release(page);
@@ -227,31 +224,28 @@ test("nobody is removed if their campaigns can't be moved", async ({ context, pa
 });
 
 test("the decision can wait, and nothing is asked when there's nothing to move", async ({ context, page }) => {
-  const calls = await openTeam(context, page, [seat("Harry", 1, ["Nights"]), seat("Hana", 2, [])]);
+  const calls = await openTeam(context, page, [seat("Harry", 1, 1), seat("Hana", 2, 0)]);
   await release(page);
   await choose(page, "Who takes over their campaign?", "Decide later");
   await page.getByRole("button", { name: "Remove from seat" }).click();
   await expect(page.getByRole("alertdialog")).toBeHidden();
   expect(calls().map(([path]) => path)).toEqual(["/client/hiring-managers/m-Harry/release"]);
 
-  await page.getByRole("button", { name: "Release seat" }).nth(1).click();
+  await page.getByRole("button", { name: "Release seat for Hana" }).click();
   await expect(page.getByRole("alertdialog").getByRole("combobox")).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel" }).click();
   expect(calls()).toHaveLength(1);
 });
 
 test("campaigns someone left behind can be moved later", async ({ context, page }) => {
-  const calls = await openTeam(context, page, [seat("Harry", 1, ["Nights"], "previous"), seat("Hana", 2, [])]);
-  await expect(page.getByText("Needs someone to take over")).toBeVisible();
-  await page.getByRole("button", { name: /Harry/ }).click();
+  const calls = await openTeam(context, page, [seat("Harry", 1, 1, "previous"), seat("Hana", 2, 0)]);
   await choose(page, /Nobody can open this campaign/, /Hana/);
   await page.getByRole("button", { name: "Move campaigns" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  expect(calls()).toEqual([["/client/seats/seat-1/move-campaigns", { toSeatId: "seat-2" }]]);
+  await expect.poll(calls).toEqual([["/client/seats/seat-1/move-campaigns", { toSeatId: "seat-2" }]]);
 });
 
 test("with nobody to take over, it says what to do instead", async ({ context, page }) => {
-  await openTeam(context, page, [seat("Harry", 1, ["Nights"])]);
+  await openTeam(context, page, [seat("Harry", 1, 1)]);
   await release(page);
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Nobody can open their campaign until you invite someone to Seat 1");

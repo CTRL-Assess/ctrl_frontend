@@ -1,81 +1,22 @@
 import "server-only";
 
-import {
-  createFirebaseRecruitmentApi,
-  type FirebaseCampaign,
-  type FirebaseDomainRequester,
-} from "@/lib/firebase-recruitment-api";
-import { campaignStatus, toClientCampaign } from "@/lib/firebase-recruitment-bff";
+import { toClientAreas } from "@/lib/client/areas";
 import type { FirebaseClientDashboard } from "@/lib/firebase-screen-api";
+import type {
+  FirebaseClientTeamWorkspace,
+  FirebaseOrganization,
+} from "@/lib/firebase-tenancy-api";
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
 import type {
   ClientAccessCode,
   ClientDashboardSummary,
   ClientHiringManagerSeat,
   ClientOverviewData,
+  ClientPortalUser,
   ClientOutreachTemplateKey,
   ClientOutreachTemplates,
 } from "@/types/client-portal";
 import type { ClientAuditLog } from "@/types/client-portal";
-
-export type FirebaseOrganization = Readonly<{
-  id: string;
-  legalName: string;
-  status: "active" | "suspended" | "closed";
-  createdAt: string;
-  updatedAt: string;
-}>;
-
-export type FirebaseClientTeamWorkspace = Readonly<{
-  organization: FirebaseOrganization;
-  seats: Array<{
-    id: string;
-    organizationId: string;
-    seatNumber: number;
-    seatLabel: string | null;
-    status: "available" | "reserved" | "occupied" | "disabled";
-    pendingInvitationId: string | null;
-    activeMembershipId: string | null;
-  }>;
-  memberships: Array<{
-    id: string;
-    userId: string;
-    organizationId: string;
-    seatId: string | null;
-    role: "hiring_manager" | "client_owner" | "client_admin";
-    status: "active" | "revoked";
-    displayName: string | null;
-    email: string | null;
-    createdAt: string;
-    revokedAt: string | null;
-  }>;
-  invitations: Array<{
-    id: string;
-    organizationId: string;
-    seatId: string | null;
-    role: "hiring_manager" | "client_owner" | "client_admin";
-    status: "pending" | "accepted" | "revoked" | "expired";
-    email: string;
-    expiresAt: string;
-    createdAt: string;
-  }>;
-  entitlements: Array<{
-    id: string;
-    organizationId: string;
-    entitlementKey: "hiring_manager_seats";
-    quantity: number;
-    source: "administrator" | "contract";
-    status: "active" | "expired" | "revoked";
-    validFrom: string;
-    validUntil: string | null;
-  }>;
-  seatSummary: {
-    limit: number;
-    used: number;
-    available: number;
-    reserved: number;
-  };
-}>;
 
 export type FirebaseOrganizationAuditEvent = Readonly<{
   id: string;
@@ -112,16 +53,6 @@ export function createFirebaseClientPortalApi(
     });
 
   return {
-    getOrganization(organizationId: string) {
-      return request<FirebaseOrganization>(
-        `/v1/organizations/${encodeURIComponent(organizationId)}`,
-      );
-    },
-    getTeamWorkspace(organizationId: string) {
-      return request<FirebaseClientTeamWorkspace>(
-        `/v1/organizations/${encodeURIComponent(organizationId)}/workspace`,
-      );
-    },
     listAuditEvents(
       organizationId: string,
       options: { limit?: number; audience?: "hiring_manager" | "client" | "admin" } = {},
@@ -249,20 +180,14 @@ function toAccessCodes(
 
 function toHiringManagers(
   workspace: FirebaseClientTeamWorkspace,
-  campaigns: readonly FirebaseCampaign[],
+  openCampaignsBySeatId: Readonly<Record<string, number>>,
 ): ClientHiringManagerSeat[] {
   return workspace.memberships
     .filter((membership) => membership.role === "hiring_manager")
     .map((membership) => {
       const seat = workspace.seats.find((item) => item.id === membership.seatId);
-      const ownedCampaigns =
-        campaignOwner(workspace, membership.seatId)?.id === membership.id
-          ? campaigns.filter(
-              (campaign) =>
-                campaign.ownerSeatId === membership.seatId &&
-                campaignStatus(campaign.status) !== "Archived",
-            )
-          : [];
+      const ownsTheSeatsCampaigns =
+        campaignOwner(workspace, membership.seatId)?.id === membership.id;
       return {
         documentId: membership.id,
         name:
@@ -276,14 +201,10 @@ function toHiringManagers(
         seatNumber: seat?.seatNumber ?? null,
         seatLabel: seat?.seatLabel ?? null,
         accessCodeDocumentId: seat?.pendingInvitationId ?? null,
-        candidatesOnboarded: 0,
-        campaigns: ownedCampaigns.map((campaign) => ({
-          documentId: campaign.id,
-          name: campaign.title,
-          jobRole: campaign.jobRole,
-          campaignStatus: campaignStatus(campaign.status),
-          candidatesOnboarded: 0,
-        })),
+        openCampaigns:
+          ownsTheSeatsCampaigns && membership.seatId
+            ? (openCampaignsBySeatId[membership.seatId] ?? 0)
+            : 0,
       } satisfies ClientHiringManagerSeat;
     });
 }
@@ -303,67 +224,78 @@ function campaignOwner(
     )[0];
 }
 
-/** Name of the hiring manager holding the seat that owns a campaign. */
-export function campaignOwnerName(
-  workspace: Pick<FirebaseClientTeamWorkspace, "memberships">,
-  ownerSeatId: string,
-): string {
-  const owner = campaignOwner(workspace, ownerSeatId);
-  return owner?.displayName || owner?.email || "Hiring manager";
+/** Everyone who can open the client portal, owners first, then open invitations. */
+function toPortalUsers(workspace: FirebaseClientTeamWorkspace): ClientPortalUser[] {
+  const members = workspace.memberships
+    .filter(({ role, status }) => role !== "hiring_manager" && status === "active")
+    .map((membership) => ({
+      id: membership.id,
+      name: membership.displayName || membership.email || "Client user",
+      email: membership.email || "No email recorded",
+      isOwner: membership.role === "client_owner",
+      areas: toClientAreas(membership.areas),
+      invited: false,
+    }));
+  const invited = workspace.invitations
+    .filter(({ role, status }) => role !== "hiring_manager" && status === "pending")
+    .map((invitation) => ({
+      id: invitation.id,
+      name: invitation.email,
+      email: invitation.email,
+      isOwner: invitation.role === "client_owner",
+      areas: toClientAreas(invitation.areas),
+      invited: true,
+    }));
+  return [...members, ...invited].sort(
+    (left, right) =>
+      Number(left.invited) - Number(right.invited) ||
+      Number(right.isOwner) - Number(left.isOwner) ||
+      left.name.localeCompare(right.name),
+  );
 }
 
-export function toClientOverviewFromScreen(
-  dashboard: FirebaseClientDashboard,
-): ClientOverviewData {
-  // Clients see live campaigns only, not drafts or deleted ones.
-  const campaigns = dashboard.campaigns.filter(
-    (campaign) => campaignStatus(campaign.status) === "Live",
-  );
+export function toClientOverviewFromScreen({
+  organization,
+  workspace,
+  openCampaignsBySeatId,
+  candidatesToReview,
+}: FirebaseClientDashboard): ClientOverviewData {
   return {
-    summary: toClientDashboardSummary(
-      dashboard.workspace,
-      dashboard.releasedAssignmentCount,
-    ),
-    campaigns: campaigns.map((campaign) =>
-      toClientCampaign(
-        campaign,
-        dashboard.assessmentStacks
-          ? { assessmentStack: dashboard.assessmentStacks[campaign.id] ?? [] }
-          : undefined,
-        campaignOwnerName(dashboard.workspace, campaign.ownerSeatId),
-      ),
-    ),
-    accessCodes: toAccessCodes(dashboard.workspace),
-    hiringManagers: toHiringManagers(dashboard.workspace, campaigns),
+    summary: toClientDashboardSummary(organization, workspace, candidatesToReview),
+    accessCodes: workspace ? toAccessCodes(workspace) : [],
+    hiringManagers: workspace
+      ? toHiringManagers(workspace, openCampaignsBySeatId ?? {})
+      : [],
+    portalUsers: workspace ? toPortalUsers(workspace) : [],
   };
 }
 
-export function toClientDashboardSummary(
-  workspace: FirebaseClientTeamWorkspace,
-  pendingReviewCount: number,
+function toClientDashboardSummary(
+  organization: FirebaseOrganization,
+  workspace: FirebaseClientTeamWorkspace | null,
+  candidatesToReview: number | null,
 ): ClientDashboardSummary {
-  const seatEntitlement = workspace.entitlements.find(
+  const seatEntitlement = workspace?.entitlements.find(
     (entitlement) =>
       entitlement.entitlementKey === "hiring_manager_seats" &&
       entitlement.status === "active",
   );
   return {
     client: {
-      documentId: workspace.organization.id,
-      name: workspace.organization.legalName,
+      documentId: organization.id,
+      name: organization.legalName,
       features: null,
       stripeCustomerId: null,
       stripeSubscriptionId: null,
     },
-    seats: {
-      limit: workspace.seatSummary.limit,
-      used: workspace.seatSummary.used,
-      available: workspace.seatSummary.available,
-    },
-    availableAccessCodes: toAccessCodes(workspace).filter(
-      (code) => code.status === "available" || code.status === "reserved",
-    ).length,
-    candidatesPendingReview: pendingReviewCount,
+    seats: workspace
+      ? {
+          limit: workspace.seatSummary.limit,
+          used: workspace.seatSummary.used,
+          available: workspace.seatSummary.available,
+        }
+      : null,
+    candidatesPendingReview: candidatesToReview,
     activeContract: seatEntitlement
       ? {
           documentId: seatEntitlement.id,
@@ -378,5 +310,3 @@ export function toClientDashboardSummary(
       : null,
   };
 }
-
-

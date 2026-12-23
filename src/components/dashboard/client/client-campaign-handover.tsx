@@ -47,7 +47,7 @@ export function ReleaseSeatDialog({
   const [error, setError] = useState<string | null>(null);
   const label = useId();
   const seat = seatName(manager);
-  const campaigns = manager.campaigns.length;
+  const campaigns = manager.openCampaigns;
   const mustChoose = campaigns > 0 && others.length > 0;
 
   const release = async () => {
@@ -95,7 +95,7 @@ export function ReleaseSeatDialog({
             {choice === LATER ? (
               <p className="text-sm text-muted-foreground">
                 Until you do, nobody can open {theirCampaigns(campaigns)}. Choose someone under
-                Previous seat occupants, or invite someone new to {seat}.
+                Previous hiring managers, or invite someone new to {seat}.
               </p>
             ) : null}
           </div>
@@ -145,6 +145,7 @@ export function MoveCampaigns({
       await onMove(newOwner);
     } catch (problem) {
       setError(problemText(problem, "The campaigns could not be moved."));
+    } finally {
       setBusy(false);
     }
   };
@@ -153,7 +154,7 @@ export function MoveCampaigns({
     <div className="space-y-3 rounded-md border border-warning/40 bg-warning/10 p-4">
       <p id={label} className="text-sm text-foreground">
         <strong className="font-semibold">
-          Nobody can open {from.campaigns.length === 1 ? "this campaign" : "these campaigns"}.
+          Nobody can open {from.openCampaigns === 1 ? "this campaign" : "these campaigns"}.
         </strong>{" "}
         {others.length > 0
           ? "Choose who takes over."

@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  FolderKanban,
   Home,
   MessageSquare,
   TrendingUp,
@@ -8,18 +7,20 @@ import {
   Users,
   ScrollText,
 } from "lucide-react";
+import type { ClientArea } from "@/lib/client/areas";
 
 export type ClientNavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Only for people with this area. Everyone gets the rest. */
+  area?: ClientArea;
   isActive: (pathname: string) => boolean;
 };
 
 export type ClientNavGroup = {
   label: string;
   items: ClientNavItem[];
-  collapsible?: boolean;
 };
 
 const normalizePath = (pathname: string) =>
@@ -36,40 +37,34 @@ export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
         isActive: (pathname) => normalizePath(pathname) === "/client-dashboard",
       },
       {
-        href: "/client-dashboard/team",
-        label: "Team",
-        icon: Users,
-        isActive: (pathname) =>
-          pathname.startsWith("/client-dashboard/team") ||
-          pathname.startsWith("/client-dashboard/hiring-managers"),
-      },
-      {
-        href: "/client-dashboard/campaigns",
-        label: "Campaigns",
-        icon: FolderKanban,
-        isActive: (pathname) =>
-          pathname.startsWith("/client-dashboard/campaigns") ||
-          pathname.startsWith("/client-dashboard/campaign-approvals"),
-      },
-      {
         href: "/client-dashboard/candidates",
         label: "Candidates",
         icon: UserCheck,
+        area: "final_candidates",
         isActive: (pathname) =>
           pathname.startsWith("/client-dashboard/candidates") ||
           pathname.startsWith("/client-dashboard/client-approved-candidates") ||
           pathname.startsWith("/client-dashboard/candidate-approvals"),
       },
+      {
+        href: "/client-dashboard/team",
+        label: "Team",
+        icon: Users,
+        area: "team",
+        isActive: (pathname) =>
+          pathname.startsWith("/client-dashboard/team") ||
+          pathname.startsWith("/client-dashboard/hiring-managers"),
+      },
     ],
   },
   {
     label: "Account & records",
-    collapsible: true,
     items: [
       {
         href: "/client-dashboard/activity",
         label: "Activity",
         icon: ScrollText,
+        area: "activity_log",
         isActive: (pathname) =>
           pathname.startsWith("/client-dashboard/activity") ||
           pathname.startsWith("/client-dashboard/activity-logs"),
@@ -78,6 +73,7 @@ export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
         href: "/client-dashboard/billing",
         label: "Billing",
         icon: TrendingUp,
+        area: "billing",
         isActive: (pathname) =>
           pathname.startsWith("/client-dashboard/billing") ||
           pathname.startsWith("/client-dashboard/upgrade-requests"),
@@ -94,6 +90,13 @@ export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
   },
 ];
 
+/** The menu for someone with these areas. */
+export const clientNavGroups = (areas: readonly ClientArea[]) =>
+  CLIENT_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(({ area }) => !area || areas.includes(area)),
+  }));
+
 export const CLIENT_NAV_ITEMS = CLIENT_NAV_GROUPS.flatMap((group) => group.items);
 
 export type ClientBreadcrumb = { label: string; href?: string };
@@ -102,12 +105,9 @@ const SEGMENT_LABELS: Record<string, string> = {
   "client-dashboard": "Client",
   team: "Team",
   "hiring-managers": "Team",
-  campaigns: "Campaigns",
-  "campaign-approvals": "Campaigns",
   candidates: "Candidates",
   "client-approved-candidates": "Candidates",
   "candidate-approvals": "Candidates",
-  progressed: "Campaigns",
   billing: "Billing",
   "upgrade-requests": "Billing",
   "assessment-recovery": "Assessment recovery",
@@ -131,8 +131,7 @@ export function getClientBreadcrumbs(pathname: string): ClientBreadcrumb[] {
 
   for (let index = 1; index < segments.length; index += 1) {
     const segment = segments[index];
-    const isDetail = index > 1 && segments[index - 1] === "campaigns";
-    const label = isDetail ? "Campaign detail" : SEGMENT_LABELS[segment] ?? segment;
+    const label = SEGMENT_LABELS[segment] ?? segment;
     const isLast = index === segments.length - 1;
     const href = isLast
       ? undefined

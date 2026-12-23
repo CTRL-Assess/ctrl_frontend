@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { handleBffRouteError } from "@/lib/auth/bff-session";
-import { CloudRunDomainError } from "@/lib/cloud-run-bff-client";
 import {
+  bothRolesResponse,
   defaultInvitationExpiry,
   requireFirebaseTenancySession,
 } from "@/lib/firebase-tenancy-bff";
@@ -96,6 +96,12 @@ export async function POST(request: NextRequest) {
             ...(allowBothRoles ? { allowBothRoles } : {}),
           });
 
+    if (!result.token) {
+      return NextResponse.json(
+        { error: "They already have an invitation to be a hiring manager here." },
+        { status: 409 },
+      );
+    }
     const acceptUrl = invitationAcceptUrl(request, result.token, email);
 
     return NextResponse.json(
@@ -116,12 +122,9 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    if (error instanceof CloudRunDomainError && error.code === "BothRolesError") {
-      return NextResponse.json(
-        { error: error.detail, code: "both_roles", canAllow: isOwner },
-        { status: 409 },
-      );
-    }
-    return handleBffRouteError(error, "Hiring-manager invite could not be sent");
+    return (
+      bothRolesResponse(error, isOwner) ??
+      handleBffRouteError(error, "Hiring-manager invite could not be sent")
+    );
   }
 }

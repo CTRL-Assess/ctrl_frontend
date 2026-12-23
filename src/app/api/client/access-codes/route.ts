@@ -73,7 +73,7 @@ export async function POST(request: Request) {
         (item) => item.id === refreshInvitationId && item.status === "pending",
       );
       if (invitation) {
-        await tenancy.revokeInvitation(invitation.id);
+        await tenancy.revokeInvitation(context.organizationId, invitation.id);
       }
     }
 
@@ -139,6 +139,12 @@ export async function POST(request: Request) {
       seatId: seat.id,
       expiresAt: defaultInvitationExpiry(),
     });
+    if (!invitation.token) {
+      return NextResponse.json(
+        { error: "They already have an invitation to be a hiring manager here." },
+        { status: 409 },
+      );
+    }
 
     return NextResponse.json(
       {

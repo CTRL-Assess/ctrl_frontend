@@ -32,6 +32,8 @@ export type FirebaseMembership = Readonly<{
   email: string | null;
   createdAt: string;
   revokedAt: string | null;
+  /** What a client user can open. Empty for hiring managers. */
+  areas: readonly string[];
 }>;
 
 export type FirebaseInvitation = Readonly<{
@@ -43,6 +45,7 @@ export type FirebaseInvitation = Readonly<{
   email: string;
   expiresAt: string;
   createdAt: string;
+  areas: readonly string[];
 }>;
 
 export type FirebaseEntitlement = Readonly<{
@@ -134,18 +137,33 @@ export function createFirebaseTenancyApi(
       seatId?: string | null;
       seatNumber?: number | null;
       expiresAt: string;
+      /** What a `client_admin` can open. Left out, everything. */
+      areas?: readonly string[];
       /** The owner lets this person see final candidates and be a hiring manager. */
       allowBothRoles?: boolean;
     }) {
       return request<{
         invitationId: string;
-        token: string;
+        /** Null when `alreadyPending`. */
+        token: string | null;
         seatId: string | null;
+        /** They already had the same invitation, so nothing was changed or sent. */
+        alreadyPending?: boolean;
       }>("/v1/invitations", { method: "POST", body });
     },
-    revokeInvitation(invitationId: string) {
+    setClientAreas(
+      organizationId: string,
+      membershipId: string,
+      body: { areas: readonly string[]; allowBothRoles?: boolean },
+    ) {
+      return request<{ areas: string[]; changed: boolean }>(
+        `/v1/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/areas`,
+        { method: "PUT", body },
+      );
+    },
+    revokeInvitation(organizationId: string, invitationId: string) {
       return request<{ alreadyClosed: boolean }>(
-        `/v1/invitations/${encodeURIComponent(invitationId)}`,
+        `/v1/invitations/${encodeURIComponent(invitationId)}?organizationId=${encodeURIComponent(organizationId)}`,
         { method: "DELETE" },
       );
     },

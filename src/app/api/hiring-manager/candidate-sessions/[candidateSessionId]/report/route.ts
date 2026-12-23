@@ -37,7 +37,7 @@ export async function GET(
           }),
         ]);
         const { results, compositeScore, assessmentStack, resolvedStackSummary } =
-          buildAssignmentAssessmentReport({ workspace, assessmentReports: assessmentReports.map(row => assessmentReportRowSchema.parse(row) as FirebaseAssignmentAssessmentReport) });
+          buildAssignmentAssessmentReport({ assessmentStack: workspace.assessmentStack, resolvedAt: workspace.campaign.updatedAt, assessmentReports: assessmentReports.map(row => assessmentReportRowSchema.parse(row) as FirebaseAssignmentAssessmentReport) });
 
         const assessmentSession = detail.assignment.sessionId
           ? workspace.sessions.find(

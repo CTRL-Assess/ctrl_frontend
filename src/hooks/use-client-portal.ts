@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ClientArea } from "@/lib/client/areas";
 import type {
+  ClientAccess,
   ClientAccessCode,
-  ClientCampaignListItem,
   ClientContract,
   ClientDashboardSummary,
   ClientHiringManagerSeat,
+  ClientOverviewData,
+  ClientPortalUser,
   ClientSharedCandidate,
 } from "@/types/client-portal";
 import type {
@@ -29,8 +32,14 @@ export type SeatSlot =
 export type ClientEntitlements = BackendClientEntitlements;
 
 type ClientPortalContextValue = {
+  /** Null until it has loaded. */
+  access: ClientAccess | null;
+  accessError: string | null;
+  loadAccess: (force?: boolean) => Promise<void>;
+  /** Whether they can open this. The backend checks every request itself. */
+  can: (area: ClientArea) => boolean;
+  portalUsers: ClientPortalUser[];
   summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignListItem[];
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
   sharedCandidates: ClientSharedCandidate[];
@@ -74,6 +83,15 @@ type ClientPortalContextValue = {
     accessCodeDocumentId?: string,
     allowBothRoles?: boolean,
   ) => Promise<SeatInviteResult>;
+  /** These throw if they fail. `bothRoles` means nothing was changed. */
+  invitePortalUser: (invite: PortalUserInvite) => Promise<SeatInviteResult>;
+  setPortalUserAreas: (
+    user: ClientPortalUser,
+    areas: readonly ClientArea[],
+    allowBothRoles?: boolean,
+  ) => Promise<BothRolesQuestion | null>;
+  /** Cancels the invitation of someone who hasn't joined yet. */
+  removePortalUser: (user: ClientPortalUser) => Promise<void>;
   /** Gives their campaigns to `newOwner` first, if there is one. Throws if it fails. */
   releaseHiringManager: (
     manager: ClientHiringManagerSeat,
@@ -89,37 +107,57 @@ type ClientPortalContextValue = {
   redirectToBillingPortal: () => Promise<void>;
 };
 
-/** `bothRoles`: nothing was sent, because this person already sees final candidates. */
+/** One person would pass candidates on and receive them. The owner can allow it. */
+export type BothRolesQuestion = { canAllow: boolean };
+
+/** `bothRoles`: nothing was sent, and someone has to agree to it first. */
 export type SeatInviteResult =
   | { inviteAcceptUrl: string | null; bothRoles?: undefined }
-  | { bothRoles: { canAllow: boolean } };
+  | { bothRoles: BothRolesQuestion };
 
-export type ClientOverviewData = {
-  summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignListItem[];
-  accessCodes: ClientAccessCode[];
-  hiringManagers: ClientHiringManagerSeat[];
-};
+export type PortalUserInvite =
+  | { email: string; owner: true }
+  | {
+      email: string;
+      owner: false;
+      areas: readonly ClientArea[];
+      allowBothRoles?: boolean;
+    };
 
 const EMPTY_OVERVIEW: ClientOverviewData = {
   summary: null,
-  campaigns: [],
   accessCodes: [],
   hiringManagers: [],
+  portalUsers: [],
 };
 
 export function invalidateClientOverviewCache() {
   invalidatePortalCache("client:dashboard");
 }
 
-function applyOverview(state: ClientOverviewData) {
-  return {
-    summary: state.summary,
-    campaigns: state.campaigns,
-    accessCodes: state.accessCodes,
-    hiringManagers: state.hiringManagers,
-    contract: state.summary?.activeContract ?? null,
+/** Sends a change. `both_roles` is a question for the owner, not a failure. */
+async function change(
+  url: string,
+  method: "POST" | "PUT" | "DELETE",
+  body: unknown,
+  problem: string,
+): Promise<SeatInviteResult> {
+  const response = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const answer = (await response.json().catch(() => ({}))) as {
+    data?: { inviteAcceptUrl?: string };
+    error?: string;
+    code?: string;
+    canAllow?: boolean;
   };
+  if (response.ok) return { inviteAcceptUrl: answer.data?.inviteAcceptUrl ?? null };
+  if (answer.code === "both_roles") {
+    return { bothRoles: { canAllow: answer.canAllow === true } };
+  }
+  throw new Error(answer.error || problem);
 }
 
 function parseSeatNumber(value: unknown): number | null {
@@ -144,8 +182,10 @@ async function fetchOverviewCached(force = false) {
 }
 
 export function useClientPortalState(): ClientPortalContextValue {
+  const [access, setAccess] = useState<ClientAccess | null>(null);
+  const [accessError, setAccessError] = useState<string | null>(null);
+  const [portalUsers, setPortalUsers] = useState<ClientPortalUser[]>([]);
   const [summary, setSummary] = useState<ClientDashboardSummary | null>(null);
-  const [campaigns, setCampaigns] = useState<ClientCampaignListItem[]>([]);
   const [accessCodes, setAccessCodes] = useState<ClientAccessCode[]>([]);
   const [hiringManagers, setHiringManagers] = useState<ClientHiringManagerSeat[]>([]);
   const [sharedCandidates, setSharedCandidates] = useState<ClientSharedCandidate[]>([]);
@@ -184,7 +224,7 @@ export function useClientPortalState(): ClientPortalContextValue {
   );
 
   const seatSlots = useMemo<SeatSlot[]>(() => {
-    const limit = summary?.seats.limit ?? 0;
+    const limit = summary?.seats?.limit ?? 0;
     const managersBySeat = new Map<number, ClientHiringManagerSeat>();
     const codesBySeat = new Map<number, ClientAccessCode>();
 
@@ -208,18 +248,41 @@ export function useClientPortalState(): ClientPortalContextValue {
       const accessCode = codesBySeat.get(seatNumber);
       return { type: "empty", label, seatNumber, accessCode } as const;
     });
-  }, [accessCodes, activeHiringManagers, summary?.seats.limit]);
+  }, [accessCodes, activeHiringManagers, summary?.seats?.limit]);
+
+  const can = useCallback(
+    (area: ClientArea) => access?.areas.includes(area) ?? false,
+    [access],
+  );
+
+  const loadAccess = useCallback(async (force = false) => {
+    try {
+      setAccess(
+        await fetchPortalJson<ClientAccess | null>({
+          key: "client:access",
+          url: "/api/client/access",
+          fallback: null,
+          force,
+          minRefetchMs: 0,
+        }),
+      );
+      setAccessError(null);
+    } catch (problem) {
+      setAccessError(
+        problem instanceof Error ? problem.message : "Your access could not be loaded",
+      );
+    }
+  }, []);
 
   const loadOverview = useCallback(async (force = false) => {
     setLoading(true);
     try {
-      const overview = await fetchOverviewCached(force);
-      const next = applyOverview(overview);
+      const next = await fetchOverviewCached(force);
       setSummary(next.summary);
-      setCampaigns(next.campaigns);
       setAccessCodes(next.accessCodes);
       setHiringManagers(next.hiringManagers);
-      setContract(next.contract);
+      setPortalUsers(next.portalUsers);
+      setContract(next.summary?.activeContract ?? null);
       setError(null);
     } catch (err) {
       const message =
@@ -314,8 +377,9 @@ export function useClientPortalState(): ClientPortalContextValue {
   }, []);
 
   useEffect(() => {
+    void loadAccess();
     void loadOverview(false);
-  }, [loadOverview]);
+  }, [loadAccess, loadOverview]);
 
   const updateSharedCandidateStatus = async (
     id: string,
@@ -419,59 +483,77 @@ export function useClientPortalState(): ClientPortalContextValue {
   ): Promise<SeatInviteResult> => {
     setInviteBusy(seatLabel);
     try {
-      const response = await fetch("/api/client/hiring-managers/invite", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const result = await change(
+        "/api/client/hiring-managers/invite",
+        "POST",
+        {
           email,
           accessCodeDocumentId,
           seatLabel,
           seatNumber: parseSeatNumber(seatLabel),
           allowBothRoles,
-        }),
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as {
-          error?: string;
-          code?: string;
-          canAllow?: boolean;
-        };
-        if (body.code === "both_roles") {
-          return { bothRoles: { canAllow: body.canAllow === true } };
-        }
-        throw new Error(body.error || "Invite could not be sent");
-      }
-      const body = (await response.json().catch(() => ({}))) as {
-        data?: { inviteAcceptUrl?: string; inviteUrl?: string };
-      };
-      invalidateClientOverviewCache();
-      await loadOverview(true);
-      return {
-        inviteAcceptUrl:
-          body.data?.inviteAcceptUrl ?? body.data?.inviteUrl ?? null,
-      };
+        },
+        "Invite could not be sent",
+      );
+      if (!result.bothRoles) await reloadOverview();
+      return result;
     } finally {
       setInviteBusy(null);
     }
   };
 
-  const post = async (url: string, body: unknown, problem: string) => {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (response.ok) return;
-    const { error } = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(error || problem);
+  const reloadOverview = async () => {
+    invalidateClientOverviewCache();
+    await loadOverview(true);
+  };
+
+  const invitePortalUser = async (invite: PortalUserInvite) => {
+    const result = await change(
+      "/api/client/users",
+      "POST",
+      invite,
+      "The invitation could not be sent",
+    );
+    if (!result.bothRoles) await reloadOverview();
+    return result;
+  };
+
+  const setPortalUserAreas = async (
+    user: ClientPortalUser,
+    areas: readonly ClientArea[],
+    allowBothRoles?: boolean,
+  ) => {
+    const { bothRoles } = await change(
+      `/api/client/users/${user.id}`,
+      "PUT",
+      { areas, allowBothRoles },
+      "Their access could not be changed",
+    );
+    if (bothRoles) return bothRoles;
+    await Promise.all([
+      reloadOverview(),
+      user.id === access?.membershipId ? loadAccess(true) : null,
+    ]);
+    return null;
+  };
+
+  const removePortalUser = async (user: ClientPortalUser) => {
+    await change(
+      `/api/client/users/${user.invited ? "invitations/" : ""}${user.id}`,
+      "DELETE",
+      undefined,
+      user.invited ? "The invitation could not be cancelled" : "They could not be removed",
+    );
+    await reloadOverview();
   };
 
   const giveCampaigns = async (
     from: ClientHiringManagerSeat,
     to: ClientHiringManagerSeat,
   ) => {
-    await post(
+    await change(
       `/api/client/seats/${from.seatId}/move-campaigns`,
+      "POST",
       { toSeatId: to.seatId },
       "The campaigns could not be moved",
     );
@@ -494,8 +576,9 @@ export function useClientPortalState(): ClientPortalContextValue {
     try {
       // Campaigns first: if that fails, nothing about the person has changed.
       if (newOwner) await giveCampaigns(manager, newOwner);
-      await post(
+      await change(
         `/api/client/hiring-managers/${manager.documentId}/release`,
+        "POST",
         {},
         "Hiring manager could not be released",
       );
@@ -582,8 +665,12 @@ export function useClientPortalState(): ClientPortalContextValue {
   };
 
   return {
+    access,
+    accessError,
+    loadAccess,
+    can,
+    portalUsers,
     summary,
-    campaigns,
     accessCodes,
     hiringManagers,
     sharedCandidates,
@@ -616,6 +703,9 @@ export function useClientPortalState(): ClientPortalContextValue {
     generateSeatCode,
     refreshSeatCode,
     sendSeatInvite,
+    invitePortalUser,
+    setPortalUserAreas,
+    removePortalUser,
     releaseHiringManager,
     moveCampaigns,
     updateAutoRenew,
