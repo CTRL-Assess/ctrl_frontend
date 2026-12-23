@@ -1,97 +1,136 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, CircleMinus, CirclePlus, ExternalLink, Mic, PhoneOff, Video } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
-import { getArea, questionsFor, type Stage2Interview } from "@/lib/assessor/stage2-fixtures";
+import { canType, isBeingCorrected, switchMethod } from "@/lib/assessor/interview-record";
+import { assessorName, getArea, questionsFor, type Stage2Interview } from "@/lib/assessor/stage2-fixtures";
 import { assessorPaths } from "@/lib/assessor-nav";
 import { cn } from "@/lib/utils";
-import { useInterviewRecord } from "./use-interview-record";
+import { CallPane } from "./call-pane";
+import { InterviewReview } from "./interview-review";
+import { PeopleStrip } from "./people-strip";
+import { QuestionForm } from "./question-form";
+import { formatInterviewTime, useInterviewRecord } from "./use-interview-record";
 
-/**
- * Left half: the Teams meeting with the candidate. In this prototype the
- * video is simulated; the production portal joins the Teams meeting.
- */
-function TeamsPane({ interview }: { interview: Stage2Interview }) {
-  const [muted, setMuted] = useState(false);
-  const [cameraOff, setCameraOff] = useState(false);
-  const control = "grid h-11 w-11 place-items-center rounded-md bg-white/10 hover:bg-white/20";
+/** Prototype only: stands in for each assessor signing in on their own screen. */
+function ViewingAs({ interview, viewerId }: { interview: Stage2Interview; viewerId: string }) {
+  const router = useRouter();
+  const other = interview.assessorIds.find((id) => id !== viewerId);
   return (
-    <section aria-label="Video call with the candidate" className="flex min-h-0 flex-col bg-[#1b1d27] text-white">
-      <p className="px-4 py-3 text-xs font-medium">Video call</p>
-      <div className="relative mx-4 min-h-0 flex-1 overflow-hidden rounded-lg bg-black">
-        <div className="grid h-full place-items-center">
-          <span className="grid h-28 w-28 place-items-center rounded-full bg-primary text-3xl font-semibold text-primary-foreground">{interview.candidate.initials}</span>
-        </div>
-        <span className="absolute bottom-3 left-3 rounded bg-black/60 px-2 py-1 text-xs font-medium">{interview.candidate.name}</span>
-        <div className="absolute bottom-3 right-3 grid h-20 w-32 place-items-center rounded-md border border-white/10 bg-[#2b2d3a] text-xs text-white/80">
-          {cameraOff ? "Camera off" : "You"}
-        </div>
-      </div>
-      <div className="flex items-center justify-center gap-2 px-4 py-3">
-        <button type="button" aria-pressed={muted} onClick={() => setMuted((value) => !value)} className={cn(control, muted && "bg-white/25")} aria-label={muted ? "Unmute" : "Mute"}>
-          <Mic className="h-5 w-5" aria-hidden="true" />
-        </button>
-        <button type="button" aria-pressed={cameraOff} onClick={() => setCameraOff((value) => !value)} className={cn(control, cameraOff && "bg-white/25")} aria-label={cameraOff ? "Turn camera on" : "Turn camera off"}>
-          <Video className="h-5 w-5" aria-hidden="true" />
-        </button>
-        <a href={interview.teamsJoinUrl} target="_blank" rel="noreferrer" className="flex h-11 items-center gap-2 rounded-md bg-white/10 px-3 text-sm hover:bg-white/20">
-          <ExternalLink className="h-4 w-4" aria-hidden="true" />Opens in Microsoft Teams
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warning/45 bg-warning/10 px-4 py-1.5 text-xs">
+      <strong>Prototype</strong>
+      <label className="flex items-center gap-2">
+        Viewing as
+        <select
+          value={viewerId}
+          onChange={(event) => router.replace(assessorPaths.room(interview.id, event.target.value))}
+          className="h-7 rounded-md border border-input bg-background px-2 text-xs"
+        >
+          {interview.assessorIds.map((id) => <option key={id} value={id}>{assessorName(id)}</option>)}
+        </select>
+      </label>
+      {other ? (
+        <a href={assessorPaths.room(interview.id, other)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+          Open {assessorName(other)}&apos;s screen in a new tab<ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
-        <Link href={assessorPaths.interviews} className="flex h-11 items-center gap-2 rounded-md bg-red-600 px-4 text-sm font-semibold hover:bg-red-700">
-          <PhoneOff className="h-4 w-4" aria-hidden="true" />Leave
-        </Link>
-      </div>
-      <p className="px-4 pb-3 text-center text-[11px] text-white/50">Prototype: simulated video.</p>
-    </section>
+      ) : null}
+      <span className="text-muted-foreground">Fictional candidate and made-up questions. Kept in this browser only.</span>
+    </div>
   );
 }
 
-export function InterviewRoom({ interview }: { interview: Stage2Interview }) {
+/** Each assessor reads at their own pace. A refresh brings them back to the same place. */
+function useStep(interviewId: string, reviewStep: number) {
+  const key = `ctrl-assessor-prototype-step:${interviewId}`;
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    try {
+      setStep(Math.min(Number(window.sessionStorage.getItem(key)) || 0, reviewStep));
+    } catch {
+      // Storage unavailable: start at the first question.
+    }
+  }, [key, reviewStep]);
+  const go = (next: number) => {
+    setStep(next);
+    try {
+      window.sessionStorage.setItem(key, String(next));
+    } catch {
+      // Storage unavailable.
+    }
+  };
+  return [step, go] as const;
+}
+
+export function InterviewRoom({ interview, viewerId }: { interview: Stage2Interview; viewerId: string }) {
   const questions = questionsFor(interview);
-  const { record, update } = useInterviewRecord(interview);
-  const index = Math.min(record.currentQuestion, questions.length - 1);
-  const question = questions[index];
-  const area = getArea(question.areaId);
-  const go = (next: number) => update(() => ({ currentQuestion: next }));
+  const reviewStep = questions.length;
+  const { record, change, saveFailed } = useInterviewRecord(interview);
+  const [step, go] = useStep(interview.id, reviewStep);
+  const formTop = useRef<HTMLDivElement>(null);
+  const submitted = record.submission !== null;
+  const typing = canType(record, viewerId);
+  const question = questions[step];
+
+  const goTo = (next: number) => {
+    go(next);
+    formTop.current?.scrollTo({ top: 0 });
+  };
+
+  // A submitted interview opens on its result, on every screen.
+  useEffect(() => {
+    if (submitted) go(reviewStep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it's submitted
+  }, [submitted, reviewStep]);
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
+      <ViewingAs interview={interview} viewerId={viewerId} />
       <header className="flex min-h-14 items-center gap-4 border-b border-border bg-card px-4">
         <Link href={assessorPaths.interviews} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />Interviews
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-primary">Stage 2 interview · {interview.role}</p>
-          <p className="truncate text-sm font-semibold">{interview.candidate.name}</p>
+          <h1 className="truncate text-sm font-semibold">{interview.candidate.name}</h1>
+          <p className="truncate text-xs text-muted-foreground">{interview.role}</p>
         </div>
-        <Button asChild className="min-h-9"><Link href={assessorPaths.interviews}>End interview</Link></Button>
+        <p role="status" className={cn("text-xs tabular-nums", saveFailed ? "font-semibold text-destructive" : "text-muted-foreground")}>
+          {saveFailed ? "Not saved. Keep this page open." : record.savedAt ? `Saved ${formatInterviewTime(record.savedAt)}` : ""}
+        </p>
+        {submitted || step === reviewStep ? null : (
+          <Button type="button" className="min-h-9" onClick={() => goTo(reviewStep)}>Finish and review</Button>
+        )}
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-2">
-        <TeamsPane interview={interview} />
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-2 lg:grid-rows-1">
+        <CallPane
+          interview={interview}
+          method={record.method}
+          finished={submitted || isBeingCorrected(record)}
+          onMethodChange={(method) => change((current) => switchMethod(interview, current, viewerId, method))}
+        />
 
-        <section aria-label="Interview questions and notes" className="flex min-h-0 flex-col border-l border-border">
-          <nav aria-label="Questions" className="border-b border-border bg-muted/25 px-4 py-3">
+        <section aria-label="Interview form" className="flex min-h-0 min-w-0 flex-col border-t border-border lg:border-l lg:border-t-0">
+          <PeopleStrip interview={interview} record={record} viewerId={viewerId} change={change} />
+          <nav aria-label="Interview steps" className="overflow-x-auto border-b border-border bg-muted/25 px-4 py-3">
             <ol className="flex gap-2">
-              {questions.map((item, itemIndex) => {
-                const current = itemIndex === index;
+              {[...questions.map((item, index) => ({ title: `Q${index + 1}`, detail: getArea(item.areaId).title })), { title: "Review", detail: submitted ? "Result" : "Agree the result" }].map(({ title, detail }, index) => {
+                const current = index === step;
                 return (
-                  <li key={item.id} className="min-w-0 flex-1">
+                  <li key={title} className="min-w-20 flex-1">
                     <button
                       type="button"
-                      onClick={() => go(itemIndex)}
+                      onClick={() => goTo(index)}
                       aria-current={current ? "step" : undefined}
                       className={cn(
                         "w-full rounded-md border px-2.5 py-2 text-left transition-colors",
                         current ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted/40",
                       )}
                     >
-                      <span className="block text-xs font-semibold">Q{itemIndex + 1}</span>
-                      <span className={cn("block truncate text-[11px]", current ? "text-primary-foreground/85" : "text-muted-foreground")}>{getArea(item.areaId).title}</span>
+                      <span className="block text-xs font-semibold">{title}</span>
+                      <span className={cn("block truncate text-[11px]", current ? "text-primary-foreground/85" : "text-muted-foreground")}>{detail}</span>
                     </button>
                   </li>
                 );
@@ -99,59 +138,29 @@ export function InterviewRoom({ interview }: { interview: Stage2Interview }) {
             </ol>
           </nav>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-            <div className="rounded-lg border border-primary/25 bg-primary/5 p-4">
-              <p className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-sm bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground">{area.kind === "value" ? "Value" : "Competency"}</span>
-                <span className="font-semibold">{area.title}</span>
+          <div ref={formTop} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+            {submitted || typing ? null : (
+              <p role="status" className="rounded-md border border-info/40 bg-info/10 px-4 py-2.5 text-sm">
+                {record.typistId
+                  ? `${assessorName(record.typistId)} is typing. You're seeing it live.`
+                  : "Nobody is typing yet. Press “Start typing” to fill in the form."}
               </p>
-              <h2 className="mt-2 text-lg font-semibold leading-snug">Q{index + 1}. {question.text}</h2>
-            </div>
-
-            <div className="grid gap-3 xl:grid-cols-2">
-              {([
-                { key: "positive", title: "Positive indicators", icon: CirclePlus, tone: "text-success", items: area.positive },
-                { key: "negative", title: "Negative indicators", icon: CircleMinus, tone: "text-destructive", items: area.negative },
-              ] as const).map(({ key, title, icon: Icon, tone, items }) => (
-                <fieldset key={key} className="rounded-lg border border-border bg-card p-3">
-                  <legend className="sr-only">{title}</legend>
-                  <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><Icon className={cn("h-4 w-4", tone)} aria-hidden="true" />{title}</p>
-                  <ul className="space-y-1.5">
-                    {items.map((indicator) => (
-                      <li key={indicator.id}>
-                        <label className="flex cursor-pointer items-start gap-2.5 rounded-md p-1.5 text-sm leading-5 hover:bg-muted/40">
-                          <Checkbox
-                            checked={Boolean(record.ticks[indicator.id])}
-                            onCheckedChange={(checked) => update((current) => ({ ticks: { ...current.ticks, [indicator.id]: checked === true } }))}
-                            className={cn("mt-0.5", key === "negative" && "border-destructive data-[state=checked]:bg-destructive data-[state=checked]:text-destructive-foreground")}
-                          />
-                          <span>{indicator.text}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </fieldset>
-              ))}
-            </div>
-
-            <div>
-              <label htmlFor={`notes-${question.id}`} className="text-sm font-semibold">Notes</label>
-              <Textarea
-                id={`notes-${question.id}`}
-                value={record.notes[question.id] ?? ""}
-                onChange={(event) => update((current) => ({ notes: { ...current.notes, [question.id]: event.target.value } }))}
-                className="mt-1.5 min-h-[160px] text-sm leading-6"
-              />
-            </div>
+            )}
+            {question ? (
+              <QuestionForm key={question.id} question={question} number={step + 1} record={record} viewerId={viewerId} change={change} />
+            ) : (
+              <InterviewReview interview={interview} record={record} viewerId={viewerId} change={change} onOpenQuestion={(id) => goTo(questions.findIndex((item) => item.id === id))} />
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-2 border-t border-border bg-card px-4 py-3">
-            <Button type="button" variant="outline" className="min-h-10" disabled={index === 0} onClick={() => go(index - 1)}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />Previous question
+            <Button type="button" variant="outline" className="min-h-10" disabled={step === 0} onClick={() => goTo(step - 1)}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />Previous
             </Button>
-            <span className="text-xs tabular-nums text-muted-foreground">Question {index + 1} of {questions.length}</span>
-            <Button type="button" className="min-h-10" disabled={index === questions.length - 1} onClick={() => go(index + 1)}>
-              Next question<ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <span className="text-xs tabular-nums text-muted-foreground">{question ? `Question ${step + 1} of ${questions.length}` : "Review"}</span>
+            {/* Kept in place but hidden on the last step, so the row doesn't jump. */}
+            <Button type="button" className={cn("min-h-10", !question && "invisible")} onClick={() => goTo(step + 1)}>
+              {step < questions.length - 1 ? "Next question" : "Review"}<ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </section>

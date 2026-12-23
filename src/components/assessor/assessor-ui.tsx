@@ -1,18 +1,22 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { portalToneBadge } from "@/components/dashboard/portal/portal-design-tokens";
-import type { Stage2Interview, Stage2InterviewStatus } from "@/lib/assessor/stage2-fixtures";
+import { isBeingCorrected, outcomeOf, type InterviewRecord } from "@/lib/assessor/interview-record";
+import type { Stage2Interview } from "@/lib/assessor/stage2-fixtures";
 import { cn } from "@/lib/utils";
+import { resetPrototype } from "./use-interview-record";
 
-const STATUS_LABEL: Record<Stage2InterviewStatus, string> = {
-  scheduled: "Scheduled",
-  live: "Live now",
-  completed: "Completed",
-};
-
-export function InterviewStatusBadge({ status }: { status: Stage2InterviewStatus }) {
-  const tone = status === "live" ? "active" : status === "completed" ? "complete" : "scheduled";
-  return <span className={cn(portalToneBadge(tone), "whitespace-nowrap")}>{STATUS_LABEL[status]}</span>;
+export function InterviewStatusBadge({ interview, record }: { interview: Stage2Interview; record: InterviewRecord }) {
+  const { status } = outcomeOf(interview, record);
+  const [label, tone] =
+    status === "agreed" ? ["Completed", "complete"]
+    : status === "waiting" ? ["Waiting for everyone to confirm", "pending"]
+    : status === "not_agreed" ? ["Not agreed", "pending"]
+    : isBeingCorrected(record) ? ["Being corrected", "pending"]
+    : interview.status === "live" ? ["Live now", "active"]
+    : ["Scheduled", "scheduled"];
+  return <span className={cn(portalToneBadge(tone), "whitespace-nowrap")}>{label}</span>;
 }
 
 export function CandidateAvatar({ candidate }: { candidate: Stage2Interview["candidate"] }) {
@@ -25,8 +29,11 @@ export function CandidateAvatar({ candidate }: { candidate: Stage2Interview["can
 
 export function PrototypeNotice() {
   return (
-    <p className="rounded-md border border-warning/45 bg-warning/10 px-4 py-2.5 text-xs leading-5 text-foreground">
-      <strong>Prototype.</strong> Fictional candidates and placeholder questions and indicators, to be replaced by CTRL&apos;s specification. Nothing is saved to a server.
-    </p>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/45 bg-warning/10 px-4 py-2.5 text-xs leading-5 text-foreground">
+      <p>
+        <strong>Prototype.</strong> Fictional candidates and made-up questions, indicators and scores. Kept in this browser only.
+      </p>
+      <Button type="button" size="sm" variant="outline" onClick={resetPrototype}>Start again</Button>
+    </div>
   );
 }

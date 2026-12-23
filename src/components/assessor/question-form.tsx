@@ -1,0 +1,125 @@
+"use client";
+
+import { CircleMinus, CirclePlus } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { answerFor, canType, SCORES, scoreFor, setNoEvidence, setNotes, setScore, setTick, type InterviewRecord } from "@/lib/assessor/interview-record";
+import { getArea, type InterviewQuestion } from "@/lib/assessor/stage2-fixtures";
+import { cn } from "@/lib/utils";
+
+/** Read-only fields stay easy to read, because the others are following along. */
+const readable = "disabled:cursor-default disabled:opacity-100";
+
+/** One question: what was seen, the notes, and the score for its competency. */
+export function QuestionForm({
+  question,
+  number,
+  record,
+  viewerId,
+  change,
+}: {
+  question: InterviewQuestion;
+  number: number;
+  record: InterviewRecord;
+  viewerId: string;
+  change: (apply: (current: InterviewRecord) => InterviewRecord) => void;
+}) {
+  const area = getArea(question.areaId);
+  const answer = answerFor(record, question.id);
+  const { score, reason } = scoreFor(record, area.id);
+  const locked = !canType(record, viewerId);
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-primary/25 bg-primary/5 p-4">
+        <p className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-sm bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground">{area.kind === "value" ? "Value" : "Competency"}</span>
+          <span className="font-semibold">{area.title}</span>
+        </p>
+        <h2 className="mt-2 text-lg font-semibold leading-snug">Q{number}. {question.text}</h2>
+      </div>
+
+      <div className="grid gap-3 xl:grid-cols-2">
+        {([
+          { key: "positive", title: "Positive indicators", icon: CirclePlus, tone: "text-success", items: area.positive },
+          { key: "negative", title: "Negative indicators", icon: CircleMinus, tone: "text-destructive", items: area.negative },
+        ] as const).map(({ key, title, icon: Icon, tone, items }) => (
+          <fieldset key={key} className="rounded-lg border border-border bg-card p-3">
+            <legend className="sr-only">{title}</legend>
+            <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><Icon className={cn("h-4 w-4", tone)} aria-hidden="true" />{title}</p>
+            <ul className="space-y-1.5">
+              {items.map((indicator) => (
+                <li key={indicator.id}>
+                  <label className={cn("flex items-start gap-2.5 rounded-md p-1.5 text-sm leading-5", !locked && "cursor-pointer hover:bg-muted/40")}>
+                    <Checkbox
+                      checked={answer.ticks.includes(indicator.id)}
+                      disabled={locked}
+                      onCheckedChange={(checked) => change((current) => setTick(current, viewerId, question.id, indicator.id, checked === true))}
+                      className={cn("mt-0.5", readable, key === "negative" && "border-destructive data-[state=checked]:bg-destructive data-[state=checked]:text-destructive-foreground")}
+                    />
+                    <span>{indicator.text}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        ))}
+      </div>
+
+      <label className={cn("flex items-center gap-2.5 rounded-lg border border-border bg-card px-4 py-3 text-sm", answer.ticks.length > 0 && "text-muted-foreground")}>
+        <Checkbox
+          checked={answer.noEvidence}
+          disabled={locked || answer.ticks.length > 0}
+          onCheckedChange={(checked) => change((current) => setNoEvidence(current, viewerId, question.id, checked === true))}
+          className={cn(answer.ticks.length === 0 && readable)}
+        />
+        <span>No evidence seen</span>
+      </label>
+
+      <div>
+        <label htmlFor={`notes-${question.id}`} className="text-sm font-semibold">Notes</label>
+        <Textarea
+          id={`notes-${question.id}`}
+          value={answer.notes}
+          readOnly={locked}
+          onChange={(event) => change((current) => setNotes(current, viewerId, question.id, event.target.value))}
+          className="mt-1.5 min-h-[140px] text-sm leading-6"
+        />
+      </div>
+
+      <div className="rounded-lg border border-border bg-card p-4">
+        <p id={`score-${area.id}`} className="text-sm font-semibold">Score for “{area.title}”</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">1 is the weakest and 5 the strongest. Placeholder scale until CTRL confirms it.</p>
+        <RadioGroup
+          aria-labelledby={`score-${area.id}`}
+          value={score === null ? "" : String(score)}
+          disabled={locked}
+          onValueChange={(value) => change((current) => setScore(current, viewerId, area.id, { score: Number(value) }))}
+          className="mt-3 flex flex-wrap gap-2"
+        >
+          {SCORES.map((value) => (
+            <label
+              key={value}
+              className={cn(
+                "flex min-h-10 items-center gap-2 rounded-md border px-3.5 text-sm font-medium tabular-nums",
+                score === value ? "border-primary bg-primary/10" : "border-border",
+                !locked && "cursor-pointer hover:bg-muted/40",
+              )}
+            >
+              <RadioGroupItem value={String(value)} className={readable} />{value}
+            </label>
+          ))}
+        </RadioGroup>
+        <label htmlFor={`reason-${area.id}`} className="mt-3 block text-sm font-medium">Reason for the score</label>
+        <Textarea
+          id={`reason-${area.id}`}
+          value={reason}
+          readOnly={locked}
+          onChange={(event) => change((current) => setScore(current, viewerId, area.id, { reason: event.target.value }))}
+          className="mt-1.5 min-h-[72px] text-sm leading-6"
+        />
+      </div>
+    </div>
+  );
+}
