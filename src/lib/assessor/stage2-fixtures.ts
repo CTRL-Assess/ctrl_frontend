@@ -20,14 +20,27 @@ export type InterviewQuestion = { id: string; areaId: string; text: string };
 
 export type Stage2InterviewStatus = "scheduled" | "live" | "completed";
 
+/** Chosen when the interview is booked, and can be switched on the day. */
+export type InterviewMethod = "teams" | "face_to_face" | "phone";
+
+export type Assessor = { id: string; name: string };
+
 export type Stage2Interview = {
   id: string;
-  candidate: { name: string; initials: string };
+  candidate: { name: string; initials: string; phone: string };
   role: string;
   scheduledAt: string;
   status: Stage2InterviewStatus;
+  method: InterviewMethod;
   teamsJoinUrl: string;
+  location: string;
   questionIds: string[];
+  /** Everyone who clicked "Conducting". One is enough. */
+  assessorIds: string[];
+  /** What the candidate needs on the day. Never the medical reason. */
+  adjustment: string | null;
+  /** Their assessment results, shown beside the interview and never mixed in. */
+  report: { overall: number; assessments: { title: string; score: number }[] };
 };
 
 export const FRAMEWORK: FrameworkArea[] = [
@@ -115,16 +128,34 @@ const at = (now: Date, dayOffset: number, hour: number, minute = 0) => {
   return date.toISOString();
 };
 
-const ROLE = "Emergency Control Room Operator";
-const TEAMS = "https://teams.microsoft.com/l/meetup-join/example";
-const ALL_QUESTIONS = QUESTIONS.map((question) => question.id);
+export const ASSESSORS: Assessor[] = [
+  { id: "alex", name: "Alex Morgan" },
+  { id: "nadia", name: "Nadia Khan" },
+  { id: "chris", name: "Chris Bell" },
+];
+
+const SHARED = {
+  role: "Emergency Control Room Operator",
+  teamsJoinUrl: "https://teams.microsoft.com/l/meetup-join/example",
+  location: "Head office, Room 4",
+  questionIds: QUESTIONS.map((question) => question.id),
+};
+
+const report = (callHandling: number, typing: number, judgement: number) => ({
+  overall: Math.round((callHandling + typing + judgement) / 3),
+  assessments: [
+    { title: "Call handling", score: callHandling },
+    { title: "Typing", score: typing },
+    { title: "Judgement", score: judgement },
+  ],
+});
 
 /** Call on the server and pass the result down, so both sides show the same day. */
 export const listInterviews = (now = new Date()): Stage2Interview[] => [
-  { id: "int-1042", candidate: { name: "Daniel Okafor", initials: "DO" }, role: ROLE, scheduledAt: at(now, 0, 10, 0), status: "live", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
-  { id: "int-1043", candidate: { name: "Amelia Hart", initials: "AH" }, role: ROLE, scheduledAt: at(now, 0, 11, 30), status: "scheduled", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
-  { id: "int-1044", candidate: { name: "Priya Shah", initials: "PS" }, role: ROLE, scheduledAt: at(now, 0, 14, 0), status: "scheduled", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
-  { id: "int-1039", candidate: { name: "Jordan Rivera", initials: "JR" }, role: ROLE, scheduledAt: at(now, -1, 15, 0), status: "completed", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
+  { ...SHARED, id: "int-1042", candidate: { name: "Daniel Okafor", initials: "DO", phone: "07700 900142" }, scheduledAt: at(now, 0, 10), status: "live", method: "teams", assessorIds: ["alex", "nadia"], adjustment: "Extra time to answer each question", report: report(82, 74, 78) },
+  { ...SHARED, id: "int-1043", candidate: { name: "Amelia Hart", initials: "AH", phone: "07700 900143" }, scheduledAt: at(now, 0, 11, 30), status: "scheduled", method: "phone", assessorIds: ["alex"], adjustment: null, report: report(76, 88, 70) },
+  { ...SHARED, id: "int-1044", candidate: { name: "Priya Shah", initials: "PS", phone: "07700 900144" }, scheduledAt: at(now, 0, 14), status: "scheduled", method: "face_to_face", assessorIds: ["alex", "nadia", "chris"], adjustment: null, report: report(69, 81, 84) },
+  { ...SHARED, id: "int-1039", candidate: { name: "Jordan Rivera", initials: "JR", phone: "07700 900139" }, scheduledAt: at(now, -1, 15), status: "completed", method: "teams", assessorIds: ["alex", "nadia"], adjustment: null, report: report(85, 79, 73) },
 ];
 
 export function getInterview(id: string) {
@@ -137,4 +168,13 @@ export function getArea(id: string) {
 
 export function questionsFor(interview: Stage2Interview) {
   return interview.questionIds.map((id) => QUESTIONS.find((question) => question.id === id)!);
+}
+
+export function assessorName(id: string) {
+  return ASSESSORS.find((assessor) => assessor.id === id)?.name ?? "Unknown assessor";
+}
+
+/** The competencies and values this interview covers, once each, in order. */
+export function areasFor(interview: Stage2Interview) {
+  return [...new Set(questionsFor(interview).map((question) => question.areaId))].map(getArea);
 }

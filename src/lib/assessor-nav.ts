@@ -10,7 +10,9 @@ export const ASSESSOR_BASE = "/demo/assessor-portal";
 
 export const assessorPaths = {
   interviews: ASSESSOR_BASE,
-  room: (id: string) => `${ASSESSOR_BASE}/room/${encodeURIComponent(id)}`,
+  /** `viewerId` is prototype only: it stands in for signing in as that assessor. */
+  room: (id: string, viewerId?: string) =>
+    `${ASSESSOR_BASE}/room/${encodeURIComponent(id)}${viewerId ? `?as=${encodeURIComponent(viewerId)}` : ""}`,
 };
 
 export type AssessorNavItem = {
