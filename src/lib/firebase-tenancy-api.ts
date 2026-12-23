@@ -160,6 +160,12 @@ export function createFirebaseTenancyApi(
         { method: "POST", body: {} },
       );
     },
+    moveCampaigns(organizationId: string, fromSeatId: string, toSeatId: string) {
+      return request<{ moved: number }>(
+        `/v1/organizations/${encodeURIComponent(organizationId)}/seats/${encodeURIComponent(fromSeatId)}/move-campaigns`,
+        { method: "POST", body: { toSeatId } },
+      );
+    },
     replaceSeatOccupant(
       organizationId: string,
       seatId: string,

@@ -12,6 +12,23 @@ export type HiringManagerCampaignListItem = {
   assessmentSettings?: Record<string, unknown> | null;
   resolvedStackSummary?: HiringManagerResolvedStackSummary | null;
   nextMilestone: string;
+  /** Helpers can't delete the campaign or choose helpers. */
+  access?: "owner" | "helper" | null;
+};
+
+export type HiringManagerCampaignTeamMember = {
+  membershipId: string;
+  name: string;
+  email: string;
+};
+
+export type HiringManagerCampaignTeam = {
+  access: "owner" | "helper";
+  /** Null if the owner has left and nobody has taken over yet. */
+  owner: HiringManagerCampaignTeamMember | null;
+  helpers: HiringManagerCampaignTeamMember[];
+  /** Who the owner could add. Empty for helpers. */
+  available: HiringManagerCampaignTeamMember[];
 };
 
 export type HiringManagerAssessmentResult = {

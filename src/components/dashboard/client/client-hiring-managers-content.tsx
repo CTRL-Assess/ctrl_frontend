@@ -15,6 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  MoveCampaigns,
+  ReleaseSeatDialog,
+} from "@/components/dashboard/client/client-campaign-handover";
+import {
   ClientErrorBanner,
   ClientPageHeader,
   ClientRefreshButton,
@@ -44,6 +48,7 @@ export function ClientHiringManagersContent() {
   const {
     summary,
     seatSlots,
+    activeHiringManagers,
     previousHiringManagers,
     loading,
     error,
@@ -52,11 +57,13 @@ export function ClientHiringManagersContent() {
     loadOverview,
     sendSeatInvite,
     releaseHiringManager,
+    moveCampaigns,
   } = useClientPortal();
   // Placeholders only before the first response; refreshes keep the seats.
   const isFirstLoad = loading && !summary;
 
   const [selectedSeat, setSelectedSeat] = useState<SeatSlot | null>(null);
+  const [releasing, setReleasing] = useState<ClientHiringManagerSeat | null>(null);
   const [inviteEmail, setInviteEmail] = useState("");
   const [lastInviteAcceptUrl, setLastInviteAcceptUrl] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -74,10 +81,10 @@ export function ClientHiringManagersContent() {
     clearInviteResult();
   };
 
-  const handleRelease = async (manager: ClientHiringManagerSeat) => {
-    await releaseHiringManager(manager);
-    setSelectedSeat(null);
-  };
+  const othersThan = (manager: ClientHiringManagerSeat) =>
+    activeHiringManagers.filter(
+      ({ documentId, seatId }) => documentId !== manager.documentId && seatId,
+    );
 
   const handleSendInvite = async (
     seat: Extract<SeatSlot, { type: "empty" }>,
@@ -161,7 +168,7 @@ export function ClientHiringManagersContent() {
                   onOpenEmpty={() => {
                     if (seat.type === "empty") openEmptySeat(seat);
                   }}
-                  onRelease={(manager) => void handleRelease(manager)}
+                  onRelease={setReleasing}
                 />
               ))}
             </div>
@@ -204,6 +211,11 @@ export function ClientHiringManagersContent() {
                         Previous
                       </Badge>
                     </div>
+                    {manager.campaigns.length > 0 ? (
+                      <p className="mt-3 text-sm font-medium text-foreground">
+                        Needs someone to take over
+                      </p>
+                    ) : null}
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <MiniPanel label="Campaigns" value={manager.campaigns.length} icon={BriefcaseBusiness} />
                       <MiniPanel label="Candidates" value={manager.candidatesOnboarded} icon={UserCheck} />
@@ -347,6 +359,17 @@ export function ClientHiringManagersContent() {
                     </p>
                   </div>
                 </div>
+                {selectedSeat.manager.status === "previous" &&
+                selectedSeat.manager.campaigns.length > 0 ? (
+                  <MoveCampaigns
+                    from={selectedSeat.manager}
+                    others={othersThan(selectedSeat.manager)}
+                    onMove={async (newOwner) => {
+                      await moveCampaigns(selectedSeat.manager, newOwner);
+                      setSelectedSeat(null);
+                    }}
+                  />
+                ) : null}
                 <div className="max-h-[300px] space-y-3 overflow-y-auto pr-1">
                   {selectedSeat.manager.campaigns.length === 0 && (
                     <p className="py-4 text-center text-sm text-muted-foreground">
@@ -381,7 +404,7 @@ export function ClientHiringManagersContent() {
                     type="button"
                     variant="outline"
                     className="w-full rounded-md border-warning/20 text-warning hover:!border-warning/50 hover:!bg-warning/10 hover:!text-warning"
-                    onClick={() => void handleRelease(selectedSeat.manager)}
+                    onClick={() => setReleasing(selectedSeat.manager)}
                     disabled={releasingManagerId === selectedSeat.manager.documentId}
                   >
                     {releasingManagerId === selectedSeat.manager.documentId ? (
@@ -397,6 +420,18 @@ export function ClientHiringManagersContent() {
               </div>
           )}
       </PortalSidePanel>
+
+      {releasing ? (
+        <ReleaseSeatDialog
+          manager={releasing}
+          others={othersThan(releasing)}
+          onRelease={async (newOwner) => {
+            await releaseHiringManager(releasing, newOwner);
+            setSelectedSeat(null);
+          }}
+          onClose={() => setReleasing(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -74,7 +74,9 @@ async function open(page: Page, query: string, current = campaign()) {
         data:
           path === "/overview"
             ? { campaigns: [current], campaignDetails: [current], sessions: [] }
-            : current,
+            : path.endsWith("/team")
+              ? { access: "owner", owner: null, helpers: [], available: [] }
+              : current,
       },
     });
   });

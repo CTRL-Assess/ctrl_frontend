@@ -255,9 +255,14 @@ function toHiringManagers(
     .filter((membership) => membership.role === "hiring_manager")
     .map((membership) => {
       const seat = workspace.seats.find((item) => item.id === membership.seatId);
-      const ownedCampaigns = campaigns.filter(
-        (campaign) => campaign.ownerSeatId === membership.seatId,
-      );
+      const ownedCampaigns =
+        campaignOwner(workspace, membership.seatId)?.id === membership.id
+          ? campaigns.filter(
+              (campaign) =>
+                campaign.ownerSeatId === membership.seatId &&
+                campaignStatus(campaign.status) !== "Archived",
+            )
+          : [];
       return {
         documentId: membership.id,
         name:
@@ -267,6 +272,7 @@ function toHiringManagers(
         email: membership.email || "No email recorded",
         status: membership.status === "active" ? "active" : "previous",
         createdAt: membership.createdAt,
+        seatId: membership.seatId,
         seatNumber: seat?.seatNumber ?? null,
         seatLabel: seat?.seatLabel ?? null,
         accessCodeDocumentId: seat?.pendingInvitationId ?? null,
@@ -282,16 +288,27 @@ function toHiringManagers(
     });
 }
 
+/** Who has a seat, or had it last. Campaigns belong to the seat. */
+function campaignOwner(
+  workspace: Pick<FirebaseClientTeamWorkspace, "memberships">,
+  seatId: string | null,
+) {
+  if (!seatId) return undefined;
+  return workspace.memberships
+    .filter((membership) => membership.seatId === seatId)
+    .sort(
+      (left, right) =>
+        Number(right.status === "active") - Number(left.status === "active") ||
+        (right.revokedAt ?? "").localeCompare(left.revokedAt ?? ""),
+    )[0];
+}
+
 /** Name of the hiring manager holding the seat that owns a campaign. */
 export function campaignOwnerName(
   workspace: Pick<FirebaseClientTeamWorkspace, "memberships">,
   ownerSeatId: string,
 ): string {
-  const owners = workspace.memberships.filter(
-    (membership) => membership.seatId === ownerSeatId,
-  );
-  const owner =
-    owners.find((membership) => membership.status === "active") ?? owners[0];
+  const owner = campaignOwner(workspace, ownerSeatId);
   return owner?.displayName || owner?.email || "Hiring manager";
 }
 

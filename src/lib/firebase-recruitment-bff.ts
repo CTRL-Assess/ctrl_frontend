@@ -119,6 +119,7 @@ export function toHiringManagerCampaign(
     assessmentStack: stack,
     assessmentSettings: null,
     resolvedStackSummary,
+    access: workspace?.access ?? null,
     nextMilestone:
       campaignStatus(campaign.status) === "Draft"
         ? stack.length > 0

@@ -94,10 +94,12 @@ export type ClientHiringManagerSeat = {
   email: string;
   status: "active" | "previous";
   createdAt?: string;
+  seatId?: string | null;
   seatNumber?: number | null;
   seatLabel?: string | null;
   accessCodeDocumentId?: string | null;
   candidatesOnboarded: number;
+  /** For someone who has left: the ones still waiting for a new owner. */
   campaigns: Array<{
     documentId: string;
     name: string;

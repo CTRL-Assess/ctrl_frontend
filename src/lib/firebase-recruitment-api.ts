@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
+import type { HiringManagerCampaignTeam } from "@/types/hiring-manager.types";
 import type {
   RejectionEmailResult,
   RejectionMessage,
@@ -67,6 +68,8 @@ export type FirebaseAssignment = Readonly<{
 
 export type FirebaseCampaignWorkspace = Readonly<{
   campaign: FirebaseCampaign;
+  /** Null for the client and CTRL staff. */
+  access?: "owner" | "helper" | null;
   assessmentStack: Array<{
     id: string;
     definitionId: string;
@@ -183,6 +186,23 @@ export function createFirebaseRecruitmentApi(
     getCampaign(campaignId: string) {
       return request<FirebaseCampaignWorkspace>(
         `/v1/campaigns/${encodeURIComponent(campaignId)}`,
+      );
+    },
+    getCampaignTeam(campaignId: string) {
+      return request<HiringManagerCampaignTeam>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/team`,
+      );
+    },
+    addCampaignHelper(campaignId: string, membershipId: string) {
+      return request<{ changed: boolean }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/helpers/${encodeURIComponent(membershipId)}`,
+        { method: "PUT" },
+      );
+    },
+    removeCampaignHelper(campaignId: string, membershipId: string) {
+      return request<{ changed: boolean }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/helpers/${encodeURIComponent(membershipId)}`,
+        { method: "DELETE" },
       );
     },
     createCampaign(body: Record<string, unknown>) {

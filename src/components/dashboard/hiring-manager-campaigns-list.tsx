@@ -125,6 +125,11 @@ export function HiringManagerCampaignsList() {
                   <Badge className={cn(portalBadgeClass, "pointer-events-none text-xs hover:bg-muted/40")}>
                     {campaign.deliveryMode}
                   </Badge>
+                  {campaign.access === "helper" ? (
+                    <Badge className={cn(portalBadgeClass, "pointer-events-none text-xs hover:bg-muted/40")}>
+                      Helping
+                    </Badge>
+                  ) : null}
                 </div>
 
                 <div className="flex w-fit items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs text-primary shadow-sm">

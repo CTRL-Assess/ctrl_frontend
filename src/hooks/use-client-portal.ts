@@ -74,7 +74,16 @@ type ClientPortalContextValue = {
     accessCodeDocumentId?: string,
     allowBothRoles?: boolean,
   ) => Promise<SeatInviteResult>;
-  releaseHiringManager: (manager: ClientHiringManagerSeat) => Promise<any>;
+  /** Gives their campaigns to `newOwner` first, if there is one. Throws if it fails. */
+  releaseHiringManager: (
+    manager: ClientHiringManagerSeat,
+    newOwner?: ClientHiringManagerSeat,
+  ) => Promise<void>;
+  /** Gives every campaign `from` still has to `to`. Throws if it fails. */
+  moveCampaigns: (
+    from: ClientHiringManagerSeat,
+    to: ClientHiringManagerSeat,
+  ) => Promise<void>;
   updateAutoRenew: (checked: boolean) => Promise<void>;
   autoRenewBusy: boolean;
   redirectToBillingPortal: () => Promise<void>;
@@ -446,24 +455,54 @@ export function useClientPortalState(): ClientPortalContextValue {
     }
   };
 
-  const releaseHiringManager = async (manager: ClientHiringManagerSeat) => {
+  const post = async (url: string, body: unknown, problem: string) => {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (response.ok) return;
+    const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(error || problem);
+  };
+
+  const giveCampaigns = async (
+    from: ClientHiringManagerSeat,
+    to: ClientHiringManagerSeat,
+  ) => {
+    await post(
+      `/api/client/seats/${from.seatId}/move-campaigns`,
+      { toSeatId: to.seatId },
+      "The campaigns could not be moved",
+    );
+    invalidateClientOverviewCache();
+  };
+
+  const moveCampaigns = async (
+    from: ClientHiringManagerSeat,
+    to: ClientHiringManagerSeat,
+  ) => {
+    await giveCampaigns(from, to);
+    await loadOverview(true);
+  };
+
+  const releaseHiringManager = async (
+    manager: ClientHiringManagerSeat,
+    newOwner?: ClientHiringManagerSeat,
+  ) => {
     setReleasingManagerId(manager.documentId);
     try {
-      const response = await fetch(`/api/client/hiring-managers/${manager.documentId}/release`, {
-        method: "POST",
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Hiring manager could not be released");
-      }
-      const data = await response.json();
+      // Campaigns first: if that fails, nothing about the person has changed.
+      if (newOwner) await giveCampaigns(manager, newOwner);
+      await post(
+        `/api/client/hiring-managers/${manager.documentId}/release`,
+        {},
+        "Hiring manager could not be released",
+      );
       invalidateClientOverviewCache();
-      await loadOverview(true);
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Hiring manager could not be released");
     } finally {
       setReleasingManagerId(null);
+      await loadOverview(true);
     }
   };
 
@@ -578,6 +617,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     refreshSeatCode,
     sendSeatInvite,
     releaseHiringManager,
+    moveCampaigns,
     updateAutoRenew,
     autoRenewBusy,
     redirectToBillingPortal,

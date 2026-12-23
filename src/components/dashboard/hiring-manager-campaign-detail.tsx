@@ -49,6 +49,7 @@ import {
   type PortalWorkQueueItem,
 } from "@/components/dashboard/portal/portal-data-ui";
 import { PortalDetailTabs } from "@/components/dashboard/portal/portal-navigation-ui";
+import { HiringManagerCampaignTeamPanel } from "@/components/dashboard/hiring-manager-campaign-team";
 import { HiringManagerSessionCreatePanel } from "@/components/dashboard/hiring-manager-session-create-panel";
 import { SessionAccessShare } from "@/components/dashboard/session-access-share";
 import {
@@ -374,6 +375,7 @@ export function HiringManagerCampaignDetailView({
   }
 
   const isDraft = campaign.status === "Draft";
+  const isHelping = campaign.access === "helper";
   const goLiveButton = (
     <Button
       type="button"
@@ -426,6 +428,7 @@ export function HiringManagerCampaignDetailView({
           { label: "Starts", value: campaign.startDate },
           { label: "Ends", value: campaign.endDate },
           { label: "Next", value: campaign.nextMilestone },
+          ...(isHelping ? [{ label: "Your part", value: "Helper" }] : []),
         ]}
         action={
           isArchivedCampaign(campaign) ? undefined : (
@@ -468,16 +471,18 @@ export function HiringManagerCampaignDetailView({
                   />
                   {isRefreshing ? "Refreshing…" : "Refresh"}
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-9 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => setIsDeleteDialogOpen(true)}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Delete
-                </Button>
+                {isHelping ? null : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => setIsDeleteDialogOpen(true)}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Delete
+                  </Button>
+                )}
               </div>
             </div>
           )
@@ -589,6 +594,11 @@ export function HiringManagerCampaignDetailView({
               </div>
             </PortalPanel>
           </div>
+
+          <HiringManagerCampaignTeamPanel
+            campaignId={campaignId}
+            readOnly={isArchivedCampaign(campaign)}
+          />
         </div>
       ) : null}
 

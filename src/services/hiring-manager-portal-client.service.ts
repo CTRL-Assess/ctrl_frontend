@@ -13,6 +13,7 @@ import type {
   HiringManagerAssessmentResult,
   HiringManagerCampaignDetail,
   HiringManagerCampaignListItem,
+  HiringManagerCampaignTeam,
   HiringManagerCandidateReport,
   HiringManagerSessionListItem,
 } from "@/types/hiring-manager.types";
@@ -210,6 +211,28 @@ export class HiringManagerPortalClientService {
       }),
     );
     this.invalidate();
+  }
+
+  static async getCampaignTeam(campaignId: string): Promise<HiringManagerCampaignTeam> {
+    const { data } = await readJson<{ data: HiringManagerCampaignTeam }>(
+      await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/team`, {
+        cache: "no-store",
+      }),
+    );
+    return data;
+  }
+
+  static async changeCampaignHelper(
+    campaignId: string,
+    membershipId: string,
+    action: "add" | "remove",
+  ): Promise<void> {
+    await readJson(
+      await fetch(
+        `/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/helpers/${encodeURIComponent(membershipId)}`,
+        { method: action === "add" ? "PUT" : "DELETE" },
+      ),
+    );
   }
 
   static async deleteCampaign(campaignId: string): Promise<void> {
