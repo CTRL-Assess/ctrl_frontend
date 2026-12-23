@@ -2,8 +2,10 @@ import "server-only";
 
 import { toClientAreas } from "@/lib/client/areas";
 import type { FirebaseClientDashboard } from "@/lib/firebase-screen-api";
+import type { MembershipRole } from "@/lib/firebase-domain-api";
 import type {
   FirebaseClientTeamWorkspace,
+  FirebaseMembership,
   FirebaseOrganization,
 } from "@/lib/firebase-tenancy-api";
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
@@ -12,6 +14,7 @@ import type {
   ClientDashboardSummary,
   ClientHiringManagerSeat,
   ClientOverviewData,
+  ClientPerson,
   ClientPortalUser,
   ClientOutreachTemplateKey,
   ClientOutreachTemplates,
@@ -224,35 +227,51 @@ function campaignOwner(
     )[0];
 }
 
-/** Everyone who can open the client portal, owners first, then open invitations. */
-function toPortalUsers(workspace: FirebaseClientTeamWorkspace): ClientPortalUser[] {
+/** People with one of these roles, then open invitations to one. */
+function toPeople(
+  workspace: FirebaseClientTeamWorkspace,
+  roles: readonly MembershipRole[],
+): Array<ClientPerson & Pick<FirebaseMembership, "role" | "areas">> {
   const members = workspace.memberships
-    .filter(({ role, status }) => role !== "hiring_manager" && status === "active")
-    .map((membership) => ({
-      id: membership.id,
-      name: membership.displayName || membership.email || "Client user",
-      email: membership.email || "No email recorded",
-      isOwner: membership.role === "client_owner",
-      areas: toClientAreas(membership.areas),
+    .filter(({ role, status }) => roles.includes(role) && status === "active")
+    .map(({ id, displayName, email, role, areas }) => ({
+      id,
+      name: displayName || email || "Unnamed person",
+      email: email || "No email recorded",
       invited: false,
+      expired: false,
+      role,
+      areas,
     }));
   const invited = workspace.invitations
-    .filter(({ role, status }) => role !== "hiring_manager" && status === "pending")
-    .map((invitation) => ({
-      id: invitation.id,
-      name: invitation.email,
-      email: invitation.email,
-      isOwner: invitation.role === "client_owner",
-      areas: toClientAreas(invitation.areas),
+    .filter(({ role, status }) => roles.includes(role) && status === "pending")
+    .map(({ id, email, expiresAt, role, areas }) => ({
+      id,
+      name: email,
+      email,
       invited: true,
+      expired: Date.parse(expiresAt) <= Date.now(),
+      role,
+      areas,
     }));
   return [...members, ...invited].sort(
     (left, right) =>
       Number(left.invited) - Number(right.invited) ||
-      Number(right.isOwner) - Number(left.isOwner) ||
+      Number(right.role === "client_owner") - Number(left.role === "client_owner") ||
       left.name.localeCompare(right.name),
   );
 }
+
+/** Everyone who can open the client portal, owners first, then open invitations. */
+const toPortalUsers = (workspace: FirebaseClientTeamWorkspace): ClientPortalUser[] =>
+  toPeople(workspace, ["client_owner", "client_admin"]).map(({ role, areas, ...person }) => ({
+    ...person,
+    isOwner: role === "client_owner",
+    areas: toClientAreas(areas),
+  }));
+
+const toAssessors = (workspace: FirebaseClientTeamWorkspace): ClientPerson[] =>
+  toPeople(workspace, ["assessor"]).map(({ role: _role, areas: _areas, ...person }) => person);
 
 export function toClientOverviewFromScreen({
   organization,
@@ -267,6 +286,7 @@ export function toClientOverviewFromScreen({
       ? toHiringManagers(workspace, openCampaignsBySeatId ?? {})
       : [],
     portalUsers: workspace ? toPortalUsers(workspace) : [],
+    assessors: workspace ? toAssessors(workspace) : [],
   };
 }
 

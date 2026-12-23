@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { handleBffRouteError } from "@/lib/auth/bff-route-errors";
 import { rejectMutatingCrossOrigin } from "@/lib/security/bff-mutation-guard";
+import { APP_ROLES } from "@/lib/auth/role-model";
 import { requireFirebaseSupportSession } from "@/lib/firebase-support-bff";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -10,12 +11,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function GET(_request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const { support } = await requireFirebaseSupportSession(
-      "candidate",
-      "hiring_manager",
-      "client",
-      "admin",
-    );
+    const { support } = await requireFirebaseSupportSession(...APP_ROLES);
     const ticket = await support.getTicket(id);
     return NextResponse.json({ data: ticket });
   } catch (error) {

@@ -205,6 +205,24 @@ export function createFirebaseRecruitmentApi(
         { method: "DELETE" },
       );
     },
+    addCampaignAssessor(campaignId: string, email: string) {
+      return request<{
+        outcome: "added" | "invited";
+        emailed: boolean;
+        changed: boolean;
+        /** Null unless they were `emailed` an invitation just now. */
+        token: string | null;
+      }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/assessors`,
+        { method: "POST", body: { email } },
+      );
+    },
+    removeCampaignAssessor(campaignId: string, assessorId: string) {
+      return request<{ changed: boolean }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/assessors/${encodeURIComponent(assessorId)}`,
+        { method: "DELETE" },
+      );
+    },
     createCampaign(body: Record<string, unknown>) {
       return request<{
         campaignId: string;

@@ -2,19 +2,15 @@
 
 import { useId, useState } from "react";
 import { UserCog, UserPlus } from "lucide-react";
-import { BothRolesAlert, InviteLink } from "@/components/dashboard/client/client-invite-parts";
-import { portalAlertErrorClass } from "@/components/dashboard/portal/portal-design-tokens";
+import {
+  BothRolesAlert,
+  InviteLink,
+  InvitedBadge,
+  Problem,
+} from "@/components/dashboard/client/client-invite-parts";
+import { RemovePersonDialog } from "@/components/dashboard/client/client-remove-person";
 import { PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
 import { PortalSidePanel } from "@/components/dashboard/portal/portal-workspace-ui";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -82,7 +78,7 @@ export function ClientPortalUsers() {
                   {user.name}
                   {isMe(user) ? <span className="font-normal text-muted-foreground">You</span> : null}
                   {user.isOwner ? <Badge variant="outline">Owner</Badge> : null}
-                  {user.invited ? <Badge variant="outline">Invited</Badge> : null}
+                  <InvitedBadge person={user} />
                 </div>
                 {user.invited ? null : (
                   <p className="break-all text-sm text-muted-foreground">{user.email}</p>
@@ -125,7 +121,13 @@ export function ClientPortalUsers() {
       {panel && panel !== "invite" ? (
         <ChangePanel user={panel} isMe={isMe(panel)} onClose={() => setPanel(null)} />
       ) : null}
-      {removing ? <RemoveDialog user={removing} onClose={() => setRemoving(null)} /> : null}
+      {removing ? (
+        <RemovePersonDialog
+          person={removing}
+          text="They won't be able to open this portal any more."
+          onClose={() => setRemoving(null)}
+        />
+      ) : null}
     </PortalPanel>
   );
 }
@@ -459,56 +461,4 @@ function AreaChoices({
       </p>
     </fieldset>
   );
-}
-
-function RemoveDialog({ user, onClose }: { user: ClientPortalUser; onClose: () => void }) {
-  const { removePortalUser } = useClientPortal();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const remove = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await removePortalUser(user);
-      onClose();
-    } catch (problem) {
-      setError(problemText(problem, "That could not be done."));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <AlertDialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="break-words">
-            {user.invited ? `Cancel the invitation to ${user.name}?` : `Remove ${user.name}?`}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="leading-6">
-            {user.invited
-              ? "The link in their email will stop working. You can invite them again."
-              : "They won't be able to open this portal any more. Any other roles they have stay as they are."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <Problem text={error} />
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Go back</AlertDialogCancel>
-          <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}>
-            {user.invited
-              ? busy ? "Cancelling…" : "Cancel invitation"
-              : busy ? "Removing…" : "Remove"}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
-function Problem({ text }: { text: string | null }) {
-  return text ? (
-    <p role="alert" className={cn(portalAlertErrorClass, "text-sm")}>
-      {text}
-    </p>
-  ) : null;
 }

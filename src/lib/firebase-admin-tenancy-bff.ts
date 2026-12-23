@@ -11,6 +11,8 @@ import type {
   AdminUserRow,
   AdminUsersSummary,
 } from "@/types/admin-platform";
+import type { AppRole } from "@/lib/auth/role-model";
+import type { MembershipRole } from "@/lib/firebase-domain-api";
 import type { FirebaseAdminOverviewOrganizationCard } from "@/lib/firebase-screen-api";
 import { contractTierInclusions } from "@/lib/client/contract-tier-inclusions";
 import {
@@ -45,7 +47,7 @@ export type FirebaseClientTeamWorkspace = Readonly<{
     userId: string;
     organizationId: string;
     seatId: string | null;
-    role: "hiring_manager" | "client_owner" | "client_admin";
+    role: MembershipRole;
     status: "active" | "revoked";
     displayName: string | null;
     email: string | null;
@@ -56,7 +58,7 @@ export type FirebaseClientTeamWorkspace = Readonly<{
     id: string;
     organizationId: string;
     seatId: string | null;
-    role: "hiring_manager" | "client_owner" | "client_admin";
+    role: MembershipRole;
     status: "pending" | "accepted" | "revoked" | "expired";
     email: string;
     expiresAt: string;
@@ -85,7 +87,7 @@ export type FirebaseDirectoryUser = Readonly<{
   displayName: string;
   email: string;
   accountStatus: "active" | "suspended" | "closed";
-  portalRole: "candidate" | "hiring_manager" | "client" | "admin";
+  portalRole: AppRole;
   /** Every role they hold, `portalRole` first. */
   portalRoles?: ReadonlyArray<FirebaseDirectoryUser["portalRole"]>;
   organizationId: string | null;
@@ -299,6 +301,7 @@ export function toAdminEntitlementRowsFromScreen(
         deliveryHybrid:
           org.features?.deliveryHybrid === true || inclusions.deliveryHybrid,
         assessmentRecovery: org.features?.assessmentRecovery === true,
+        interviews: org.features?.interviews === true,
         additionalAssessmentSlugs: [
           ...(org.features?.additionalAssessmentSlugs ?? []),
         ],
@@ -425,13 +428,17 @@ export function toAdminClientDetails(
     accessCodes: workspace.invitations.map((invitation) => ({
       id: invitation.id,
       status: invitation.status,
-      targetRole:
-        invitation.role === "hiring_manager" ? "hiring_manager" : "client",
+      targetRole: portalOf(invitation.role),
       expiresAt: invitation.expiresAt,
       createdAt: invitation.createdAt,
     })),
     features: null,
   };
+}
+
+/** Which portal someone at a client uses. */
+function portalOf(role: MembershipRole) {
+  return role === "client_owner" || role === "client_admin" ? "client" : role;
 }
 
 function toAdminUserFromMembership(
@@ -442,9 +449,7 @@ function toAdminUserFromMembership(
     id: membership.userId,
     name: membership.displayName ?? membership.email ?? "Unnamed user",
     email: membership.email ?? "No email recorded",
-    roles: [
-      membership.role === "hiring_manager" ? "Hiring Manager" : "Client Contact",
-    ],
+    roles: [DIRECTORY_ROLE_NAMES[portalOf(membership.role)]],
     client: workspace.organization.legalName,
     status: membership.status === "active" ? "Active" : "Disabled",
     lastLogin: formatAdminTimestamp(membership.createdAt),
@@ -493,6 +498,7 @@ const DIRECTORY_ROLE_NAMES: Record<
   admin: "CTRL Admin",
   client: "Client Contact",
   hiring_manager: "Hiring Manager",
+  assessor: "Assessor",
   candidate: "Candidate",
 };
 

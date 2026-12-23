@@ -9,6 +9,7 @@ import type {
   ClientDashboardSummary,
   ClientHiringManagerSeat,
   ClientOverviewData,
+  ClientPerson,
   ClientPortalUser,
   ClientSharedCandidate,
 } from "@/types/client-portal";
@@ -39,6 +40,7 @@ type ClientPortalContextValue = {
   /** Whether they can open this. The backend checks every request itself. */
   can: (area: ClientArea) => boolean;
   portalUsers: ClientPortalUser[];
+  assessors: ClientPerson[];
   summary: ClientDashboardSummary | null;
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
@@ -91,7 +93,7 @@ type ClientPortalContextValue = {
     allowBothRoles?: boolean,
   ) => Promise<BothRolesQuestion | null>;
   /** Cancels the invitation of someone who hasn't joined yet. */
-  removePortalUser: (user: ClientPortalUser) => Promise<void>;
+  removePerson: (person: ClientPerson) => Promise<void>;
   /** Gives their campaigns to `newOwner` first, if there is one. Throws if it fails. */
   releaseHiringManager: (
     manager: ClientHiringManagerSeat,
@@ -129,6 +131,7 @@ const EMPTY_OVERVIEW: ClientOverviewData = {
   accessCodes: [],
   hiringManagers: [],
   portalUsers: [],
+  assessors: [],
 };
 
 export function invalidateClientOverviewCache() {
@@ -185,6 +188,7 @@ export function useClientPortalState(): ClientPortalContextValue {
   const [access, setAccess] = useState<ClientAccess | null>(null);
   const [accessError, setAccessError] = useState<string | null>(null);
   const [portalUsers, setPortalUsers] = useState<ClientPortalUser[]>([]);
+  const [assessors, setAssessors] = useState<ClientPerson[]>([]);
   const [summary, setSummary] = useState<ClientDashboardSummary | null>(null);
   const [accessCodes, setAccessCodes] = useState<ClientAccessCode[]>([]);
   const [hiringManagers, setHiringManagers] = useState<ClientHiringManagerSeat[]>([]);
@@ -282,6 +286,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       setAccessCodes(next.accessCodes);
       setHiringManagers(next.hiringManagers);
       setPortalUsers(next.portalUsers);
+      setAssessors(next.assessors ?? []);
       setContract(next.summary?.activeContract ?? null);
       setError(null);
     } catch (err) {
@@ -537,12 +542,12 @@ export function useClientPortalState(): ClientPortalContextValue {
     return null;
   };
 
-  const removePortalUser = async (user: ClientPortalUser) => {
+  const removePerson = async (person: ClientPerson) => {
     await change(
-      `/api/client/users/${user.invited ? "invitations/" : ""}${user.id}`,
+      `/api/client/users/${person.invited ? "invitations/" : ""}${person.id}`,
       "DELETE",
       undefined,
-      user.invited ? "The invitation could not be cancelled" : "They could not be removed",
+      person.invited ? "The invitation could not be cancelled" : "They could not be removed",
     );
     await reloadOverview();
   };
@@ -670,6 +675,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     loadAccess,
     can,
     portalUsers,
+    assessors,
     summary,
     accessCodes,
     hiringManagers,
@@ -705,7 +711,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     sendSeatInvite,
     invitePortalUser,
     setPortalUserAreas,
-    removePortalUser,
+    removePerson,
     releaseHiringManager,
     moveCampaigns,
     updateAutoRenew,

@@ -102,6 +102,7 @@ export type FirebaseAdminOverviewOrganizationCard = Readonly<{
     deliveryRemote?: boolean;
     deliveryHybrid?: boolean;
     assessmentRecovery?: boolean;
+    interviews?: boolean;
     additionalAssessmentSlugs?: readonly string[];
   } | null;
 }>;

@@ -71,6 +71,7 @@ const FEATURES = [
   { key: "deliveryRemote", label: "Remote delivery", group: "Delivery" },
   { key: "deliveryHybrid", label: "Hybrid delivery", group: "Delivery" },
   { key: "assessmentRecovery", label: "Assessment recovery audit", group: "Recovery" },
+  { key: "interviews", label: "Interviews with assessors", group: "No charge for now" },
 ] as const;
 
 type DraftState = Record<

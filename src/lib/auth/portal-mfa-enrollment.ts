@@ -15,6 +15,7 @@ export function portalMfaEnrollmentRequired(input: {
   return (
     role === "client" ||
     role === "hiring_manager" ||
+    role === "assessor" ||
     (typeof role === "string" && role.startsWith("admin"))
   );
 }

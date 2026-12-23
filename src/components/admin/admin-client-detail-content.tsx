@@ -785,6 +785,19 @@ export function AdminClientDetailContent() {
               )}
             />
             <SimpleList
+              title="Assessors"
+              description="People who interview candidates. Hiring managers invite them to a campaign, and they don't take a seat."
+              empty="No assessors are attached to this client."
+              rows={client.users
+                .filter((user) => user.roles.includes("Assessor"))
+                .map((user) => ({
+                  id: user.id,
+                  primary: user.name,
+                  secondary: user.email,
+                  badge: user.status,
+                }))}
+            />
+            <SimpleList
               title="Previous hiring-manager records"
               description="Disabled HM users are retained as history and no longer occupy a seat."
               empty="No previous hiring-manager records are attached to this client."

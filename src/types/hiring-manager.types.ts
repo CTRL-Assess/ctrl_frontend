@@ -29,6 +29,31 @@ export type HiringManagerCampaignTeam = {
   helpers: HiringManagerCampaignTeamMember[];
   /** Who the owner could add. Empty for helpers. */
   available: HiringManagerCampaignTeamMember[];
+  /** Null until CTRL switches interviews on for this client. */
+  interviews?: CampaignInterviews | null;
+};
+
+export type CampaignAssessor = {
+  id: string;
+  /** Null until they accept their invitation. */
+  name: string | null;
+  email: string;
+  status: "active" | "invited" | "expired";
+};
+
+export type CampaignInterviews = {
+  assessors: CampaignAssessor[];
+  /** The client's other assessors, who can be added without an invitation. */
+  available: { name: string; email: string }[];
+};
+
+export type AddedCampaignAssessor = {
+  /** `invited`: they haven't accepted an invitation yet. */
+  outcome: "added" | "invited";
+  /** False if they were already on the campaign. */
+  changed: boolean;
+  /** Set only when an invitation was sent just now. */
+  inviteAcceptUrl: string | null;
 };
 
 export type HiringManagerAssessmentResult = {

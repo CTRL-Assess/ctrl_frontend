@@ -1,6 +1,10 @@
 "use client";
 
+import { portalAlertErrorClass } from "@/components/dashboard/portal/portal-design-tokens";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { ClientPerson } from "@/types/client-portal";
 
 /** Shown once, after an invitation is sent: the link can't be read again later. */
 export function InviteLink({ url }: { url: string }) {
@@ -65,4 +69,18 @@ export function BothRolesAlert({
       ) : null}
     </div>
   );
+}
+
+/** Shown by the name of someone who hasn't joined yet. */
+export function InvitedBadge({ person }: { person: ClientPerson }) {
+  if (!person.invited) return null;
+  return <Badge variant="outline">{person.expired ? "Invitation expired" : "Invited"}</Badge>;
+}
+
+export function Problem({ text }: { text: string | null }) {
+  return text ? (
+    <p role="alert" className={cn(portalAlertErrorClass, "text-sm")}>
+      {text}
+    </p>
+  ) : null;
 }

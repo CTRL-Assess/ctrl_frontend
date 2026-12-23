@@ -15,6 +15,7 @@ import {
   MoveCampaigns,
   ReleaseSeatDialog,
 } from "@/components/dashboard/client/client-campaign-handover";
+import { ClientAssessors } from "@/components/dashboard/client/client-assessors";
 import { BothRolesAlert, InviteLink } from "@/components/dashboard/client/client-invite-parts";
 import {
   ClientErrorBanner,
@@ -46,7 +47,7 @@ type EmptySeat = Extract<SeatSlot, { type: "empty" }>;
 const openCampaigns = ({ openCampaigns: count }: ClientHiringManagerSeat) =>
   `${count} open campaign${count === 1 ? "" : "s"}`;
 
-/** The Team page: who can open this portal, and who has a hiring manager seat. */
+/** The Team page: who can open this portal, who has a seat, and who interviews. */
 export function ClientHiringManagersContent() {
   const {
     summary,
@@ -207,6 +208,8 @@ export function ClientHiringManagersContent() {
           )}
         </div>
       </PortalPanel>
+
+      <ClientAssessors />
 
       <PortalSidePanel
         open={Boolean(selectedSeat)}

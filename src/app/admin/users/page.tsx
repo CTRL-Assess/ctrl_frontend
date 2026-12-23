@@ -27,7 +27,7 @@ import {
 import { portalInputClass, portalToneBadge } from "@/components/dashboard/portal/portal-design-tokens";
 import { hasAdminPermission } from "@/lib/auth/admin-portal-permissions";
 
-type UserRole = "CTRL Admin" | "Client Contact" | "Hiring Manager" | "Candidate";
+type UserRole = "CTRL Admin" | "Client Contact" | "Hiring Manager" | "Assessor" | "Candidate";
 type UserStatus = "Active" | "Invited" | "Disabled";
 
 type AdminUser = {
@@ -144,6 +144,7 @@ export default function AdminUsersPage() {
                   ["all", "All"],
                   ["Client Contact", "Clients"],
                   ["Hiring Manager", "Hiring managers"],
+                  ["Assessor", "Assessors"],
                   ["Candidate", "Candidates"],
                   ["Disabled", "Disabled"],
                 ] as const

@@ -1,6 +1,7 @@
 export type PortalRole =
   | "candidate"
   | "hiring_manager"
+  | "assessor"
   | "client"
   | "admin";
 

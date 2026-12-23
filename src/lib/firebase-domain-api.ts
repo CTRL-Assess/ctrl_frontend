@@ -7,6 +7,7 @@ import {
   type SubjectTokenSupplier,
 } from "google-auth-library";
 
+import type { AppRole, StaffRole } from "@/lib/auth/role-model";
 import { createCloudRunBffClient } from "@/lib/cloud-run-bff-client";
 import type {
   AdministratorBootstrapRequest,
@@ -23,11 +24,18 @@ import type {
   SessionJoinAccountResponse,
 } from "@/lib/firebase-provisioning-contracts";
 
+/** What someone is at a client. */
+export type MembershipRole =
+  | "client_owner"
+  | "client_admin"
+  | "hiring_manager"
+  | "assessor";
+
 /** One of the roles a member of staff holds. */
 export type FirebaseDomainRole = Readonly<{
   /** Their membership's id, or "admin" for CTRL staff. */
   id: string;
-  portalRole: "hiring_manager" | "client" | "admin";
+  portalRole: StaffRole;
   organizationId?: string;
   /** Only sent to someone with more than one role. */
   organizationName?: string;
@@ -39,8 +47,8 @@ export type FirebaseDomainUserContext = Readonly<{
   accountStatus: "active" | "suspended" | "closed";
   /** The role in use. Candidates have none, only `portalRole`. */
   roleId?: string;
-  portalRole: "candidate" | "hiring_manager" | "client" | "admin";
-  membershipRole?: "client_owner" | "client_admin" | "hiring_manager";
+  portalRole: AppRole;
+  membershipRole?: MembershipRole;
   /** Every role they hold, including the one in use. */
   roles?: readonly FirebaseDomainRole[];
   displayName?: string;

@@ -103,6 +103,7 @@ export type AdminUserRole =
   | "CTRL Admin"
   | "Client Contact"
   | "Hiring Manager"
+  | "Assessor"
   | "Candidate";
 
 export type AdminUserRow = {

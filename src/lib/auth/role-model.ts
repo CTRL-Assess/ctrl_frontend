@@ -11,11 +11,15 @@ import {
 export const APP_ROLES = [
   "candidate",
   "hiring_manager",
+  "assessor",
   "client",
   "admin",
 ] as const;
 
 export type AppRole = (typeof APP_ROLES)[number];
+
+/** The roles one login can hold together and switch between. */
+export type StaffRole = Exclude<AppRole, "candidate">;
 
 const ROLE_ALIASES: Record<string, AppRole | AdminPortalRoleType> = {
   candidate: "candidate",
@@ -25,6 +29,7 @@ const ROLE_ALIASES: Record<string, AppRole | AdminPortalRoleType> = {
   hiring_manager: "hiring_manager",
   "hiring-manager": "hiring_manager",
   hiringmanager: "hiring_manager",
+  assessor: "assessor",
   client: "client",
   customer: "client",
   buyer: "client",
@@ -101,6 +106,7 @@ export const roleSupportsTotp = (role: unknown) => {
     isAdminPortalRole(role) ||
     resolved === "client" ||
     resolved === "hiring_manager" ||
+    resolved === "assessor" ||
     resolved === "candidate"
   );
 };
@@ -139,6 +145,8 @@ export const routeForRole = (role: unknown): string => {
   switch (resolveAppRole(role)) {
     case "hiring_manager":
       return "/hiring-manager-dashboard";
+    case "assessor":
+      return "/assessor-dashboard";
     case "client":
       return "/client-dashboard";
     case "candidate":

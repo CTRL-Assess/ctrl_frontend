@@ -8,16 +8,18 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { announceRoleChange, onRoleChange } from "@/lib/auth/role-change";
+import type { StaffRole } from "@/lib/auth/role-model";
 
 type Role = {
   id: string;
-  portalRole: "hiring_manager" | "client" | "admin";
+  portalRole: StaffRole;
   organizationName: string | null;
 };
 
 /** The same names the screens themselves carry. */
-const ROLE_NAMES: Record<Role["portalRole"], string> = {
+const ROLE_NAMES: Record<StaffRole, string> = {
   hiring_manager: "Hiring manager",
+  assessor: "Assessor",
   client: "Client portal",
   admin: "Admin portal",
 };

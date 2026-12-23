@@ -5,7 +5,7 @@ import { MapPin, Phone, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PortalPageHeader, PortalPanel } from "@/components/dashboard/portal/portal-ui";
 import { assessorName, type InterviewMethod, type Stage2Interview } from "@/lib/assessor/stage2-fixtures";
-import { assessorPaths } from "@/lib/assessor-nav";
+import { assessorDemoPaths } from "@/lib/assessor-nav";
 import { CandidateAvatar, InterviewStatusBadge, PrototypeNotice } from "./assessor-ui";
 import { formatInterviewDate, formatInterviewTime, useInterviewRecord } from "./use-interview-record";
 
@@ -39,7 +39,7 @@ function InterviewRow({ interview }: { interview: Stage2Interview }) {
         </div>
       </div>
       <Button asChild size="sm" variant={submitted ? "outline" : "default"} className="min-h-9 shrink-0">
-        <Link href={assessorPaths.room(interview.id)}>{submitted ? "View result" : "Open interview"}</Link>
+        <Link href={assessorDemoPaths.room(interview.id)}>{submitted ? "View result" : "Open interview"}</Link>
       </Button>
     </li>
   );

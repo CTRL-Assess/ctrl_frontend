@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { canType, isBeingCorrected, switchMethod } from "@/lib/assessor/interview-record";
 import { assessorName, getArea, questionsFor, type Stage2Interview } from "@/lib/assessor/stage2-fixtures";
-import { assessorPaths } from "@/lib/assessor-nav";
+import { assessorDemoPaths } from "@/lib/assessor-nav";
 import { cn } from "@/lib/utils";
 import { CallPane } from "./call-pane";
 import { InterviewReview } from "./interview-review";
@@ -26,14 +26,14 @@ function ViewingAs({ interview, viewerId }: { interview: Stage2Interview; viewer
         Viewing as
         <select
           value={viewerId}
-          onChange={(event) => router.replace(assessorPaths.room(interview.id, event.target.value))}
+          onChange={(event) => router.replace(assessorDemoPaths.room(interview.id, event.target.value))}
           className="h-7 rounded-md border border-input bg-background px-2 text-xs"
         >
           {interview.assessorIds.map((id) => <option key={id} value={id}>{assessorName(id)}</option>)}
         </select>
       </label>
       {other ? (
-        <a href={assessorPaths.room(interview.id, other)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+        <a href={assessorDemoPaths.room(interview.id, other)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
           Open {assessorName(other)}&apos;s screen in a new tab<ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
       ) : null}
@@ -89,7 +89,7 @@ export function InterviewRoom({ interview, viewerId }: { interview: Stage2Interv
     <div className="flex h-screen flex-col bg-background text-foreground">
       <ViewingAs interview={interview} viewerId={viewerId} />
       <header className="flex min-h-14 items-center gap-4 border-b border-border bg-card px-4">
-        <Link href={assessorPaths.interviews} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link href={assessorDemoPaths.interviews} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />Interviews
         </Link>
         <div className="min-w-0 flex-1">

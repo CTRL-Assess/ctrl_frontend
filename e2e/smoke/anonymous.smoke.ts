@@ -15,6 +15,7 @@ const PROTECTED_PORTALS = [
   "/admin",
   "/client-dashboard",
   "/hiring-manager-dashboard",
+  "/assessor-dashboard",
   "/candidate-dashboard",
 ] as const;
 

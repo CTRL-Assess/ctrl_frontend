@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { isVercelPreviewDeployment } from "@/lib/security/content-security-policy";
 
 /**
- * Stage 2 assessor portal PROTOTYPE, with fictional data. Shown in local
- * development and on Vercel previews, never in production. The production portal is expected at /assessor-dashboard behind an
- * `assessor` role in middleware, backed by the domain API.
+ * Stage 2 interview room PROTOTYPE, with fictional data. Shown in local
+ * development and on Vercel previews, never in production. The real assessor
+ * portal is /assessor-dashboard.
  */
 export const metadata: Metadata = { title: "Assessor portal (prototype)", robots: { index: false, follow: false } };
 

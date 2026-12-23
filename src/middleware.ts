@@ -135,6 +135,10 @@ export default withAuth(
             return NextResponse.redirect(new URL(routeForRole(role), req.url));
         }
 
+        if (pathname.startsWith('/assessor-dashboard') && role !== 'assessor') {
+            return NextResponse.redirect(new URL(routeForRole(role), req.url));
+        }
+
         const response = NextResponse.next({
             request: { headers: requestHeaders },
         });
@@ -150,6 +154,7 @@ export default withAuth(
 
                 if (
                     pathname.startsWith('/api/hiring-manager') ||
+                    pathname.startsWith('/api/assessor') ||
                     pathname.startsWith('/api/client') ||
                     pathname.startsWith('/api/admin') ||
                     pathname.startsWith('/api/candidate') ||
@@ -169,6 +174,7 @@ export default withAuth(
                     pathname.startsWith('/candidate-dashboard') ||
                     pathname.startsWith('/client-dashboard') ||
                     pathname.startsWith('/hiring-manager-dashboard') ||
+                    pathname.startsWith('/assessor-dashboard') ||
                     pathname.startsWith('/assessment') ||
                     pathname.startsWith('/results') ||
                     pathname.startsWith('/profile')) {

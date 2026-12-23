@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { MembershipRole } from "@/lib/firebase-domain-api";
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
 import { invalidateOrganizationScreenCaches } from "@/lib/portal-cache-invalidation";
 
@@ -26,13 +27,13 @@ export type FirebaseMembership = Readonly<{
   userId: string;
   organizationId: string;
   seatId: string | null;
-  role: "hiring_manager" | "client_owner" | "client_admin";
+  role: MembershipRole;
   status: "active" | "revoked";
   displayName: string | null;
   email: string | null;
   createdAt: string;
   revokedAt: string | null;
-  /** What a client user can open. Empty for hiring managers. */
+  /** What a client user can open. Empty for everyone else. */
   areas: readonly string[];
 }>;
 
@@ -40,7 +41,7 @@ export type FirebaseInvitation = Readonly<{
   id: string;
   organizationId: string;
   seatId: string | null;
-  role: "hiring_manager" | "client_owner" | "client_admin";
+  role: MembershipRole;
   status: "pending" | "accepted" | "revoked" | "expired";
   email: string;
   expiresAt: string;

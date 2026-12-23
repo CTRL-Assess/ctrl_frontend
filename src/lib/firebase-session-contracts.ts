@@ -1,3 +1,5 @@
+import type { AppRole } from "@/lib/auth/role-model";
+
 export const FIREBASE_SESSION_COOKIE_NAME = "__Host-ctrl_session";
 export const FIREBASE_SESSION_CSRF_COOKIE_NAME = "__Host-ctrl_session_csrf";
 export const FIREBASE_SESSION_MAX_AGE_SECONDS = 12 * 60 * 60;
@@ -14,7 +16,7 @@ export type FirebaseSessionExchangeResponse = Readonly<{
   expiresAt: string;
   user: Readonly<{
     userId: string;
-    portalRole: "candidate" | "hiring_manager" | "client" | "admin";
+    portalRole: AppRole;
     /** Scoped admin portal role when portalRole is admin (e.g. admin_billing). */
     role?: string;
     organizationId?: string;

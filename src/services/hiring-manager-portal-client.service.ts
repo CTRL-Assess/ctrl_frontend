@@ -13,6 +13,7 @@ import type {
   HiringManagerAssessmentResult,
   HiringManagerCampaignDetail,
   HiringManagerCampaignListItem,
+  AddedCampaignAssessor,
   HiringManagerCampaignTeam,
   HiringManagerCandidateReport,
   HiringManagerSessionListItem,
@@ -231,6 +232,29 @@ export class HiringManagerPortalClientService {
       await fetch(
         `/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/helpers/${encodeURIComponent(membershipId)}`,
         { method: action === "add" ? "PUT" : "DELETE" },
+      ),
+    );
+  }
+
+  static async addCampaignAssessor(
+    campaignId: string,
+    email: string,
+  ): Promise<AddedCampaignAssessor> {
+    const { data } = await readJson<{ data: AddedCampaignAssessor }>(
+      await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/assessors`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      }),
+    );
+    return data;
+  }
+
+  static async removeCampaignAssessor(campaignId: string, assessorId: string): Promise<void> {
+    await readJson(
+      await fetch(
+        `/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/assessors/${encodeURIComponent(assessorId)}`,
+        { method: "DELETE" },
       ),
     );
   }

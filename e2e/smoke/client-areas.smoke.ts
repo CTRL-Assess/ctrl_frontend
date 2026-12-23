@@ -16,7 +16,7 @@ const PAGES = [
 ];
 
 const user = (name: string, areas: string[], more: { isOwner?: boolean; invited?: boolean } = {}) => ({
-  id: `m-${name}`, name, email: `${name.toLowerCase()}@example.test`, isOwner: false, invited: false, areas, ...more,
+  id: `m-${name}`, name, email: `${name.toLowerCase()}@example.test`, isOwner: false, invited: false, expired: false, areas, ...more,
 });
 const OWNER_AREAS = AREAS.filter((area) => !["final_candidates", "reports"].includes(area));
 

@@ -88,14 +88,20 @@ export type ClientAccess = {
   areas: ClientArea[];
 };
 
-export type ClientPortalUser = {
+/** Someone at the client, or someone invited who hasn't joined yet. */
+export type ClientPerson = {
   /** Of the invitation, for someone who hasn't joined yet. */
   id: string;
   name: string;
   email: string;
+  invited: boolean;
+  /** Their invitation ran out before they used it. */
+  expired: boolean;
+};
+
+export type ClientPortalUser = ClientPerson & {
   isOwner: boolean;
   areas: ClientArea[];
-  invited: boolean;
 };
 
 export type ClientOverviewData = {
@@ -103,6 +109,8 @@ export type ClientOverviewData = {
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
   portalUsers: ClientPortalUser[];
+  /** Who interviews candidates. Hiring managers add them, campaign by campaign. */
+  assessors: ClientPerson[];
 };
 
 export type ClientAuditLog = {
