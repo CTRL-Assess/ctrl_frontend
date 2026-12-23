@@ -70,7 +70,6 @@ export default function CreateClientPage() {
     state: "",
     zipCode: "",
     timeZone: "Europe/London",
-    campaignApprovalMode: "require_approval" as "auto_approve" | "require_approval",
     contractTier: "professional" as ContractTier,
     seatCount: "3",
     assessmentDataRetentionMonths: "",
@@ -142,7 +141,6 @@ export default function CreateClientPage() {
           state: form.state,
           zipCode: form.zipCode,
           timeZone: form.timeZone,
-          campaignApprovalMode: form.campaignApprovalMode,
           contract: {
             tier: form.contractTier,
             seatCount,
@@ -412,7 +410,7 @@ export default function CreateClientPage() {
           <AdminPanel className="space-y-4">
             <AdminSectionHeader
               title="Primary Contact"
-              description="The person who receives client registration and approval workflow updates."
+              description="The person who receives client registration updates."
             />
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
@@ -445,23 +443,6 @@ export default function CreateClientPage() {
                   placeholder="020 7230 1212"
                   className={cn(portalInputClass, "h-10")}
                 />
-              </div>
-              <div className="space-y-2">
-                <Label className={portalLabelClass}>Campaign approval mode</Label>
-                <Select
-                  value={form.campaignApprovalMode}
-                  onValueChange={(value) =>
-                    updateField("campaignApprovalMode", value as "auto_approve" | "require_approval")
-                  }
-                >
-                  <SelectTrigger className={cn(portalInputClass, "h-10")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="require_approval">Client approves campaigns</SelectItem>
-                    <SelectItem value="auto_approve">Auto-approve campaigns</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
             </div>
           </AdminPanel>

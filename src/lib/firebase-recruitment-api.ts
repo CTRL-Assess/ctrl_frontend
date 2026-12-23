@@ -23,6 +23,7 @@ export type FirebaseCampaign = Readonly<{
   isOngoing: boolean;
   vacancyCount: number;
   location: string | null;
+  /** `pending_review`, `approved` and `rejected` are from when clients approved campaigns. */
   status: "draft" | "pending_review" | "approved" | "rejected" | "active" | "closed";
   version: number;
   createdAt: string;
@@ -81,14 +82,7 @@ export type FirebaseCampaignWorkspace = Readonly<{
     weight: number | null;
     status: "active" | "disabled";
   }>;
-  reviews: Array<{
-    id: string;
-    campaignVersion: number;
-    reviewerUserId: string;
-    decision: "approved" | "rejected";
-    rationale: string;
-    createdAt: string;
-  }>;
+  assessmentsLocked: boolean;
   sessions: FirebaseSession[];
   counts: {
     assignments: number;
@@ -220,9 +214,9 @@ export function createFirebaseRecruitmentApi(
         { method: "PUT", body },
       );
     },
-    reviewCampaign(campaignId: string, body: Record<string, unknown>) {
-      return request<{ reviewId: string; version: number; alreadyApplied: boolean }>(
-        `/v1/campaigns/${encodeURIComponent(campaignId)}/reviews`,
+    goLive(campaignId: string, body: Record<string, unknown>) {
+      return request<{ version: number; alreadyApplied: boolean }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/go-live`,
         { method: "POST", body },
       );
     },

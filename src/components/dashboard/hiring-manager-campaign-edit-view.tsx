@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { HiringManagerCampaignBuilder } from "@/components/dashboard/hiring-manager-campaign-builder";
+import {
+  HiringManagerCampaignBuilder,
+  type CampaignDraft,
+} from "@/components/dashboard/hiring-manager-campaign-builder";
 import { HiringManagerPageHeader } from "@/components/dashboard/hiring-manager-page-header";
-import { PortalPanel } from "@/components/dashboard/portal/portal-ui";
 import { portalAlertErrorClass, portalPanelNestedClass } from "@/components/dashboard/portal/portal-design-tokens";
+import { isArchivedCampaign, isLiveCampaign } from "@/lib/hiring-manager/campaign-status";
 import { cn } from "@/lib/utils";
 import type { HiringManagerAssessment } from "@/services/hiring-manager-assessments.service";
 import {
@@ -36,57 +39,54 @@ type HiringManagerCampaignEditViewProps = {
   allowHybridDelivery?: boolean;
 };
 
-function buildInitialStackDraft(campaign: HiringManagerCampaignDetail) {
-  const settings = (campaign.assessmentSettings ?? {}) as Record<string, unknown>;
-  const weights = (settings.weights as Record<string, number> | undefined) ?? {};
-  const assessmentSlugs = campaign.linkedAssessmentSlugs ?? [];
+/** The date the browser's own date field shows for a saved time. */
+function toDateField(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10);
+}
 
-  const assessmentVersions = assessmentSlugs.reduce<Record<string, string>>((acc, slug) => {
-    const config = settings[slug];
-    const preferred = preferredAssessmentReleaseVersion(slug);
-    const version =
-      config && typeof config === "object" && "version" in config
-        ? String((config as { version?: unknown }).version ?? preferred)
-        : preferred;
-    acc[slug] = version;
-    return acc;
-  }, {});
-
-  const typingConfig = settings.typing;
-  const typingDifficulty =
-    typingConfig &&
-    typeof typingConfig === "object" &&
-    "difficulty" in typingConfig &&
-    typeof (typingConfig as { difficulty?: unknown }).difficulty === "string"
-      ? ((typingConfig as { difficulty: string }).difficulty as "Base" | "Intermediate" | "Extreme")
-      : "Base";
-
-  const prioritisationConfig = settings.prioritisation;
-  const rawPrioritisationScoringMode =
-    prioritisationConfig &&
-    typeof prioritisationConfig === "object" &&
-    "scoringMode" in prioritisationConfig &&
-    typeof (prioritisationConfig as { scoringMode?: unknown }).scoringMode === "string"
-      ? (prioritisationConfig as { scoringMode: string }).scoringMode
-      : "Basic";
-  const prioritisationScoringMode: "Basic" | "Advanced" =
-    rawPrioritisationScoringMode === "Advanced" ? "Advanced" : "Basic";
+function toDraft(
+  campaign: HiringManagerCampaignDetail,
+  assessments: HiringManagerAssessment[]
+): CampaignDraft {
+  const slugs = campaign.linkedAssessmentSlugs;
+  const weights = campaign.resolvedStackSummary?.assessments ?? [];
+  const equalShare = Math.floor(100 / slugs.length);
+  const remainder = 100 - equalShare * slugs.length;
 
   return {
-    assessmentSlugs,
-    assessmentWeights:
-      Object.keys(weights).length > 0
-        ? weights
-        : assessmentSlugs.reduce<Record<string, number>>((acc, slug, index, slugs) => {
-            const baseWeight = Math.floor(100 / slugs.length);
-            const remainder = 100 - baseWeight * slugs.length;
-            acc[slug] = baseWeight + (index < remainder ? 1 : 0);
-            return acc;
-          }, {}),
-    assessmentVersions,
-    typingDifficulty,
-    prioritisationScoringMode,
+    campaignName: campaign.name,
+    roleTitle: campaign.role,
+    location: campaign.site ?? "",
     deliveryMode: deliveryModeFromCampaign(campaign.deliveryMode),
+    candidateVolume: String(campaign.expectedCandidates ?? 1),
+    startDate: toDateField(campaign.startsOn),
+    endDate: toDateField(campaign.endsOn),
+    assessmentSlugs: slugs,
+    // Campaigns from before weights were saved score every assessment equally.
+    assessmentWeights: Object.fromEntries(
+      slugs.map((slug, index) => [
+        slug,
+        weights.find((item) => item.slug === slug)?.weight ??
+          equalShare + (index < remainder ? 1 : 0),
+      ])
+    ),
+    assessmentVersions: Object.fromEntries(
+      slugs.map((slug) => [
+        slug,
+        assessments
+          .find((assessment) => assessment.slug === slug)
+          ?.availableVersions.find(
+            (version) => version.releaseId === campaign.assessmentReleaseIds?.[slug]
+          )?.version ?? preferredAssessmentReleaseVersion(slug),
+      ])
+    ),
+    assessmentThresholds: {},
+    typingDifficulty: "Base",
+    prioritisationScoringMode: "Basic",
   };
 }
 
@@ -131,9 +131,17 @@ export function HiringManagerCampaignEditView({
     };
   }, [campaignId]);
 
-  const initialStackDraft = useMemo(
-    () => (campaign ? buildInitialStackDraft(campaign) : null),
-    [campaign]
+  const editing = useMemo(
+    () =>
+      campaign
+        ? {
+            campaignId,
+            draft: toDraft(campaign, assessments),
+            deliveryLocked: isLiveCampaign(campaign),
+            assessmentsLocked: campaign.assessmentsLocked ?? false,
+          }
+        : null,
+    [assessments, campaign, campaignId]
   );
 
   if (isLoading) {
@@ -144,7 +152,7 @@ export function HiringManagerCampaignEditView({
     );
   }
 
-  if (!campaign) {
+  if (!campaign || !editing) {
     return (
       <div className="space-y-4">
         <Button variant="outline" asChild>
@@ -160,7 +168,7 @@ export function HiringManagerCampaignEditView({
     );
   }
 
-  if (campaign.sessions > 0) {
+  if (isArchivedCampaign(campaign)) {
     return (
       <div className="max-w-3xl space-y-4">
         <Button variant="outline" asChild>
@@ -170,7 +178,7 @@ export function HiringManagerCampaignEditView({
           </Link>
         </Button>
         <div className={cn(portalAlertErrorClass, "p-4 text-sm leading-relaxed")}>
-          Delete all sessions before editing the assessment stack for this campaign.
+          This campaign has been deleted, so it can&apos;t be changed.
         </div>
       </div>
     );
@@ -181,7 +189,7 @@ export function HiringManagerCampaignEditView({
       <HiringManagerPageHeader
         eyebrow="Campaign editing"
         title={`Edit ${campaign.name}`}
-        description="Change which assessments run and how they are weighted. Delivery mode and other campaign details stay unchanged."
+        description="Change the name, role, dates and location at any time. Assessments and weights lock when the first candidate starts."
         icon={Pencil}
         action={
           <Button variant="outline" asChild>
@@ -193,18 +201,12 @@ export function HiringManagerCampaignEditView({
         }
       />
 
-      {initialStackDraft ? (
-        <PortalPanel className={portalPanelNestedClass}>
-          <HiringManagerCampaignBuilder
-            mode="edit-stack"
-            campaignId={campaignId}
-            initialStackDraft={initialStackDraft}
-            assessments={assessments}
-            allowRemoteDelivery={allowRemoteDelivery}
-            allowHybridDelivery={allowHybridDelivery}
-          />
-        </PortalPanel>
-      ) : null}
+      <HiringManagerCampaignBuilder
+        editing={editing}
+        assessments={assessments}
+        allowRemoteDelivery={allowRemoteDelivery}
+        allowHybridDelivery={allowHybridDelivery}
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ClientAccessCode,
-  ClientCampaignApprovalItem,
+  ClientCampaignListItem,
   ClientContract,
   ClientDashboardSummary,
   ClientHiringManagerSeat,
@@ -30,7 +30,7 @@ export type ClientEntitlements = BackendClientEntitlements;
 
 type ClientPortalContextValue = {
   summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignApprovalItem[];
+  campaigns: ClientCampaignListItem[];
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
   sharedCandidates: ClientSharedCandidate[];
@@ -41,16 +41,13 @@ type ClientPortalContextValue = {
   sharedLoading: boolean;
   entitlementsLoading: boolean;
   upgradeRequestsLoading: boolean;
-  reviewingId: string | null;
   reviewingCandidateId: string | null;
   codeBusy: string | null;
   inviteBusy: string | null;
   releasingManagerId: string | null;
-  approvalModeBusy: boolean;
   submittingUpgrade: boolean;
   error: string | null;
   setError: (message: string | null) => void;
-  pendingCampaigns: ClientCampaignApprovalItem[];
   activeHiringManagers: ClientHiringManagerSeat[];
   previousHiringManagers: ClientHiringManagerSeat[];
   pendingSharedCandidates: ClientSharedCandidate[];
@@ -64,7 +61,6 @@ type ClientPortalContextValue = {
     payload: ClientUpgradeRequestPayload;
     priority?: "low" | "normal" | "high" | "urgent";
   }) => Promise<ClientUpgradeRequestRecord>;
-  reviewCampaign: (campaignId: string, decision: "approved" | "rejected") => Promise<void>;
   updateSharedCandidateStatus: (
     id: string,
     reviewStatus: ClientSharedCandidate["reviewStatus"]
@@ -78,7 +74,6 @@ type ClientPortalContextValue = {
     accessCodeDocumentId?: string,
   ) => Promise<{ inviteAcceptUrl: string | null }>;
   releaseHiringManager: (manager: ClientHiringManagerSeat) => Promise<any>;
-  updateApprovalMode: (checked: boolean) => Promise<void>;
   updateAutoRenew: (checked: boolean) => Promise<void>;
   autoRenewBusy: boolean;
   redirectToBillingPortal: () => Promise<void>;
@@ -86,7 +81,7 @@ type ClientPortalContextValue = {
 
 export type ClientOverviewData = {
   summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignApprovalItem[];
+  campaigns: ClientCampaignListItem[];
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
 };
@@ -135,7 +130,7 @@ async function fetchOverviewCached(force = false) {
 
 export function useClientPortalState(): ClientPortalContextValue {
   const [summary, setSummary] = useState<ClientDashboardSummary | null>(null);
-  const [campaigns, setCampaigns] = useState<ClientCampaignApprovalItem[]>([]);
+  const [campaigns, setCampaigns] = useState<ClientCampaignListItem[]>([]);
   const [accessCodes, setAccessCodes] = useState<ClientAccessCode[]>([]);
   const [hiringManagers, setHiringManagers] = useState<ClientHiringManagerSeat[]>([]);
   const [sharedCandidates, setSharedCandidates] = useState<ClientSharedCandidate[]>([]);
@@ -148,22 +143,15 @@ export function useClientPortalState(): ClientPortalContextValue {
   const [sharedLoading, setSharedLoading] = useState(true);
   const [entitlementsLoading, setEntitlementsLoading] = useState(false);
   const [upgradeRequestsLoading, setUpgradeRequestsLoading] = useState(false);
-  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [reviewingCandidateId, setReviewingCandidateId] = useState<string | null>(null);
   const [codeBusy, setCodeBusy] = useState<string | null>(null);
   const [inviteBusy, setInviteBusy] = useState<string | null>(null);
   const [releasingManagerId, setReleasingManagerId] = useState<string | null>(null);
-  const [approvalModeBusy, setApprovalModeBusy] = useState(false);
   const [autoRenewBusy, setAutoRenewBusy] = useState(false);
   const [submittingUpgrade, setSubmittingUpgrade] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const entitlementsLoadIdRef = useRef(0);
   const upgradeRequestsLoadIdRef = useRef(0);
-
-  const pendingCampaigns = useMemo(
-    () => campaigns.filter((c) => c.approvalStatus === "Pending approval"),
-    [campaigns]
-  );
 
   const activeHiringManagers = useMemo(
     () => hiringManagers.filter((m) => m.status !== "previous"),
@@ -313,30 +301,6 @@ export function useClientPortalState(): ClientPortalContextValue {
   useEffect(() => {
     void loadOverview(false);
   }, [loadOverview]);
-
-  const reviewCampaign = async (campaignId: string, decision: "approved" | "rejected") => {
-    setReviewingId(campaignId);
-    try {
-      const response = await fetch(`/api/client/campaign-approvals/${campaignId}/review`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({ decision }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Campaign could not be reviewed");
-      }
-      invalidateClientOverviewCache();
-      await loadOverview(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Campaign could not be reviewed");
-    } finally {
-      setReviewingId(null);
-    }
-  };
 
   const updateSharedCandidateStatus = async (
     id: string,
@@ -491,33 +455,6 @@ export function useClientPortalState(): ClientPortalContextValue {
     }
   };
 
-  const updateApprovalMode = async (checked: boolean) => {
-    setApprovalModeBusy(true);
-    try {
-      const clientDocumentId = summary?.client?.documentId;
-      if (!clientDocumentId) {
-        throw new Error("Client account could not be resolved");
-      }
-
-      const mode = checked ? "auto_approve" : "require_approval";
-      const response = await fetch("/api/client/approval-mode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, clientDocumentId }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Approval mode could not be updated");
-      }
-      invalidateClientOverviewCache();
-      await loadOverview(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Approval mode could not be updated");
-    } finally {
-      setApprovalModeBusy(false);
-    }
-  };
-
   const updateAutoRenew = async (checked: boolean) => {
     setAutoRenewBusy(true);
     try {
@@ -606,16 +543,13 @@ export function useClientPortalState(): ClientPortalContextValue {
     sharedLoading,
     entitlementsLoading,
     upgradeRequestsLoading,
-    reviewingId,
     reviewingCandidateId,
     codeBusy,
     inviteBusy,
     releasingManagerId,
-    approvalModeBusy,
     submittingUpgrade,
     error,
     setError,
-    pendingCampaigns,
     activeHiringManagers,
     previousHiringManagers,
     pendingSharedCandidates,
@@ -626,14 +560,12 @@ export function useClientPortalState(): ClientPortalContextValue {
     loadUpgradeRequests,
     markUpgradeRequestPaid,
     submitUpgradeRequest,
-    reviewCampaign,
     updateSharedCandidateStatus,
     reopenSharedCandidateStatus,
     generateSeatCode,
     refreshSeatCode,
     sendSeatInvite,
     releaseHiringManager,
-    updateApprovalMode,
     updateAutoRenew,
     autoRenewBusy,
     redirectToBillingPortal,

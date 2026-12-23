@@ -67,11 +67,9 @@ type ClientDetails = {
   primaryContactPhone: string;
   address: string;
   timeZone: string;
-  campaignApprovalMode: "auto_approve" | "require_approval";
   onboardingCompleted: boolean;
   createdAt: string | null;
   updatedAt: string | null;
-  pendingCampaignApprovals: number;
   hasClientContact: boolean;
   clientInviteStatus: "none" | "available" | "used" | "expired" | "revoked";
   clientInviteExpiresAt: string | null;
@@ -88,7 +86,7 @@ type ClientDetails = {
     effectiveAssessmentDataRetentionMonths?: number;
   } | null;
   users: Array<{ id: string; name: string; email: string; role: string; status: string }>;
-  campaigns: Array<{ id: string; title: string; status: string; approvalStatus: string; createdAt: string | null }>;
+  campaigns: Array<{ id: string; title: string; status: string; createdAt: string | null }>;
   accessCodes: Array<{ id: string; status: string; targetRole: string; expiresAt: string | null; createdAt: string | null }>;
 };
 
@@ -537,7 +535,7 @@ export function AdminClientDetailContent() {
         </TabsList>
 
         <TabsContent value="summary" className="mt-6 space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-3">
             <AdminStatTile
               label="Contract state"
               value={client.billingStatus}
@@ -547,11 +545,6 @@ export function AdminClientDetailContent() {
               label="Hiring manager seats"
               value={`${client.seatsUsed} / ${client.seatsAllowed}`}
               detail="Active HM occupants against reusable seats"
-            />
-            <AdminStatTile
-              label="Pending approvals"
-              value={client.pendingCampaignApprovals}
-              detail={client.campaignApprovalMode === "require_approval" ? "Client approval required" : "Auto-approved"}
             />
             <AdminStatTile
               label="Contract end"
@@ -816,7 +809,7 @@ export function AdminClientDetailContent() {
               id: campaign.id,
               primary: campaign.title,
               secondary: `Created ${formatDate(campaign.createdAt)}`,
-              badge: campaign.approvalStatus,
+              badge: campaign.status,
             }))}
           />
         </TabsContent>

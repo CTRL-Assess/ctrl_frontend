@@ -11,6 +11,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Radio,
   RefreshCw,
   Trash2,
   Users,
@@ -27,12 +28,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { getAssessmentCatalogueIcon } from "@/assessments/plugins/display";
 import { AssessmentOverallScoreCell } from "@/components/dashboard/assessment-overall-score-cell";
 import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
@@ -74,9 +69,10 @@ import {
   portalTableShellClass,
 } from "@/components/dashboard/portal/portal-design-tokens";
 import {
-  canCreateSessionForCampaign,
-  getSessionCreationApprovalError,
-} from "@/lib/hiring-manager/campaign-session-approval";
+  deleteCampaignWarning,
+  isArchivedCampaign,
+  isLiveCampaign,
+} from "@/lib/hiring-manager/campaign-status";
 import { getAssessmentSettingsSummary } from "@/lib/hiring-manager/assessment-settings-display";
 import {
   formatInviteStatusLabel,
@@ -132,6 +128,7 @@ export function HiringManagerCampaignDetailView({
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isGoingLive, setIsGoingLive] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isCreateSessionOpen, setIsCreateSessionOpen] = useState(false);
@@ -200,17 +197,15 @@ export function HiringManagerCampaignDetailView({
     if (
       searchParams.get("create") === "1" &&
       campaign &&
-      canCreateSessionForCampaign(campaign.approvalStatus)
+      isLiveCampaign(campaign)
     ) {
       setIsCreateSessionOpen(true);
     }
   }, [campaign, searchParams]);
 
-  const canEditAssessmentStack = campaign?.sessions === 0;
-  const canCreateSession = campaign
-    ? canCreateSessionForCampaign(campaign.approvalStatus)
-    : false;
-  const wasJustCreated = searchParams.get("created") === "1";
+  const canCreateSession = campaign ? isLiveCampaign(campaign) : false;
+  const justCreated = searchParams.get("created");
+  const editHref = `/hiring-manager-dashboard/campaigns/${campaignId}/edit`;
 
   const campaignCandidateCapacity = useMemo(
     () =>
@@ -230,23 +225,19 @@ export function HiringManagerCampaignDetailView({
   const workItems = useMemo((): PortalWorkQueueItem[] => {
     if (!campaign) return [];
     const items: PortalWorkQueueItem[] = [];
-    const approval = (campaign.approvalStatus ?? "").toLowerCase();
 
-    if (approval.includes("pending")) {
+    if (campaign.status === "Draft" && campaign.assessmentStack.length === 0) {
       items.push({
-        id: "awaiting-approval",
-        title: "Waiting for client approval",
-        reason: "Session creation stays locked until the client approves this campaign.",
-        href: tabHref("overview"),
-        actionLabel: "View status",
+        id: "choose-assessments",
+        title: "Choose the assessments",
+        reason: "A campaign needs at least one assessment before it can go live.",
+        href: editHref,
+        actionLabel: "Choose",
         priority: "attention",
       });
     }
 
-    if (
-      canCreateSessionForCampaign(campaign.approvalStatus) &&
-      campaign.assessmentSessions.length === 0
-    ) {
+    if (isLiveCampaign(campaign) && campaign.assessmentSessions.length === 0) {
       items.push({
         id: "create-first-session",
         title: "Create the first delivery session",
@@ -277,7 +268,7 @@ export function HiringManagerCampaignDetailView({
     }
 
     return items;
-  }, [campaign, tabHref]);
+  }, [campaign, editHref, tabHref]);
 
   const selectTab = (tab: CampaignWorkspaceTab) => {
     setActiveTab(tab);
@@ -305,6 +296,23 @@ export function HiringManagerCampaignDetailView({
         { scroll: false }
       );
       void loadCampaign(true);
+    }
+  };
+
+  const goLive = async () => {
+    setIsGoingLive(true);
+    setError(null);
+    try {
+      await HiringManagerPortalClientService.goLive(campaignId);
+      await loadCampaign(true);
+    } catch (goLiveError) {
+      setError(
+        goLiveError instanceof Error
+          ? goLiveError.message
+          : "Campaign could not go live."
+      );
+    } finally {
+      setIsGoingLive(false);
     }
   };
 
@@ -365,14 +373,18 @@ export function HiringManagerCampaignDetailView({
     );
   }
 
-  const approvalLower = (campaign.approvalStatus ?? "").toLowerCase();
-  const approvalTone = approvalLower.includes("pending")
-    ? "attention"
-    : approvalLower.includes("approved")
-      ? "complete"
-      : approvalLower.includes("reject")
-        ? "critical"
-        : "neutral";
+  const isDraft = campaign.status === "Draft";
+  const goLiveButton = (
+    <Button
+      type="button"
+      onClick={() => void goLive()}
+      disabled={isGoingLive || campaign.assessmentStack.length === 0}
+      className={cn(portalPrimaryButtonClass, "h-11")}
+    >
+      <Radio className="mr-2 h-4 w-4" aria-hidden="true" />
+      {isGoingLive ? "Going live…" : "Go live"}
+    </Button>
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
@@ -383,13 +395,19 @@ export function HiringManagerCampaignDetailView({
         </Link>
       </Button>
 
-      {wasJustCreated && campaign.approvalStatus === "Pending approval" ? (
+      {isDraft && justCreated ? (
         <p
           className={cn(portalAlertInfoClass, "text-xs leading-5")}
           aria-live="polite"
         >
-          Campaign created and sent for client approval. Session creation unlocks
-          after approval.
+          {justCreated === "not-live"
+            ? "Your campaign is saved as a draft, but it couldn't go live. Try Go live again."
+            : "Saved as a draft. Go live when you're ready to add sessions and invite candidates."}
+        </p>
+      ) : null}
+      {isArchivedCampaign(campaign) ? (
+        <p className={cn(portalAlertInfoClass, "text-xs leading-5")}>
+          This campaign has been deleted. Its results are kept until their deletion date.
         </p>
       ) : null}
       {error ? <HmErrorBanner>{error}</HmErrorBanner> : null}
@@ -399,16 +417,10 @@ export function HiringManagerCampaignDetailView({
         title={campaign.name}
         description={`${campaign.role} · ${campaign.location}`}
         status={
-          <>
-            <PortalStatusBadge
-              label={campaign.status ?? "Unknown"}
-              tone="active"
-            />
-            <PortalStatusBadge
-              label={campaign.approvalStatus ?? "Unknown"}
-              tone={approvalTone}
-            />
-          </>
+          <PortalStatusBadge
+            label={campaign.status}
+            tone={canCreateSession ? "active" : "neutral"}
+          />
         }
         metadata={[
           { label: "Starts", value: campaign.startDate },
@@ -416,9 +428,11 @@ export function HiringManagerCampaignDetailView({
           { label: "Next", value: campaign.nextMilestone },
         ]}
         action={
-          <TooltipProvider>
+          isArchivedCampaign(campaign) ? undefined : (
             <div className="flex flex-col gap-2 sm:items-end">
-              {canCreateSession ? (
+              {isDraft ? (
+                goLiveButton
+              ) : (
                 <Button
                   type="button"
                   onClick={openCreateSession}
@@ -427,27 +441,6 @@ export function HiringManagerCampaignDetailView({
                   <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
                   Create session
                 </Button>
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex cursor-not-allowed">
-                      <Button
-                        type="button"
-                        disabled
-                        className={cn(
-                          portalPrimaryButtonClass,
-                          "h-11 disabled:cursor-not-allowed disabled:opacity-50"
-                        )}
-                      >
-                        <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Create session
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">
-                    {getSessionCreationApprovalError(campaign.approvalStatus)}
-                  </TooltipContent>
-                </Tooltip>
               )}
 
               <div
@@ -455,34 +448,12 @@ export function HiringManagerCampaignDetailView({
                 aria-label="Campaign actions"
                 className="flex flex-wrap gap-2 sm:justify-end"
               >
-                {canEditAssessmentStack ? (
-                  <Button asChild variant="outline" size="sm" className="h-9">
-                    <Link href={`/hiring-manager-dashboard/campaigns/${campaignId}/edit`}>
-                      <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
-                      Edit
-                    </Link>
-                  </Button>
-                ) : (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="inline-flex cursor-not-allowed">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled
-                          className="h-9 disabled:cursor-not-allowed"
-                        >
-                          <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
-                          Edit
-                        </Button>
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">
-                      Campaigns cannot be edited once a session exists.
-                    </TooltipContent>
-                  </Tooltip>
-                )}
+                <Button asChild variant="outline" size="sm" className="h-9">
+                  <Link href={editHref}>
+                    <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Edit
+                  </Link>
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
@@ -509,7 +480,7 @@ export function HiringManagerCampaignDetailView({
                 </Button>
               </div>
             </div>
-          </TooltipProvider>
+          )
         }
       />
 
@@ -547,8 +518,12 @@ export function HiringManagerCampaignDetailView({
             title="What to do next"
             description="The single next actions that move this campaign forward."
             items={workItems}
-            emptyTitle="Campaign is on track"
-            emptyDescription="Create sessions, invite candidates, or wait for completions — nothing needs you right now."
+            emptyTitle={isDraft ? "Ready to go live" : "Campaign is on track"}
+            emptyDescription={
+              isDraft
+                ? "Go live when you want to add sessions and invite candidates."
+                : "Create sessions, invite candidates, or wait for completions — nothing needs you right now."
+            }
           />
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -560,7 +535,7 @@ export function HiringManagerCampaignDetailView({
             <PortalStatTile
               label="Candidates"
               value={campaign.joinedCandidates.length}
-              detail={`of ${campaign.candidateCount} planned`}
+              detail={`of ${campaign.expectedCandidates ?? campaign.candidateCount} expected`}
             />
             <PortalStatTile
               label="Session capacity"
@@ -636,9 +611,7 @@ export function HiringManagerCampaignDetailView({
                 Create session
               </Button>
             ) : (
-              <p className={cn(portalAlertInfoClass, "max-w-md text-xs leading-5")}>
-                {getSessionCreationApprovalError(campaign.approvalStatus)}
-              </p>
+              isDraft && goLiveButton
             )}
           </div>
 
@@ -648,7 +621,9 @@ export function HiringManagerCampaignDetailView({
               description={
                 canCreateSession
                   ? "Create the first session — delivery format and capacity carry into the form."
-                  : "Session creation becomes available when this campaign is approved."
+                  : isDraft
+                    ? "You can add sessions once this campaign is live."
+                    : "This campaign had no sessions."
               }
               icon={Calendar}
               action={
@@ -840,7 +815,7 @@ export function HiringManagerCampaignDetailView({
           {campaign.assessmentStack.length === 0 ? (
             <PortalEmptyState
               title="No assessments linked"
-              description="Attach assessments when editing the campaign before sessions are created."
+              description="Choose them by editing the campaign."
               icon={ClipboardList}
             />
           ) : (
@@ -898,8 +873,8 @@ export function HiringManagerCampaignDetailView({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {campaign.name}?</AlertDialogTitle>
             <AlertDialogDescription className="leading-6">
-              This permanently removes the campaign, its sessions, and linked candidate
-              application records. This action cannot be undone.
+              {deleteCampaignWarning(campaign.unfinishedCandidates ?? 0)} You can&apos;t undo
+              this.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

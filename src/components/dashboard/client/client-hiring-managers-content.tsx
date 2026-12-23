@@ -315,9 +315,6 @@ export function ClientHiringManagersContent() {
                           {campaign.campaignStatus}
                         </Badge>
                         <Badge variant="secondary" className="rounded-md px-2 py-0.5 text-xs">
-                          {campaign.approvalStatus}
-                        </Badge>
-                        <Badge variant="secondary" className="rounded-md px-2 py-0.5 text-xs">
                           {campaign.candidatesOnboarded} candidates
                         </Badge>
                       </div>

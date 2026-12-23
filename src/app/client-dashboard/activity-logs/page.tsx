@@ -182,7 +182,7 @@ export default function ActivityLogsPage() {
     <div className="space-y-6">
       <ClientPageHeader
         title="Activity logs"
-        description="Configuration, approval, access and account activity for your organisation."
+        description="Configuration, access and account activity for your organisation."
         notice={error ? <ClientErrorBanner>{error}</ClientErrorBanner> : null}
       />
 

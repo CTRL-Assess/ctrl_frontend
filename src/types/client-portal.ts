@@ -1,11 +1,8 @@
 import type { HiringManagerCampaignListItem } from "@/types/hiring-manager.types";
 
-export type ClientCampaignApprovalItem = HiringManagerCampaignListItem & {
+export type ClientCampaignListItem = HiringManagerCampaignListItem & {
   createdAt?: string;
   createdBy: string;
-  approvalNote?: string | null;
-  /** Delivery stage worded for the client; `status` keeps the HM workflow term. */
-  clientStage: "Not started" | "Running" | "Archived";
 };
 
 export type ClientContract = {
@@ -23,7 +20,6 @@ export type ClientDashboardSummary = {
   client?: {
     documentId?: string;
     name?: string;
-    campaignApprovalMode?: "auto_approve" | "require_approval";
     features?: Record<string, unknown> | null;
     stripeCustomerId?: string | null;
     stripeSubscriptionId?: string | null;
@@ -35,7 +31,6 @@ export type ClientDashboardSummary = {
   };
   availableAccessCodes: number;
   candidatesPendingReview: number;
-  campaignsPendingApproval: number;
   activeContract?: ClientContract | null;
 };
 
@@ -51,7 +46,7 @@ export type ClientSharedCandidate = {
   role: string;
 };
 
-export type ClientCampaignWorkspace = ClientCampaignApprovalItem & {
+export type ClientCampaignWorkspace = ClientCampaignListItem & {
   startDate?: string | null;
   endDate?: string | null;
   location?: string | null;
@@ -108,14 +103,13 @@ export type ClientHiringManagerSeat = {
     name: string;
     jobRole: string;
     campaignStatus: string;
-    approvalStatus: string;
     candidatesOnboarded: number;
   }>;
 };
 
 export type ClientOverviewData = {
   summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignApprovalItem[];
+  campaigns: ClientCampaignListItem[];
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
 };

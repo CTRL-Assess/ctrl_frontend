@@ -4,17 +4,21 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth/next-auth-options";
 import { applyRateLimit, extractClientIp } from "@/lib/security/api-rate-limit";
 import { recruitmentIdempotencyKey } from "@/lib/firebase-recruitment-api";
+import { readCampaignChanges } from "@/lib/hiring-manager/campaign-details";
 import {
   requireFirebaseRecruitmentSession,
   toHiringManagerCampaignDetail,
 } from "@/lib/firebase-recruitment-bff";
 import { invalidateHmOverviewServerCache } from "@/lib/portal-cache-invalidation";
 
-async function enforceRateLimit(request: NextRequest, action: "get" | "delete") {
+async function enforceRateLimit(
+  request: NextRequest,
+  action: "get" | "patch" | "delete",
+) {
   const session = await getServerSession(authOptions);
   const limiter = await applyRateLimit({
     key: `hm-campaign:${action}:${session?.user?.id ?? "anonymous"}:${extractClientIp(request)}`,
-    limit: action === "get" ? 40 : 8,
+    limit: action === "get" ? 40 : action === "patch" ? 20 : 8,
     windowMs: 60_000,
   });
 
@@ -50,6 +54,43 @@ export async function GET(
   }
 }
 
+/** Changes the name, role, dates, location or other details that were sent. */
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ campaignId: string }> }
+) {
+  try {
+    const { context: actor, recruitment } =
+      await requireFirebaseRecruitmentSession("hiring_manager");
+
+    const crossOriginResponse = rejectMutatingCrossOrigin(request);
+    if (crossOriginResponse) return crossOriginResponse;
+
+    const limited = await enforceRateLimit(request, "patch");
+    if (limited) return limited;
+
+    const input = readCampaignChanges(await request.json().catch(() => null));
+    if ("error" in input) {
+      return NextResponse.json({ error: input.error }, { status: 400 });
+    }
+
+    const { campaignId } = await context.params;
+    const { version } = (await recruitment.getCampaign(campaignId)).campaign;
+    await recruitment.updateCampaign(campaignId, {
+      ...input.changes,
+      expectedVersion: version,
+      idempotencyKey: recruitmentIdempotencyKey("campaign:update", actor.userId, {
+        campaignId,
+        version,
+        changes: input.changes,
+      }),
+    });
+    return NextResponse.json({ data: { updated: true } });
+  } catch (error) {
+    return handleBffRouteError(error, "Campaign could not be updated");
+  }
+}
+
 export async function DELETE(
   request: NextRequest,
   context: { params: Promise<any> }
@@ -80,6 +121,6 @@ export async function DELETE(
     );
     return NextResponse.json({ data: { deleted: true } });
   } catch (error) {
-    return handleBffRouteError(error, "Campaign could not be loaded");
+    return handleBffRouteError(error, "Campaign could not be deleted");
   }
 }

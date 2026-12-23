@@ -1,3 +1,4 @@
+import type { CampaignDetailsInput } from "@/lib/hiring-manager/campaign-details";
 import type {
   RejectionEmailResult,
   RejectionMessage,
@@ -184,6 +185,30 @@ export class HiringManagerPortalClientService {
       method: "DELETE",
     });
     await readJson<{ data?: unknown; error?: string }>(response);
+    this.invalidate();
+  }
+
+  static async goLive(campaignId: string): Promise<void> {
+    await readJson(
+      await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/go-live`, {
+        method: "POST",
+      }),
+    );
+    this.invalidate();
+  }
+
+  /** Saves only the details that are passed in. */
+  static async updateCampaign(
+    campaignId: string,
+    changes: Partial<CampaignDetailsInput>,
+  ): Promise<void> {
+    await readJson(
+      await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(changes),
+      }),
+    );
     this.invalidate();
   }
 

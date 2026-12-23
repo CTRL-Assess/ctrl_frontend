@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +19,7 @@ import {
   Check,
   Lock,
   Unlock,
+  Radio,
   Save,
   Timer,
 } from "lucide-react";
@@ -30,7 +31,8 @@ import {
   HiringManagerPortalClientService,
   type HiringManagerCampaignListItem,
 } from "@/services/hiring-manager-portal-client.service";
-import { canCreateSessionForCampaign } from "@/lib/hiring-manager/campaign-session-approval";
+import type { CampaignDetailsInput } from "@/lib/hiring-manager/campaign-details";
+import { isLiveCampaign } from "@/lib/hiring-manager/campaign-status";
 import {
   portalAlertErrorClass,
   portalAlertInfoClass,
@@ -55,16 +57,14 @@ interface CampaignBuilderProps {
   assessments: HiringManagerAssessment[];
   allowRemoteDelivery?: boolean;
   allowHybridDelivery?: boolean;
-  mode?: "create" | "edit-stack";
-  campaignId?: string;
-  initialStackDraft?: {
-    assessmentSlugs: string[];
-    assessmentWeights: Record<string, number>;
-    assessmentVersions: Record<string, string>;
-    assessmentThresholds?: Record<string, number>;
-    typingDifficulty: CampaignDraft["typingDifficulty"];
-    prioritisationScoringMode: CampaignDraft["prioritisationScoringMode"];
-    deliveryMode: CampaignDraft["deliveryMode"];
+  /** The campaign being changed. Without it, the form creates a new one. */
+  editing?: {
+    campaignId: string;
+    draft: CampaignDraft;
+    /** Delivery can only change while the campaign is a draft. */
+    deliveryLocked: boolean;
+    /** Someone has started, so assessments and weights can't change. */
+    assessmentsLocked: boolean;
   };
 }
 
@@ -77,13 +77,14 @@ type CreateCampaignResponse = {
 
 type DeliveryMode = "in_person" | "remote" | "hybrid";
 
-type CampaignDraft = {
+export type CampaignDraft = {
   campaignName: string;
   roleTitle: string;
   location: string;
   deliveryMode: DeliveryMode;
   candidateVolume: string;
   startDate: string;
+  endDate: string;
   assessmentSlugs: string[];
   assessmentWeights: Record<string, number>;
   assessmentVersions: Record<string, string>;
@@ -99,6 +100,7 @@ const emptyDraft: CampaignDraft = {
   deliveryMode: "in_person",
   candidateVolume: "100",
   startDate: "",
+  endDate: "",
   assessmentSlugs: [],
   assessmentWeights: {},
   assessmentVersions: {},
@@ -128,6 +130,8 @@ const DELIVERY_MODES: readonly {
     description: "Run on-site and remote sessions under one campaign.",
   },
 ];
+
+const saveButtonClass = "h-11 w-full disabled:cursor-not-allowed disabled:opacity-50";
 
 const CANDIDATE_VOLUME_PRESETS = [25, 50, 100, 250];
 
@@ -174,7 +178,7 @@ function removeRecordKey<T>(record: Record<string, T>, key: string) {
 
 function formatTotalDuration(seconds: number): string {
   if (!seconds) {
-    return "Set by backend configuration";
+    return "Depends on the assessments";
   }
 
   const minutes = Math.ceil(seconds / 60);
@@ -198,8 +202,36 @@ function ReviewRow({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function toStartDateTime(value: string) {
-  return new Date(`${value}T09:00:00`).toISOString();
+function toDetails(draft: CampaignDraft): CampaignDetailsInput {
+  return {
+    name: draft.campaignName.trim(),
+    jobRole: draft.roleTitle.trim(),
+    startDate: new Date(`${draft.startDate}T09:00:00`).toISOString(),
+    // The end date is the last day, so it runs to the end of it.
+    endDate: draft.endDate ? new Date(`${draft.endDate}T23:59:00`).toISOString() : null,
+    vacancyCount: Number.parseInt(draft.candidateVolume, 10),
+    location: includesOnSiteDelivery(draft.deliveryMode) ? draft.location.trim() : null,
+    assessmentMode: draft.deliveryMode,
+  };
+}
+
+/** The details that differ, so saving leaves everything else alone. */
+function changedDetails(from: CampaignDraft, to: CampaignDraft): Partial<CampaignDetailsInput> {
+  const before = toDetails(from);
+  return Object.fromEntries(
+    Object.entries(toDetails(to)).filter(
+      ([key, value]) => value !== before[key as keyof CampaignDetailsInput]
+    )
+  );
+}
+
+function assessmentsChanged(from: CampaignDraft, to: CampaignDraft): boolean {
+  const summary = (draft: CampaignDraft) =>
+    [...draft.assessmentSlugs]
+      .sort()
+      .map((slug) => `${slug}:${draft.assessmentWeights[slug]}:${draft.assessmentVersions[slug]}`)
+      .join();
+  return summary(from) !== summary(to);
 }
 
 function buildEqualWeights(slugs: string[]) {
@@ -218,19 +250,14 @@ export function HiringManagerCampaignBuilder({
   assessments,
   allowRemoteDelivery = false,
   allowHybridDelivery = false,
-  mode = "create",
-  campaignId,
-  initialStackDraft,
+  editing,
 }: CampaignBuilderProps) {
   const router = useRouter();
-  const isEditStackMode = mode === "edit-stack";
-  const [draft, setDraft] = useState<CampaignDraft>(emptyDraft);
+  const [draft, setDraft] = useState<CampaignDraft>(editing?.draft ?? emptyDraft);
   const [lockedSlugs, setLockedSlugs] = useState<string[]>([]);
-  const [step, setStep] = useState<"details" | "stack">(
-    isEditStackMode ? "stack" : "details"
-  );
+  const [step, setStep] = useState<"details" | "stack">("details");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [saving, setSaving] = useState<"draft" | "live" | "changes" | null>(null);
 
   const today = useMemo(() => {
     const now = new Date();
@@ -238,21 +265,6 @@ export function HiringManagerCampaignBuilder({
       .toISOString()
       .slice(0, 10);
   }, []);
-
-  useEffect(() => {
-    if (!isEditStackMode || !initialStackDraft) return;
-
-    setDraft((current) => ({
-      ...current,
-      assessmentSlugs: initialStackDraft.assessmentSlugs,
-      assessmentWeights: initialStackDraft.assessmentWeights,
-      assessmentVersions: initialStackDraft.assessmentVersions,
-      assessmentThresholds: initialStackDraft.assessmentThresholds ?? current.assessmentThresholds,
-      typingDifficulty: initialStackDraft.typingDifficulty,
-      prioritisationScoringMode: initialStackDraft.prioritisationScoringMode,
-      deliveryMode: initialStackDraft.deliveryMode,
-    }));
-  }, [initialStackDraft, isEditStackMode]);
 
   const selectedAssessments = useMemo(
     () =>
@@ -298,10 +310,14 @@ export function HiringManagerCampaignBuilder({
             },
           ]
         : []),
+      ...(draft.endDate && draft.startDate && draft.endDate < draft.startDate
+        ? [{ id: "end", label: "Choose an end date on or after the start date", met: false }]
+        : []),
     ],
     [
       draft.campaignName,
       draft.deliveryMode,
+      draft.endDate,
       draft.location,
       draft.roleTitle,
       draft.startDate,
@@ -325,11 +341,17 @@ export function HiringManagerCampaignBuilder({
     [assessmentWeightTotal, hasLoadedAssessments, selectedAssessments.length]
   );
 
-  const requirements = isEditStackMode
-    ? stackRequirements
-    : [...detailRequirements, ...stackRequirements];
+  const stackChanged = Boolean(editing && assessmentsChanged(editing.draft, draft));
+  const requirements =
+    editing && !stackChanged
+      ? detailRequirements
+      : [...detailRequirements, ...stackRequirements];
   const detailsComplete = detailRequirements.every((requirement) => requirement.met);
+  const stackComplete = stackRequirements.every((requirement) => requirement.met);
   const isReady = requirements.every((requirement) => requirement.met);
+  // Assessments can be chosen later, but any that are chosen must add up.
+  const canSaveDraft =
+    detailsComplete && (draft.assessmentSlugs.length === 0 || stackComplete);
 
   const updateDraft = <Key extends keyof CampaignDraft>(
     key: Key,
@@ -456,139 +478,102 @@ export function HiringManagerCampaignBuilder({
     setErrorMessage(null);
   };
 
-  const saveDraft = async () => {
-    setErrorMessage(null);
-
-    if (!isReady) {
-      const outstanding = requirements.find((requirement) => !requirement.met);
-      setErrorMessage(
-        outstanding
-          ? `${outstanding.label} before ${isEditStackMode ? "saving" : "creating the campaign"}.`
-          : "Finish the outstanding setup steps first."
-      );
-      if (!isEditStackMode && !detailsComplete) {
-        setStep("details");
-      }
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const perAssessmentSettings = selectedAssessments.reduce<Record<string, Record<string, unknown>>>(
-        (settings, assessment) => {
-          const version =
-            draft.assessmentVersions[assessment.slug] ??
-            defaultVersionFor(assessment);
-          settings[assessment.slug] = {
-            version,
+  /** The chosen assessments, their releases and weights, as the API takes them. */
+  const assessmentsBody = () => ({
+    assessmentDocumentIds: selectedAssessments
+      .map((assessment) => assessment.documentId)
+      .filter(Boolean),
+    assessmentSettings: {
+      weights: Object.fromEntries(
+        selectedAssessments.map(({ slug }) => [slug, draft.assessmentWeights[slug] ?? 0])
+      ),
+      ...Object.fromEntries(
+        selectedAssessments.map((assessment) => [
+          assessment.slug,
+          {
+            version:
+              draft.assessmentVersions[assessment.slug] ?? defaultVersionFor(assessment),
             threshold: draft.assessmentThresholds[assessment.slug] ?? 70,
             ...(assessment.slug === "typing" ? { difficulty: draft.typingDifficulty } : {}),
             ...(assessment.slug === "prioritisation"
               ? { scoringMode: draft.prioritisationScoringMode }
               : {}),
-          };
-          return settings;
-        },
-        {}
-      );
-
-      const assessmentSettings = {
-        weights: selectedAssessments.reduce<Record<string, number>>(
-          (weights, assessment) => {
-            weights[assessment.slug] = draft.assessmentWeights[assessment.slug] ?? 0;
-            return weights;
           },
-          {}
-        ),
-        ...perAssessmentSettings,
-      };
+        ])
+      ),
+    },
+  });
 
-      if (isEditStackMode) {
-        if (!campaignId) {
-          throw new Error("Campaign could not be identified.");
+  const saveChanges = async (campaign: NonNullable<CampaignBuilderProps["editing"]>) => {
+    const changes = changedDetails(campaign.draft, draft);
+    if (Object.keys(changes).length > 0) {
+      await HiringManagerPortalClientService.updateCampaign(campaign.campaignId, changes);
+    }
+    if (stackChanged) {
+      const response = await fetch(
+        `/api/hiring-manager/campaigns/${campaign.campaignId}/assessment-stack`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(assessmentsBody()),
         }
-
-        const response = await fetch(
-          `/api/hiring-manager/campaigns/${campaignId}/assessment-stack`,
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              assessmentDocumentIds: selectedAssessments
-                .map((assessment) => assessment.documentId)
-                .filter(Boolean),
-              assessmentSettings,
-              assessmentMode: draft.deliveryMode,
-            }),
-          }
-        );
-        const body = (await response.json().catch(() => ({}))) as CreateCampaignResponse;
-
-        if (!response.ok) {
-          throw new Error(body.error || "Assessment stack could not be updated.");
-        }
-
-        HiringManagerPortalClientService.invalidate();
-        router.refresh();
-        router.push(`/hiring-manager-dashboard/campaigns/${campaignId}`);
-        return;
-      }
-
-      const response = await fetch("/api/hiring-manager/campaigns", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: draft.campaignName.trim(),
-          jobRole: draft.roleTitle.trim(),
-          campaignType: "external",
-          startDate: toStartDateTime(draft.startDate),
-          vacancyCount: candidateVolume,
-          location: includesOnSiteDelivery(draft.deliveryMode) ? draft.location.trim() : "",
-          assessmentMode: draft.deliveryMode,
-          bypassEmailConfirmation: bypassesEmailConfirmation(draft.deliveryMode),
-          assessmentDocumentIds: selectedAssessments
-            .map((assessment) => assessment.documentId)
-            .filter(Boolean),
-          assessmentSettings,
-        }),
-      });
+      );
       const body = (await response.json().catch(() => ({}))) as CreateCampaignResponse;
-
       if (!response.ok) {
-        throw new Error(body.error || "Campaign could not be created.");
+        throw new Error(body.error || "The assessments could not be saved.");
       }
+    }
+    return `/hiring-manager-dashboard/campaigns/${campaign.campaignId}`;
+  };
 
-      const createdCampaign = body.data?.campaign;
-      const createdCampaignId = createdCampaign?.documentId ?? createdCampaign?.id;
-      if (!createdCampaign || !createdCampaignId) {
-        throw new Error("Campaign was created but its workspace could not be identified.");
-      }
+  const create = async (goLive: boolean) => {
+    const response = await fetch("/api/hiring-manager/campaigns", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...toDetails(draft),
+        campaignType: "external",
+        bypassEmailConfirmation: bypassesEmailConfirmation(draft.deliveryMode),
+        ...assessmentsBody(),
+        goLive,
+      }),
+    });
+    const body = (await response.json().catch(() => ({}))) as CreateCampaignResponse;
+    if (!response.ok) {
+      throw new Error(body.error || "Campaign could not be created.");
+    }
 
+    const campaign = body.data?.campaign;
+    const campaignId = campaign?.documentId ?? campaign?.id;
+    if (!campaign || !campaignId) {
+      throw new Error("Campaign was created but its workspace could not be identified.");
+    }
+    return (
+      `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignId)}` +
+      (isLiveCampaign(campaign)
+        ? "?tab=sessions&create=1"
+        : goLive
+          ? "?created=not-live"
+          : "?created=draft")
+    );
+  };
+
+  const save = async (action: "draft" | "live" | "changes") => {
+    setErrorMessage(null);
+    setSaving(action);
+    try {
+      const destination = editing
+        ? await saveChanges(editing)
+        : await create(action === "live");
       HiringManagerPortalClientService.invalidate();
       router.refresh();
-      if (!canCreateSessionForCampaign(createdCampaign.approvalStatus)) {
-        router.push(
-          "/hiring-manager-dashboard/campaigns/" +
-            encodeURIComponent(createdCampaignId) +
-            "?created=1"
-        );
-      } else {
-        router.push(
-          "/hiring-manager-dashboard/campaigns/" +
-            encodeURIComponent(createdCampaignId) +
-            "?tab=sessions&create=1"
-        );
-      }
+      router.push(destination);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : isEditStackMode
-            ? "Assessment stack could not be updated."
-            : "Campaign could not be created."
+        error instanceof Error ? error.message : "The campaign could not be saved."
       );
     } finally {
-      setIsSaving(false);
+      setSaving(null);
     }
   };
 
@@ -601,7 +586,7 @@ export function HiringManagerCampaignBuilder({
         <CardHeader className="border-b border-border p-5">
           <CardTitle className="text-base font-bold text-foreground">Campaign details</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Used across the client portal, candidate invites, and session planning.
+            Used in candidate invites and session planning.
           </p>
         </CardHeader>
         <CardContent className="grid gap-4 p-5 md:grid-cols-2">
@@ -671,11 +656,30 @@ export function HiringManagerCampaignBuilder({
               label="Planned start date"
               value={draft.startDate}
               onChange={(value) => updateDraft("startDate", value)}
-              min={today}
+              min={editing ? undefined : today}
             />
             <p className="text-xs leading-5 text-muted-foreground">
-              Sessions can be scheduled on any date once the campaign is live.
+              Sessions can be on this day or later, once the campaign is live.
             </p>
+          </div>
+          <div className="space-y-2">
+            <OptionalDateField
+              id="endDate"
+              label="End date (optional)"
+              value={draft.endDate}
+              onChange={(value) => updateDraft("endDate", value)}
+              min={draft.startDate || undefined}
+            />
+            {draft.endDate ? (
+              <Button
+                type="button"
+                variant="link"
+                onClick={() => updateDraft("endDate", "")}
+                className="h-auto p-0 text-xs"
+              >
+                Remove end date
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>
@@ -690,10 +694,11 @@ export function HiringManagerCampaignBuilder({
         <CardContent className="space-y-4 p-5">
           <div className="grid gap-2 sm:grid-cols-3">
             {DELIVERY_MODES.map((option) => {
+              const selected = draft.deliveryMode === option.id;
               const locked =
+                (editing?.deliveryLocked && !selected) ||
                 (option.id === "remote" && !allowRemoteDelivery) ||
                 (option.id === "hybrid" && !allowHybridDelivery);
-              const selected = draft.deliveryMode === option.id;
 
               return (
                 <button
@@ -724,7 +729,11 @@ export function HiringManagerCampaignBuilder({
             })}
           </div>
 
-          {!allowRemoteDelivery || !allowHybridDelivery ? (
+          {editing?.deliveryLocked ? (
+            <p className={cn(portalAlertInfoClass, "text-xs leading-5")}>
+              Delivery can&apos;t change once a campaign is live.
+            </p>
+          ) : !allowRemoteDelivery || !allowHybridDelivery ? (
             <p className={cn(portalAlertInfoClass, "text-xs leading-5")}>
               Remote and hybrid delivery need to be switched on for your organisation by a CTRL
               administrator.
@@ -773,6 +782,38 @@ export function HiringManagerCampaignBuilder({
           <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
+    </div>
+  );
+
+  const backToDetails = (
+    <div className="flex justify-start">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setStep("details")}
+        className="h-10 px-4"
+      >
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+        Back to campaign details
+      </Button>
+    </div>
+  );
+
+  const lockedStackPanel = (
+    <div className="space-y-5">
+      <Card className={portalHeroPanelClass}>
+        <CardHeader className="border-b border-border p-5">
+          <CardTitle className="text-base font-bold text-foreground">Assessments</CardTitle>
+        </CardHeader>
+        <CardContent className="p-5">
+          <p className={cn(portalAlertInfoClass, "flex items-start gap-2 text-sm leading-6")}>
+            <Lock className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+            A candidate has started, so the assessments and weights can&apos;t change. This keeps
+            everyone scored in the same way.
+          </p>
+        </CardContent>
+      </Card>
+      {backToDetails}
     </div>
   );
 
@@ -1093,92 +1134,90 @@ export function HiringManagerCampaignBuilder({
         </CardContent>
       </Card>
 
-      {!isEditStackMode ? (
-        <div className="flex justify-start">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setStep("details")}
-            className="h-10 px-4"
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-            Back to campaign details
-          </Button>
-        </div>
-      ) : null}
+      {backToDetails}
     </div>
   );
 
   return (
     <div className="space-y-5">
-      {!isEditStackMode ? (
-        <PortalStepper
-          label="Campaign setup steps"
-          activeId={step}
-          onSelect={(id) => setStep(id as "details" | "stack")}
-          steps={[
-            {
-              id: "details",
-              label: "Campaign details",
-              description: "Role, volume, delivery",
-              complete: detailsComplete,
-            },
-            {
-              id: "stack",
-              label: "Assessments",
-              description: "Stack and weighting",
-              complete: stackRequirements.every((requirement) => requirement.met),
-            },
-          ]}
-        />
-      ) : null}
+      <PortalStepper
+        label={editing ? "Campaign sections" : "Campaign setup steps"}
+        activeId={step}
+        onSelect={(id) => setStep(id as "details" | "stack")}
+        steps={[
+          {
+            id: "details",
+            label: "Campaign details",
+            description: "Role, dates, delivery",
+            complete: detailsComplete,
+          },
+          {
+            id: "stack",
+            label: "Assessments",
+            description: "Stack and weighting",
+            complete: stackComplete,
+          },
+        ]}
+      />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:items-start">
-        {step === "details" && !isEditStackMode ? detailsPanel : stackPanel}
+        {step === "details"
+          ? detailsPanel
+          : editing?.assessmentsLocked
+            ? lockedStackPanel
+            : stackPanel}
 
         <section className="space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:overscroll-contain">
           <Card className={portalHeroPanelClass}>
             <CardHeader className="border-b border-border p-5">
               <CardTitle className="text-base font-bold text-foreground">
-                {isEditStackMode ? "Stack review" : "Campaign review"}
+                Campaign review
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 p-5">
-              {!isEditStackMode ? (
-                <dl className="divide-y divide-border">
+              <dl className="divide-y divide-border">
+                <ReviewRow
+                  label="Campaign"
+                  value={draft.campaignName.trim() || "Not set"}
+                />
+                <ReviewRow label="Role" value={draft.roleTitle.trim() || "Not set"} />
+                <ReviewRow
+                  label="Candidates"
+                  value={hasValidCandidateVolume ? candidateVolume : "Not set"}
+                />
+                <ReviewRow
+                  label="Planned start"
+                  value={
+                    draft.startDate
+                      ? new Date(`${draft.startDate}T09:00:00`).toLocaleDateString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "Not set"
+                  }
+                />
+                {draft.endDate ? (
                   <ReviewRow
-                    label="Campaign"
-                    value={draft.campaignName.trim() || "Not set"}
+                    label="Ends"
+                    value={new Date(`${draft.endDate}T09:00:00`).toLocaleDateString("en-GB", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })}
                   />
-                  <ReviewRow label="Role" value={draft.roleTitle.trim() || "Not set"} />
-                  <ReviewRow
-                    label="Candidates"
-                    value={hasValidCandidateVolume ? candidateVolume : "Not set"}
-                  />
-                  <ReviewRow
-                    label="Planned start"
-                    value={
-                      draft.startDate
-                        ? new Date(`${draft.startDate}T09:00:00`).toLocaleDateString("en-GB", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })
-                        : "Not set"
-                    }
-                  />
-                  <ReviewRow label="Delivery" value={selectedDeliveryMode.label} />
-                  <ReviewRow
-                    label="Email verification"
-                    value={
-                      bypassesEmailConfirmation(draft.deliveryMode) ? "Skipped" : "Required"
-                    }
-                  />
-                  {includesOnSiteDelivery(draft.deliveryMode) && draft.location.trim() ? (
-                    <ReviewRow label="Location" value={draft.location.trim()} />
-                  ) : null}
-                </dl>
-              ) : null}
+                ) : null}
+                <ReviewRow label="Delivery" value={selectedDeliveryMode.label} />
+                <ReviewRow
+                  label="Email verification"
+                  value={
+                    bypassesEmailConfirmation(draft.deliveryMode) ? "Skipped" : "Required"
+                  }
+                />
+                {includesOnSiteDelivery(draft.deliveryMode) && draft.location.trim() ? (
+                  <ReviewRow label="Location" value={draft.location.trim()} />
+                ) : null}
+              </dl>
 
               <div className={cn(portalSelectableCardGroupClass, "space-y-3")}>
                 <div className="flex items-center justify-between gap-3">
@@ -1240,40 +1279,50 @@ export function HiringManagerCampaignBuilder({
               </div>
 
               <PortalRequirementList
-                title={isEditStackMode ? "Before you save" : "Before you create"}
+                title={editing ? "Before you save" : "Before you go live"}
                 requirements={requirements}
                 completeLabel={
-                  isEditStackMode
-                    ? "The stack is ready to save."
-                    : "The campaign is ready to create."
+                  editing ? "Ready to save." : "The campaign is ready to go live."
                 }
               />
 
-              <Button
-                type="button"
-                disabled={!isReady || isSaving}
-                onClick={saveDraft}
-                className={cn(
-                  portalPrimaryButtonClass,
-                  "h-11 w-full disabled:cursor-not-allowed disabled:opacity-50"
-                )}
-              >
-                <Save className="mr-2 h-4 w-4" aria-hidden="true" />
-                {isSaving
-                  ? isEditStackMode
-                    ? "Saving…"
-                    : "Creating…"
-                  : isEditStackMode
-                    ? "Save changes"
-                    : "Create campaign"}
-              </Button>
-
-              {!isEditStackMode ? (
-                <p className="text-xs leading-5 text-muted-foreground">
-                  You will land on the campaign workspace next, where you can add the first
-                  session.
-                </p>
-              ) : null}
+              {editing ? (
+                <Button
+                  type="button"
+                  disabled={!isReady || saving !== null}
+                  onClick={() => void save("changes")}
+                  className={cn(portalPrimaryButtonClass, saveButtonClass)}
+                >
+                  <Save className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {saving ? "Saving…" : "Save changes"}
+                </Button>
+              ) : (
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    disabled={!isReady || saving !== null}
+                    onClick={() => void save("live")}
+                    className={cn(portalPrimaryButtonClass, saveButtonClass)}
+                  >
+                    <Radio className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {saving === "live" ? "Going live…" : "Go live"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!canSaveDraft || saving !== null}
+                    onClick={() => void save("draft")}
+                    className={saveButtonClass}
+                  >
+                    <Save className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {saving === "draft" ? "Saving…" : "Save as draft"}
+                  </Button>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    Once it&apos;s live you can add sessions and invite candidates. A draft can
+                    be finished later.
+                  </p>
+                </div>
+              )}
 
               {errorMessage ? (
                 <p className={cn(portalAlertErrorClass, "text-sm leading-5")} aria-live="polite">

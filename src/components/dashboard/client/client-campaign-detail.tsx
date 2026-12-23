@@ -71,20 +71,6 @@ function formatDate(value?: string | null) {
   }).format(new Date(value));
 }
 
-function approvalTone(
-  status: string
-): "neutral" | "active" | "attention" | "complete" | "critical" {
-  const normalized = status.toLowerCase();
-  if (normalized.includes("pending")) return "attention";
-  if (normalized.includes("approved") || normalized.includes("active")) {
-    return "complete";
-  }
-  if (normalized.includes("reject") || normalized.includes("archiv")) {
-    return "critical";
-  }
-  return "neutral";
-}
-
 function reviewTone(
   status: ClientSharedCandidate["reviewStatus"]
 ): "neutral" | "active" | "attention" | "complete" | "critical" {
@@ -177,18 +163,6 @@ export function ClientCampaignDetail({ campaignId }: { campaignId: string }) {
       });
     }
 
-    const approval = (campaign.approvalStatus ?? "").toLowerCase();
-    if (approval.includes("pending")) {
-      items.push({
-        id: "approval",
-        title: "Campaign awaiting your approval",
-        reason: "Session delivery is blocked until this campaign is approved.",
-        href: "/client-dashboard/campaigns/",
-        actionLabel: "Open approvals",
-        priority: "critical",
-      });
-    }
-
     return items;
   }, [campaign, pendingReviews, tabHref]);
 
@@ -227,11 +201,7 @@ export function ClientCampaignDetail({ campaignId }: { campaignId: string }) {
         description={`${campaign.role} · Created by ${campaign.createdBy}`}
         status={
           <>
-            <PortalStatusBadge
-              label={campaign.approvalStatus ?? "Unknown"}
-              tone={approvalTone(campaign.approvalStatus ?? "")}
-            />
-            <PortalStatusBadge label={campaign.clientStage} tone="neutral" />
+            <PortalStatusBadge label={campaign.status} tone="neutral" />
             <PortalStatusBadge
               label={campaign.deliveryMode ?? "Delivery"}
               tone="active"
@@ -291,10 +261,10 @@ export function ClientCampaignDetail({ campaignId }: { campaignId: string }) {
         <div className="space-y-6">
           <PortalWorkQueue
             title="Needs your attention"
-            description="Decisions that unlock progress on this campaign."
+            description="Candidates waiting for your decision."
             items={workItems}
             emptyTitle="Nothing waiting on you"
-            emptyDescription="When candidates are shared or approval is needed, actions will appear here."
+            emptyDescription="Candidates shared with you will appear here."
           />
 
           <PortalPanel>

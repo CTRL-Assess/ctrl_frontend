@@ -135,7 +135,6 @@ export function toClientDashboardSummary(
     client: {
       documentId: workspace.organization.id,
       name: workspace.organization.legalName,
-      campaignApprovalMode: workspace.organization.campaignApprovalMode,
       features: null,
       stripeCustomerId: null,
       stripeSubscriptionId: null,
@@ -147,7 +146,6 @@ export function toClientDashboardSummary(
     },
     availableAccessCodes: workspace.seatSummary.available,
     candidatesPendingReview: 0,
-    campaignsPendingApproval: 0,
     activeContract: seatEntitlement
       ? {
           documentId: seatEntitlement.id,

@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CheckCircle2, FolderKanban, XCircle } from "lucide-react";
+import { ArrowRight, FolderKanban } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { getAssessmentCatalogueIcon } from "@/assessments/plugins/display";
 import { getAssessmentSettingSummary } from "@/components/dashboard/client/client-portal-utils";
 import {
@@ -22,55 +21,12 @@ import {
   ClientCampaignCardSkeleton,
   PortalSkeletonRegion,
 } from "@/components/dashboard/portal/portal-skeletons";
-import { portalCardClass, portalPanelClass } from "@/components/dashboard/portal/portal-design-tokens";
+import { portalCardClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { useClientPortal } from "@/context/client-portal-provider";
 import { cn } from "@/lib/utils";
 
-function ApprovalModeControl({
-  mode,
-  disabled,
-  onChange,
-}: {
-  mode: "auto_approve" | "require_approval";
-  disabled: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  const isAutoApprove = mode === "auto_approve";
-
-  return (
-    <div className={cn(portalPanelClass, "w-full p-4 lg:w-[320px]")}>
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">
-            {isAutoApprove ? "Auto approve campaigns" : "Client reviews campaigns"}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Applies to campaigns created after this setting changes.
-          </p>
-        </div>
-        <Switch
-          checked={isAutoApprove}
-          disabled={disabled}
-          onCheckedChange={onChange}
-          aria-label="Toggle campaign auto approval"
-        />
-      </div>
-    </div>
-  );
-}
-
-export function ClientCampaignApprovalsContent() {
-  const {
-    summary,
-    campaigns,
-    loading,
-    error,
-    reviewingId,
-    approvalModeBusy,
-    loadOverview,
-    reviewCampaign,
-    updateApprovalMode,
-  } = useClientPortal();
+export function ClientCampaignsContent() {
+  const { summary, campaigns, loading, error, loadOverview } = useClientPortal();
   // Placeholders only before the first response; refreshes keep the cards.
   const isFirstLoad = loading && !summary;
 
@@ -78,7 +34,7 @@ export function ClientCampaignApprovalsContent() {
     <div className="relative mx-auto max-w-7xl space-y-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
       <ClientPageHeader
         title="Campaigns"
-        description="Review every campaign created for your organisation and open its operational workspace."
+        description="The live campaigns your hiring managers are running."
         notice={error ? <ClientErrorBanner message={error} /> : null}
         action={
           <ClientRefreshButton onClick={() => void loadOverview(true)} loading={loading} />
@@ -90,14 +46,7 @@ export function ClientCampaignApprovalsContent() {
           <PortalSectionHeader
             eyebrow="Campaign register"
             title="All campaigns"
-            description="Approval, assessment and session information stays together. Candidate data appears only after a hiring manager shares it."
-            action={
-              <ApprovalModeControl
-                mode={summary?.client?.campaignApprovalMode ?? "require_approval"}
-                disabled={loading || approvalModeBusy || !summary?.client?.documentId}
-                onChange={(checked) => void updateApprovalMode(checked)}
-              />
-            }
+            description="Candidate data appears only after a hiring manager shares it."
           />
 
           {isFirstLoad && (
@@ -111,7 +60,7 @@ export function ClientCampaignApprovalsContent() {
             <PortalEmptyState
               icon={FolderKanban}
               title="No campaigns yet"
-              description="Campaigns created for your organisation will appear here."
+              description="Campaigns appear here once a hiring manager puts them live."
             />
           )}
 
@@ -125,7 +74,7 @@ export function ClientCampaignApprovalsContent() {
                   <div className="min-w-0 space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="outline" className={cn("rounded-md px-2.5 py-0.5 font-semibold", portalBadgeClass)}>
-                        {campaign.approvalStatus}
+                        {campaign.status}
                       </Badge>
                       <Badge variant="outline" className="rounded-lg px-2.5 py-0.5 text-xs">
                         {campaign.deliveryMode}
@@ -181,45 +130,12 @@ export function ClientCampaignApprovalsContent() {
                   </div>
 
                   <div className="flex flex-col justify-between gap-4 rounded-md border border-border bg-muted/40 p-4">
-                    {campaign.approvalStatus === "Pending approval" ? (
-                      <>
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                          <AlertCircle className="h-4 w-4 text-primary" aria-hidden="true" />
-                          Review required
-                        </div>
-                        <p className="text-xs leading-relaxed text-muted-foreground">
-                          Approving unlocks session creation for this campaign.
-                        </p>
-                      </div>
-                      <div className="grid gap-2">
-                      <Button
-                        disabled={reviewingId === campaign.id}
-                        onClick={() => void reviewCampaign(campaign.id, "approved")}
-                        className="min-h-11 gap-2 rounded-md font-semibold"
-                      >
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        Approve
-                      </Button>
-                      <Button
-                        variant="outline"
-                        disabled={reviewingId === campaign.id}
-                        onClick={() => void reviewCampaign(campaign.id, "rejected")}
-                        className="min-h-11 gap-2 rounded-md font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <XCircle className="h-4 w-4" aria-hidden="true" />
-                        Reject
-                      </Button>
-                      </div>
-                      </>
-                    ) : (
-                      <div className="space-y-2">
-                        <p className="text-sm font-semibold text-foreground">{campaign.nextMilestone}</p>
-                        <p className="text-xs leading-relaxed text-muted-foreground">
-                          Open the campaign to review its assessments, sessions and shared candidates.
-                        </p>
-                      </div>
-                    )}
+                    <div className="space-y-2">
+                      <p className="text-sm font-semibold text-foreground">{campaign.nextMilestone}</p>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Open the campaign to see its assessments, sessions and shared candidates.
+                      </p>
+                    </div>
                     <Button variant="outline" className="min-h-11 justify-between rounded-md" asChild>
                       <Link href={`/client-dashboard/campaigns/${encodeURIComponent(campaign.id)}`}>
                         View campaign

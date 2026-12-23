@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ClipboardCheck,
   KeyRound,
   Loader2,
   UserCheck,
@@ -31,7 +30,6 @@ export function ClientOverviewContent() {
     upgradeRequests,
     loading,
     error,
-    pendingCampaigns,
     pendingSharedCandidates,
     loadOverview,
     loadEntitlements,
@@ -62,19 +60,13 @@ export function ClientOverviewContent() {
   const attentionItems = useMemo(
     () => [
       {
-        count: summary?.campaignsPendingApproval ?? pendingCampaigns.length,
-        href: "/client-dashboard/campaigns",
-        label: "Campaigns awaiting approval",
-        description: "Review campaign scope before hiring managers begin delivery.",
-      },
-      {
         count: summary?.candidatesPendingReview ?? pendingSharedCandidates.length,
         href: "/client-dashboard/candidates",
         label: "Candidates awaiting a decision",
         description: "Review shared candidate evidence and record an outcome.",
       },
     ].filter((item) => item.count > 0),
-    [pendingCampaigns.length, pendingSharedCandidates.length, summary]
+    [pendingSharedCandidates.length, summary]
   );
 
   const payForActivation = async (billingRequestDocumentId: string) => {
@@ -110,7 +102,7 @@ export function ClientOverviewContent() {
     <div className="space-y-8">
       <ClientPageHeader
         title={summary?.client?.name ?? "Overview"}
-        description="Review hiring-manager capacity, campaign approvals, and candidate progression from one place."
+        description="See hiring manager seats and review shared candidates from one place."
         notice={
           payError ? (
             <ClientErrorBanner tone="error">{payError}</ClientErrorBanner>
@@ -172,7 +164,7 @@ export function ClientOverviewContent() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <ClientStatTile
           label="Hiring manager seats"
           value={summary ? `${summary.seats.used}/${summary.seats.limit}` : "…"}
@@ -190,13 +182,6 @@ export function ClientOverviewContent() {
           loading={loading && !summary}
           detail="Unused hiring-manager invite codes"
           icon={KeyRound}
-        />
-        <ClientStatTile
-          label="Campaigns awaiting approval"
-          value={summary?.campaignsPendingApproval ?? pendingCampaigns.length}
-          loading={loading && !summary}
-          detail="Campaigns waiting for your review"
-          icon={ClipboardCheck}
         />
         <ClientStatTile
           label="Candidates pending review"
@@ -217,7 +202,7 @@ export function ClientOverviewContent() {
           href: item.href,
           count: item.count,
         }))}
-        emptyDescription="Campaign reviews and candidate reviews are up to date."
+        emptyDescription="Candidate reviews are up to date."
       />
 
       <ClientPaymentConfirmDialog

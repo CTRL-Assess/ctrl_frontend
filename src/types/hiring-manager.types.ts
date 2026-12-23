@@ -3,8 +3,8 @@ export type HiringManagerCampaignListItem = {
   documentId?: string;
   name: string;
   role: string;
-  status: "Live" | "Configured" | "Draft" | "Closed" | "Archived";
-  approvalStatus?: "Pending approval" | "Approved" | "Rejected";
+  /** Archived means deleted: hidden from every list. */
+  status: "Draft" | "Live" | "Archived";
   deliveryMode: "In-person" | "Remote" | "Hybrid";
   candidateCount: number;
   sessions: number;
@@ -89,7 +89,19 @@ export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
   /** Raw ISO campaign start; sessions cannot be scheduled before its day. */
   startsOn?: string | null;
   endDate: string;
+  /** Raw ISO campaign end, or null when it runs until it's deleted. */
+  endsOn?: string | null;
   location: string;
+  /** The saved location, or null when none is set. */
+  site?: string | null;
+  /** How many candidates the hiring manager expects. */
+  expectedCandidates?: number;
+  /** Invited or part way through. */
+  unfinishedCandidates?: number;
+  /** Someone has started, so assessments and weights can't change. */
+  assessmentsLocked?: boolean;
+  /** The release each assessment uses, by assessment. */
+  assessmentReleaseIds?: Record<string, string>;
   linkedAssessmentSlugs: string[];
   assessmentSessions: HiringManagerSessionListItem[];
   joinedCandidates: Array<{

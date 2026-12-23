@@ -5,7 +5,7 @@ import {
   type FirebaseCampaign,
   type FirebaseDomainRequester,
 } from "@/lib/firebase-recruitment-api";
-import { toClientCampaign } from "@/lib/firebase-recruitment-bff";
+import { campaignStatus, toClientCampaign } from "@/lib/firebase-recruitment-bff";
 import type { FirebaseClientDashboard } from "@/lib/firebase-screen-api";
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
 import type {
@@ -22,7 +22,6 @@ export type FirebaseOrganization = Readonly<{
   id: string;
   legalName: string;
   status: "active" | "suspended" | "closed";
-  campaignApprovalMode: "auto_approve" | "require_approval";
   createdAt: string;
   updatedAt: string;
 }>;
@@ -121,18 +120,6 @@ export function createFirebaseClientPortalApi(
     getTeamWorkspace(organizationId: string) {
       return request<FirebaseClientTeamWorkspace>(
         `/v1/organizations/${encodeURIComponent(organizationId)}/workspace`,
-      );
-    },
-    updateApprovalMode(
-      organizationId: string,
-      campaignApprovalMode: "auto_approve" | "require_approval",
-    ) {
-      return request<FirebaseOrganization>(
-        `/v1/organizations/${encodeURIComponent(organizationId)}`,
-        {
-          method: "PATCH",
-          body: { campaignApprovalMode },
-        },
       );
     },
     listAuditEvents(
@@ -288,13 +275,7 @@ function toHiringManagers(
           documentId: campaign.id,
           name: campaign.title,
           jobRole: campaign.jobRole,
-          campaignStatus: campaign.status,
-          approvalStatus:
-            campaign.status === "pending_review"
-              ? "pending"
-              : campaign.status === "rejected"
-                ? "rejected"
-                : "approved",
+          campaignStatus: campaignStatus(campaign.status),
           candidatesOnboarded: 0,
         })),
       } satisfies ClientHiringManagerSeat;
@@ -317,14 +298,13 @@ export function campaignOwnerName(
 export function toClientOverviewFromScreen(
   dashboard: FirebaseClientDashboard,
 ): ClientOverviewData {
-  // Deleting a campaign archives it (status "closed"); clients see live work only.
+  // Clients see live campaigns only, not drafts or deleted ones.
   const campaigns = dashboard.campaigns.filter(
-    (campaign) => campaign.status !== "closed",
+    (campaign) => campaignStatus(campaign.status) === "Live",
   );
   return {
     summary: toClientDashboardSummary(
       dashboard.workspace,
-      campaigns,
       dashboard.releasedAssignmentCount,
     ),
     campaigns: campaigns.map((campaign) =>
@@ -343,7 +323,6 @@ export function toClientOverviewFromScreen(
 
 export function toClientDashboardSummary(
   workspace: FirebaseClientTeamWorkspace,
-  campaigns: readonly FirebaseCampaign[],
   pendingReviewCount: number,
 ): ClientDashboardSummary {
   const seatEntitlement = workspace.entitlements.find(
@@ -355,7 +334,6 @@ export function toClientDashboardSummary(
     client: {
       documentId: workspace.organization.id,
       name: workspace.organization.legalName,
-      campaignApprovalMode: workspace.organization.campaignApprovalMode,
       features: null,
       stripeCustomerId: null,
       stripeSubscriptionId: null,
@@ -369,9 +347,6 @@ export function toClientDashboardSummary(
       (code) => code.status === "available" || code.status === "reserved",
     ).length,
     candidatesPendingReview: pendingReviewCount,
-    campaignsPendingApproval: campaigns.filter(
-      (campaign) => campaign.status === "pending_review",
-    ).length,
     activeContract: seatEntitlement
       ? {
           documentId: seatEntitlement.id,

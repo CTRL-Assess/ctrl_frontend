@@ -17,7 +17,7 @@ export type AdminClientRow = {
   billingStatus: "Active" | "Not configured" | "Expired" | "Paused";
   primaryContact: string;
   lastActivity: string;
-  pendingCampaignApprovals: number;
+  pendingUpgrades: number;
   hasClientContact: boolean;
   clientInviteStatus: "none" | "available" | "used" | "expired" | "revoked";
   clientInviteExpiresAt: string | null;
@@ -27,7 +27,7 @@ export type AdminClientRow = {
 export type AdminOverview = {
   activeClients: number;
   awaitingClientSignups: number;
-  pendingCampaignApprovals: number;
+  pendingUpgrades: number;
   availableClientCodes: number;
   contractsExpiringSoon: number;
   seatUsage: AdminClientRow[];
@@ -162,7 +162,6 @@ export type AdminClientCreateInput = {
   state?: string;
   zipCode?: string;
   timeZone?: string;
-  campaignApprovalMode: "auto_approve" | "require_approval";
   contract: {
     tier: ContractTier;
     seatCount: number;
@@ -203,7 +202,6 @@ export type AdminClientDetails = AdminClientRow & {
   primaryContactPhone: string;
   address: string;
   timeZone: string;
-  campaignApprovalMode: "auto_approve" | "require_approval";
   onboardingCompleted: boolean;
   createdAt: string | null;
   updatedAt: string | null;
@@ -224,7 +222,6 @@ export type AdminClientDetails = AdminClientRow & {
     id: string;
     title: string;
     status: string;
-    approvalStatus: string;
     createdAt: string | null;
   }>;
   accessCodes: Array<{

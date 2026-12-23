@@ -7,7 +7,6 @@ export type FirebaseOrganization = Readonly<{
   id: string;
   legalName: string;
   status: "active" | "suspended" | "closed";
-  campaignApprovalMode: "auto_approve" | "require_approval";
   createdAt: string;
   updatedAt: string;
 }>;
@@ -111,7 +110,6 @@ export function createFirebaseTenancyApi(
       organizationId: string,
       body: {
         legalName?: string;
-        campaignApprovalMode?: "auto_approve" | "require_approval";
       },
     ) {
       return request<FirebaseOrganization>(

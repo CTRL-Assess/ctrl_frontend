@@ -21,7 +21,7 @@ import type {
   HiringManagerSessionListItem,
 } from "@/types/hiring-manager.types";
 import type {
-  ClientCampaignApprovalItem,
+  ClientCampaignListItem,
   ClientCampaignWorkspace,
 } from "@/types/client-portal";
 
@@ -47,28 +47,18 @@ export async function requireFirebaseRecruitmentSession(
   };
 }
 
-function campaignStatus(
+export function campaignStatus(
   status: FirebaseCampaign["status"],
 ): HiringManagerCampaignListItem["status"] {
   switch (status) {
     case "active":
-      return "Live";
     case "approved":
-    case "pending_review":
-      return "Configured";
+      return "Live";
     case "closed":
       return "Archived";
     default:
       return "Draft";
   }
-}
-
-function approvalStatus(
-  status: FirebaseCampaign["status"],
-): HiringManagerCampaignListItem["approvalStatus"] {
-  if (status === "pending_review") return "Pending approval";
-  if (status === "rejected") return "Rejected";
-  return "Approved";
 }
 
 function deliveryMode(
@@ -123,7 +113,6 @@ export function toHiringManagerCampaign(
     name: campaign.title,
     role: campaign.jobRole,
     status: campaignStatus(campaign.status),
-    approvalStatus: approvalStatus(campaign.status),
     deliveryMode: deliveryMode(campaign.assessmentMode),
     candidateCount: workspace?.counts?.assignments ?? campaign.vacancyCount,
     sessions: sessionCount,
@@ -131,13 +120,13 @@ export function toHiringManagerCampaign(
     assessmentSettings: null,
     resolvedStackSummary,
     nextMilestone:
-      campaign.status === "pending_review"
-        ? "Awaiting client approval"
-        : campaign.status === "rejected"
-          ? "Client rejected campaign"
-          : sessionCount > 0
-            ? `${sessionCount} Session${sessionCount === 1 ? "" : "s"} created`
-            : "Create a session",
+      campaignStatus(campaign.status) === "Draft"
+        ? stack.length > 0
+          ? "Ready to go live"
+          : "Choose assessments"
+        : sessionCount > 0
+          ? `${sessionCount} Session${sessionCount === 1 ? "" : "s"} created`
+          : "Create a session",
   };
 }
 
@@ -265,11 +254,21 @@ export function toHiringManagerCampaignDetail(
     ...base,
     startDate: displayDate(workspace.campaign.startDate),
     startsOn: workspace.campaign.startDate,
-    endDate: displayDate(workspace.campaign.endDate),
+    endDate: workspace.campaign.endDate
+      ? displayDate(workspace.campaign.endDate)
+      : "No end date",
+    endsOn: workspace.campaign.endDate,
     location: workspace.campaign.location ?? "Location to confirm",
-    linkedAssessmentSlugs: workspace.assessmentStack
-      .filter((item) => item.status === "active")
-      .map((item) => item.slug),
+    site: workspace.campaign.location,
+    expectedCandidates: workspace.campaign.vacancyCount,
+    unfinishedCandidates: workspace.counts.invited + workspace.counts.active,
+    assessmentsLocked: workspace.assessmentsLocked,
+    assessmentReleaseIds: Object.fromEntries(
+      workspace.assessmentStack
+        .filter((item) => item.status === "active")
+        .map((item) => [item.slug, item.releaseId]),
+    ),
+    linkedAssessmentSlugs: base.assessmentStack,
     assessmentSessions: sessions,
     joinedCandidates: assignments
       .filter((assignment) => assignment.candidateUserId !== null)
@@ -302,41 +301,27 @@ function clientNextMilestone(
   campaign: FirebaseCampaign,
   workspace?: Partial<FirebaseCampaignWorkspace>,
 ): string {
-  if (campaign.status === "pending_review") return "Needs your approval";
-  if (campaign.status === "rejected") return "You rejected this campaign";
   if (campaign.status === "closed") return "Archived by the hiring manager";
   // The dashboard sends no sessions, so only claim a count when one is known.
   const sessionCount = workspace?.sessions?.length;
   if (sessionCount === undefined) {
-    return "Approved · the hiring manager schedules sessions";
+    return "The hiring manager schedules sessions";
   }
   return sessionCount > 0
     ? `${sessionCount} session${sessionCount === 1 ? "" : "s"} scheduled`
     : "Waiting for the hiring manager to schedule sessions";
 }
 
-function clientStage(
-  campaign: FirebaseCampaign,
-): ClientCampaignApprovalItem["clientStage"] {
-  if (campaign.status === "closed") return "Archived";
-  if (campaign.status === "active") return "Running";
-  return "Not started";
-}
-
 export function toClientCampaign(
   campaign: FirebaseCampaign,
   workspace?: Partial<FirebaseCampaignWorkspace>,
   createdBy = "Hiring manager",
-): ClientCampaignApprovalItem {
-  const base = toHiringManagerCampaign(campaign, workspace);
-  const latestReview = workspace?.reviews?.at(-1);
+): ClientCampaignListItem {
   return {
-    ...base,
+    ...toHiringManagerCampaign(campaign, workspace),
     nextMilestone: clientNextMilestone(campaign, workspace),
-    clientStage: clientStage(campaign),
     createdAt: campaign.createdAt,
     createdBy,
-    approvalNote: latestReview?.rationale ?? null,
   };
 }
 

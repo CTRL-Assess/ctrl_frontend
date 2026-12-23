@@ -31,19 +31,12 @@ import { cn } from "@/lib/utils";
 import { formatPortalLastRefresh } from "@/lib/hiring-manager/format-portal-last-refresh";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
 import { getAssessmentSettingsSummary } from "@/lib/hiring-manager/assessment-settings-display";
-import {
-  canCreateSessionForCampaign,
-  isArchivedCampaign,
-} from "@/lib/hiring-manager/campaign-session-approval";
+import { isLiveCampaign } from "@/lib/hiring-manager/campaign-status";
 
 export function HiringManagerCampaignsList() {
-  const { campaigns: allCampaigns, error, lastRefreshAt, loading, loadOverview } =
+  const { campaigns, error, lastRefreshAt, loading, loadOverview } =
     useHiringManagerPortal();
   const [isForceRefreshing, setIsForceRefreshing] = useState(false);
-  const campaigns = useMemo(
-    () => allCampaigns.filter((campaign) => !isArchivedCampaign(campaign)),
-    [allCampaigns]
-  );
 
   const handleRefresh = async (force = false) => {
     if (!force) {
@@ -67,7 +60,7 @@ export function HiringManagerCampaignsList() {
 
   const isRefreshing = loading || isForceRefreshing;
   // Placeholders only before the first response; refreshes keep the cards.
-  const isFirstLoad = loading && lastRefreshAt === null && allCampaigns.length === 0;
+  const isFirstLoad = loading && lastRefreshAt === null && campaigns.length === 0;
 
   const refreshLabel = useMemo(
     () => formatPortalLastRefresh(lastRefreshAt),
@@ -77,7 +70,7 @@ export function HiringManagerCampaignsList() {
   return (
     <div className="space-y-5">
       <PortalSectionHeader
-        title="Active campaigns"
+        title="All campaigns"
         description={refreshLabel}
         action={
           <div className="flex flex-wrap items-center gap-2">
@@ -132,11 +125,6 @@ export function HiringManagerCampaignsList() {
                   <Badge className={cn(portalBadgeClass, "pointer-events-none text-xs hover:bg-muted/40")}>
                     {campaign.deliveryMode}
                   </Badge>
-                  {campaign.approvalStatus ? (
-                    <Badge className={cn(portalBadgeClass, "pointer-events-none border-none text-xs font-semibold")}>
-                      {campaign.approvalStatus}
-                    </Badge>
-                  ) : null}
                 </div>
 
                 <div className="flex w-fit items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs text-primary shadow-sm">
@@ -204,7 +192,7 @@ export function HiringManagerCampaignsList() {
               </div>
 
               <div className="flex flex-wrap justify-end gap-2 pt-2">
-                {canCreateSessionForCampaign(campaign.approvalStatus) && campaign.sessions === 0 ? (
+                {isLiveCampaign(campaign) && campaign.sessions === 0 ? (
                   <Button asChild className={cn(portalPrimaryButtonClass, "h-9")}>
                     <Link
                       href={

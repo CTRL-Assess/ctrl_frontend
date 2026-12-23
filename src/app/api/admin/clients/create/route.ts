@@ -30,10 +30,6 @@ function validatePayload(body: unknown):
   ) {
     return { valid: false, error: "Primary contact email is invalid" };
   }
-  const campaignApprovalMode = value.campaignApprovalMode;
-  if (!["auto_approve", "require_approval"].includes(campaignApprovalMode ?? "")) {
-    return { valid: false, error: "Campaign approval mode is invalid" };
-  }
   if (!["essential", "professional", "founder"].includes(tier)) {
     return { valid: false, error: "Contract tier is invalid" };
   }
@@ -65,9 +61,6 @@ function validatePayload(body: unknown):
       state: value.state?.trim() || undefined,
       zipCode: value.zipCode?.trim() || undefined,
       timeZone: value.timeZone?.trim() || undefined,
-      campaignApprovalMode: campaignApprovalMode as
-        | "auto_approve"
-        | "require_approval",
       contract: {
         tier: tier as AdminClientCreateInput["contract"]["tier"],
         seatCount,
@@ -99,7 +92,6 @@ export async function POST(request: NextRequest) {
       body: {
         legalName: validation.data.legalName || validation.data.name,
         seatCount: validation.data.contract.seatCount,
-        campaignApprovalMode: validation.data.campaignApprovalMode,
         tier: validation.data.contract.tier,
       },
     });

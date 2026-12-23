@@ -24,7 +24,6 @@ export type FirebaseOrganization = Readonly<{
   id: string;
   legalName: string;
   status: "active" | "suspended" | "closed";
-  campaignApprovalMode: "auto_approve" | "require_approval";
   createdAt: string;
   updatedAt: string;
 }>;
@@ -259,7 +258,7 @@ export function toAdminClientRowFromOverviewCard(
       org.primaryContactEmail ||
       (hasClientContact ? "Client contact" : "No primary contact"),
     lastActivity: formatAdminTimestamp(org.updatedAt),
-    pendingCampaignApprovals: org.pendingUpgradesCount,
+    pendingUpgrades: org.pendingUpgradesCount,
     hasClientContact,
     clientInviteStatus: invite,
     clientInviteExpiresAt: org.clientInviteExpiresAt ?? null,
@@ -335,7 +334,7 @@ export function toAdminClientRow(
     billingStatus: mapContractBillingStatus(contract?.status),
     primaryContact: primaryContact(workspace),
     lastActivity: formatAdminTimestamp(organization.updatedAt),
-    pendingCampaignApprovals: 0,
+    pendingUpgrades: 0,
     hasClientContact,
     clientInviteStatus: clientInvite,
     clientInviteExpiresAt:
@@ -381,7 +380,6 @@ export function toAdminClientDetails(
     primaryContactPhone: "No phone recorded",
     address: "No address recorded",
     timeZone: "Europe/London",
-    campaignApprovalMode: workspace.organization.campaignApprovalMode,
     onboardingCompleted: workspace.memberships.some(
       (membership) =>
         membership.status === "active" &&
@@ -542,7 +540,7 @@ export function toAdminOverviewFromOrganizations(
   return {
     activeClients,
     awaitingClientSignups,
-    pendingCampaignApprovals: 0,
+    pendingUpgrades: 0,
     availableClientCodes: rows.filter((row) => row.canGenerateClientCode).length,
     contractsExpiringSoon: 0,
     seatUsage: rows,
@@ -592,7 +590,7 @@ export function toAdminOverviewFromScreen(
     activeClients: rows.filter((row) => row.status === "Active").length,
     awaitingClientSignups: rows.filter((row) => row.status === "Awaiting signup")
       .length,
-    pendingCampaignApprovals: organizations.reduce(
+    pendingUpgrades: organizations.reduce(
       (sum, org) => sum + org.pendingUpgradesCount,
       0,
     ),

@@ -41,11 +41,15 @@ export async function GET(request: Request) {
     const loadOverview = async () => {
       const overview = await screens.getHiringManagerOverview();
       const reportsByAssignmentId = toReportsByAssignmentId(overview.reports);
+      // A deleted campaign leaves every list, with its sessions and candidates.
+      const campaigns = overview.campaigns.filter(
+        ({ workspace }) => workspace.campaign.status !== "closed",
+      );
       return {
-        campaigns: overview.campaigns.map(({ workspace }) =>
+        campaigns: campaigns.map(({ workspace }) =>
           toHiringManagerCampaign(workspace.campaign, workspace),
         ),
-        campaignDetails: overview.campaigns.map(({ workspace, assignments }) =>
+        campaignDetails: campaigns.map(({ workspace, assignments }) =>
           toHiringManagerCampaignDetail(
             workspace,
             assignments,
@@ -53,7 +57,7 @@ export async function GET(request: Request) {
             overview.screening,
           ),
         ),
-        sessions: overview.campaigns.flatMap(({ workspace, assignments }) =>
+        sessions: campaigns.flatMap(({ workspace, assignments }) =>
           workspace.sessions.map((session) =>
             toHiringManagerSession(
               session,
