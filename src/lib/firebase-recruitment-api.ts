@@ -278,6 +278,8 @@ export function createFirebaseRecruitmentApi(
           id: string;
           actorUserId: string;
           decision: "progress" | "hold" | "reject" | "hire" | "reopen";
+          /** Whose decision it was. Older backends don't send it. */
+          decisionStage?: "hm_screening" | "client_hiring";
           rationale: string;
           createdAt: string;
         }>;

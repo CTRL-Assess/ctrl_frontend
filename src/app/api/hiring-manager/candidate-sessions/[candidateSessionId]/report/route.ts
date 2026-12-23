@@ -44,13 +44,11 @@ export async function GET(
               (session) => session.id === detail.assignment.sessionId,
             ) ?? null
           : null;
-        const latestDecision = detail.decisions.at(0) as
-          | {
-              decision?: "progress" | "hold" | "reject" | "hire" | "reopen";
-              rationale?: string;
-              createdAt?: string;
-            }
-          | undefined;
+        // Newest first, and the client's decisions are in the same list. A
+        // backend that doesn't send the stage yet gets the old behaviour.
+        const latestDecision = detail.decisions.find(
+          ({ decisionStage }) => !decisionStage || decisionStage === "hm_screening",
+        );
         const candidateReport: HiringManagerCandidateReport = {
           sessionId: detail.assignment.id,
           candidate: {
