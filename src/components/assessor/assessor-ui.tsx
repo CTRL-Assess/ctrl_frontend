@@ -16,10 +16,7 @@ export function InterviewStatusBadge({ status }: { status: Stage2InterviewStatus
 }
 
 export function CandidateAvatar({ candidate }: { candidate: Stage2Interview["candidate"] }) {
-  return candidate.photo ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={candidate.photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-  ) : (
+  return (
     <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-xs font-semibold text-primary">
       {candidate.initials}
     </span>

@@ -13,7 +13,7 @@ import { useInterviewRecord } from "./use-interview-record";
 
 /**
  * Left half: the Teams meeting with the candidate. In this prototype the
- * video is a still image; the production portal joins the Teams meeting.
+ * video is simulated; the production portal joins the Teams meeting.
  */
 function TeamsPane({ interview }: { interview: Stage2Interview }) {
   const [muted, setMuted] = useState(false);
@@ -21,19 +21,11 @@ function TeamsPane({ interview }: { interview: Stage2Interview }) {
   const control = "grid h-11 w-11 place-items-center rounded-md bg-white/10 hover:bg-white/20";
   return (
     <section aria-label="Video call with the candidate" className="flex min-h-0 flex-col bg-[#1b1d27] text-white">
-      <p className="flex items-center gap-2 px-4 py-3 text-xs font-medium">
-        <span className="grid h-6 w-6 place-items-center rounded bg-[#5b5fc7] text-[11px] font-bold" aria-hidden="true">T</span>
-        Microsoft Teams
-      </p>
+      <p className="px-4 py-3 text-xs font-medium">Video call</p>
       <div className="relative mx-4 min-h-0 flex-1 overflow-hidden rounded-lg bg-black">
-        {interview.candidate.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={interview.candidate.photo} alt={`${interview.candidate.name}, candidate video`} className="h-full w-full object-cover" style={{ objectPosition: "50% 35%" }} />
-        ) : (
-          <div className="grid h-full place-items-center">
-            <span className="grid h-28 w-28 place-items-center rounded-full bg-[#5b5fc7] text-3xl font-semibold">{interview.candidate.initials}</span>
-          </div>
-        )}
+        <div className="grid h-full place-items-center">
+          <span className="grid h-28 w-28 place-items-center rounded-full bg-primary text-3xl font-semibold text-primary-foreground">{interview.candidate.initials}</span>
+        </div>
         <span className="absolute bottom-3 left-3 rounded bg-black/60 px-2 py-1 text-xs font-medium">{interview.candidate.name}</span>
         <div className="absolute bottom-3 right-3 grid h-20 w-32 place-items-center rounded-md border border-white/10 bg-[#2b2d3a] text-xs text-white/80">
           {cameraOff ? "Camera off" : "You"}
@@ -47,7 +39,7 @@ function TeamsPane({ interview }: { interview: Stage2Interview }) {
           <Video className="h-5 w-5" aria-hidden="true" />
         </button>
         <a href={interview.teamsJoinUrl} target="_blank" rel="noreferrer" className="flex h-11 items-center gap-2 rounded-md bg-white/10 px-3 text-sm hover:bg-white/20">
-          <ExternalLink className="h-4 w-4" aria-hidden="true" />Open in Teams
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />Opens in Microsoft Teams
         </a>
         <Link href={assessorPaths.interviews} className="flex h-11 items-center gap-2 rounded-md bg-red-600 px-4 text-sm font-semibold hover:bg-red-700">
           <PhoneOff className="h-4 w-4" aria-hidden="true" />Leave

@@ -1,10 +1,11 @@
 /**
  * Prototype data for the Stage 2 (video interview) assessor portal.
  *
- * PLACEHOLDER CONTENT. The framework below follows the structure of the
- * College of Policing Competency and Values Framework, with question and
- * indicator wording written for this prototype. CTRL's specification of the
- * questions and framework replaces this file.
+ * MADE-UP CONTENT ONLY. This repository is public, so CTRL's real questions,
+ * indicators and scoring must never be added here. They will come from the
+ * backend. The framework below follows the structure of the College of
+ * Policing Competency and Values Framework, with question and indicator
+ * wording written for this prototype.
  */
 
 export type FrameworkArea = {
@@ -21,7 +22,7 @@ export type Stage2InterviewStatus = "scheduled" | "live" | "completed";
 
 export type Stage2Interview = {
   id: string;
-  candidate: { name: string; initials: string; photo?: string };
+  candidate: { name: string; initials: string };
   role: string;
   scheduledAt: string;
   status: Stage2InterviewStatus;
@@ -121,7 +122,7 @@ const TEAMS = "https://teams.microsoft.com/l/meetup-join/example";
 const ALL_QUESTIONS = QUESTIONS.map((question) => question.id);
 
 export const INTERVIEWS: Stage2Interview[] = [
-  { id: "int-1042", candidate: { name: "Daniel Okafor", initials: "DO", photo: "/assets/demo/stage2-candidate.jpeg" }, role: ROLE, scheduledAt: at(0, 10, 0), status: "live", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
+  { id: "int-1042", candidate: { name: "Daniel Okafor", initials: "DO" }, role: ROLE, scheduledAt: at(0, 10, 0), status: "live", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
   { id: "int-1043", candidate: { name: "Amelia Hart", initials: "AH" }, role: ROLE, scheduledAt: at(0, 11, 30), status: "scheduled", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
   { id: "int-1044", candidate: { name: "Priya Shah", initials: "PS" }, role: ROLE, scheduledAt: at(0, 14, 0), status: "scheduled", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
   { id: "int-1039", candidate: { name: "Jordan Rivera", initials: "JR" }, role: ROLE, scheduledAt: at(-1, 15, 0), status: "completed", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
