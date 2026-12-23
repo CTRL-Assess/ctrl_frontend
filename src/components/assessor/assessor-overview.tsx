@@ -4,13 +4,13 @@ import Link from "next/link";
 import { Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PortalPageHeader, PortalPanel } from "@/components/dashboard/portal/portal-ui";
-import { INTERVIEWS } from "@/lib/assessor/stage2-fixtures";
+import type { Stage2Interview } from "@/lib/assessor/stage2-fixtures";
 import { assessorPaths } from "@/lib/assessor-nav";
 import { CandidateAvatar, InterviewStatusBadge, PrototypeNotice } from "./assessor-ui";
 import { formatInterviewDate, formatInterviewTime } from "./use-interview-record";
 
-export function AssessorOverview() {
-  const interviews = [...INTERVIEWS].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+export function AssessorOverview({ interviews: unsorted }: { interviews: Stage2Interview[] }) {
+  const interviews = [...unsorted].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   return (
     <div className="space-y-5">
       <PortalPageHeader

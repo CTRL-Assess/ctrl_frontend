@@ -108,10 +108,8 @@ export const QUESTIONS: InterviewQuestion[] = [
   { id: "q5", areaId: "public-service", text: "Tell me about a time you went out of your way to help a member of the public." },
 ];
 
-// Built in UTC so the server and the browser render the same times.
-const today = new Date();
-const at = (dayOffset: number, hour: number, minute = 0) => {
-  const date = new Date(today);
+const at = (now: Date, dayOffset: number, hour: number, minute = 0) => {
+  const date = new Date(now);
   date.setUTCDate(date.getUTCDate() + dayOffset);
   date.setUTCHours(hour, minute, 0, 0);
   return date.toISOString();
@@ -121,15 +119,16 @@ const ROLE = "Emergency Control Room Operator";
 const TEAMS = "https://teams.microsoft.com/l/meetup-join/example";
 const ALL_QUESTIONS = QUESTIONS.map((question) => question.id);
 
-export const INTERVIEWS: Stage2Interview[] = [
-  { id: "int-1042", candidate: { name: "Daniel Okafor", initials: "DO" }, role: ROLE, scheduledAt: at(0, 10, 0), status: "live", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
-  { id: "int-1043", candidate: { name: "Amelia Hart", initials: "AH" }, role: ROLE, scheduledAt: at(0, 11, 30), status: "scheduled", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
-  { id: "int-1044", candidate: { name: "Priya Shah", initials: "PS" }, role: ROLE, scheduledAt: at(0, 14, 0), status: "scheduled", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
-  { id: "int-1039", candidate: { name: "Jordan Rivera", initials: "JR" }, role: ROLE, scheduledAt: at(-1, 15, 0), status: "completed", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
+/** Call on the server and pass the result down, so both sides show the same day. */
+export const listInterviews = (now = new Date()): Stage2Interview[] => [
+  { id: "int-1042", candidate: { name: "Daniel Okafor", initials: "DO" }, role: ROLE, scheduledAt: at(now, 0, 10, 0), status: "live", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
+  { id: "int-1043", candidate: { name: "Amelia Hart", initials: "AH" }, role: ROLE, scheduledAt: at(now, 0, 11, 30), status: "scheduled", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
+  { id: "int-1044", candidate: { name: "Priya Shah", initials: "PS" }, role: ROLE, scheduledAt: at(now, 0, 14, 0), status: "scheduled", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
+  { id: "int-1039", candidate: { name: "Jordan Rivera", initials: "JR" }, role: ROLE, scheduledAt: at(now, -1, 15, 0), status: "completed", teamsJoinUrl: TEAMS, questionIds: ALL_QUESTIONS },
 ];
 
 export function getInterview(id: string) {
-  return INTERVIEWS.find((interview) => interview.id === id) ?? null;
+  return listInterviews().find((interview) => interview.id === id) ?? null;
 }
 
 export function getArea(id: string) {
