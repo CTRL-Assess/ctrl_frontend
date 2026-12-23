@@ -18,6 +18,7 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   Columns3,
+  Mail,
   RefreshCw,
   Search,
   Share2,
@@ -30,7 +31,12 @@ import { getAssessmentCatalogueIcon } from "@/assessments/plugins/display";
 import type {
   HiringManagerCampaignDetail,
   HiringManagerAssessmentResult,
+  HiringManagerRejectionEmail,
 } from "@/services/hiring-manager-portal-client.service";
+import {
+  RejectionEmailPanel,
+  type RejectedCandidate,
+} from "@/components/dashboard/hiring-manager-rejection-emails";
 import { HiringManagerPageHeader } from "@/components/dashboard/hiring-manager-page-header";
 import { HmErrorBanner, HmRefreshButton } from "@/components/dashboard/hiring-manager-portal-ui";
 import {
@@ -76,6 +82,7 @@ type CandidateRow = {
   status?: string;
   campaignId: string;
   campaignName: string;
+  role: string;
   sessionName: string;
   progress: "completed" | "in_progress" | "not_started";
   completedAssessments: number;
@@ -86,6 +93,7 @@ type CandidateRow = {
   overallScore: number | null;
   stackEntries: CompositeStackEntry[];
   hmDecision: "pending" | "approved" | "rejected";
+  rejectionEmail: HiringManagerRejectionEmail | null;
   clientOutcome: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected" | null;
 };
 
@@ -129,6 +137,7 @@ function buildCandidateRows(campaigns: HiringManagerCampaignDetail[]): Candidate
         status: candidate.status,
         campaignId,
         campaignName: candidate.campaignName ?? campaign.name,
+        role: campaign.role,
         sessionName: candidate.sessionName ?? "Session",
         progress,
         completedAssessments,
@@ -139,6 +148,7 @@ function buildCandidateRows(campaigns: HiringManagerCampaignDetail[]): Candidate
         overallScore,
         stackEntries,
         hmDecision: candidate.hmDecision ?? "pending",
+        rejectionEmail: candidate.rejectionEmail ?? null,
         clientOutcome: candidate.clientReviewStatus ?? null,
       });
     }
@@ -173,6 +183,33 @@ function hmDecisionLabel(decision: CandidateRow["hmDecision"]) {
   return "HM decision pending";
 }
 
+const notToldYet = (candidate: CandidateRow) =>
+  candidate.hmDecision === "rejected" && !candidate.rejectionEmail;
+
+/** Whether a rejected candidate knows, with a way to tell them if not. */
+function RejectionEmailStatus({ email, onSend }: { email: CandidateRow["rejectionEmail"]; onSend: () => void }) {
+  if (!email) {
+    return (
+      <>
+        <p className="mt-0.5 text-xs text-muted-foreground">Not told yet</p>
+        <Button variant="outline" size="sm" className="mt-2 min-h-11 gap-2" onClick={onSend}>
+          <Mail className="h-4 w-4" aria-hidden="true" />
+          Email candidate
+        </Button>
+      </>
+    );
+  }
+  if (email.status === "failed") {
+    return (
+      <p className="mt-0.5 text-xs text-destructive">
+        The email couldn&apos;t be delivered. To send another, change the decision on their report, then reject them again.
+      </p>
+    );
+  }
+  const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
+  return <p className="mt-0.5 text-xs text-muted-foreground">Emailed {date.format(new Date(email.sentAt))}</p>;
+}
+
 function clientOutcomeLabel(outcome: CandidateRow["clientOutcome"]) {
   if (outcome === "pending_review") return "Awaiting client review";
   if (outcome === "reviewed") return "Reviewed by client";
@@ -191,6 +228,8 @@ export function HiringManagerCandidatesView() {
   const [progressFilter, setProgressFilter] = useState("all");
   const [outcomeFilter, setOutcomeFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  /** Who is ticked when the email panel opens. Null while it's closed. */
+  const [emailing, setEmailing] = useState<string[] | null>(null);
   const router = useRouter();
   // Kept across filter changes so an HM can tick candidates from several searches.
   const [compareSelection, setCompareSelection] = useState<CompareSelection[]>([]);
@@ -242,7 +281,9 @@ export function HiringManagerCandidatesView() {
         const matchesSession = sessionFilter === "all" || candidate.sessionName === sessionFilter;
         const matchesProgress = progressFilter === "all" || candidate.progress === progressFilter;
         const matchesOutcome = outcomeFilter === "all" ||
-          (outcomeFilter === "not_shared" ? candidate.clientOutcome === null : candidate.clientOutcome === outcomeFilter);
+          (outcomeFilter === "not_told"
+            ? notToldYet(candidate)
+            : outcomeFilter === "not_shared" ? candidate.clientOutcome === null : candidate.clientOutcome === outcomeFilter);
         const matchesSearch = !searchQuery.trim() ||
           candidate.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           (candidate.email ?? "").toLowerCase().includes(searchQuery.toLowerCase());
@@ -250,6 +291,20 @@ export function HiringManagerCandidatesView() {
       }),
     [campaignFilter, candidates, outcomeFilter, progressFilter, sessionFilter, searchQuery]
   );
+
+  const notTold: RejectedCandidate[] = useMemo(
+    () =>
+      candidates.filter(notToldYet).map(({ id, name, campaignName, role }) => ({ id, name, campaign: campaignName, role })),
+    [candidates],
+  );
+
+  const resetFilters = () => {
+    setCampaignFilter("all");
+    setSessionFilter("all");
+    setProgressFilter("all");
+    setOutcomeFilter("all");
+    setSearchQuery("");
+  };
 
   const stats = useMemo(() => {
     let awaitingDecision = 0;
@@ -309,6 +364,28 @@ export function HiringManagerCandidatesView() {
         />
       </div>
 
+      {notTold.length > 0 && (
+        <PortalPanel className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <Mail className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {notTold.length} rejected {notTold.length === 1 ? "candidate hasn't" : "candidates haven't"} been told yet
+              </p>
+              <p className="text-xs text-muted-foreground">Rejecting doesn&apos;t email anyone. Send the emails when you&apos;re ready.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
+            <Button variant="ghost" className="min-h-11" onClick={() => { resetFilters(); setOutcomeFilter("not_told"); }}>
+              Show {notTold.length === 1 ? "candidate" : "candidates"}
+            </Button>
+            <Button className="min-h-11" onClick={() => setEmailing(notTold.length === 1 ? [notTold[0]!.id] : [])}>
+              {notTold.length === 1 ? "Email candidate" : "Choose who to email"}
+            </Button>
+          </div>
+        </PortalPanel>
+      )}
+
       {/* Unified Search & Filters Card */}
       <PortalPanel className="space-y-4">
           <div className="flex flex-col gap-4 md:flex-row md:items-end">
@@ -348,6 +425,7 @@ export function HiringManagerCandidatesView() {
                 value={outcomeFilter}
                 onChange={setOutcomeFilter}
                 options={[
+                  { label: "Rejected, not told yet", value: "not_told" },
                   { label: "Not shared", value: "not_shared" },
                   { label: "Pending client review", value: "pending_review" },
                   { label: "Reviewed", value: "reviewed" },
@@ -386,13 +464,7 @@ export function HiringManagerCandidatesView() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  setCampaignFilter("all");
-                  setSessionFilter("all");
-                  setProgressFilter("all");
-                  setOutcomeFilter("all");
-                  setSearchQuery("");
-                }}
+                onClick={resetFilters}
                 className="h-8 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 Reset Filters
@@ -498,7 +570,11 @@ export function HiringManagerCandidatesView() {
                   </li>
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
                     {candidate.hmDecision === "rejected" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <UserRoundCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">HM decision</p><p className="mt-0.5 text-sm font-medium text-foreground">{hmDecisionLabel(candidate.hmDecision)}</p></div>
+                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">HM decision</p><p className="mt-0.5 text-sm font-medium text-foreground">{hmDecisionLabel(candidate.hmDecision)}</p>
+                      {candidate.hmDecision === "rejected" && (
+                        <RejectionEmailStatus email={candidate.rejectionEmail} onSend={() => setEmailing([candidate.id])} />
+                      )}
+                    </div>
                   </li>
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
                     {candidate.clientOutcome === "hired" ? <BriefcaseBusiness className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> : candidate.clientOutcome === "rejected" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <Share2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -678,6 +754,15 @@ export function HiringManagerCandidatesView() {
           ))
         )}
       </div>
+
+      {emailing && (
+        <RejectionEmailPanel
+          candidates={notTold}
+          initialIds={emailing}
+          onClose={() => setEmailing(null)}
+          onSent={() => void loadOverview(true)}
+        />
+      )}
 
       {compareSelection.length > 0 && (
         <div

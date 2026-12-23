@@ -1,0 +1,190 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * A hiring manager tells rejected candidates the outcome. The page is the real
+ * list; the API is made up here, so nothing is ever sent. The page only exists
+ * in development, so this is skipped anywhere else.
+ */
+const LIST = "/demo/hiring-manager-candidates";
+const TEMPLATE = {
+  subject: "Application update — [Campaign]",
+  body: "Dear [Name],\n\nWe will not be moving forward with your application.\n\nRole: [Role].",
+};
+
+type Email = { sentAt: string; status: "sending" | "sent" | "failed" } | null;
+type Candidate = {
+  id: string;
+  name: string;
+  campaign: string;
+  hmDecision: "pending" | "approved" | "rejected";
+  rejectionEmail: Email;
+  clientReviewStatus?: "pending_review";
+};
+
+const people = (): Candidate[] => [
+  { id: "c1", name: "Casey Morgan", campaign: "Call handlers", hmDecision: "rejected", rejectionEmail: null },
+  { id: "c2", name: "Sam Okafor", campaign: "Call handlers", hmDecision: "rejected", rejectionEmail: null },
+  { id: "c3", name: "Priya Shah", campaign: "Dispatchers", hmDecision: "rejected", rejectionEmail: null },
+  { id: "c4", name: "Tom Told", campaign: "Dispatchers", hmDecision: "rejected", rejectionEmail: { sentAt: "2026-12-20T10:00:00Z", status: "sent" } },
+  { id: "c5", name: "Fay Failed", campaign: "Dispatchers", hmDecision: "rejected", rejectionEmail: { sentAt: "2026-12-20T10:00:00Z", status: "failed" } },
+  { id: "c6", name: "Pat Passed", campaign: "Dispatchers", hmDecision: "approved", rejectionEmail: null, clientReviewStatus: "pending_review" },
+];
+
+const campaign = (name: string, candidates: Candidate[]) => ({
+  id: name,
+  name,
+  role: name === "Dispatchers" ? "Dispatcher" : "Call handler",
+  status: "Live",
+  deliveryMode: "Remote",
+  candidateCount: candidates.length,
+  sessions: 1,
+  assessmentStack: ["Typing"],
+  nextMilestone: "",
+  startDate: "",
+  endDate: "",
+  location: "",
+  linkedAssessmentSlugs: ["typing"],
+  assessmentSessions: [],
+  joinedCandidates: candidates
+    .filter((candidate) => candidate.campaign === name)
+    .map((candidate) => ({ ...candidate, email: `${candidate.id}@example.test`, sessionName: "Morning", results: [] })),
+});
+
+type Sent = { assignmentIds: string[]; subject: string; body: string };
+
+/** Answers the page's requests, remembering what it was asked to send. */
+async function open(page: Page, options: { failFirstSend?: boolean } = {}) {
+  const candidates = people();
+  const sent: Sent[] = [];
+  let failNext = options.failFirstSend ?? false;
+  await page.route("**/api/hiring-manager/overview", (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          campaigns: [],
+          sessions: [],
+          campaignDetails: ["Call handlers", "Dispatchers"].map((name) => campaign(name, candidates)),
+        },
+      },
+    }),
+  );
+  await page.route("**/api/hiring-manager/rejection-emails", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { data: TEMPLATE } });
+    if (failNext) {
+      failNext = false;
+      return route.fulfill({ status: 503, json: { error: "The emails could not be sent" } });
+    }
+    const message = route.request().postDataJSON() as Sent;
+    sent.push(message);
+    for (const candidate of candidates) {
+      if (message.assignmentIds.includes(candidate.id)) {
+        candidate.rejectionEmail = { sentAt: "2026-12-23T10:00:00Z", status: "sending" };
+      }
+    }
+    return route.fulfill({ json: { data: { sent: message.assignmentIds, skipped: [] } } });
+  });
+  const response = await page.goto(LIST);
+  test.skip(response?.status() === 404, "The candidate list preview is off here");
+  // The storage notice sits over the bottom of the page until it's closed.
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Casey Morgan" })).toBeVisible();
+  return sent;
+}
+
+const panel = (page: Page) => page.getByRole("dialog");
+
+test("a group is emailed only after the hiring manager picks them", async ({ page }) => {
+  const sent = await open(page);
+  await expect(page.getByText("3 rejected candidates haven't been told yet")).toBeVisible();
+
+  await page.getByRole("button", { name: "Choose who to email" }).click();
+  await expect(panel(page).getByRole("button", { name: "Email 0 people" })).toBeDisabled();
+  // Only people who haven't been told are offered.
+  await expect(panel(page).getByText("Tom Told")).toHaveCount(0);
+  await expect(panel(page).getByText("Pat Passed")).toHaveCount(0);
+
+  await panel(page).getByRole("checkbox", { name: "Select all 3" }).check();
+  await panel(page).getByRole("checkbox", { name: /Priya Shah/ }).uncheck();
+  await panel(page).getByLabel("Message").fill("Hello [Name], thank you for applying to be a [Role].");
+  await expect(panel(page).getByRole("region", { name: "Preview" })).toContainText(
+    "Hello Casey Morgan, thank you for applying to be a Call handler.",
+  );
+  expect(sent).toHaveLength(0);
+
+  await panel(page).getByRole("button", { name: "Email 2 people" }).click();
+  await expect(panel(page).getByText("Emails are on their way to 2 people.")).toBeVisible();
+  expect(sent).toEqual([
+    {
+      assignmentIds: ["c1", "c2"],
+      subject: "Application update — [Campaign]",
+      body: "Hello [Name], thank you for applying to be a [Role].",
+    },
+  ]);
+
+  await panel(page).getByRole("button", { name: "Close" }).first().click();
+  await expect(page.getByText("1 rejected candidate hasn't been told yet")).toBeVisible();
+  await expect(page.getByText("Emailed 23 Dec 2026")).toHaveCount(2);
+});
+
+test("one candidate can be emailed from their own card, and a failed send can be retried", async ({ page }) => {
+  const sent = await open(page, { failFirstSend: true });
+  await page.getByRole("button", { name: "Email candidate" }).first().click();
+
+  await expect(panel(page).getByRole("checkbox", { name: /Casey Morgan/ })).toBeChecked();
+  await panel(page).getByLabel("Subject").fill("My own subject");
+  await panel(page).getByRole("button", { name: "Email 1 person" }).click();
+  await expect(panel(page).getByRole("alert")).toHaveText("The emails could not be sent");
+  await expect(panel(page).getByLabel("Subject")).toHaveValue("My own subject");
+
+  await panel(page).getByRole("button", { name: "Email 1 person" }).click();
+  await expect(panel(page).getByText("Emails are on their way to 1 person.")).toBeVisible();
+  expect(sent.map(({ assignmentIds }) => assignmentIds)).toEqual([["c1"]]);
+});
+
+test("the list shows who has been told", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText("Emailed 20 Dec 2026")).toHaveCount(1);
+  await expect(page.getByText("The email couldn't be delivered.")).toHaveCount(1);
+  await expect(page.getByText("Awaiting client review")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Show candidates" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Casey Morgan", "Sam Okafor", "Priya Shah"]);
+});
+
+test("a decision can be changed from the report", async ({ page }) => {
+  let hmDecision = "rejected";
+  const decisions: string[] = [];
+  await page.route("**/api/hiring-manager/candidate-sessions/c1/report**", (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          sessionId: "c1",
+          candidate: { documentId: "u1", name: "Casey Morgan", email: "c1@example.test" },
+          campaign: { documentId: "k1", name: "Call handlers", role: "Call handler", resolvedStackSummary: null, assessmentStack: ["typing"] },
+          assessmentSession: null,
+          compositeScore: 80,
+          hmDecision,
+          results: [
+            { id: "r1", assessment: "typing", title: "Typing", score: "80%", numericScore: 80, assessmentStatus: "completed", passed: true },
+          ],
+        },
+      },
+    }),
+  );
+  await page.route("**/api/hiring-manager/candidate-sessions/c1/decision", (route) => {
+    const { decision } = route.request().postDataJSON() as { decision: string };
+    decisions.push(decision);
+    hmDecision = "pending";
+    return route.fulfill({ json: { data: { hmDecision } } });
+  });
+  const response = await page.goto(`${LIST}?report=c1`);
+  test.skip(response?.status() === 404, "The candidate list preview is off here");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+
+  const decision = page.getByRole("region", { name: "Hiring decision" });
+  await expect(decision).toContainText("This doesn't email the candidate.");
+  await decision.getByRole("button", { name: "Change decision" }).click();
+  await expect(decision.getByRole("button", { name: "Reject" })).toBeVisible();
+  await expect(decision.getByRole("button", { name: "Pass" })).toBeVisible();
+  expect(decisions).toEqual(["reopen"]);
+});

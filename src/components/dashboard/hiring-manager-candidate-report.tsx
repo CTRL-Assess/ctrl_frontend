@@ -91,7 +91,7 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
     document.addEventListener("visibilitychange", poll);
     return () => { disposed = true; clearInterval(interval); document.removeEventListener("visibilitychange", poll); };
   }, [assignmentId]);
-  async function decide(decision: "approve" | "reject") {
+  async function decide(decision: "approve" | "reject" | "reopen") {
     if (!report || decisionSubmitting) return;
     setDecisionSubmitting(decision); setDecisionError(null);
     try {
@@ -103,6 +103,7 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
   }
   const complete = report && report.results.length > 0 && report.results.every(result => result.assessmentStatus === "completed" && result.numericScore !== null);
   const canDecide = complete && (!report.hmDecision || report.hmDecision === "pending");
+  const decided = report?.hmDecision === "approved" || report?.hmDecision === "rejected";
   return <div className="space-y-5">
     {!embedded && <Button variant="outline" className="min-h-11" asChild><Link href={backDestination.href} onClick={handleBack}><ArrowLeft className="mr-2 h-4 w-4" />{backDestination.label}</Link></Button>}
     {loading && <p role="status" className="rounded-lg border border-border p-6 text-sm">Loading candidate report…</p>}
@@ -113,7 +114,11 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
         <Button variant="outline" className="min-h-11" disabled={Boolean(decisionSubmitting)} onClick={() => void decide("reject")}>{decisionSubmitting === "reject" ? "Saving…" : "Reject"}</Button>
         <Button className="min-h-11" disabled={Boolean(decisionSubmitting)} onClick={() => void decide("approve")}>{decisionSubmitting === "approve" ? "Saving…" : "Pass"}</Button>
       </div></div>}
-      {report.hmDecisionNote && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{report.hmDecisionNote}</p>}
+      {decided && <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{report.hmDecision === "rejected" ? "Rejected. This doesn't email the candidate. You can do that from Candidates when you're ready." : "Passed to the client."}</p>
+        <Button variant="outline" className="min-h-11" disabled={Boolean(decisionSubmitting)} onClick={() => void decide("reopen")}>{decisionSubmitting === "reopen" ? "Saving…" : "Change decision"}</Button>
+      </div>}
+      {decided && report.hmDecisionNote && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{report.hmDecisionNote}</p>}
     </section>} />}
     {report?.results.filter((result) => result.assessmentStatus === "abandoned").map((result) =>
       <AssessmentAbandonedActions
