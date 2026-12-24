@@ -95,6 +95,7 @@ export const PORTAL_ROUTES = [
   { id: "admin.dashboard", path: "/admin", classification: "canonical", audience: "admin", owner: "operations", implementation: "live" },
   { id: "admin.organizations", path: "/admin/organizations", classification: "canonical", audience: "admin", owner: "tenancy", implementation: "adapter" },
   { id: "admin.organization-detail", path: "/admin/organizations/[organizationId]", classification: "canonical", audience: "admin", owner: "tenancy", implementation: "adapter" },
+  { id: "admin.interview-questions", path: "/admin/interview-questions", classification: "canonical", audience: "admin", owner: "interviews", implementation: "live" },
   { id: "admin.agreement", path: "/admin/agreement", classification: "canonical", audience: "admin", owner: "commercial", implementation: "live" },
   { id: "admin.billing", path: "/admin/billing", classification: "canonical", audience: "admin", owner: "commercial", implementation: "live" },
   { id: "admin.people", path: "/admin/people", classification: "canonical", audience: "admin", owner: "identity", implementation: "adapter" },

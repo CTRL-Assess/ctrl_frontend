@@ -129,3 +129,10 @@ export type InterviewRecord = {
 
 /** The same, for someone conducting it. `me` is their id in `people`. */
 export type InterviewRoomRecord = InterviewRecord & { me: string };
+
+/** One published version of the questions, as CTRL sees it. */
+export type PublishedQuestions = QuestionSet & {
+  number: number;
+  publishedAt: string;
+  publishedBy: string | null;
+};

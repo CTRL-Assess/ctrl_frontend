@@ -1,7 +1,7 @@
 import { test, type BrowserContext } from "@playwright/test";
 import { encode } from "next-auth/jwt";
 
-export type Role = "assessor" | "hiring_manager" | "client";
+export type Role = "assessor" | "hiring_manager" | "client" | "candidate" | "admin" | "admin_billing";
 export type Call = { method: string; path: string; body: any };
 export type Answer = { status?: number; body?: unknown };
 export type Setup = {
@@ -33,7 +33,7 @@ export async function signIn(context: BrowserContext, baseURL: string, { role, r
     if (request.method() !== "GET") {
       const call = { method: request.method(), path, body: request.postData() ? request.postDataJSON() : null };
       const { status = 200, body = { data: {} } } = change?.(call) ?? {};
-      if (/^\/(client|hiring-manager|assessor)\//.test(path)) changes.push(call);
+      if (/^\/(client|hiring-manager|assessor|candidate|admin)\//.test(path)) changes.push(call);
       return route.fulfill({ status, json: body });
     }
     if (path === "/auth/session") {
