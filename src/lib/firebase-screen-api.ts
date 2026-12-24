@@ -13,6 +13,7 @@ import type {
 import type { HiringStepRecord } from "@/lib/hiring-steps";
 import type { FirebaseAssignmentAssessmentReport } from "@/lib/hm-assessment-progress";
 import type { ClientSharedCandidate } from "@/types/client-portal";
+import type { InterviewProgress } from "@/types/interview.types";
 
 /**
  * Screen aggregates.
@@ -38,6 +39,11 @@ export type FirebaseHiringManagerOverview = Readonly<{
   screening?: Readonly<Record<string, FirebaseScreeningOutcome>>;
   /** Whether anyone at the client can see candidates who are passed on. */
   hasRecruitment: boolean;
+  /**
+   * Where candidates are with their interviews, by assignment. Null if the
+   * client doesn't have them.
+   */
+  interviews?: Readonly<Record<string, InterviewProgress>> | null;
 }>;
 
 type FirebaseDecision = "progress" | "hold" | "reject" | "reopen";

@@ -1,4 +1,5 @@
 import type { HiringStepRecord } from "@/lib/hiring-steps";
+import type { InterviewProgress, ManagerInterview } from "@/types/interview.types";
 
 export type HiringManagerCampaignListItem = {
   id: string;
@@ -37,6 +38,8 @@ export type HiringManagerCampaignTeam = {
 
 export type CampaignAssessor = {
   id: string;
+  /** Who they are on an interview. Null until they accept their invitation. */
+  membershipId: string | null;
   /** Null until they accept their invitation. */
   name: string | null;
   email: string;
@@ -160,6 +163,8 @@ export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
     sharedCandidateDocumentId?: string | null;
     /** Where recruitment is with them, once they were passed on. */
     hiring?: HiringStepRecord | null;
+    /** Null until they're sent to interview. */
+    interview?: InterviewProgress | null;
     sessionName?: string;
     campaignId?: string;
     campaignName?: string;
@@ -213,4 +218,6 @@ export type HiringManagerCandidateReport = {
   hiring?: HiringStepRecord | null;
   /** Whether anyone at the client can see candidates who are passed on. */
   hasRecruitment?: boolean;
+  /** Oldest first. Null until CTRL switches interviews on for this client. */
+  interviews?: ManagerInterview[] | null;
 };

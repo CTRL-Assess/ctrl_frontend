@@ -1,0 +1,310 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { signIn, type Answer, type Call } from "./support";
+
+/**
+ * The hiring manager's side of interviews: sending someone, following it, and
+ * deciding afterwards. These are the real pages, signed in with a made-up
+ * session. The API is made up here, so nothing is saved or sent.
+ */
+const HOUR = 3_600_000;
+const from = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+const at = "2026-12-01T10:00:00Z";
+const EMPTY = { answers: {}, scores: {}, result: null, resultReason: "" };
+const FORM = {
+  answers: { q1: { ticks: ["calm-1"], noEvidence: false, notes: "They described a busy night shift." } },
+  scores: { calm: { score: 4, reason: "A clear example" } },
+  result: "recommended",
+  resultReason: "Strong overall",
+};
+const QUESTIONS = {
+  number: 1, maxScore: 5,
+  areas: [{ id: "calm", kind: "competency", title: "Stays calm", positive: [{ id: "calm-1", text: "Made-up positive" }], negative: [{ id: "calm-2", text: "Made-up negative" }] }],
+  questions: [{ id: "q1", areaId: "calm", text: "Made-up question one" }],
+};
+const ANA = { id: "ana", name: "Ana Assessor", status: "conducting" };
+const BEN = { id: "ben", name: "Ben Assessor", status: "asked" };
+
+const interview = (more: Record<string, unknown> = {}) => ({
+  id: "i1", version: 1, formVersion: 0, status: "to_book", method: "teams", startsAt: null, endsAt: null,
+  candidateName: "Cara Candidate", campaign: { id: "k1", title: "Nights" }, role: "Call handler", location: "Leeds",
+  details: {}, questions: QUESTIONS, people: [], hostId: null, typistId: null, form: EMPTY, submission: null, views: {},
+  corrections: [], decidedAt: null, changeRequest: null, ...more,
+});
+const booked = (more: Record<string, unknown> = {}) =>
+  interview({ status: "booked", startsAt: from(72), endsAt: from(72.75), people: [ANA, BEN], ...more });
+const submitted = (more: Record<string, unknown> = {}) =>
+  booked({
+    status: "submitted", startsAt: from(-48), endsAt: from(-47), form: FORM, submission: { id: "s1", by: "ana", at },
+    people: [ANA, { ...BEN, status: "conducting" }],
+    views: { ana: { agrees: true, recommendation: "recommended", reason: "", at } }, ...more,
+  });
+
+type Interview = ReturnType<typeof interview>;
+type Setup = { interviews: Interview[] | null; freeTimes?: number; hmDecision?: string; change?: (call: Call) => Answer | undefined };
+
+/** The page about one candidate, with a backend that a test can change. */
+async function openCandidate(context: BrowserContext, page: Page, baseURL: string, setup: Setup) {
+  const now = { freeTimes: 3, hmDecision: "pending", hmDecisionNote: null as string | null, ...setup };
+  const changes = await signIn(context, baseURL, {
+    role: "hiring_manager",
+    read: (path) => {
+      if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: now.freeTimes };
+      if (path.endsWith("/team")) {
+        const person = (id: string, name: string | null, status = "active") => ({ id: `ca-${id}`, membershipId: status === "active" ? id : null, name, email: `${id}@example.test`, status });
+        return { access: "owner", owner: null, helpers: [], available: [], interviews: { available: [], assessors: [person("ana", "Ana Assessor"), person("ben", "Ben Assessor"), person("cat", "Cat Assessor"), person("ina", null, "invited")] } };
+      }
+      if (!path.endsWith("/report")) return undefined;
+      return {
+        sessionId: "a1", candidate: { documentId: "u2", name: "Cara Candidate", email: "cara@example.test" },
+        campaign: { documentId: "k1", name: "Nights", role: "Call handler", resolvedStackSummary: null, assessmentStack: ["typing"] },
+        assessmentSession: null, compositeScore: 82.4, hmDecision: now.hmDecision, hmDecisionNote: now.hmDecisionNote, hasRecruitment: true, hiring: null,
+        results: [{ id: "r1", assessment: "typing", title: "Typing", score: "82%", numericScore: 82, assessmentStatus: "completed", passed: true }],
+        interviews: now.interviews,
+      };
+    },
+    change: (call) => {
+      const answer = setup.change?.(call);
+      if (answer) return answer;
+      if (call.path.endsWith("/decision")) {
+        now.hmDecision = { approve: "approved", reject: "rejected" }[call.body.decision as string] ?? "pending";
+        now.hmDecisionNote = call.body.note ?? null;
+        return { body: { data: { hmDecision: now.hmDecision } } };
+      }
+      return undefined;
+    },
+  });
+  await page.goto("/hiring-manager-dashboard/candidates/a1");
+  const decision = page.getByRole("region", { name: "Hiring decision" });
+  await expect(decision).toBeVisible();
+  return { now, changes, decision, section: page.getByRole("region", { name: "Interview", exact: true }) };
+}
+const PATH = "/hiring-manager/candidate-sessions/a1";
+const button = (name: string) => ["button", { name, exact: true }] as const;
+
+test("someone is sent to interview, with what they need on the day", async ({ context, page, baseURL }) => {
+  const { now, changes, decision, section } = await openCandidate(context, page, baseURL!, {
+    interviews: [],
+    change: ({ method, path, body }) => {
+      if (method === "POST" && path === `${PATH}/interviews`) now.interviews = [interview({ method: body.method, details: { address: body.address, adjustment: body.adjustment } })];
+      return undefined;
+    },
+  });
+  await expect(section).toHaveCount(0);
+  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass without an interview", "Send to interview"]);
+  await decision.getByRole(...button("Send to interview")).click();
+  await expect(decision.getByText("Interviews are 45 minutes. There are 3 free times to choose from.")).toBeVisible();
+  await decision.getByRole("radio", { name: "Face to face" }).check();
+  await expect(decision.getByRole(...button("Send to interview"))).toBeDisabled();
+  await decision.getByLabel("Address").fill("1 Made-up Road, Leeds");
+  await decision.getByLabel("Anything they need on the day (optional)").fill("Extra time");
+  await decision.getByRole(...button("Send to interview")).click();
+
+  await expect(section).toContainText("Waiting for them to book");
+  await expect(section).toContainText("1 Made-up Road, Leeds");
+  await expect(section).toContainText("Extra time");
+  expect(changes).toEqual([{ method: "POST", path: `${PATH}/interviews`, body: { method: "face_to_face", address: "1 Made-up Road, Leeds", adjustment: "Extra time" } }]);
+  // They can still decide, and are told what it does.
+  await expect(decision).toContainText("Deciding now calls off the interview.");
+  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass without an interview"]);
+});
+
+test("they're warned when there's nothing to book, and told why sending failed", async ({ context, page, baseURL }) => {
+  const { decision } = await openCandidate(context, page, baseURL!, {
+    interviews: [], freeTimes: 0,
+    change: () => ({ status: 409, body: { error: "This campaign has ended." } }),
+  });
+  await decision.getByRole(...button("Send to interview")).click();
+  await expect(decision.getByText(/None of this campaign's assessors have any free times/)).toBeVisible();
+  await decision.getByLabel("Anything they need on the day (optional)").fill("A quiet room");
+  await decision.getByRole(...button("Send to interview")).click();
+  await expect(decision.getByRole("alert")).toHaveText("This campaign has ended.");
+  await expect(decision.getByLabel("Anything they need on the day (optional)")).toHaveValue("A quiet room");
+});
+
+test("passing someone on without an interview needs a reason", async ({ context, page, baseURL }) => {
+  const { changes, decision } = await openCandidate(context, page, baseURL!, { interviews: [] });
+  await decision.getByRole(...button("Pass without an interview")).click();
+  const pass = decision.getByRole(...button("Pass on to recruitment"));
+  await expect(pass).toBeDisabled();
+  await decision.getByLabel("Why are you passing them on without an interview?").fill("They did this job last year");
+  await pass.click();
+  await expect(decision).toContainText("Passed on without an interview: They did this job last year");
+  expect(changes).toEqual([{ method: "POST", path: `${PATH}/decision`, body: { decision: "approve", note: "They did this job last year" } }]);
+});
+
+test("someone who can't make the times can book again", async ({ context, page, baseURL }) => {
+  const { now, changes, section } = await openCandidate(context, page, baseURL!, {
+    interviews: [booked({ changeRequest: { at, note: "I start work at 9" } })],
+    change: ({ path }) => {
+      if (path.endsWith("/rebooking")) now.interviews = [interview()];
+      return undefined;
+    },
+  });
+  await expect(page.getByText("Needs another time. Go to the interview")).toBeVisible();
+  await expect(section).toContainText("Cara Candidate can't make this time.");
+  await expect(section).toContainText("I start work at 9");
+  await section.getByRole(...button("Let them book again")).click();
+  await expect(section).toContainText("Cara Candidate has been asked to choose a time.");
+  // With the time on the page, in case they've booked another since.
+  expect(changes).toEqual([{ method: "POST", path: `${PATH}/interviews/i1/rebooking`, body: { startsAt: expect.stringMatching(/Z$/) } }]);
+});
+
+test("a booked interview shows who is on it, and can be changed or called off", async ({ context, page, baseURL }) => {
+  let busy = true;
+  const { now, changes, decision, section } = await openCandidate(context, page, baseURL!, {
+    interviews: [booked({ details: { adjustment: "Extra time" }, people: [{ ...ANA, isManager: true }, BEN, { id: "dee", name: "Dee Released", status: "released" }] })],
+    change: ({ method, path, body }) => {
+      if (method === "DELETE") now.interviews = [booked({ status: "cancelled" })];
+      if (!path.endsWith("/assessors/cat")) return undefined;
+      if (busy) return { status: 409, body: { error: "They're already on another interview then." } };
+      now.interviews = [booked({ people: [ANA, BEN, { id: "cat", name: "Cat Assessor", status: body.on ? "asked" : "left" }] })];
+      return undefined;
+    },
+  });
+  const people = section.getByRole("list", { name: "Assessors on this interview" }).getByRole("listitem");
+  await expect(people).toHaveText(["Ana Assessor · also a hiring manager on this campaignConducting", "Ben AssessorHasn't answered yet"]);
+  await expect(section).toContainText("Not added yet. One of the assessors adds it.");
+  await expect(decision).toContainText(/Deciding now calls off the interview on .+\. Cara Candidate is told it isn't going ahead\./);
+
+  await section.getByRole(...button("Change assessors")).click();
+  await expect(section.getByRole("list", { name: "The campaign's assessors" }).getByRole("button")).toHaveText(["Take off", "Take off", "Add"]);
+  await section.getByRole(...button("Add Cat Assessor")).click();
+  await expect(section.getByRole("alert")).toHaveText("They're already on another interview then.");
+  busy = false;
+  await section.getByRole(...button("Add Cat Assessor")).click();
+  await expect(people).toHaveCount(3);
+  await expect(section.getByRole(...button("Take Cat Assessor off"))).toBeVisible();
+
+  await section.getByRole(...button("Call it off")).click();
+  await expect(section).toContainText("Cara Candidate and the assessors are told it isn't going ahead.");
+  await section.getByRole(...button("Leave it as it is")).click();
+  await section.getByRole(...button("Call it off")).click();
+  await section.getByRole(...button("Call it off")).click();
+  await expect(section).toContainText("Their interview was called off.");
+  await expect(decision.getByRole(...button("Send to interview"))).toBeVisible();
+  expect(changes.map(({ method, path }) => `${method} ${path.replace(PATH, "")}`)).toEqual([
+    "PUT /interviews/i1/assessors/cat", "PUT /interviews/i1/assessors/cat", "DELETE /interviews/i1",
+  ]);
+});
+
+test("someone who didn't turn up can be sent again, the same way as before", async ({ context, page, baseURL }) => {
+  const { changes, decision, section } = await openCandidate(context, page, baseURL!, {
+    interviews: [booked({ status: "no_show", startsAt: from(-48), endsAt: from(-47), method: "phone", details: { phone: "07700 900123", adjustment: "Extra time" } })],
+  });
+  await expect(section).toContainText("An assessor marked that Cara Candidate didn't turn up.");
+  await expect(section.getByRole("button")).toHaveCount(0);
+  await decision.getByRole(...button("Ask for another interview")).click();
+  await expect(decision.getByRole("radio", { name: "Phone" })).toBeChecked();
+  await decision.getByRole(...button("Send to interview")).click();
+  await expect.poll(() => changes).toEqual([{ method: "POST", path: `${PATH}/interviews`, body: { method: "phone", adjustment: "Extra time" } }]);
+});
+
+test("the interview result is shown beside the assessments, then they decide", async ({ context, page, baseURL }) => {
+  const { changes, decision, section } = await openCandidate(context, page, baseURL!, { interviews: [submitted()] });
+  await expect(section).toContainText("Strong overall");
+  await expect(section).toContainText("Ben Assessor hasn't answered yet. You can decide without them.");
+  await expect(section.getByText("They described a busy night shift.")).toBeHidden();
+  await section.getByText("What they wrote for each question").click();
+  await expect(section.getByText("They described a busy night shift.")).toBeVisible();
+  await expect(section.getByText("Made-up positive")).toBeVisible();
+  await expect(section.getByText("Made-up negative")).toHaveCount(0);
+  await expect(decision.getByRole("definition")).toHaveText(["82.4 / 100", "Recommended for hire"]);
+  await expect(decision.getByRole("button")).toHaveText(["Reject", "Ask for another interview", "Pass"]);
+  await decision.getByRole(...button("Pass")).click();
+  await expect(decision).toContainText("Passed on to recruitment.");
+  expect(changes).toEqual([{ method: "POST", path: `${PATH}/decision`, body: { decision: "approve" } }]);
+});
+
+test("assessors who disagree are shown, and a result being corrected shows the original", async ({ context, page, baseURL }) => {
+  const views = { ana: { agrees: true, recommendation: "recommended", reason: "", at }, ben: { agrees: false, recommendation: "not_recommended", reason: "I heard no example", at } };
+  const { now, decision, section } = await openCandidate(context, page, baseURL!, { interviews: [submitted({ views })] });
+  await expect(section).toContainText("The assessors didn't agree");
+  await expect(section).toContainText("Ben Assessor: Not recommendedI heard no example");
+  await expect(decision.getByRole("definition").last()).toHaveText("The assessors didn't agree");
+
+  now.interviews = [submitted({ status: "correcting", submission: null, views: {}, corrections: [{ by: "ben", at, reason: "Wrong score", original: { form: FORM, submission: { id: "s1", by: "ana", at }, views } }] })];
+  await page.reload();
+  await expect(section).toContainText("Ben Assessor is correcting this result. This is the original.");
+  await expect(decision).toContainText("Ben Assessor is correcting the result. Deciding now keeps the original.");
+  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass"]);
+});
+
+test("a second interview keeps the first one's result", async ({ context, page, baseURL }) => {
+  const { decision, section } = await openCandidate(context, page, baseURL!, { interviews: [submitted(), interview({ id: "i2" })] });
+  await expect(section).toContainText("Waiting for them to book");
+  await section.getByText("Earlier interviews (1)").click();
+  await expect(section).toContainText("Strong overall");
+  await expect(decision.getByRole("definition").last()).toHaveText("Recommended for hire");
+  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass"]);
+});
+
+test("nothing about interviews shows until CTRL switches them on", async ({ context, page, baseURL }) => {
+  const { decision, section } = await openCandidate(context, page, baseURL!, { interviews: null });
+  await expect(section).toHaveCount(0);
+  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass"]);
+});
+
+test("the candidate list shows and filters by interview", async ({ context, page, baseURL }) => {
+  const person = (id: string, name: string, progress: Record<string, unknown> | null) => ({
+    id, name, email: `${id}@example.test`, hmDecision: "pending", sessionName: "Morning", campaignId: "k1", campaignName: "Nights", assessmentStack: ["typing"],
+    results: [{ id: `r-${id}`, assessment: "typing", title: "Typing", score: "80%", numericScore: 80, assessmentStatus: "completed" }],
+    interview: progress && { method: "teams", startsAt: null, changeRequested: false, result: null, ...progress },
+  });
+  const campaign = {
+    id: "k1", documentId: "k1", name: "Nights", role: "Call handler", status: "Live", assessmentStack: ["typing"], linkedAssessmentSlugs: ["typing"], assessmentSessions: [],
+    joinedCandidates: [
+      person("a", "Nora New", null),
+      person("b", "Wes Waiting", { status: "to_book" }),
+      person("c", "Tia Time", { status: "to_book", changeRequested: true }),
+      person("d", "Bo Booked", { status: "booked", startsAt: "2027-01-07T10:00:00Z" }),
+      person("e", "Rhea Result", { status: "submitted", startsAt: "2026-12-01T10:00:00Z", result: "not_agreed" }),
+    ],
+  };
+  let interviewsOn = true;
+  await signIn(context, baseURL!, {
+    role: "hiring_manager",
+    read: (path) => (path.endsWith("/overview") ? { campaigns: [campaign], campaignDetails: [campaign], sessions: [], hasRecruitment: true, interviewsOn } : undefined),
+  });
+  await page.goto("/hiring-manager-dashboard/candidates");
+  const journeys = page.getByRole("list", { name: "Candidate decision journey" });
+  await expect(journeys).toHaveCount(5);
+  // In the order of their names.
+  for (const [index, text] of ["Interview bookedThu 7 Jan, 10:00", "Not sent to interview", "Result is inThe assessors didn't agree", "Needs another time", "Waiting for them to book"].entries()) {
+    await expect(journeys.nth(index).getByRole("listitem").nth(1)).toContainText(`Interview${text}`);
+  }
+  // Not the ones waiting on the candidate or the assessors.
+  await expect(page.getByText("Awaiting HM decision").locator("..").locator("..")).toContainText("3");
+  await page.getByRole("combobox").filter({ hasText: "All interviews" }).click();
+  await page.getByRole("option", { name: "Needs another time" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Tia Time"]);
+
+  interviewsOn = false;
+  await page.reload();
+  await expect(journeys.first().getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("combobox").filter({ hasText: "All interviews" })).toHaveCount(0);
+});
+
+test("a campaign's interviews can be made longer", async ({ context, page, baseURL }) => {
+  const campaign = {
+    id: "k1", documentId: "k1", name: "Nights", role: "Call handler", status: "Live", deliveryMode: "In-person", candidateCount: 0, sessions: 0, assessmentStack: [],
+    nextMilestone: "", startDate: "05 Jan 2027, 09:00", endDate: "No end date", location: "Leeds", linkedAssessmentSlugs: [], assessmentSessions: [], joinedCandidates: [], access: "owner",
+  };
+  const changes = await signIn(context, baseURL!, {
+    role: "hiring_manager",
+    read: (path) => {
+      if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: 0 };
+      if (path.endsWith("/team")) return { access: "owner", owner: null, helpers: [], available: [], interviews: { assessors: [], available: [] } };
+      if (path.endsWith("/overview")) return { campaigns: [campaign], campaignDetails: [campaign], sessions: [] };
+      if (path.endsWith("/campaigns/k1")) return campaign;
+    },
+    change: ({ body }) => ({ body: { data: { ...body, freeTimes: 8 } } }),
+  });
+  await page.goto("/hiring-manager-dashboard/campaigns/k1");
+  await expect(page.getByText("There are no free times for candidates to book.")).toBeVisible();
+  const save = page.getByRole(...button("Save"));
+  await expect(save).toBeDisabled();
+  await page.getByLabel("Length in minutes").fill("60");
+  await save.click();
+  await expect(page.getByText("Saved. 8 free times for candidates to book.")).toBeVisible();
+  expect(changes).toEqual([{ method: "PUT", path: "/hiring-manager/campaigns/k1/interview-settings", body: { minutes: 60, gapMinutes: 15 } }]);
+});

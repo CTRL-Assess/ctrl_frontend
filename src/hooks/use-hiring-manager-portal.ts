@@ -20,6 +20,8 @@ export type HiringManagerOverviewData = {
   sessions: HiringManagerSessionListItem[];
   /** Whether anyone at the client can see candidates who are passed on. */
   hasRecruitment: boolean;
+  /** Whether CTRL has switched interviews on for this client. */
+  interviewsOn: boolean;
 };
 
 const EMPTY_OVERVIEW: HiringManagerOverviewData = {
@@ -27,6 +29,7 @@ const EMPTY_OVERVIEW: HiringManagerOverviewData = {
   campaignDetails: [],
   sessions: [],
   hasRecruitment: true,
+  interviewsOn: false,
 };
 
 export const HM_OVERVIEW_CACHE_KEY = "hm:overview";
@@ -91,6 +94,7 @@ export function useHiringManagerPortal() {
     campaignDetails: overview.campaignDetails,
     sessions: overview.sessions,
     hasRecruitment: overview.hasRecruitment,
+    interviewsOn: overview.interviewsOn,
     loading,
     error,
     lastRefreshAt,

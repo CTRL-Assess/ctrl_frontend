@@ -115,7 +115,13 @@ export type InterviewRecord = {
   /** Null until CTRL has published some. */
   questions: (QuestionSet & { number: number }) | null;
   /** Everyone who was put on it, whether or not they still are. */
-  people: { id: string; name: string; status: AssessorStatus }[];
+  people: {
+    id: string;
+    name: string;
+    status: AssessorStatus;
+    /** They're a hiring manager on the campaign too, so they also decide. */
+    isManager?: boolean;
+  }[];
   hostId: string | null;
   typistId: string | null;
   form: InterviewForm;
@@ -129,6 +135,25 @@ export type InterviewRecord = {
 
 /** The same, for someone conducting it. `me` is their id in `people`. */
 export type InterviewRoomRecord = InterviewRecord & { me: string };
+
+/** The same, for the hiring manager. The assessors don't see the note. */
+export type ManagerInterview = InterviewRecord & {
+  /** The candidate can't make the times, or the one they booked. */
+  changeRequest: { at: string; note: string } | null;
+};
+
+/** Where a candidate is with their latest interview, for lists. */
+export type InterviewProgress = {
+  status: Exclude<InterviewStatus, "cancelled">;
+  method: InterviewMethod;
+  startsAt: string | null;
+  changeRequested: boolean;
+  /** Null until it's in, and while it's being corrected. */
+  result: InterviewResult | null;
+};
+
+/** How long a campaign's interviews are, and how many times are free to book. */
+export type InterviewSettings = { minutes: number; gapMinutes: number; freeTimes: number };
 
 /** One published version of the questions, as CTRL sees it. */
 export type PublishedQuestions = QuestionSet & {

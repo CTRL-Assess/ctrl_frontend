@@ -7,7 +7,9 @@ import { requireFirebaseRecruitmentSession } from "@/lib/firebase-recruitment-bf
 import type { FirebaseAssignmentAssessmentReport } from "@/lib/hm-assessment-progress";
 import { buildAssignmentAssessmentReport } from "@/lib/hiring-manager/assignment-assessment-report";
 import { rejectRateLimitedPortalRead } from "@/lib/security/api-rate-limit";
+import { dataFrom } from "@/lib/interviews/bff";
 import type { HiringManagerCandidateReport } from "@/types/hiring-manager.types";
+import type { ManagerInterview } from "@/types/interview.types";
 
 export async function GET(
   request: NextRequest,
@@ -29,10 +31,14 @@ export async function GET(
 
     const report = await (async () => {
         const detail = await recruitment.getAssignment(candidateSessionId);
-        const [workspace, assessmentReports] = await Promise.all([
+        const [workspace, assessmentReports, interviews] = await Promise.all([
           recruitment.getCampaign(detail.assignment.campaignId),
           domainApi.request<FirebaseAssignmentAssessmentReport[]>({
             path: `/v1/assessment-runtime/assignments/${encodeURIComponent(candidateSessionId)}/report`,
+            firebaseSessionCookie,
+          }),
+          domainApi.request<ManagerInterview[] | null>({
+            path: `/v1/assignments/${encodeURIComponent(candidateSessionId)}/interviews`,
             firebaseSessionCookie,
           }),
         ]);
@@ -79,7 +85,7 @@ export async function GET(
                 ? "approved"
                 : "pending",
           hmDecisionAt: latestDecision?.createdAt ?? null,
-          // The decision route fills this in when no note was written.
+          // Filled in for them when they didn't write one.
           hmDecisionNote: latestDecision?.rationale.startsWith(
             "Hiring manager decision: ",
           )
@@ -91,6 +97,7 @@ export async function GET(
               : null,
           hiring: detail.hiring,
           hasRecruitment: detail.hasRecruitment,
+          interviews: dataFrom(interviews),
         };
         return candidateReport;
       })();

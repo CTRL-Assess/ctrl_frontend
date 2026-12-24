@@ -65,7 +65,8 @@ export async function POST(
       );
     }
 
-    const rationale = body.note?.trim() || `Hiring manager decision: ${body.decision}`;
+    // The backend says if this one needs a reason.
+    const rationale = body.note?.trim() || undefined;
     const { decision, hmDecision } = requested;
     const result = await recruitment.addDecision(candidateSessionId, {
       decision,
@@ -87,7 +88,7 @@ export async function POST(
         documentId: result.decisionId,
         decision: body.decision,
         hmDecision,
-        note: rationale,
+        note: rationale ?? null,
       },
     });
   } catch (error) {

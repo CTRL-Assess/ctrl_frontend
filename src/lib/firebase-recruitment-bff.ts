@@ -20,6 +20,7 @@ import type {
   HiringManagerCampaignListItem,
   HiringManagerSessionListItem,
 } from "@/types/hiring-manager.types";
+import type { InterviewProgress } from "@/types/interview.types";
 
 export async function requireFirebaseRecruitmentSession(
   ...roles: Array<"candidate" | "hiring_manager" | "client" | "admin">
@@ -226,6 +227,7 @@ export function toHiringManagerCampaignDetail(
     ReadonlyArray<FirebaseAssignmentAssessmentReport>
   > = new Map(),
   screening: Readonly<Record<string, FirebaseScreeningOutcome>> = {},
+  interviews: Readonly<Record<string, InterviewProgress>> = {},
 ): HiringManagerCampaignDetail {
   const base = toHiringManagerCampaign(workspace.campaign, workspace);
   const sessions = workspace.sessions.map((session) =>
@@ -268,13 +270,16 @@ export function toHiringManagerCampaignDetail(
             ? ("registered" as const)
             : null,
         ...screeningStatus(screening[assignment.id]),
+        interview: interviews[assignment.id] ?? null,
         sessionName:
           workspace.sessions.find((session) => session.id === assignment.sessionId)
             ?.name ?? "Unscheduled",
         campaignId: workspace.campaign.id,
         campaignName: workspace.campaign.title,
         assessmentStack: base.assessmentStack,
-        results: [],
+        results: (reportsByAssignmentId.get(assignment.id) ?? []).map(
+          mapFirebaseReportToHmResult,
+        ),
       })),
   };
 }

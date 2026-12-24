@@ -10,6 +10,12 @@ import { rejectMutatingCrossOrigin } from "@/lib/security/bff-mutation-guard";
 type Params = Record<string, string | string[] | undefined>;
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
+/** The API client hands back the whole answer when its data is null. */
+export function dataFrom<T>(answer: T | { data: T }): T {
+  const { data = answer } = (answer ?? {}) as { data?: T };
+  return data as T;
+}
+
 /**
  * A route that passes one portal's interview requests on as they are. The
  * backend checks who is asking, what they may do and everything they send.
@@ -41,9 +47,7 @@ export function passToBackend<P extends Params>({
         body: request.method === "GET" ? undefined : await request.json().catch(() => undefined),
         firebaseSessionCookie,
       });
-      // The API client hands back the whole answer when its data is null.
-      const { data = answer } = (answer ?? {}) as { data?: unknown };
-      return NextResponse.json({ data }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ data: dataFrom(answer) }, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
       return handleBffRouteError(error, failure);
     }

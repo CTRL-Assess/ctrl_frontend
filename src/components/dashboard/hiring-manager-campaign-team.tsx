@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { CampaignAssessors } from "@/components/dashboard/hiring-manager-campaign-assessors";
+import { CampaignInterviewSettings } from "@/components/dashboard/interviews/campaign-interview-settings";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -167,12 +168,15 @@ export function HiringManagerCampaignTeamPanel({
         </div>
       </PortalPanel>
       {team?.interviews ? (
-        <CampaignAssessors
-          campaignId={campaignId}
-          interviews={team.interviews}
-          readOnly={readOnly}
-          onChange={load}
-        />
+        <>
+          <CampaignAssessors
+            campaignId={campaignId}
+            interviews={team.interviews}
+            readOnly={readOnly}
+            onChange={load}
+          />
+          {readOnly ? null : <CampaignInterviewSettings campaignId={campaignId} />}
+        </>
       ) : null}
     </>
   );

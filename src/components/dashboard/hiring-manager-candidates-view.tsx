@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   Columns3,
   Mail,
+  MessagesSquare,
   RefreshCw,
   Search,
   Share2,
@@ -66,6 +67,8 @@ import {
   hiringStepDetail,
   type HiringStepRecord,
 } from "@/lib/hiring-steps";
+import { INTERVIEW_STAGES, interviewDetail, interviewStage, interviewUnderway } from "@/lib/interviews/progress";
+import type { InterviewProgress } from "@/types/interview.types";
 import { getHmAssessmentItemStatus } from "@/lib/assessment-result-status";
 import {
   buildCompositeStackEntries,
@@ -103,6 +106,8 @@ type CandidateRow = {
   rejectionEmail: HiringManagerRejectionEmail | null;
   /** Null unless they were passed on to recruitment. */
   hiring: HiringStepRecord | null;
+  /** Null until they're sent to interview. */
+  interview: InterviewProgress | null;
 };
 
 function buildCandidateRows(campaigns: HiringManagerCampaignDetail[]): CandidateRow[] {
@@ -156,6 +161,7 @@ function buildCandidateRows(campaigns: HiringManagerCampaignDetail[]): Candidate
         overallScore,
         stackEntries,
         hmDecision: candidate.hmDecision ?? "pending",
+        interview: candidate.interview ?? null,
         rejectionEmail: candidate.rejectionEmail ?? null,
         hiring: candidate.hiring ?? null,
       });
@@ -191,6 +197,10 @@ function hmDecisionLabel(decision: CandidateRow["hmDecision"]) {
   return "HM decision pending";
 }
 
+/** It's up to the hiring manager now, not the candidate or the assessors. */
+const needsDecision = ({ progress, hmDecision, interview }: CandidateRow) =>
+  progress === "completed" && hmDecision === "pending" && !interviewUnderway(interview);
+
 const notToldYet = (candidate: CandidateRow) =>
   candidate.hmDecision === "rejected" && !candidate.rejectionEmail;
 
@@ -219,13 +229,14 @@ function RejectionEmailStatus({ email, onSend }: { email: CandidateRow["rejectio
 }
 
 export function HiringManagerCandidatesView() {
-  const { campaignDetails: campaigns, error, hasRecruitment, lastRefreshAt, loading, loadOverview } =
+  const { campaignDetails: campaigns, error, hasRecruitment, interviewsOn, lastRefreshAt, loading, loadOverview } =
     useHiringManagerPortal();
   const [isForceRefreshing, setIsForceRefreshing] = useState(false);
   const [campaignFilter, setCampaignFilter] = useState("all");
   const [sessionFilter, setSessionFilter] = useState("all");
   const [progressFilter, setProgressFilter] = useState("all");
   const [outcomeFilter, setOutcomeFilter] = useState("all");
+  const [interviewFilter, setInterviewFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   /** Who is ticked when the email panel opens. Null while it's closed. */
   const [emailing, setEmailing] = useState<string[] | null>(null);
@@ -283,12 +294,13 @@ export function HiringManagerCandidatesView() {
           (outcomeFilter === "not_told"
             ? notToldYet(candidate)
             : outcomeFilter === "not_passed_on" ? candidate.hiring === null : candidate.hiring?.step === outcomeFilter);
+        const matchesInterview = interviewFilter === "all" || interviewStage(candidate.interview) === interviewFilter;
         const matchesSearch = !searchQuery.trim() ||
           candidate.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           (candidate.email ?? "").toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesCampaign && matchesSession && matchesProgress && matchesOutcome && matchesSearch;
+        return matchesCampaign && matchesSession && matchesProgress && matchesOutcome && matchesInterview && matchesSearch;
       }),
-    [campaignFilter, candidates, outcomeFilter, progressFilter, sessionFilter, searchQuery]
+    [campaignFilter, candidates, interviewFilter, outcomeFilter, progressFilter, sessionFilter, searchQuery]
   );
 
   const notTold: RejectedCandidate[] = useMemo(
@@ -302,6 +314,7 @@ export function HiringManagerCandidatesView() {
     setSessionFilter("all");
     setProgressFilter("all");
     setOutcomeFilter("all");
+    setInterviewFilter("all");
     setSearchQuery("");
   };
 
@@ -311,7 +324,7 @@ export function HiringManagerCandidatesView() {
     let hired = 0;
 
     for (const c of candidates) {
-      if (c.progress === "completed" && c.hmDecision === "pending") awaitingDecision++;
+      if (needsDecision(c)) awaitingDecision++;
       if (c.hiring) passedOn++;
       if (c.hiring?.step === "hired") hired++;
     }
@@ -347,7 +360,7 @@ export function HiringManagerCandidatesView() {
         <PortalStatTile
           label="Awaiting HM decision"
           value={stats.awaitingDecision}
-          detail="completed assessments to review"
+          detail={interviewsOn ? "to interview, pass on or reject" : "completed assessments to review"}
           icon={UserRoundCheck}
         />
         <PortalStatTile
@@ -408,7 +421,7 @@ export function HiringManagerCandidatesView() {
             </div>
 
             {/* Select Filters */}
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 flex-[2] md:flex-[3]">
+            <div className={cn("grid gap-3 sm:grid-cols-2 flex-[2] md:flex-[3]", interviewsOn ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
               <FilterSelect
                 label="Campaign"
                 allLabel="All campaigns"
@@ -430,6 +443,15 @@ export function HiringManagerCandidatesView() {
                   ...HIRING_STEPS.map((step) => ({ label: HIRING_STEP_LABELS[step], value: step })),
                 ]}
               />
+              {interviewsOn ? (
+                <FilterSelect
+                  label="Interview"
+                  allLabel="All interviews"
+                  value={interviewFilter}
+                  onChange={setInterviewFilter}
+                  options={Object.entries(INTERVIEW_STAGES).map(([value, label]) => ({ label, value }))}
+                />
+              ) : null}
               <FilterSelect
                 label="Session"
                 allLabel="All sessions"
@@ -452,7 +474,7 @@ export function HiringManagerCandidatesView() {
           </div>
 
           {/* Active Filters Summary */}
-          {(campaignFilter !== "all" || sessionFilter !== "all" || progressFilter !== "all" || outcomeFilter !== "all" || searchQuery !== "") && (
+          {(campaignFilter !== "all" || sessionFilter !== "all" || progressFilter !== "all" || outcomeFilter !== "all" || interviewFilter !== "all" || searchQuery !== "") && (
             <div className="flex items-center justify-between border-t border-border/60 pt-3">
               <p className="text-xs text-muted-foreground">
                 Found {filteredCandidates.length} matches of {candidates.length} total candidates
@@ -559,11 +581,19 @@ export function HiringManagerCandidatesView() {
                   </div>
                 </div>
 
-                <ol className="grid gap-2 border-t border-border pt-4 md:grid-cols-3" aria-label="Candidate decision journey">
+                <ol className={cn("grid gap-2 border-t border-border pt-4", interviewsOn ? "sm:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3")} aria-label="Candidate decision journey">
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assessment</p><p className="mt-0.5 text-sm font-medium text-foreground">{progressLabel(candidate.progress)}</p></div>
                   </li>
+                  {interviewsOn ? (
+                    <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
+                      <MessagesSquare className={cn("mt-0.5 h-4 w-4 shrink-0", candidate.interview ? "text-primary" : "text-muted-foreground")} aria-hidden="true" />
+                      <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Interview</p><p className="mt-0.5 text-sm font-medium text-foreground">{INTERVIEW_STAGES[interviewStage(candidate.interview)]}</p>
+                        {interviewDetail(candidate.interview) ? <p className="mt-0.5 text-xs text-muted-foreground">{interviewDetail(candidate.interview)}</p> : null}
+                      </div>
+                    </li>
+                  ) : null}
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
                     {candidate.hmDecision === "rejected" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <UserRoundCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
                     <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">HM decision</p><p className="mt-0.5 text-sm font-medium text-foreground">{hmDecisionLabel(candidate.hmDecision)}</p>

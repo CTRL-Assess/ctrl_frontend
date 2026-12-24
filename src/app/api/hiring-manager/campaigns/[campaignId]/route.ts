@@ -9,6 +9,10 @@ import {
   requireFirebaseRecruitmentSession,
   toHiringManagerCampaignDetail,
 } from "@/lib/firebase-recruitment-bff";
+import {
+  createFirebaseScreenApi,
+  toReportsByAssignmentId,
+} from "@/lib/firebase-screen-api";
 import { invalidateHmOverviewServerCache } from "@/lib/portal-cache-invalidation";
 
 async function enforceRateLimit(
@@ -37,17 +41,28 @@ export async function GET(
   context: { params: Promise<any> }
 ) {
   try {
-    const { recruitment } =
+    const { recruitment, domainApi, firebaseSessionCookie } =
       await requireFirebaseRecruitmentSession("hiring_manager");
 
     const limited = await enforceRateLimit(request, "get");
     if (limited) return limited;
 
     const { campaignId } = await context.params;
-    const workspace = await recruitment.getCampaign(campaignId);
-    const assignments = await recruitment.listAssignments(campaignId);
+    const screens = createFirebaseScreenApi(domainApi, firebaseSessionCookie);
+    const [workspace, assignments, overview] = await Promise.all([
+      recruitment.getCampaign(campaignId),
+      recruitment.listAssignments(campaignId),
+      // How far each candidate has got is only on the overview.
+      screens.getHiringManagerOverview(),
+    ]);
     return NextResponse.json({
-      data: toHiringManagerCampaignDetail(workspace, assignments.items),
+      data: toHiringManagerCampaignDetail(
+        workspace,
+        assignments.items,
+        toReportsByAssignmentId(overview.reports ?? {}),
+        overview.screening ?? {},
+        overview.interviews ?? {},
+      ),
     });
   } catch (error) {
     return handleBffRouteError(error, "Campaign could not be loaded");

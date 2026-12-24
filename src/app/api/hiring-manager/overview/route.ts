@@ -55,6 +55,7 @@ export async function GET(request: Request) {
             assignments,
             reportsByAssignmentId,
             overview.screening,
+            overview.interviews ?? {},
           ),
         ),
         sessions: campaigns.flatMap(({ workspace, assignments }) =>
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
           ),
         ),
         hasRecruitment: overview.hasRecruitment,
+        interviewsOn: Boolean(overview.interviews),
       };
     };
 

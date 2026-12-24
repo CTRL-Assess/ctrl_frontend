@@ -9,7 +9,7 @@ import { canType, conductors, missingItems, nameOf, outcomeOf, REASON_LIMIT, RES
 import type { InterviewRoom } from "@/lib/interviews/room";
 import { formatInterviewDate, formatInterviewTime } from "@/lib/interviews/times";
 import { cn } from "@/lib/utils";
-import type { InterviewForm, InterviewResult, InterviewRoomRecord, QuestionSet, Recommendation } from "@/types/interview.types";
+import type { InterviewForm, InterviewRecord, InterviewResult, InterviewRoomRecord, QuestionSet, Recommendation } from "@/types/interview.types";
 
 type Props = {
   record: InterviewRoomRecord;
@@ -197,7 +197,29 @@ function StartCorrection({ room, busy }: Pick<Props, "room" | "busy">) {
   );
 }
 
-function PastVersions({ record, questions }: Pick<Props, "record" | "questions">) {
+/** Everyone's answer to a result that's been handed in. */
+export function AssessorViews({ record, views }: { record: InterviewRecord; views: InterviewRecord["views"] }) {
+  // Someone who left after giving their view still gave it.
+  const answering = record.people.filter(({ id, status }) => status === "conducting" || views[id]);
+  return (
+    <ul className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
+      {answering.map(({ id, name, isManager }) => {
+        const view = views[id];
+        return (
+          <li key={id} className="p-3.5">
+            <span className="font-medium">{name}</span>
+            {isManager ? <span className="text-muted-foreground"> (also a hiring manager on this campaign)</span> : null}
+            <span className="text-muted-foreground">: {!view ? "hasn't answered yet" : view.agrees ? "confirmed" : RESULT_LABEL[view.recommendation]}</span>
+            {view?.reason ? <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{view.reason}</p> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Each result that was corrected, and why. */
+export function PastVersions({ record, questions }: { record: InterviewRecord; questions: QuestionSet }) {
   if (record.corrections.length === 0) return null;
   return (
     <section>
@@ -231,8 +253,6 @@ function SubmittedResult({ record, questions, room, busy, onOpenQuestion }: Prop
     : status === "not_agreed" ? `The hiring manager will see each view and decide. ${waiting}`
     : status === "waiting" ? `${waiting} The hiring manager can carry on without them.`
     : Object.keys(views).length > 1 ? "Everyone has confirmed. It's with the hiring manager." : "It's with the hiring manager.";
-  // Someone who left after giving their view still gave it.
-  const answering = record.people.filter(({ id, status: on }) => on === "conducting" || views[id]);
   return (
     <>
       <section className="rounded-lg border border-border bg-card p-4">
@@ -248,18 +268,7 @@ function SubmittedResult({ record, questions, room, busy, onOpenQuestion }: Prop
       {waitingFor.includes(record.me) && !decidedAt ? <YourView key={submission!.id} record={record} room={room} busy={busy} /> : null}
       <section>
         <h2 className="mb-2 text-base font-semibold">What each assessor said</h2>
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
-          {answering.map(({ id, name }) => {
-            const view = views[id];
-            return (
-              <li key={id} className="p-3.5">
-                <span className="font-medium">{name}</span>
-                <span className="text-muted-foreground">: {!view ? "hasn't answered yet" : view.agrees ? "confirmed" : RESULT_LABEL[view.recommendation]}</span>
-                {view?.reason ? <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{view.reason}</p> : null}
-              </li>
-            );
-          })}
-        </ul>
+        <AssessorViews record={record} views={views} />
       </section>
       <section>
         <h2 className="mb-2 text-base font-semibold">Scores</h2>
