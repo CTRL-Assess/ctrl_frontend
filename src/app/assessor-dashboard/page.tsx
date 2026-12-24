@@ -1,5 +1,5 @@
-import { AssessorCampaigns } from "@/components/assessor/assessor-campaigns";
+import { AssessorInterviews } from "@/components/assessor/assessor-interviews";
 
 export default function AssessorDashboardPage() {
-  return <AssessorCampaigns />;
+  return <AssessorInterviews />;
 }

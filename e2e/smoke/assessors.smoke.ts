@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { encode } from "next-auth/jwt";
+import { signIn, type Setup } from "./support";
 
 /**
  * Assessors: their own portal, and where hiring managers and clients manage
@@ -7,47 +7,6 @@ import { encode } from "next-auth/jwt";
  * made up here, so nothing is saved, and what the backend refuses is tested in
  * the backend.
  */
-type Role = "assessor" | "hiring_manager" | "client";
-type Call = { method: string; path: string; body: any };
-type Answer = { status?: number; body?: unknown };
-type Setup = {
-  role: Role;
-  read: (path: string) => unknown;
-  change?: (call: Call) => Answer | undefined;
-};
-
-async function signIn(context: BrowserContext, baseURL: string, { role, read, change }: Setup) {
-  const secret = process.env.NEXTAUTH_SECRET;
-  test.skip(!secret, "Needs the same NEXTAUTH_SECRET as the server");
-  await context.addCookies([
-    {
-      name: "next-auth.session-token",
-      value: await encode({ secret: secret!, token: { sub: "u1", role, totpEnabled: true, lastActivity: Math.floor(Date.now() / 1000) } }),
-      url: baseURL,
-    },
-  ]);
-  const changes: Call[] = [];
-  await context.route("**/api/**", async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname.replace("/api", "").replace(/\/$/, "");
-    if (request.method() !== "GET") {
-      const call = { method: request.method(), path, body: request.postData() ? request.postDataJSON() : null };
-      const { status = 200, body = { data: {} } } = change?.(call) ?? {};
-      if (/^\/(client|hiring-manager)\//.test(path)) changes.push(call);
-      return route.fulfill({ status, json: body });
-    }
-    if (path === "/auth/session") {
-      return route.fulfill({ json: { user: { id: "u1", email: "me@example.test", role, totpEnabled: true }, expires: "2030-01-01T00:00:00Z" } });
-    }
-    if (path === "/user/profile") return route.fulfill({ json: { id: "u1", hasCompletedEqualityMonitoring: true } });
-    const answer = read(path);
-    if (answer instanceof Error) return route.fulfill({ status: 403, json: { error: answer.message } });
-    return route.fulfill({ json: { data: answer ?? [] } });
-  });
-  await context.addInitScript(() => localStorage.setItem("ctrl-storage-notice-dismissed-at", new Date().toISOString()));
-  return changes;
-}
-
 const NIGHTS = { id: "c1", title: "Night call handlers", jobRole: "Call handler", location: "Leeds", startDate: "2027-01-05T09:00:00Z", endDate: "2027-02-05T17:00:00Z" };
 const DAYS = { id: "c2", title: "Day call handlers", jobRole: "Call handler", location: null, startDate: "2027-01-05T09:00:00Z", endDate: null };
 

@@ -13,6 +13,10 @@ export const assessorDemoPaths = {
     `${ASSESSOR_DEMO_HOME}/room/${encodeURIComponent(id)}${viewerId ? `?as=${encodeURIComponent(viewerId)}` : ""}`,
 };
 
+export const assessorPaths = {
+  campaign: (id: string) => `${ASSESSOR_HOME}/campaigns/${encodeURIComponent(id)}`,
+};
+
 export type AssessorNavItem = {
   href: string;
   label: string;
@@ -26,7 +30,8 @@ const interviews = (home: string): AssessorNavItem => ({
   href: home,
   label: "Interviews",
   icon: CalendarClock,
-  isActive: (pathname) => pathname.replace(/\/+$/, "") === home,
+  isActive: (pathname) =>
+    pathname.replace(/\/+$/, "") === home || pathname.startsWith(`${home}/campaigns/`),
 });
 
 export const ASSESSOR_NAV_GROUPS: AssessorNavGroup[] = [
@@ -53,6 +58,9 @@ export function getActiveAssessorNavItem(pathname: string) {
 }
 
 export function getAssessorBreadcrumbs(pathname: string) {
+  if (pathname.startsWith(`${ASSESSOR_HOME}/campaigns/`)) {
+    return [{ label: "Interviews", href: ASSESSOR_HOME }, { label: "When you're free" }];
+  }
   const label = getActiveAssessorNavItem(pathname)?.label ?? "Interviews";
   return label === "Interviews"
     ? [{ label }]
