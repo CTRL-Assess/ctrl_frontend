@@ -7,7 +7,7 @@ export const CLIENT_AREAS = [
   {
     key: "final_candidates",
     label: "Final candidates",
-    description: "See candidates who were passed on, decide on them and contact them.",
+    description: "See candidates who were passed on, track their checks and contact them.",
   },
   {
     key: "reports",

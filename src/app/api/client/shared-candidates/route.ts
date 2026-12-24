@@ -11,7 +11,6 @@ import {
 } from "@/lib/portal-cache-keys";
 import { portalServerCacheGetOrSet } from "@/lib/portal-server-cache";
 import { rejectRateLimitedPortalRead } from "@/lib/security/api-rate-limit";
-import type { ClientSharedCandidate } from "@/types/client-portal";
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,9 +31,6 @@ export async function GET(request: NextRequest) {
     });
     if (rateLimited) return rateLimited;
 
-    const requestedStatus =
-      request.nextUrl.searchParams.get("reviewStatus") ?? undefined;
-
     const generation = await resolvePortalOrgGenerationFromDomain({
       organizationId: context.organizationId,
       domainApi,
@@ -50,15 +46,11 @@ export async function GET(request: NextRequest) {
       async () => {
         const screens = createFirebaseScreenApi(domainApi, firebaseSessionCookie);
         const aggregate = await screens.getClientSharedCandidates();
-        return (aggregate.items ?? []) as ClientSharedCandidate[];
+        return aggregate.items;
       },
     );
 
-    return NextResponse.json({
-      data: requestedStatus
-        ? data.filter((candidate) => candidate.reviewStatus === requestedStatus)
-        : data,
-    });
+    return NextResponse.json({ data });
   } catch (error) {
     return handleBffRouteError(error, "Shared candidates could not be loaded");
   }

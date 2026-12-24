@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
+import type { HiringStep, HiringStepRecord, NotProceedingReason } from "@/lib/hiring-steps";
 import type { HiringManagerCampaignTeam } from "@/types/hiring-manager.types";
 import type {
   RejectionEmailResult,
@@ -314,7 +315,7 @@ export function createFirebaseRecruitmentApi(
           id: string;
           actorUserId: string;
           decision: "progress" | "hold" | "reject" | "hire" | "reopen";
-          /** Whose decision it was. Older backends don't send it. */
+          /** Whose decision it was. Clients used to decide too. */
           decisionStage?: "hm_screening" | "client_hiring";
           rationale: string;
           createdAt: string;
@@ -322,12 +323,17 @@ export function createFirebaseRecruitmentApi(
         notes: Array<{
           id: string;
           actorUserId: string;
+          actorName: string;
           actorPortalRole: "hiring_manager" | "client" | "admin";
           visibility: "organization" | "internal";
           content: string;
           createdAt: string;
         }>;
         adjustment: unknown | null;
+        /** Where recruitment is with them. Null unless they were passed on. */
+        hiring: HiringStepRecord | null;
+        /** Whether anyone at the client can see final candidates. For hiring managers. */
+        hasRecruitment?: boolean;
         /** Every assessment in the campaign. Only for clients who can see reports. */
         assessmentStack?: FirebaseCampaignWorkspace["assessmentStack"];
       }>(`/v1/assignments/${encodeURIComponent(assignmentId)}`);
@@ -365,6 +371,16 @@ export function createFirebaseRecruitmentApi(
     addDecision(assignmentId: string, body: Record<string, unknown>) {
       return request<{ decisionId: string; alreadyCreated: boolean }>(
         `/v1/assignments/${encodeURIComponent(assignmentId)}/decisions`,
+        { method: "POST", body },
+      );
+    },
+    /** `changed` is false if a colleague got there first. */
+    setHiringStep(
+      assignmentId: string,
+      body: { step: HiringStep; reason?: NotProceedingReason },
+    ) {
+      return request<{ steps: HiringStepRecord[]; changed: boolean }>(
+        `/v1/assignments/${encodeURIComponent(assignmentId)}/hiring-steps`,
         { method: "POST", body },
       );
     },

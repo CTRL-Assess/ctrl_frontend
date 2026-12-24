@@ -26,7 +26,6 @@
       },
       "compositeScore": 97,
       "hmDecision": "pending",
-      "clientReviewStatus": "pending_review",
       "results": [
         {
           "attemptId": "demo-session-strong-typing-attempt",
@@ -5316,7 +5315,6 @@
       },
       "compositeScore": 71,
       "hmDecision": "pending",
-      "clientReviewStatus": "pending_review",
       "results": [
         {
           "attemptId": "demo-session-borderline-typing-attempt",

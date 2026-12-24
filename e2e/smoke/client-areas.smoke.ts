@@ -9,7 +9,7 @@ import { encode } from "next-auth/jwt";
 const AREAS = ["final_candidates", "reports", "team", "billing", "agreement", "activity_log"];
 /** Each page that needs an area: its menu item, and where its data comes from. */
 const PAGES = [
-  { area: "final_candidates", label: "Candidates", path: "/client-dashboard/candidates", heading: "Candidate reviews", data: "/client/shared-candidates" },
+  { area: "final_candidates", label: "Candidates", path: "/client-dashboard/candidates", heading: "Final candidates", data: "/client/shared-candidates" },
   { area: "team", label: "Team", path: "/client-dashboard/team", heading: "Team" },
   { area: "billing", label: "Billing", path: "/client-dashboard/billing", heading: "Billing", data: "/client/upgrade-requests" },
   { area: "activity_log", label: "Activity", path: "/client-dashboard/activity", heading: /Activity/, data: "/client/audit-logs" },
@@ -65,7 +65,7 @@ async function signIn(context: BrowserContext, baseURL: string, setup: Setup) {
           summary: {
             client: { documentId: "o1", name: "Northshire Control" },
             seats: setup.areas.includes("team") ? { limit: 1, used: 0, available: 1 } : null,
-            candidatesPendingReview: setup.areas.includes("final_candidates") ? 1 : null,
+            candidatesToPickUp: setup.areas.includes("final_candidates") ? 1 : null,
             activeContract: null,
           },
           accessCodes: [], hiringManagers: [], portalUsers: users,
@@ -73,7 +73,7 @@ async function signIn(context: BrowserContext, baseURL: string, setup: Setup) {
       },
       "/client/entitlements": { data: { contractActive: setup.contractActive ?? true, contract: { seatCount: 3 }, client: {}, platformFeatures: {}, defaultAssessments: [], additionalAssessments: [], requestableAssessments: [], canRequestUpgrades: true } },
       "/client/shared-candidates": {
-        data: [{ documentId: "a1", reviewStatus: "pending_review", candidateName: "Fiona Final", candidateEmail: "fiona@example.test", hiringManagerName: "Harry", campaignName: "Nights", role: "Call handler" }],
+        data: [{ documentId: "a1", candidateName: "Fiona Final", candidateEmail: "fiona@example.test", campaignName: "Nights", role: "Call handler", steps: [{ step: "passed_on", reason: null, by: "Harry", at: "2026-12-20T10:00:00Z" }] }],
       },
     };
     if (path === "/client/access" && setup.accessFails?.()) {

@@ -9,6 +9,8 @@ import { CandidateResultsView } from "./candidate-results-view";
 import { SharedCandidateNotesPanel } from "./shared-candidate-notes-panel";
 import { usePortalBreadcrumbDetail } from "./portal/portal-shell";
 import { reportIsPending } from "@/lib/hiring-manager/report-presentation";
+import { HIRING_STEP_LABELS, hiringStepDetail } from "@/lib/hiring-steps";
+import { NoRecruitmentNotice } from "./no-recruitment-notice";
 import { AssessmentAbandonedActions } from "@/components/dashboard/assessment-abandoned-actions";
 
 type CandidateReportProps = {candidateId: string; candidateSessionId?: string; embedded?: boolean};
@@ -103,6 +105,8 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
   }
   const complete = report && report.results.length > 0 && report.results.every(result => result.assessmentStatus === "completed" && result.numericScore !== null);
   const canDecide = complete && (!report.hmDecision || report.hmDecision === "pending");
+  // Once recruitment has started, only they can move the candidate.
+  const pickedUp = report?.hmDecision === "approved" && report.hiring && report.hiring.step !== "passed_on" ? report.hiring : null;
   const decided = report?.hmDecision === "approved" || report?.hmDecision === "rejected";
   return <div className="space-y-5">
     {!embedded && <Button variant="outline" className="min-h-11" asChild><Link href={backDestination.href} onClick={handleBack}><ArrowLeft className="mr-2 h-4 w-4" />{backDestination.label}</Link></Button>}
@@ -110,13 +114,18 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
     {error && <div role="alert" className="space-y-2 rounded-lg border border-destructive p-4 text-sm"><p>{error}</p><Button variant="outline" onClick={refresh}>Retry</Button></div>}
     {report && <CandidateResultsView report={report} onRefresh={refresh} actions={<section aria-label="Hiring decision" className="space-y-3 border-t border-border pt-5">
       {decisionError && <p role="alert" className="text-sm text-destructive">{decisionError}</p>}
+      {report.hasRecruitment === false && (canDecide || report.hmDecision === "approved") && <NoRecruitmentNotice />}
       {canDecide && <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">All assessments complete — record your decision.</p><div className="flex gap-2">
         <Button variant="outline" className="min-h-11" disabled={Boolean(decisionSubmitting)} onClick={() => void decide("reject")}>{decisionSubmitting === "reject" ? "Saving…" : "Reject"}</Button>
         <Button className="min-h-11" disabled={Boolean(decisionSubmitting)} onClick={() => void decide("approve")}>{decisionSubmitting === "approve" ? "Saving…" : "Pass"}</Button>
       </div></div>}
       {decided && <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{report.hmDecision === "rejected" ? "Rejected. This doesn't email the candidate. You can do that from Candidates when you're ready." : "Passed to the client."}</p>
-        <Button variant="outline" className="min-h-11" disabled={Boolean(decisionSubmitting)} onClick={() => void decide("reopen")}>{decisionSubmitting === "reopen" ? "Saving…" : "Change decision"}</Button>
+        <p className="min-w-0 text-sm text-muted-foreground">{report.hmDecision === "rejected"
+          ? "Rejected. This doesn't email the candidate. You can do that from Candidates when you're ready."
+          : pickedUp
+            ? <>Passed on. Recruitment: <strong className="font-semibold text-foreground">{HIRING_STEP_LABELS[pickedUp.step]}</strong> · {hiringStepDetail(pickedUp)}</>
+            : "Passed on to recruitment. You can change your mind until they start checks. The candidate hasn't been told."}</p>
+        {!pickedUp && <Button variant="outline" className="min-h-11" disabled={Boolean(decisionSubmitting)} onClick={() => void decide("reopen")}>{decisionSubmitting === "reopen" ? "Saving…" : "Change decision"}</Button>}
       </div>}
       {decided && report.hmDecisionNote && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{report.hmDecisionNote}</p>}
     </section>} />}

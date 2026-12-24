@@ -44,8 +44,7 @@ export async function GET(
               (session) => session.id === detail.assignment.sessionId,
             ) ?? null
           : null;
-        // Newest first, and the client's decisions are in the same list. A
-        // backend that doesn't send the stage yet gets the old behaviour.
+        // Newest first. Clients used to decide too, in the same list.
         const latestDecision = detail.decisions.find(
           ({ decisionStage }) => !decisionStage || decisionStage === "hm_screening",
         );
@@ -80,17 +79,18 @@ export async function GET(
                 ? "approved"
                 : "pending",
           hmDecisionAt: latestDecision?.createdAt ?? null,
-          hmDecisionNote: latestDecision?.rationale ?? null,
+          // The decision route fills this in when no note was written.
+          hmDecisionNote: latestDecision?.rationale.startsWith(
+            "Hiring manager decision: ",
+          )
+            ? null
+            : (latestDecision?.rationale ?? null),
           sharedCandidateDocumentId:
             detail.assignment.visibility === "released"
               ? detail.assignment.id
               : null,
-          clientReviewStatus:
-            detail.assignment.visibility === "released" ? "pending_review" : null,
-          clientReviewStatusChangedAt:
-            detail.assignment.visibility === "released"
-              ? detail.assignment.updatedAt
-              : null,
+          hiring: detail.hiring,
+          hasRecruitment: detail.hasRecruitment,
         };
         return candidateReport;
       })();

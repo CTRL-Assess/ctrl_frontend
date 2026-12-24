@@ -1,4 +1,5 @@
 import type { ClientArea } from "@/lib/client/areas";
+import type { HiringStepRecord } from "@/lib/hiring-steps";
 
 export type ClientContract = {
   documentId?: string;
@@ -25,24 +26,23 @@ export type ClientDashboardSummary = {
     used: number;
     available: number;
   } | null;
-  /** Null without Final candidates. */
-  candidatesPendingReview: number | null;
+  /** Final candidates nobody has picked up. Null without Final candidates. */
+  candidatesToPickUp: number | null;
   activeContract?: ClientContract | null;
 };
 
+/** Someone a hiring manager passed on. */
 export type ClientSharedCandidate = {
   documentId: string;
-  reviewStatus: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected";
-  sharedAt?: string | null;
-  reviewStatusChangedAt?: string | null;
   candidateName: string;
-  candidateEmail?: string;
-  hiringManagerName: string;
+  candidateEmail: string;
   campaignName: string;
   role: string;
+  /** Oldest first. The last one is where they are now, and there's always one. */
+  steps: HiringStepRecord[];
 };
 
-export type ClientOutreachTemplateKey = "inperson" | "phone";
+export type ClientOutreachTemplateKey = "inperson" | "phone" | "not_proceeding";
 
 export type ClientOutreachTemplatePrefill = {
   subject: string;

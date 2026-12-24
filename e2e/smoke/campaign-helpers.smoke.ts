@@ -179,7 +179,7 @@ async function openTeam(
             summary: {
               client: { documentId: "o1", name: "Northshire Control", features: null },
               seats: { limit: 2, used: hiringManagers.length, available: 0 },
-              candidatesPendingReview: null, activeContract: null,
+              candidatesToPickUp: null, activeContract: null,
             },
             accessCodes: [], hiringManagers, portalUsers: [],
           },

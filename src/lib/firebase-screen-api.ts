@@ -10,7 +10,9 @@ import type {
   FirebaseCampaignWorkspace,
   FirebaseDomainRequester,
 } from "@/lib/firebase-recruitment-api";
+import type { HiringStepRecord } from "@/lib/hiring-steps";
 import type { FirebaseAssignmentAssessmentReport } from "@/lib/hm-assessment-progress";
+import type { ClientSharedCandidate } from "@/types/client-portal";
 
 /**
  * Screen aggregates.
@@ -34,14 +36,17 @@ export type FirebaseHiringManagerOverview = Readonly<{
    * until the backend that sends it is deployed.
    */
   screening?: Readonly<Record<string, FirebaseScreeningOutcome>>;
+  /** Whether anyone at the client can see candidates who are passed on. */
+  hasRecruitment: boolean;
 }>;
 
-type FirebaseDecision = "progress" | "hold" | "reject" | "hire" | "reopen";
+type FirebaseDecision = "progress" | "hold" | "reject" | "reopen";
 
 export type FirebaseScreeningOutcome = Readonly<{
   decision: FirebaseDecision;
   decidedAt: string;
-  clientDecision: FirebaseDecision | null;
+  /** Where recruitment is with them, once they were passed on. */
+  hiring: HiringStepRecord | null;
   rejectionEmail: Readonly<{
     sentAt: string;
     status: "sending" | "sent" | "failed";
@@ -56,25 +61,8 @@ export type FirebaseClientDashboard = Readonly<{
   candidatesToReview: number | null;
 }>;
 
-export type FirebaseClientSharedCandidate = Readonly<{
-  documentId: string;
-  reviewStatus:
-    | "pending_review"
-    | "reviewed"
-    | "progressed"
-    | "hired"
-    | "rejected";
-  sharedAt: string;
-  reviewStatusChangedAt: string;
-  candidateName: string;
-  candidateEmail: string;
-  hiringManagerName: string;
-  campaignName: string;
-  role: string;
-}>;
-
 export type FirebaseClientSharedCandidates = Readonly<{
-  items: FirebaseClientSharedCandidate[];
+  items: ClientSharedCandidate[];
 }>;
 
 export type FirebaseAdminOverviewOrganizationCard = Readonly<{

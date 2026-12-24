@@ -1,3 +1,5 @@
+import type { HiringStepRecord } from "@/lib/hiring-steps";
+
 export type HiringManagerCampaignListItem = {
   id: string;
   documentId?: string;
@@ -156,8 +158,8 @@ export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
     /** Null while a rejected candidate hasn't been told. */
     rejectionEmail?: HiringManagerRejectionEmail | null;
     sharedCandidateDocumentId?: string | null;
-    clientReviewStatus?: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected" | null;
-    clientReviewStatusChangedAt?: string | null;
+    /** Where recruitment is with them, once they were passed on. */
+    hiring?: HiringStepRecord | null;
     sessionName?: string;
     campaignId?: string;
     campaignName?: string;
@@ -207,6 +209,8 @@ export type HiringManagerCandidateReport = {
   hmDecisionAt?: string | null;
   hmDecisionNote?: string | null;
   sharedCandidateDocumentId?: string | null;
-  clientReviewStatus?: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected" | null;
-  clientReviewStatusChangedAt?: string | null;
+  /** Where recruitment is with them, once they were passed on. */
+  hiring?: HiringStepRecord | null;
+  /** Whether anyone at the client can see candidates who are passed on. */
+  hasRecruitment?: boolean;
 };

@@ -68,10 +68,10 @@ export function ClientOverviewContent() {
   const attentionItems = useMemo(
     () => [
       {
-        count: summary?.candidatesPendingReview ?? 0,
+        count: summary?.candidatesToPickUp ?? 0,
         href: "/client-dashboard/candidates",
-        label: "Candidates awaiting a decision",
-        description: "Decide on the candidates your hiring managers passed on.",
+        label: "Candidates to pick up",
+        description: "Your hiring managers recommended them for hire. Start their checks.",
       },
     ].filter((item) => item.count > 0),
     [summary]
@@ -180,10 +180,10 @@ export function ClientOverviewContent() {
         <div className="grid gap-3 sm:grid-cols-2">
           {can("final_candidates") ? (
             <ClientStatTile
-              label="Candidates to review"
-              value={summary?.candidatesPendingReview ?? "…"}
+              label="Candidates to pick up"
+              value={summary?.candidatesToPickUp ?? "…"}
               loading={loading && !summary}
-              detail="Final candidates waiting for a decision"
+              detail="Passed on, with nobody checking them yet"
               icon={UserCheck}
             />
           ) : null}
@@ -205,7 +205,7 @@ export function ClientOverviewContent() {
 
       {can("final_candidates") ? (
         <PortalDecisionLedger
-          description="Decisions that currently require a client response."
+          description="What needs someone to act on it."
           loading={loading && !summary}
           items={attentionItems.map((item) => ({
             id: item.href,

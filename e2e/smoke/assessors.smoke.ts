@@ -228,7 +228,7 @@ test.describe("assessors on the client's Team page", () => {
         if (path === "/client/access") return { membershipId: "m-Olive", isOwner: true, areas: ["team"] };
         if (path === "/client/dashboard") {
           return {
-            summary: { client: { documentId: "o1", name: "Northshire Control" }, seats: { limit: 1, used: 0, available: 1 }, candidatesPendingReview: null, activeContract: null },
+            summary: { client: { documentId: "o1", name: "Northshire Control" }, seats: { limit: 1, used: 0, available: 1 }, candidatesToPickUp: null, activeContract: null },
             accessCodes: [], hiringManagers: [], assessors: current.assessors,
             portalUsers: [
               { ...person("Olive"), isOwner: true, areas: ["team"] },

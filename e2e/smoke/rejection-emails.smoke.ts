@@ -18,7 +18,7 @@ type Candidate = {
   campaign: string;
   hmDecision: "pending" | "approved" | "rejected";
   rejectionEmail: Email;
-  clientReviewStatus?: "pending_review";
+  hiring?: { step: string; reason: null; by: string; at: string };
 };
 
 const people = (): Candidate[] => [
@@ -27,7 +27,7 @@ const people = (): Candidate[] => [
   { id: "c3", name: "Priya Shah", campaign: "Dispatchers", hmDecision: "rejected", rejectionEmail: null },
   { id: "c4", name: "Tom Told", campaign: "Dispatchers", hmDecision: "rejected", rejectionEmail: { sentAt: "2026-12-20T10:00:00Z", status: "sent" } },
   { id: "c5", name: "Fay Failed", campaign: "Dispatchers", hmDecision: "rejected", rejectionEmail: { sentAt: "2026-12-20T10:00:00Z", status: "failed" } },
-  { id: "c6", name: "Pat Passed", campaign: "Dispatchers", hmDecision: "approved", rejectionEmail: null, clientReviewStatus: "pending_review" },
+  { id: "c6", name: "Pat Passed", campaign: "Dispatchers", hmDecision: "approved", rejectionEmail: null, hiring: { step: "passed_on", reason: null, by: "Harry", at: "2026-12-20T10:00:00Z" } },
 ];
 
 const campaign = (name: string, candidates: Candidate[]) => ({
@@ -145,7 +145,7 @@ test("the list shows who has been told", async ({ page }) => {
   await open(page);
   await expect(page.getByText("Emailed 20 Dec 2026")).toHaveCount(1);
   await expect(page.getByText("The email couldn't be delivered.")).toHaveCount(1);
-  await expect(page.getByText("Awaiting client review")).toHaveCount(1);
+  await expect(page.getByText("Not picked up yet")).toHaveCount(1);
 
   await page.getByRole("button", { name: "Show candidates" }).click();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Casey Morgan", "Sam Okafor", "Priya Shah"]);

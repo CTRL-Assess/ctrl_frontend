@@ -24,7 +24,7 @@ const overview = {
   summary: {
     client: { documentId: "o1", name: NORTH.organizationName, features: null },
     seats: { limit: 1, used: 0, available: 1 },
-    candidatesPendingReview: null,
+    candidatesToPickUp: null,
     activeContract: null,
   },
   accessCodes: [

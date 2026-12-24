@@ -199,21 +199,13 @@ export function toHiringManagerSession(
   };
 }
 
-/** Where a candidate stands with the hiring manager, then with the client. */
+/** Where a candidate stands with the hiring manager, then with recruitment. */
 function screeningStatus(
-  assignment: FirebaseAssignment,
   outcome: FirebaseScreeningOutcome | undefined,
 ): Pick<
   HiringManagerCampaignDetail["joinedCandidates"][number],
-  "hmDecision" | "rejectionEmail" | "clientReviewStatus"
+  "hmDecision" | "rejectionEmail" | "hiring"
 > {
-  const clientStatus = {
-    progress: "progressed",
-    hold: "reviewed",
-    reject: "rejected",
-    hire: "hired",
-    reopen: "pending_review",
-  } as const;
   return {
     hmDecision:
       outcome?.decision === "progress"
@@ -222,10 +214,7 @@ function screeningStatus(
           ? "rejected"
           : "pending",
     rejectionEmail: outcome?.rejectionEmail ?? null,
-    clientReviewStatus:
-      assignment.visibility === "released"
-        ? clientStatus[outcome?.clientDecision ?? "reopen"]
-        : null,
+    hiring: outcome?.hiring ?? null,
   };
 }
 
@@ -278,7 +267,7 @@ export function toHiringManagerCampaignDetail(
           assignment.invitationDeliveryStatus === "accepted"
             ? ("registered" as const)
             : null,
-        ...screeningStatus(assignment, screening[assignment.id]),
+        ...screeningStatus(screening[assignment.id]),
         sessionName:
           workspace.sessions.find((session) => session.id === assignment.sessionId)
             ?.name ?? "Unscheduled",

@@ -18,12 +18,15 @@ export type HiringManagerOverviewData = {
   campaigns: HiringManagerCampaignListItem[];
   campaignDetails: HiringManagerCampaignDetail[];
   sessions: HiringManagerSessionListItem[];
+  /** Whether anyone at the client can see candidates who are passed on. */
+  hasRecruitment: boolean;
 };
 
 const EMPTY_OVERVIEW: HiringManagerOverviewData = {
   campaigns: [],
   campaignDetails: [],
   sessions: [],
+  hasRecruitment: true,
 };
 
 export const HM_OVERVIEW_CACHE_KEY = "hm:overview";
@@ -88,6 +91,7 @@ export function useHiringManagerPortal() {
     campaigns: overview.campaigns,
     campaignDetails: overview.campaignDetails,
     sessions: overview.sessions,
+    hasRecruitment: overview.hasRecruitment,
     loading,
     error,
     lastRefreshAt,

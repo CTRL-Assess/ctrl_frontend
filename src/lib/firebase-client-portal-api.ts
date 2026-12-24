@@ -315,7 +315,7 @@ function toClientDashboardSummary(
           available: workspace.seatSummary.available,
         }
       : null,
-    candidatesPendingReview: candidatesToReview,
+    candidatesToPickUp: candidatesToReview,
     activeContract: seatEntitlement
       ? {
           documentId: seatEntitlement.id,

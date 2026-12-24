@@ -67,6 +67,7 @@ export async function GET(request: Request) {
             ),
           ),
         ),
+        hasRecruitment: overview.hasRecruitment,
       };
     };
 

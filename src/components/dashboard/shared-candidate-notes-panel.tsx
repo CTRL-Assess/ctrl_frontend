@@ -20,7 +20,7 @@ type SharedCandidateNotesPanelProps = {
 
 const AUTHOR_LABELS: Record<SharedCandidateNote["authorRole"], string> = {
   hiring_manager: "Hiring manager",
-  client: "Client",
+  client: "Recruitment",
 };
 
 const NOTE_DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
@@ -93,7 +93,7 @@ export function SharedCandidateNotesPanel({
       setContent("");
       if (body.data) setNotes((current) => [...current, body.data as SharedCandidateNote]);
       else await loadNotes();
-      setSuccess(portal === "client" ? "Private client note added." : "Note added and shared with the client.");
+      setSuccess("Note added.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Note could not be saved");
     } finally {
@@ -127,9 +127,8 @@ export function SharedCandidateNotesPanel({
         <p className="text-sm font-semibold text-foreground">Collaboration notes</p>
       </div>
       <p className="text-xs text-muted-foreground">
-        {portal === "client"
-          ? "Private client notes stay client-only. Hiring manager notes are visible to both sides."
-          : "Your notes are visible to the client. Client-only notes are hidden from you."}
+        Hiring managers and recruitment can both read these.
+        {portal === "client" ? " Don't write down what a background check found." : null}
       </p>
 
       {loading ? (
@@ -150,7 +149,6 @@ export function SharedCandidateNotesPanel({
                 <span className="text-xs font-medium text-muted-foreground">
                   {note.authorName || AUTHOR_LABELS[note.authorRole]}
                   {` · ${AUTHOR_LABELS[note.authorRole]}`}
-                  {note.visibility === "client_only" ? " · Client only" : " · Shared with client"}
                 </span>
                 {note.canDelete ? (
                   <Button
@@ -189,7 +187,7 @@ export function SharedCandidateNotesPanel({
           id={noteInputId}
           value={content}
           onChange={(event) => setContent(event.target.value)}
-          placeholder="Add a note for your team…"
+          placeholder="Write a note…"
           maxLength={2000}
           rows={3}
           aria-describedby={noteCountId}
