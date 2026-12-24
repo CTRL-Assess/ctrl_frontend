@@ -47,8 +47,85 @@ export type AssessorAvailability = {
   times: { id: string; startsAt: string; endsAt: string }[];
 };
 
-/** What an assessor needs before the day, once they're conducting it. */
-export type InterviewPlan = {
-  method: InterviewMethod;
-  details: InterviewDetails;
+/** What was looked for, and what a strong or weak answer sounds like. */
+export type FrameworkArea = {
+  id: string;
+  kind: "competency" | "value";
+  title: string;
+  positive: { id: string; text: string }[];
+  negative: { id: string; text: string }[];
 };
+
+/** One version of CTRL's interview questions. */
+export type QuestionSet = {
+  areas: FrameworkArea[];
+  questions: { id: string; areaId: string; text: string }[];
+  /** Each area is scored from 1 up to this. */
+  maxScore: number;
+};
+
+export type Recommendation = "recommended" | "not_recommended";
+export type InterviewResult = Recommendation | "not_agreed";
+
+export type InterviewAnswer = { ticks: string[]; noEvidence: boolean; notes: string };
+export type AreaScore = { score: number | null; reason: string };
+
+/** The form everyone conducting an interview shares. */
+export type InterviewForm = {
+  /** By question. */
+  answers: Record<string, InterviewAnswer>;
+  /** By competency or value. */
+  scores: Record<string, AreaScore>;
+  result: InterviewResult | null;
+  resultReason: string;
+};
+
+/** What one assessor said about a result, on their own login. */
+export type AssessorView = {
+  agrees: boolean;
+  recommendation: Recommendation;
+  reason: string;
+  at: string;
+};
+
+/** A result as it was handed in. */
+export type SubmittedResult = {
+  form: InterviewForm;
+  submission: { id: string; by: string; at: string };
+  /** By the ids in `people`. */
+  views: Record<string, AssessorView>;
+};
+
+/** Everything about one interview, as the backend keeps it. */
+export type InterviewRecord = {
+  id: string;
+  /** Goes up with every change, to anything here. */
+  version: number;
+  /** Goes up only when the form is saved. */
+  formVersion: number;
+  status: InterviewStatus;
+  method: InterviewMethod;
+  startsAt: string | null;
+  endsAt: string | null;
+  candidateName: string;
+  campaign: { id: string; title: string };
+  role: string;
+  location: string | null;
+  details: InterviewDetails;
+  /** Null until CTRL has published some. */
+  questions: (QuestionSet & { number: number }) | null;
+  /** Everyone who was put on it, whether or not they still are. */
+  people: { id: string; name: string; status: AssessorStatus }[];
+  hostId: string | null;
+  typistId: string | null;
+  form: InterviewForm;
+  submission: SubmittedResult["submission"] | null;
+  views: SubmittedResult["views"];
+  /** Oldest first. The last is still open while the status is "correcting". */
+  corrections: { by: string; at: string; reason: string; original: SubmittedResult }[];
+  /** Once the hiring manager decides, nothing here can change. */
+  decidedAt: string | null;
+};
+
+/** The same, for someone conducting it. `me` is their id in `people`. */
+export type InterviewRoomRecord = InterviewRecord & { me: string };

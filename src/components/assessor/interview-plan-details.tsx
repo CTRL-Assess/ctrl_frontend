@@ -6,15 +6,25 @@ import { portalInputClass } from "@/components/dashboard/portal/portal-design-to
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { interviewRequest, messageFrom } from "@/lib/interviews/client";
+import { interviewRequest, InterviewRequestError, messageFrom } from "@/lib/interviews/client";
 import { cn } from "@/lib/utils";
-import type { InterviewPlan } from "@/types/interview.types";
+import type { InterviewDetails, InterviewMethod, InterviewRoomRecord } from "@/types/interview.types";
 
 /** The Teams link, which one of the assessors makes and pastes in. */
-function TeamsLink({ interviewId, saved }: { interviewId: string; saved: string | undefined }) {
-  const [link, setLink] = useState(saved);
+function TeamsLink({
+  interviewId,
+  link,
+  locked,
+  onSaved,
+}: {
+  interviewId: string;
+  link: string | undefined;
+  /** The interview is over, so it can't change. */
+  locked: boolean;
+  onSaved: (link: string) => void;
+}) {
   const [draft, setDraft] = useState("");
-  const [editing, setEditing] = useState(!saved);
+  const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
@@ -25,12 +35,12 @@ function TeamsLink({ interviewId, saved }: { interviewId: string; saved: string 
     try {
       const joinUrl = draft.trim();
       await interviewRequest(`/assessor/interviews/${interviewId}/join-url`, { method: "PUT", body: { joinUrl } });
-      setLink(joinUrl);
+      onSaved(joinUrl);
       setDraft("");
-      setEditing(false);
+      setChanging(false);
     } catch (problem) {
       setError(
-        (problem as { status?: number }).status === 400
+        problem instanceof InterviewRequestError && problem.status === 400
           ? "That isn't a Microsoft Teams meeting link. It starts with https://teams.microsoft.com or https://teams.live.com."
           : messageFrom(problem),
       );
@@ -39,7 +49,7 @@ function TeamsLink({ interviewId, saved }: { interviewId: string; saved: string 
     }
   };
 
-  if (!editing && link) {
+  if (link && !changing) {
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="outline" className="h-11 sm:h-9">
@@ -48,12 +58,15 @@ function TeamsLink({ interviewId, saved }: { interviewId: string; saved: string 
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         </Button>
-        <Button type="button" variant="ghost" className="h-11 sm:h-9" onClick={() => setEditing(true)}>
-          Change the link
-        </Button>
+        {locked ? null : (
+          <Button type="button" variant="ghost" className="h-11 sm:h-9" onClick={() => setChanging(true)}>
+            Change the link
+          </Button>
+        )}
       </div>
     );
   }
+  if (locked) return null;
   return (
     <form
       className="space-y-2"
@@ -79,7 +92,7 @@ function TeamsLink({ interviewId, saved }: { interviewId: string; saved: string 
           {busy ? "Saving…" : "Save link"}
         </Button>
         {link ? (
-          <Button type="button" variant="ghost" className="h-11 shrink-0" disabled={busy} onClick={() => setEditing(false)}>
+          <Button type="button" variant="ghost" className="h-11 shrink-0" disabled={busy} onClick={() => setChanging(false)}>
             Cancel
           </Button>
         ) : null}
@@ -96,14 +109,59 @@ function TeamsLink({ interviewId, saved }: { interviewId: string; saved: string 
   );
 }
 
-/** Where or how to hold an interview, for the people conducting it. */
+/** What the candidate needs, and where or how to hold the interview. */
+export function InterviewPlan({
+  interviewId,
+  method,
+  details,
+  locked = false,
+  onLink,
+}: {
+  interviewId: string;
+  method: InterviewMethod;
+  details: InterviewDetails;
+  locked?: boolean;
+  onLink: (link: string) => void;
+}) {
+  return (
+    <div className="space-y-4 text-sm">
+      {details.adjustment ? (
+        <div className="rounded-md border border-warning/45 bg-warning/10 p-3">
+          <p className="font-semibold">Adjustment needed</p>
+          <p className="mt-0.5 whitespace-pre-wrap break-words">{details.adjustment}</p>
+        </div>
+      ) : null}
+      {method === "teams" ? <TeamsLink interviewId={interviewId} link={details.joinUrl} locked={locked} onSaved={onLink} /> : null}
+      {method === "face_to_face" ? (
+        <div>
+          <p className="font-semibold">Where</p>
+          <p className="mt-0.5 whitespace-pre-wrap break-words">{details.address ?? "Ask the hiring manager"}</p>
+        </div>
+      ) : null}
+      {method === "phone" ? (
+        <div>
+          <p className="font-semibold">Their number</p>
+          {details.phone ? (
+            <a href={`tel:${details.phone.replace(/[^\d+]/g, "")}`} className="mt-0.5 inline-block font-medium text-primary hover:underline">
+              {details.phone}
+            </a>
+          ) : (
+            <p className="mt-0.5">Ask the hiring manager</p>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The same, loaded when it's opened from the list of interviews. */
 export function InterviewPlanDetails({ interviewId }: { interviewId: string }) {
-  const [plan, setPlan] = useState<InterviewPlan | null>(null);
+  const [plan, setPlan] = useState<Pick<InterviewRoomRecord, "method" | "details"> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
-    interviewRequest<InterviewPlan>(`/assessor/interviews/${interviewId}`)
+    interviewRequest<InterviewRoomRecord>(`/assessor/interviews/${interviewId}`)
       .then((loaded) => current && setPlan(loaded))
       .catch((problem) => current && setError(messageFrom(problem)));
     return () => {
@@ -125,34 +183,11 @@ export function InterviewPlanDetails({ interviewId }: { interviewId: string }) {
       </p>
     );
   }
-  const { method, details } = plan;
   return (
-    <div className="space-y-4 text-sm">
-      {details.adjustment ? (
-        <div className="rounded-md border border-warning/45 bg-warning/10 p-3">
-          <p className="font-semibold">Adjustment needed</p>
-          <p className="mt-0.5 whitespace-pre-wrap break-words">{details.adjustment}</p>
-        </div>
-      ) : null}
-      {method === "teams" ? <TeamsLink interviewId={interviewId} saved={details.joinUrl} /> : null}
-      {method === "face_to_face" ? (
-        <div>
-          <p className="font-semibold">Where</p>
-          <p className="mt-0.5 whitespace-pre-wrap break-words">{details.address ?? "Ask the hiring manager"}</p>
-        </div>
-      ) : null}
-      {method === "phone" ? (
-        <div>
-          <p className="font-semibold">Their number</p>
-          {details.phone ? (
-            <a href={`tel:${details.phone.replace(/[^\d+]/g, "")}`} className="mt-0.5 inline-block font-medium text-primary hover:underline">
-              {details.phone}
-            </a>
-          ) : (
-            <p className="mt-0.5">Ask the hiring manager</p>
-          )}
-        </div>
-      ) : null}
-    </div>
+    <InterviewPlan
+      interviewId={interviewId}
+      {...plan}
+      onLink={(joinUrl) => setPlan({ ...plan, details: { ...plan.details, joinUrl } })}
+    />
   );
 }

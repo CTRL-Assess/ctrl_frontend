@@ -4,9 +4,18 @@ import { CircleMinus, CirclePlus } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { answerFor, canType, SCORES, scoreFor, setNoEvidence, setNotes, setScore, setTick, type InterviewRecord } from "@/lib/assessor/interview-record";
-import { getArea, type InterviewQuestion } from "@/lib/assessor/stage2-fixtures";
+import {
+  answerFor,
+  NOTES_LIMIT,
+  REASON_LIMIT,
+  scoreFor,
+  withNoEvidence,
+  withNotes,
+  withScore,
+  withTick,
+} from "@/lib/interviews/form";
 import { cn } from "@/lib/utils";
+import type { FrameworkArea, InterviewForm, QuestionSet } from "@/types/interview.types";
 
 /** Read-only fields stay easy to read, because the others are following along. */
 const readable = "disabled:cursor-default disabled:opacity-100";
@@ -14,21 +23,24 @@ const readable = "disabled:cursor-default disabled:opacity-100";
 /** One question: what was seen, the notes, and the score for its competency. */
 export function QuestionForm({
   question,
+  area,
   number,
-  record,
-  viewerId,
-  change,
+  maxScore,
+  form,
+  locked,
+  edit,
 }: {
-  question: InterviewQuestion;
+  question: QuestionSet["questions"][number];
+  area: FrameworkArea;
   number: number;
-  record: InterviewRecord;
-  viewerId: string;
-  change: (apply: (current: InterviewRecord) => InterviewRecord) => void;
+  maxScore: number;
+  form: InterviewForm;
+  /** Someone else is typing, or it's been submitted. */
+  locked: boolean;
+  edit: (change: (form: InterviewForm) => InterviewForm) => void;
 }) {
-  const area = getArea(question.areaId);
-  const answer = answerFor(record, question.id);
-  const { score, reason } = scoreFor(record, area.id);
-  const locked = !canType(record, viewerId);
+  const answer = answerFor(form, question.id);
+  const { score, reason } = scoreFor(form, area.id);
 
   return (
     <div className="space-y-4">
@@ -44,7 +56,7 @@ export function QuestionForm({
         {([
           { key: "positive", title: "Positive indicators", icon: CirclePlus, tone: "text-success", items: area.positive },
           { key: "negative", title: "Negative indicators", icon: CircleMinus, tone: "text-destructive", items: area.negative },
-        ] as const).map(({ key, title, icon: Icon, tone, items }) => (
+        ] as const).filter(({ items }) => items.length > 0).map(({ key, title, icon: Icon, tone, items }) => (
           <fieldset key={key} className="rounded-lg border border-border bg-card p-3">
             <legend className="sr-only">{title}</legend>
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><Icon className={cn("h-4 w-4", tone)} aria-hidden="true" />{title}</p>
@@ -55,7 +67,7 @@ export function QuestionForm({
                     <Checkbox
                       checked={answer.ticks.includes(indicator.id)}
                       disabled={locked}
-                      onCheckedChange={(checked) => change((current) => setTick(current, viewerId, question.id, indicator.id, checked === true))}
+                      onCheckedChange={(checked) => edit((current) => withTick(current, question.id, indicator.id, checked === true))}
                       className={cn("mt-0.5", readable, key === "negative" && "border-destructive data-[state=checked]:bg-destructive data-[state=checked]:text-destructive-foreground")}
                     />
                     <span>{indicator.text}</span>
@@ -71,7 +83,7 @@ export function QuestionForm({
         <Checkbox
           checked={answer.noEvidence}
           disabled={locked || answer.ticks.length > 0}
-          onCheckedChange={(checked) => change((current) => setNoEvidence(current, viewerId, question.id, checked === true))}
+          onCheckedChange={(checked) => edit((current) => withNoEvidence(current, question.id, checked === true))}
           className={cn(answer.ticks.length === 0 && readable)}
         />
         <span>No evidence seen</span>
@@ -83,22 +95,23 @@ export function QuestionForm({
           id={`notes-${question.id}`}
           value={answer.notes}
           readOnly={locked}
-          onChange={(event) => change((current) => setNotes(current, viewerId, question.id, event.target.value))}
+          maxLength={NOTES_LIMIT}
+          onChange={(event) => edit((current) => withNotes(current, question.id, event.target.value))}
           className="mt-1.5 min-h-[140px] text-sm leading-6"
         />
       </div>
 
       <div className="rounded-lg border border-border bg-card p-4">
         <p id={`score-${area.id}`} className="text-sm font-semibold">Score for “{area.title}”</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">1 is the weakest and 5 the strongest. Placeholder scale until CTRL confirms it.</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">1 is the weakest and {maxScore} the strongest.</p>
         <RadioGroup
           aria-labelledby={`score-${area.id}`}
           value={score === null ? "" : String(score)}
           disabled={locked}
-          onValueChange={(value) => change((current) => setScore(current, viewerId, area.id, { score: Number(value) }))}
+          onValueChange={(value) => edit((current) => withScore(current, area.id, { score: Number(value) }))}
           className="mt-3 flex flex-wrap gap-2"
         >
-          {SCORES.map((value) => (
+          {Array.from({ length: maxScore }, (_, index) => index + 1).map((value) => (
             <label
               key={value}
               className={cn(
@@ -116,7 +129,8 @@ export function QuestionForm({
           id={`reason-${area.id}`}
           value={reason}
           readOnly={locked}
-          onChange={(event) => change((current) => setScore(current, viewerId, area.id, { reason: event.target.value }))}
+          maxLength={REASON_LIMIT}
+          onChange={(event) => edit((current) => withScore(current, area.id, { reason: event.target.value }))}
           className="mt-1.5 min-h-[72px] text-sm leading-6"
         />
       </div>

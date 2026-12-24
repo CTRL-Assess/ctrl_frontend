@@ -8,14 +8,22 @@ export class InterviewRequestError extends Error {
   }
 }
 
+export type InterviewRequest = {
+  method?: "GET" | "POST" | "PUT" | "DELETE";
+  body?: unknown;
+  /** Finishes sending even if the page is closed. */
+  keepalive?: boolean;
+};
+
 /** Asks one of the website's interview routes, such as "/assessor/interviews". */
 export async function interviewRequest<T>(
   path: string,
-  { method = "GET", body }: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown } = {},
+  { method = "GET", body, keepalive }: InterviewRequest = {},
 ): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
     cache: "no-store",
+    keepalive,
     ...(body === undefined
       ? {}
       : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),

@@ -1,0 +1,117 @@
+import type {
+  AreaScore,
+  InterviewAnswer,
+  InterviewForm,
+  InterviewRecord,
+  InterviewResult,
+  QuestionSet,
+} from "@/types/interview.types";
+
+/**
+ * The rules for the form everyone conducting an interview shares. The backend
+ * applies them again to what it's sent.
+ */
+const EMPTY_ANSWER: InterviewAnswer = { ticks: [], noEvidence: false, notes: "" };
+const EMPTY_SCORE: AreaScore = { score: null, reason: "" };
+
+/** The most the backend takes. */
+export const NOTES_LIMIT = 10_000;
+export const REASON_LIMIT = 4_000;
+
+export const RESULT_LABEL: Record<InterviewResult, string> = {
+  recommended: "Recommended for hire",
+  not_recommended: "Not recommended",
+  not_agreed: "We don't agree",
+};
+
+export const answerFor = (form: InterviewForm, questionId: string) => form.answers[questionId] ?? EMPTY_ANSWER;
+export const scoreFor = (form: InterviewForm, areaId: string) => form.scores[areaId] ?? EMPTY_SCORE;
+
+/* ── Filling it in ───────────────────────────────────────────── */
+
+const withAnswer = (form: InterviewForm, questionId: string, change: Partial<InterviewAnswer>): InterviewForm => ({
+  ...form,
+  answers: { ...form.answers, [questionId]: { ...answerFor(form, questionId), ...change } },
+});
+
+export const withNotes = (form: InterviewForm, questionId: string, notes: string) =>
+  withAnswer(form, questionId, { notes });
+
+export function withTick(form: InterviewForm, questionId: string, indicatorId: string, ticked: boolean) {
+  const others = answerFor(form, questionId).ticks.filter((id) => id !== indicatorId);
+  return withAnswer(form, questionId, ticked ? { ticks: [...others, indicatorId], noEvidence: false } : { ticks: others });
+}
+
+/** Only for a question with nothing ticked, so it can't wipe what was seen. */
+export const withNoEvidence = (form: InterviewForm, questionId: string, noEvidence: boolean) =>
+  answerFor(form, questionId).ticks.length > 0 ? form : withAnswer(form, questionId, { noEvidence });
+
+export const withScore = (form: InterviewForm, areaId: string, change: Partial<AreaScore>): InterviewForm => ({
+  ...form,
+  scores: { ...form.scores, [areaId]: { ...scoreFor(form, areaId), ...change } },
+});
+
+/* ── What's left to do ───────────────────────────────────────── */
+
+export type MissingItem = { questionId: string | null; text: string };
+
+/** What still has to be filled in before the result can be submitted. */
+export function missingItems({ questions, areas }: QuestionSet, form: InterviewForm): MissingItem[] {
+  const missing: MissingItem[] = [];
+  questions.forEach(({ id }, index) => {
+    const { ticks, noEvidence } = answerFor(form, id);
+    if (ticks.length === 0 && !noEvidence) {
+      missing.push({ questionId: id, text: `Question ${index + 1}: tick what you saw, or "No evidence seen"` });
+    }
+  });
+  for (const area of areas) {
+    const { score, reason } = scoreFor(form, area.id);
+    if (score !== null && reason.trim()) continue;
+    missing.push({
+      questionId: questions.find((question) => question.areaId === area.id)?.id ?? null,
+      text: `${area.title}: add a ${score === null ? "score" : "reason for the score"}`,
+    });
+  }
+  if (!form.result) missing.push({ questionId: null, text: "Choose the overall result" });
+  if (!form.resultReason.trim()) missing.push({ questionId: null, text: "Add a reason for the overall result" });
+  return missing;
+}
+
+/** Anything written in one copy of the form that isn't in another. */
+export function writtenOnlyIn(
+  { questions, areas }: QuestionSet,
+  form: InterviewForm,
+  other: InterviewForm,
+): { title: string; text: string }[] {
+  const written = (one: InterviewForm) => [
+    ...questions.map(({ id }, index) => ({ title: `Question ${index + 1}, notes`, text: answerFor(one, id).notes })),
+    ...areas.map(({ id, title }) => ({ title: `${title}, reason for the score`, text: scoreFor(one, id).reason })),
+    { title: "Reason for the overall result", text: one.resultReason },
+  ];
+  const saved = written(other);
+  return written(form).filter(({ text }, index) => text.trim() && text !== saved[index].text);
+}
+
+/* ── Where the interview is ──────────────────────────────────── */
+
+export const conductors = ({ people }: InterviewRecord) => people.filter(({ status }) => status === "conducting");
+
+export const nameOf = ({ people }: InterviewRecord, id: string) =>
+  people.find((person) => person.id === id)?.name ?? "Someone";
+
+/** The form can be filled in: before it's submitted, or while it's corrected. */
+export const isOpen = ({ status, decidedAt }: InterviewRecord) =>
+  decidedAt === null && (status === "booked" || status === "correcting");
+
+export const canType = (record: InterviewRecord, viewerId: string) => isOpen(record) && record.typistId === viewerId;
+
+/** Where a submitted result stands, and who hasn't answered yet. */
+export function outcomeOf(record: InterviewRecord): {
+  status: "waiting" | "agreed" | "not_agreed";
+  waitingFor: string[];
+} {
+  const waitingFor = conductors(record).filter(({ id }) => !record.views[id]).map(({ id }) => id);
+  const disagreed =
+    record.form.result === "not_agreed" || Object.values(record.views).some(({ agrees }) => !agrees);
+  return { status: disagreed ? "not_agreed" : waitingFor.length > 0 ? "waiting" : "agreed", waitingFor };
+}

@@ -7,7 +7,7 @@ export type Answer = { status?: number; body?: unknown };
 export type Setup = {
   role: Role;
   /** What each page asks for. An error refuses it. */
-  read: (path: string) => unknown;
+  read: (path: string, query: URLSearchParams) => unknown;
   change?: (call: Call) => Answer | undefined;
 };
 
@@ -28,7 +28,8 @@ export async function signIn(context: BrowserContext, baseURL: string, { role, r
   const changes: Call[] = [];
   await context.route("**/api/**", async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname.replace("/api", "").replace(/\/$/, "");
+    const { pathname, searchParams } = new URL(request.url());
+    const path = pathname.replace("/api", "").replace(/\/$/, "");
     if (request.method() !== "GET") {
       const call = { method: request.method(), path, body: request.postData() ? request.postDataJSON() : null };
       const { status = 200, body = { data: {} } } = change?.(call) ?? {};
@@ -39,9 +40,9 @@ export async function signIn(context: BrowserContext, baseURL: string, { role, r
       return route.fulfill({ json: { user: { id: "u1", email: "me@example.test", role, totpEnabled: true }, expires: "2030-01-01T00:00:00Z" } });
     }
     if (path === "/user/profile") return route.fulfill({ json: { id: "u1", hasCompletedEqualityMonitoring: true } });
-    const answer = read(path);
+    const answer = read(path, searchParams);
     if (answer instanceof Error) return route.fulfill({ status: 403, json: { error: answer.message } });
-    return route.fulfill({ json: { data: answer ?? [] } });
+    return route.fulfill({ json: { data: answer === undefined ? [] : answer } });
   });
   await context.addInitScript(() => localStorage.setItem("ctrl-storage-notice-dismissed-at", new Date().toISOString()));
   return changes;

@@ -17,12 +17,14 @@ function highlights(result: Result) {
   );
 }
 
-export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, example = false }: {
+export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, viewer = "Hiring-manager view", example = false }: {
   report: HiringManagerCandidateReport;
   onRefresh: () => void;
   actions?: ReactNode;
   /** Passed to the responses panel in the drill-down. */
   evidenceUrl?: EvidenceUrl;
+  /** Who it's for, printed at the top. */
+  viewer?: string;
   /** Fictional demo data: shows the sample label and has no drill-down evidence. */
   example?: boolean;
 }) {
@@ -40,7 +42,7 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
     <header className="candidate-report-header">
       <div className="candidate-report-brand">
         <div className="candidate-report-wordmark">CTRL<span>CANDIDATE INSIGHT</span></div>
-        <p>Confidential · Hiring-manager view<br />Report presentation v0.3</p>
+        <p>Confidential · {viewer}<br />Report presentation v0.3</p>
       </div>
       {example ? <p className="candidate-report-sample">FICTIONAL EXAMPLE · REPORT DESIGN FOR REVIEW</p> : null}
       <div className="candidate-report-identity">

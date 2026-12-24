@@ -75,6 +75,8 @@ export const PORTAL_ROUTES = [
   { id: "hm.activity-legacy", path: "/hiring-manager-dashboard/activity-logs", classification: "redirect", audience: "hiring_manager", owner: "governance", canonicalPath: "/hiring-manager-dashboard/activity", removalDate: RETIREMENT_DATE },
   { id: "hm.recovery", path: "/hiring-manager-dashboard/assessment-recovery", classification: "removed", audience: "hiring_manager", owner: "assessment-execution", removalDate: RETIREMENT_DATE },
   { id: "assessor.dashboard", path: "/assessor-dashboard", classification: "canonical", audience: "assessor", owner: "interviews", implementation: "live" },
+  { id: "assessor.availability", path: "/assessor-dashboard/campaigns/[campaignId]", classification: "canonical", audience: "assessor", owner: "interviews", implementation: "live" },
+  { id: "assessor.interview", path: "/assessor-dashboard/interviews/[interviewId]", classification: "canonical", audience: "assessor", owner: "interviews", implementation: "live" },
   { id: "assessor.support", path: "/assessor-dashboard/support", classification: "canonical", audience: "assessor", owner: "support", implementation: "live" },
   { id: "client.dashboard", path: "/client-dashboard", classification: "canonical", audience: "client", owner: "client-decisions", implementation: "live" },
   { id: "client.team", path: "/client-dashboard/team", classification: "canonical", audience: "client", owner: "tenancy", implementation: "live" },

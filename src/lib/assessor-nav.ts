@@ -3,18 +3,9 @@ import { CalendarClock, Headset } from "lucide-react";
 
 export const ASSESSOR_HOME = "/assessor-dashboard";
 
-/** The interview room preview, on made-up data. Never shown in production. */
-export const ASSESSOR_DEMO_HOME = "/demo/assessor-portal";
-
-export const assessorDemoPaths = {
-  interviews: ASSESSOR_DEMO_HOME,
-  /** `viewerId` stands in for signing in as that assessor. */
-  room: (id: string, viewerId?: string) =>
-    `${ASSESSOR_DEMO_HOME}/room/${encodeURIComponent(id)}${viewerId ? `?as=${encodeURIComponent(viewerId)}` : ""}`,
-};
-
 export const assessorPaths = {
   campaign: (id: string) => `${ASSESSOR_HOME}/campaigns/${encodeURIComponent(id)}`,
+  interview: (id: string) => `${ASSESSOR_HOME}/interviews/${encodeURIComponent(id)}`,
 };
 
 export type AssessorNavItem = {
@@ -26,19 +17,17 @@ export type AssessorNavItem = {
 
 export type AssessorNavGroup = { label: string; items: AssessorNavItem[]; collapsible?: boolean };
 
-const interviews = (home: string): AssessorNavItem => ({
-  href: home,
-  label: "Interviews",
-  icon: CalendarClock,
-  isActive: (pathname) =>
-    pathname.replace(/\/+$/, "") === home || pathname.startsWith(`${home}/campaigns/`),
-});
-
 export const ASSESSOR_NAV_GROUPS: AssessorNavGroup[] = [
   {
     label: "Workspace",
     items: [
-      interviews(ASSESSOR_HOME),
+      {
+        href: ASSESSOR_HOME,
+        label: "Interviews",
+        icon: CalendarClock,
+        isActive: (pathname) =>
+          pathname.replace(/\/+$/, "") === ASSESSOR_HOME || pathname.startsWith(`${ASSESSOR_HOME}/campaigns/`),
+      },
       {
         href: `${ASSESSOR_HOME}/support`,
         label: "Support",
@@ -47,10 +36,6 @@ export const ASSESSOR_NAV_GROUPS: AssessorNavGroup[] = [
       },
     ],
   },
-];
-
-export const ASSESSOR_DEMO_NAV_GROUPS: AssessorNavGroup[] = [
-  { label: "Workspace", items: [interviews(ASSESSOR_DEMO_HOME)] },
 ];
 
 export function getActiveAssessorNavItem(pathname: string) {

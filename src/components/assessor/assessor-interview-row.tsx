@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { portalToneBadge } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
+import { assessorPaths } from "@/lib/assessor-nav";
 import { interviewRequest, messageFrom } from "@/lib/interviews/client";
 import { INTERVIEW_METHODS } from "@/lib/interviews/methods";
 import { formatInterviewDate, formatTimeRange, ukDate } from "@/lib/interviews/times";
@@ -94,6 +96,11 @@ export function AssessorInterviewRow({
           {ahead && myStatus === "asked" ? (
             <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={() => void answer(false)}>
               Not conducting
+            </Button>
+          ) : null}
+          {conducting ? (
+            <Button asChild variant={ahead || interview.waitingForMe ? "default" : "outline"} className="h-11 sm:h-9">
+              <Link href={assessorPaths.interview(id)} aria-label={`Open the interview with ${candidateName}`}>Open</Link>
             </Button>
           ) : null}
           {ahead && conducting ? (
