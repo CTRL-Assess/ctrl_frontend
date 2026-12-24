@@ -217,6 +217,7 @@ test.describe("when saving goes wrong", () => {
   test("typing carries on offline or signed out, and is saved afterwards", async ({ browser, baseURL }) => {
     const { backend, ana, ben } = await twoScreens(browser, baseURL!);
     await ana.getByRole("button", { name: "Start typing" }).click();
+    await expect(notes(ana)).toBeEditable();
     backend.down = true;
     await notes(ana).fill("Typed with no connection");
     await expect(ana.getByText("Not saved. Keep this page open.")).toBeVisible();
