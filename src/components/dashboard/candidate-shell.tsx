@@ -1,18 +1,28 @@
 "use client";
 
 import { PortalShell } from "@/components/dashboard/portal/portal-shell";
+import { CandidateInterviewsProvider, useCandidateInterviews } from "@/context/candidate-interviews-provider";
 import {
-  CANDIDATE_NAV_GROUPS,
+  candidateNavGroups,
   getActiveCandidateNavItem,
   getCandidateBreadcrumbs,
 } from "@/lib/candidate-nav";
 
 export function CandidateShell({ children }: { children: React.ReactNode }) {
   return (
+    <CandidateInterviewsProvider>
+      <Shell>{children}</Shell>
+    </CandidateInterviewsProvider>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { interviews } = useCandidateInterviews();
+  return (
     <PortalShell
       brandSubtitle="Candidate portal"
       homeHref="/candidate-dashboard"
-      navGroups={CANDIDATE_NAV_GROUPS}
+      navGroups={candidateNavGroups(Boolean(interviews?.length))}
       getBreadcrumbs={getCandidateBreadcrumbs}
       getActiveLabel={(pathname) => getActiveCandidateNavItem(pathname)?.label ?? "Candidate"}
       accessibilityDescription="Adjust the candidate portal display."

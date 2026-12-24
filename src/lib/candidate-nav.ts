@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BriefcaseBusiness, HelpCircle } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, HelpCircle } from "lucide-react";
 
 export type CandidateNavItem = {
   href: string;
@@ -12,7 +12,14 @@ export type CandidateNavGroup = { label: string; items: CandidateNavItem[]; coll
 
 const normalizePath = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 
-export const CANDIDATE_NAV_GROUPS: CandidateNavGroup[] = [
+const INTERVIEWS: CandidateNavItem = {
+  href: "/candidate-dashboard/interviews",
+  label: "Interviews",
+  icon: CalendarDays,
+  isActive: (p) => p.startsWith("/candidate-dashboard/interviews"),
+};
+
+const CANDIDATE_NAV_GROUPS: CandidateNavGroup[] = [
   {
     label: "Assessments",
     items: [
@@ -41,7 +48,13 @@ export const CANDIDATE_NAV_GROUPS: CandidateNavGroup[] = [
   },
 ];
 
-export const CANDIDATE_NAV_ITEMS = CANDIDATE_NAV_GROUPS.flatMap((g) => g.items);
+const GROUPS_WITH_INTERVIEWS = CANDIDATE_NAV_GROUPS.map((group, index) =>
+  index === 0 ? { ...group, items: [...group.items, INTERVIEWS] } : group,
+);
+
+/** Most candidates never have an interview, so they don't see a link to them. */
+export const candidateNavGroups = (hasInterviews: boolean) =>
+  hasInterviews ? GROUPS_WITH_INTERVIEWS : CANDIDATE_NAV_GROUPS;
 
 export function getCandidateBreadcrumbs(pathname: string) {
   const path = normalizePath(pathname);
@@ -50,10 +63,11 @@ export function getCandidateBreadcrumbs(pathname: string) {
     { label: "Candidate", href: "/candidate-dashboard" },
   ];
   if (path.includes("my-assessments")) crumbs.push({ label: "My assessments" });
+  else if (path.includes("interviews")) crumbs.push({ label: INTERVIEWS.label });
   else if (path.includes("support")) crumbs.push({ label: "Support" });
   return crumbs;
 }
 
 export function getActiveCandidateNavItem(pathname: string) {
-  return CANDIDATE_NAV_ITEMS.find((item) => item.isActive(pathname));
+  return GROUPS_WITH_INTERVIEWS.flatMap((group) => group.items).find((item) => item.isActive(pathname));
 }

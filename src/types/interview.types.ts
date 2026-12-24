@@ -142,6 +142,24 @@ export type ManagerInterview = InterviewRecord & {
   changeRequest: { at: string; note: string } | null;
 };
 
+/** What a candidate sees of their own interview. Never the result, only that it's done. */
+export type CandidateInterview = {
+  id: string;
+  status: "to_book" | "booked" | "missed" | "done";
+  method: InterviewMethod;
+  startsAt: string | null;
+  endsAt: string | null;
+  /** How long this campaign's interviews are. */
+  minutes: number;
+  role: string;
+  organizationName: string;
+  joinUrl: string | null;
+  address: string | null;
+  phone: string | null;
+  /** They said they can't make the times, or the one they booked. */
+  changeRequested: boolean;
+};
+
 /** Where a candidate is with their latest interview, for lists. */
 export type InterviewProgress = {
   status: Exclude<InterviewStatus, "cancelled">;
