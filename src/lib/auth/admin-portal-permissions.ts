@@ -35,6 +35,7 @@ export const ADMIN_PERMISSIONS = [
   "platform.overview",
   "clients.read",
   "clients.write",
+  "agreement.publish",
   "billing.read",
   "billing.write",
   "entitlements.write",

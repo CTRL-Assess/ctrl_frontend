@@ -8,6 +8,8 @@
  * Auth is enforced by upstream API routes — never cache secrets or JWTs here.
  */
 
+import { isCommercialLockMessage } from "@/lib/commercial-lock";
+
 export const PORTAL_CACHE_TTL_MS = 90_000;
 export const PORTAL_MIN_REFETCH_MS = 5_000;
 
@@ -64,14 +66,6 @@ function sleep(ms: number) {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-}
-
-/** True when the org is locked pending activation/payment — not a hard failure. */
-export function isCommercialLockMessage(message: string | null | undefined): boolean {
-  if (!message) return false;
-  return /not operational|no_active_contract|contract_not_paid|billing_past_due|billing_unpaid|organization_suspended|contract_outside_term/i.test(
-    message,
-  );
 }
 
 /** Soften noisy upstream errors for optional portal data. */

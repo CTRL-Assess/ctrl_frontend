@@ -32,7 +32,9 @@ export async function loadClientBillingState(input: LoadClientBillingStateInput)
   );
   const seatCount = billing.seatCount || seats?.quantity || 0;
   const commerciallyOperational = billing.commercial?.operational === true;
-  const contractActive = commerciallyOperational;
+  // They've paid, but can't start until the agreement is accepted.
+  const contractActive =
+    commerciallyOperational || billing.commercial?.reason === "agreement_not_accepted";
   const unlockedPremiumSlugs = new Set(
     billing.features.additionalAssessmentSlugs ?? [],
   );
@@ -80,7 +82,7 @@ export async function loadClientBillingState(input: LoadClientBillingStateInput)
       billing.commercial?.contractEndDate ??
       seats?.validUntil ??
       undefined,
-    status: commerciallyOperational
+    status: contractActive
       ? "active"
       : seats?.status ?? "draft",
     paymentStatus: billing.client.billingStatus,
@@ -140,6 +142,7 @@ export async function loadClientBillingState(input: LoadClientBillingStateInput)
     additionalAssessments,
     requestableAssessments,
     canRequestUpgrades: commerciallyOperational,
+    agreementNeeded: billing.agreement?.why ?? null,
     lockState,
   };
 

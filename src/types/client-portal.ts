@@ -1,3 +1,4 @@
+import type { AgreementReason } from "@/lib/agreement";
 import type { ClientArea } from "@/lib/client/areas";
 import type { HiringStepRecord } from "@/lib/hiring-steps";
 
@@ -183,6 +184,8 @@ export type BackendClientEntitlements = {
     entitlementTier?: "core" | "premium" | string;
   }>;
   canRequestUpgrades: boolean;
+  /** Whether the agreement with CTRL is waiting to be accepted, and why. */
+  agreementNeeded: AgreementReason | null;
   lockState?: {
     operational: boolean;
     reason: string | null;

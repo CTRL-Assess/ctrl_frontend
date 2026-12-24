@@ -12,6 +12,7 @@ const PAGES = [
   { area: "final_candidates", label: "Candidates", path: "/client-dashboard/candidates", heading: "Final candidates", data: "/client/shared-candidates" },
   { area: "team", label: "Team", path: "/client-dashboard/team", heading: "Team" },
   { area: "billing", label: "Billing", path: "/client-dashboard/billing", heading: "Billing", data: "/client/upgrade-requests" },
+  { area: "agreement", label: "Agreement", path: "/client-dashboard/agreement", heading: "Agreement", data: "/client/agreement" },
   { area: "activity_log", label: "Activity", path: "/client-dashboard/activity", heading: /Activity/, data: "/client/audit-logs" },
 ];
 
@@ -71,6 +72,7 @@ async function signIn(context: BrowserContext, baseURL: string, setup: Setup) {
           accessCodes: [], hiringManagers: [], portalUsers: users,
         },
       },
+      "/client/agreement": { data: { status: "not_ready", acceptances: [], wordings: [] } },
       "/client/entitlements": { data: { contractActive: setup.contractActive ?? true, contract: { seatCount: 3 }, client: {}, platformFeatures: {}, defaultAssessments: [], additionalAssessments: [], requestableAssessments: [], canRequestUpgrades: true } },
       "/client/shared-candidates": {
         data: [{ documentId: "a1", candidateName: "Fiona Final", candidateEmail: "fiona@example.test", campaignName: "Nights", role: "Call handler", steps: [{ step: "passed_on", reason: null, by: "Harry", at: "2026-12-20T10:00:00Z" }] }],

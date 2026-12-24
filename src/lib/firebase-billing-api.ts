@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { AgreementReason } from "@/lib/agreement";
 import { createDomainApi } from "@/lib/domain-api";
 import { requireFirebaseSession } from "@/lib/auth/firebase-bff-session";
 
@@ -45,6 +46,8 @@ export type FirebaseBillingEntitlements = Readonly<{
     organizationStatus: string | null;
     paymentState: string | null;
   };
+  /** Missing until the backend that sends it is released. */
+  agreement?: { needed: boolean; why: AgreementReason | null };
   lockState?: {
     operational: boolean;
     reason: string | null;

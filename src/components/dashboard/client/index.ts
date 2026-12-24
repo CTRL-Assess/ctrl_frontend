@@ -1,3 +1,4 @@
+export { ClientAgreementContent } from "./client-agreement";
 export { ClientOverviewContent } from "./client-overview-content";
 export { ClientHiringManagersContent } from "./client-hiring-managers-content";
 export { ClientFinalCandidates } from "./client-final-candidates";

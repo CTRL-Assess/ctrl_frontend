@@ -41,7 +41,6 @@ async function fetchOverviewCached(force = false) {
     url: "/api/hiring-manager/overview",
     fallback: EMPTY_OVERVIEW,
     force,
-    allowEmpty: true,
     transform: (body) => {
       const record = body as { data?: HiringManagerOverviewData };
       return record.data ?? EMPTY_OVERVIEW;

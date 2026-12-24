@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, UserCheck, Users } from "lucide-react";
+import { ClientAgreementNotice } from "@/components/dashboard/client/client-agreement-notice";
 import {
   ClientErrorBanner,
   ClientPageHeader,
@@ -22,6 +23,7 @@ import {
 
 const QUICK_LINK_TEXT: Record<string, string> = {
   Team: "Invite people, and choose what they can open.",
+  Agreement: "Read and accept your agreement with CTRL.",
   Billing: "Your plan, seats and invoices.",
   Activity: "Who did what, and when.",
   Support: "Ask CTRL for help.",
@@ -114,6 +116,8 @@ export function ClientOverviewContent() {
         notice={
           payError ? (
             <ClientErrorBanner tone="error">{payError}</ClientErrorBanner>
+          ) : entitlements?.agreementNeeded ? (
+            <ClientAgreementNotice why={entitlements.agreementNeeded} />
           ) : canPay && activationInvoice ? (
             <ClientErrorBanner tone="warning">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

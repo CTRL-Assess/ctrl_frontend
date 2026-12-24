@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClientArea } from "@/lib/client/areas";
+import { isCommercialLockMessage } from "@/lib/commercial-lock";
 import type { HiringStep, HiringStepRecord, NotProceedingReason } from "@/lib/hiring-steps";
 import type {
   ClientAccess,
@@ -22,7 +23,6 @@ import type { BackendClientEntitlements } from "@/types/client-portal";
 import {
   fetchPortalJson,
   invalidatePortalCache,
-  isCommercialLockMessage,
   PORTAL_CACHE_TTL_MS,
 } from "@/lib/portal-fetch-cache";
 

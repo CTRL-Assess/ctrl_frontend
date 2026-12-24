@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  FileText,
   Home,
   MessageSquare,
   TrendingUp,
@@ -70,6 +71,13 @@ export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
           pathname.startsWith("/client-dashboard/activity-logs"),
       },
       {
+        href: "/client-dashboard/agreement",
+        label: "Agreement",
+        icon: FileText,
+        area: "agreement",
+        isActive: (pathname) => pathname.startsWith("/client-dashboard/agreement"),
+      },
+      {
         href: "/client-dashboard/billing",
         label: "Billing",
         icon: TrendingUp,
@@ -108,6 +116,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   candidates: "Candidates",
   "client-approved-candidates": "Candidates",
   "candidate-approvals": "Candidates",
+  agreement: "Agreement",
   billing: "Billing",
   "upgrade-requests": "Billing",
   "assessment-recovery": "Assessment recovery",

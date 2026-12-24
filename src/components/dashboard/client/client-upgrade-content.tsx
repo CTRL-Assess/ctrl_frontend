@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { formatDate } from "@/components/dashboard/client/client-portal-utils";
+import { ClientAgreementNotice } from "@/components/dashboard/client/client-agreement-notice";
 import { ClientUpgradeBuilder } from "@/components/dashboard/client/client-upgrade-builder";
 import { ClientDataRetentionNotice } from "@/components/dashboard/client/client-data-retention-notice";
 import {
@@ -41,6 +42,7 @@ import {
   CLIENT_DELIVERY_FEATURES,
   type ClientUpgradeRequestType,
 } from "@/lib/client/entitlements";
+import { isCommercialLockMessage } from "@/lib/commercial-lock";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -88,6 +90,10 @@ function isPayableRequest(request: {
       request.billingStatus === "requested")
   );
 }
+
+/** Pays for a year with CTRL, which has to be accepted first. */
+const isContractRequest = ({ requestKind }: { requestKind?: string }) =>
+  requestKind === "contract_activation" || requestKind === "contract_renewal";
 
 function payLabel(request: {
   amountDuePence?: number | null;
@@ -162,6 +168,7 @@ export function ClientUpgradeContent() {
   const contract = entitlements?.contract ?? summary?.activeContract ?? null;
   const seats = summary?.seats;
   const canRequestUpgrades = entitlements?.canRequestUpgrades !== false;
+  const agreementNeeded = entitlements?.agreementNeeded ?? null;
 
   const activationInvoice = useMemo(
     () =>
@@ -326,6 +333,8 @@ export function ClientUpgradeContent() {
             <ClientErrorBanner tone="info">
               Payment confirmed. Your entitlements are up to date.
             </ClientErrorBanner>
+          ) : agreementNeeded ? (
+            <ClientAgreementNotice why={agreementNeeded} />
           ) : activationInvoice ? (
             <ClientErrorBanner tone="warning">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -363,7 +372,7 @@ export function ClientUpgradeContent() {
                   "Your organisation contract is inactive or payment is pending. Complete billing to restore full access."}
               </p>
             </ClientErrorBanner>
-          ) : error && !/not operational|no_active_contract/i.test(error) ? (
+          ) : error && !isCommercialLockMessage(error) ? (
             <ClientErrorBanner message={error} />
           ) : entitlementsLoading && !entitlements ? (
             <ClientErrorBanner tone="info">
@@ -558,19 +567,25 @@ export function ClientUpgradeContent() {
                     </p>
                   ) : null}
                 </div>
-                <Button
-                  size="sm"
-                  className="shrink-0 rounded-xl"
-                  disabled={payingRequestId === request.id}
-                  onClick={() =>
-                    setPendingPayment(pendingPaymentFromRequest(request))
-                  }
-                >
-                  {payingRequestId === request.id ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : null}
-                  {payLabel(request)}
-                </Button>
+                {agreementNeeded && isContractRequest(request) ? (
+                  <p className="shrink-0 text-sm text-muted-foreground">
+                    Accept the agreement first
+                  </p>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="shrink-0 rounded-xl"
+                    disabled={payingRequestId === request.id}
+                    onClick={() =>
+                      setPendingPayment(pendingPaymentFromRequest(request))
+                    }
+                  >
+                    {payingRequestId === request.id ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : null}
+                    {payLabel(request)}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
