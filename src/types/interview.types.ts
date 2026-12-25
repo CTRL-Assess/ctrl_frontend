@@ -64,8 +64,8 @@ export type QuestionSet = {
   maxScore: number;
 };
 
-export type Recommendation = "recommended" | "not_recommended";
-export type InterviewResult = Recommendation | "not_agreed";
+export type PassOrFail = "pass" | "fail";
+export type InterviewResult = PassOrFail | "not_agreed";
 
 export type InterviewAnswer = { ticks: string[]; noEvidence: boolean; notes: string };
 export type AreaScore = { score: number | null; reason: string };
@@ -83,7 +83,7 @@ export type InterviewForm = {
 /** What one assessor said about a result, on their own login. */
 export type AssessorView = {
   agrees: boolean;
-  recommendation: Recommendation;
+  result: PassOrFail;
   reason: string;
   at: string;
 };

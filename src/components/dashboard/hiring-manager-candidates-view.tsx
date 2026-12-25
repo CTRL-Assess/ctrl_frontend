@@ -366,7 +366,7 @@ export function HiringManagerCandidatesView() {
         <PortalStatTile
           label="Passed on"
           value={stats.passedOn}
-          detail="recommended to recruitment for hire"
+          detail="passed on to recruitment"
           icon={Share2}
         />
         <PortalStatTile

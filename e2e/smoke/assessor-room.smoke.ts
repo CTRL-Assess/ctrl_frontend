@@ -58,7 +58,7 @@ class Backend {
     } else if (step === "POST submissions") {
       if (record.formVersion !== body.formVersion) return { status: 409, body: { error: "The form was changed in another window." } };
       const agreed = record.form.result !== "not_agreed";
-      this.save({ status: "submitted", submission: { id: `s${record.version}`, by: who, at }, views: agreed ? { [who]: { agrees: true, recommendation: record.form.result, reason: "", at } } : {} });
+      this.save({ status: "submitted", submission: { id: `s${record.version}`, by: who, at }, views: agreed ? { [who]: { agrees: true, result: record.form.result, reason: "", at } } : {} });
     } else if (step === "POST views") this.save({ views: { ...record.views, [who]: { ...body, at } } });
     else if (step === "POST correction") {
       const { form, submission, views } = record;
@@ -127,7 +127,13 @@ async function submit(page: Page, result: string) {
   await openReview(page);
   await page.getByRole("radio", { name: result }).check();
   await page.getByLabel("Reason", { exact: true }).fill("Clear examples");
+  await confirm(page, result === "We don't agree" ? "Are you sure you want to confirm that you don't agree?" : `Are you sure you want to confirm the result as ${result}?`);
+}
+async function confirm(page: Page, question: string) {
   await page.getByRole("button", { name: "Submit the result" }).click();
+  const dialog = page.getByRole("alertdialog", { name: question });
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(dialog).toHaveCount(0);
 }
 
 test("two assessors complete one interview without losing anything", async ({ browser, baseURL }) => {
@@ -157,7 +163,7 @@ test("two assessors complete one interview without losing anything", async ({ br
   await expect(ben.getByText(/^Saved \d/)).toBeVisible();
   await ben.reload();
   await expect(ben.getByLabel("Reason for the score")).toHaveValue("Reason 5");
-  await submit(ben, "Recommended for hire");
+  await submit(ben, "PASS");
 
   // The other assessor confirms on their own screen.
   await expect(ben.getByText("Waiting for Ana Assessor.")).toBeVisible();
@@ -176,7 +182,7 @@ test("two assessors complete one interview without losing anything", async ({ br
   await openQuestion(ana, 1);
   await ana.getByRole("radio", { name: "2", exact: true }).check();
   await openReview(ana);
-  await ana.getByRole("button", { name: "Submit the result" }).click();
+  await confirm(ana, "Are you sure you want to confirm the result as PASS?");
   await openReview(ben);
   await expect(ben.getByRole("button", { name: "Confirm the result" })).toBeVisible();
   await ana.getByText("See the original").click();
@@ -184,17 +190,41 @@ test("two assessors complete one interview without losing anything", async ({ br
   expect(errors).toEqual([]);
 });
 
+test("a result that doesn't match its scores asks why", async ({ browser, baseURL }) => {
+  const { ana } = await twoScreens(browser, baseURL!);
+  await ana.getByRole("button", { name: "Start typing" }).click();
+  await fillIn(ana);
+  await openReview(ana);
+  await ana.getByRole("radio", { name: "FAIL" }).check();
+  await expect(ana.getByText("This is a FAIL, but every area scored 3 or more.")).toBeVisible();
+  await openQuestion(ana, 1);
+  await ana.getByRole("radio", { name: "2", exact: true }).check();
+  await openReview(ana);
+  await expect(ana.getByText("but every area scored")).toHaveCount(0);
+  await ana.getByRole("radio", { name: "PASS" }).check();
+  await expect(ana.getByText(/^This is a PASS, but .+ scored under 3\./)).toBeVisible();
+  await ana.getByLabel("Why is it still a PASS?").fill("Strong everywhere else");
+
+  // Cancelling sends nothing.
+  await ana.getByRole("button", { name: "Submit the result" }).click();
+  await expect(ana.getByRole("alertdialog")).toContainText("scored under 3. The hiring manager will see your reason.");
+  await ana.getByRole("button", { name: "Cancel" }).click();
+  await expect(ana.getByRole("button", { name: "Submit the result" })).toBeEnabled();
+  await confirm(ana, "Are you sure you want to confirm the result as PASS?");
+  await expect(ana.getByRole("heading", { name: "PASS" })).toBeVisible();
+});
+
 test("a correction can be cancelled, which brings back the original", async ({ browser, baseURL }) => {
   const { ana } = await twoScreens(browser, baseURL!);
   await ana.getByRole("button", { name: "Start typing" }).click();
   await fillIn(ana);
-  await submit(ana, "Recommended for hire");
+  await submit(ana, "PASS");
   await ana.getByRole("button", { name: "Correct this record" }).click();
   await ana.getByLabel("Why does it need correcting?").fill("Second thoughts");
   await ana.getByRole("button", { name: "Start correcting" }).click();
   await ana.getByLabel("Reason", { exact: true }).fill("Something else");
   await ana.getByRole("button", { name: "Cancel the correction" }).click();
-  await expect(ana.getByRole("heading", { name: "Recommended for hire" })).toBeVisible();
+  await expect(ana.getByRole("heading", { name: "PASS" })).toBeVisible();
   await expect(ana.getByText("Clear examples")).toBeVisible();
 });
 
@@ -203,13 +233,13 @@ test("when they don't agree, each view is recorded", async ({ browser, baseURL }
   await ana.getByRole("button", { name: "Start typing" }).click();
   await fillIn(ana);
   await submit(ana, "We don't agree");
-  for (const [screen, choice] of [[ana, "Recommended for hire"], [ben, "Not recommended"]] as const) {
+  for (const [screen, choice] of [[ana, "PASS"], [ben, "FAIL"]] as const) {
     await screen.getByRole("radio", { name: choice }).check();
     await screen.getByLabel("Your reason").fill(`Because: ${choice}`);
     await screen.getByRole("button", { name: "Save your view" }).click();
   }
-  await expect(ana.getByText("Because: Not recommended")).toBeVisible();
-  await expect(ben.getByText("Because: Recommended for hire")).toBeVisible();
+  await expect(ana.getByText("Because: FAIL")).toBeVisible();
+  await expect(ben.getByText("Because: PASS")).toBeVisible();
   await expect(ana.getByRole("heading", { name: "Not agreed" })).toBeVisible();
 });
 
@@ -298,8 +328,8 @@ test("the candidate's side shows what they need, their report, and no-shows", as
 
 test("a decided interview can't be changed", async ({ browser, baseURL }) => {
   const backend = new Backend();
-  const form = { ...EMPTY, result: "recommended", resultReason: "Strong" };
-  backend.record = { ...backend.record, status: "submitted", form, submission: { id: "s1", by: "ana", at }, views: { ana: { agrees: true, recommendation: "recommended", reason: "", at } }, decidedAt: at };
+  const form = { ...EMPTY, result: "pass", resultReason: "Strong" };
+  backend.record = { ...backend.record, status: "submitted", form, submission: { id: "s1", by: "ana", at }, views: { ana: { agrees: true, result: "pass", reason: "", at } }, decidedAt: at };
   const page = await openAs(await browser.newContext({ baseURL }), baseURL!, backend, "ben");
   await expect(page.getByText("The hiring manager has decided")).toBeVisible();
   await expect(page.getByRole("button", { name: "Correct this record" })).toHaveCount(0);

@@ -14,8 +14,8 @@ export type InterviewStage = keyof typeof INTERVIEW_STAGES;
 
 /** What the assessors agreed, in the hiring manager's words. */
 export const OUTCOME_LABEL: Record<InterviewResult, string> = {
-  recommended: "Recommended for hire",
-  not_recommended: "Not recommended",
+  pass: "PASS",
+  fail: "FAIL",
   not_agreed: "The assessors didn't agree",
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { AssessorViews, PastVersions, ScoreList } from "@/components/assessor/interview-review";
-import { answerFor, nameOf, outcomeOf } from "@/lib/interviews/form";
+import { answerFor, nameOf, outcomeOf, unusualResult } from "@/lib/interviews/form";
 import { interviewWhen, latestResult, OUTCOME_LABEL } from "@/lib/interviews/progress";
 import type { InterviewForm, ManagerInterview, QuestionSet } from "@/types/interview.types";
 
@@ -47,6 +47,7 @@ export function InterviewOutcome({ interview }: { interview: ManagerInterview })
   const { form, submission, views } = result;
   const correcting = interview.status === "correcting";
   const { status, waitingFor } = outcomeOf({ ...interview, form, views });
+  const unusual = unusualResult(questions, form);
   const waiting = list.format(waitingFor.map((id) => nameOf(interview, id)));
   return (
     <div className="space-y-5">
@@ -59,6 +60,7 @@ export function InterviewOutcome({ interview }: { interview: ManagerInterview })
         <p className="text-lg font-semibold">
           {status === "not_agreed" ? OUTCOME_LABEL.not_agreed : OUTCOME_LABEL[form.result!]}
         </p>
+        {unusual ? <p className="mt-2 rounded-md border border-warning/45 bg-warning/10 p-3">{unusual} Their reason is below.</p> : null}
         <p className="mt-1 whitespace-pre-wrap break-words">{form.resultReason}</p>
         <p className="mt-2 text-muted-foreground">
           Handed in by {nameOf(interview, submission.by)}, {interviewWhen(submission.at)}.

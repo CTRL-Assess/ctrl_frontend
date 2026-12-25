@@ -1,15 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { portalToneBadge } from "@/components/dashboard/portal/portal-ui";
-import { canType, conductors, missingItems, nameOf, outcomeOf, REASON_LIMIT, RESULT_LABEL } from "@/lib/interviews/form";
+import { canType, conductors, missingItems, nameOf, outcomeOf, REASON_LIMIT, RESULT_LABEL, unusualResult } from "@/lib/interviews/form";
 import type { InterviewRoom } from "@/lib/interviews/room";
 import { formatInterviewDate, formatInterviewTime } from "@/lib/interviews/times";
 import { cn } from "@/lib/utils";
-import type { InterviewForm, InterviewRecord, InterviewResult, InterviewRoomRecord, QuestionSet, Recommendation } from "@/types/interview.types";
+import type { InterviewForm, InterviewRecord, InterviewResult, InterviewRoomRecord, QuestionSet, PassOrFail } from "@/types/interview.types";
 
 type Props = {
   record: InterviewRoomRecord;
@@ -66,6 +77,7 @@ function AgreeResult({ record, questions, form, room, busy, onOpenQuestion }: Pr
   const typing = canType(record, record.me);
   const missing = missingItems(questions, form);
   const others = conductors(record).filter(({ id }) => id !== record.me);
+  const unusual = unusualResult(questions, form);
   return (
     <>
       {record.status === "correcting" ? (
@@ -97,13 +109,14 @@ function AgreeResult({ record, questions, form, room, busy, onOpenQuestion }: Pr
         <Choice
           id="overall-result"
           label="Overall result"
-          options={conductors(record).length > 1 ? (["recommended", "not_recommended", "not_agreed"] as const) : (["recommended", "not_recommended"] as const)}
+          options={conductors(record).length > 1 ? (["pass", "fail", "not_agreed"] as const) : (["pass", "fail"] as const)}
           value={form.result}
           disabled={!typing}
           onChange={(result) => room.edit((current) => ({ ...current, result }))}
         />
         {form.result === "not_agreed" ? <p className="mt-2 text-sm text-muted-foreground">After you submit, each of you adds your own view. The hiring manager decides.</p> : null}
-        <label htmlFor="overall-reason" className="mt-4 block text-sm font-semibold">Reason</label>
+        {unusual ? <p role="status" className="mt-3 rounded-md border border-warning/45 bg-warning/10 px-4 py-3 text-sm">{unusual} Say why in the reason below. The hiring manager will see this.</p> : null}
+        <label htmlFor="overall-reason" className="mt-4 block text-sm font-semibold">{unusual ? `Why is it still a ${RESULT_LABEL[form.result!]}?` : "Reason"}</label>
         <Textarea
           id="overall-reason"
           value={form.resultReason}
@@ -127,14 +140,23 @@ function AgreeResult({ record, questions, form, room, busy, onOpenQuestion }: Pr
       ) : null}
       {typing ? (
         <div>
-          <Button
-            type="button"
-            className="min-h-11"
-            disabled={busy || missing.length > 0}
-            onClick={() => void room.act("/submissions", { body: ({ formVersion }: InterviewRoomRecord) => ({ formVersion }) })}
-          >
-            Submit the result
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button type="button" className="min-h-11" disabled={busy || missing.length > 0}>Submit the result</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {form.result === "not_agreed" ? "Are you sure you want to confirm that you don't agree?" : `Are you sure you want to confirm the result as ${form.result ? RESULT_LABEL[form.result] : ""}?`}
+                </AlertDialogTitle>
+                <AlertDialogDescription>{unusual ? `${unusual} The hiring manager will see your reason.` : "This locks the form."}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => void room.act("/submissions", { body: ({ formVersion }: InterviewRoomRecord) => ({ formVersion }) })}>Confirm</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <p className="mt-2 text-sm text-muted-foreground">
             This locks the form.{others.length > 0 ? ` ${list.format(others.map(({ name }) => name))} will be asked to ${form.result === "not_agreed" ? "add their own view" : "confirm it"}.` : ""}
           </p>
@@ -150,10 +172,10 @@ function AgreeResult({ record, questions, form, room, busy, onOpenQuestion }: Pr
 function YourView({ record, room, busy }: Pick<Props, "record" | "room" | "busy">) {
   const result = record.form.result!;
   const [disagreeing, setDisagreeing] = useState(false);
-  const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
+  const [mine, setMine] = useState<PassOrFail | null>(null);
   const [reason, setReason] = useState("");
-  const answer = (agrees: boolean, view: Recommendation, why: string) =>
-    void room.act("/views", { body: { submissionId: record.submission!.id, agrees, recommendation: view, reason: why } });
+  const answer = (agrees: boolean, view: PassOrFail, why: string) =>
+    void room.act("/views", { body: { submissionId: record.submission!.id, agrees, result: view, reason: why } });
 
   return (
     <section aria-label="Your view" className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">
@@ -167,11 +189,11 @@ function YourView({ record, room, busy }: Pick<Props, "record" | "room" | "busy"
         </>
       ) : (
         <>
-          <Choice id="your-view" label="Your view" options={["recommended", "not_recommended"] as const} value={recommendation} onChange={setRecommendation} />
+          <Choice id="your-view" label="Your view" options={["pass", "fail"] as const} value={mine} onChange={setMine} />
           <label htmlFor="your-reason" className="mt-4 block font-semibold">Your reason</label>
           <Textarea id="your-reason" value={reason} maxLength={REASON_LIMIT} onChange={(event) => setReason(event.target.value)} className="mt-1.5 min-h-[72px] bg-background text-sm leading-6" />
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" disabled={busy || !recommendation || !reason.trim()} onClick={() => answer(false, recommendation!, reason)}>Save your view</Button>
+            <Button type="button" disabled={busy || !mine || !reason.trim()} onClick={() => answer(false, mine!, reason)}>Save your view</Button>
             {disagreeing ? <Button type="button" variant="ghost" onClick={() => setDisagreeing(false)}>Back</Button> : null}
           </div>
         </>
@@ -209,7 +231,7 @@ export function AssessorViews({ record, views }: { record: InterviewRecord; view
           <li key={id} className="p-3.5">
             <span className="font-medium">{name}</span>
             {isManager ? <span className="text-muted-foreground"> (also a hiring manager on this campaign)</span> : null}
-            <span className="text-muted-foreground">: {!view ? "hasn't answered yet" : view.agrees ? "confirmed" : RESULT_LABEL[view.recommendation]}</span>
+            <span className="text-muted-foreground">: {!view ? "hasn't answered yet" : view.agrees ? "confirmed" : RESULT_LABEL[view.result]}</span>
             {view?.reason ? <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{view.reason}</p> : null}
           </li>
         );

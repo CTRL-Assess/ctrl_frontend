@@ -13,7 +13,7 @@ const EMPTY = { answers: {}, scores: {}, result: null, resultReason: "" };
 const FORM = {
   answers: { q1: { ticks: ["calm-1"], noEvidence: false, notes: "They described a busy night shift." } },
   scores: { calm: { score: 4, reason: "A clear example" } },
-  result: "recommended",
+  result: "pass",
   resultReason: "Strong overall",
 };
 const QUESTIONS = {
@@ -36,7 +36,7 @@ const submitted = (more: Record<string, unknown> = {}) =>
   booked({
     status: "submitted", startsAt: from(-48), endsAt: from(-47), form: FORM, submission: { id: "s1", by: "ana", at },
     people: [ANA, { ...BEN, status: "conducting" }],
-    views: { ana: { agrees: true, recommendation: "recommended", reason: "", at } }, ...more,
+    views: { ana: { agrees: true, result: "pass", reason: "", at } }, ...more,
   });
 
 type Interview = ReturnType<typeof interview>;
@@ -208,18 +208,31 @@ test("the interview result is shown beside the assessments, then they decide", a
   await expect(section.getByText("They described a busy night shift.")).toBeVisible();
   await expect(section.getByText("Made-up positive")).toBeVisible();
   await expect(section.getByText("Made-up negative")).toHaveCount(0);
-  await expect(decision.getByRole("definition")).toHaveText(["82.4 / 100", "Recommended for hire"]);
+  await expect(decision.getByRole("definition")).toHaveText(["82.4 / 100", "PASS"]);
   await expect(decision.getByRole("button")).toHaveText(["Reject", "Ask for another interview", "Pass"]);
   await decision.getByRole(...button("Pass")).click();
   await expect(decision).toContainText("Passed on to recruitment.");
   expect(changes).toEqual([{ method: "POST", path: `${PATH}/decision`, body: { decision: "approve" } }]);
 });
 
+test("passing someone on after a FAIL needs a reason", async ({ context, page, baseURL }) => {
+  const form = { ...FORM, result: "fail", resultReason: "Not ready yet" };
+  const { changes, decision, section } = await openCandidate(context, page, baseURL!, { interviews: [submitted({ form })] });
+  await expect(section).toContainText("This is a FAIL, but every area scored 3 or more. Their reason is below.");
+  await expect(decision.getByRole("definition").last()).toHaveText("FAIL");
+  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass anyway", "Ask for another interview"]);
+  await decision.getByRole(...button("Pass anyway")).click();
+  await decision.getByLabel("Their interview result was FAIL. Why are you passing them on?").fill("Strong on everything else");
+  await decision.getByRole(...button("Pass on to recruitment")).click();
+  await expect(decision).toContainText("Passed on after a FAIL: Strong on everything else");
+  expect(changes).toEqual([{ method: "POST", path: `${PATH}/decision`, body: { decision: "approve", note: "Strong on everything else" } }]);
+});
+
 test("assessors who disagree are shown, and a result being corrected shows the original", async ({ context, page, baseURL }) => {
-  const views = { ana: { agrees: true, recommendation: "recommended", reason: "", at }, ben: { agrees: false, recommendation: "not_recommended", reason: "I heard no example", at } };
+  const views = { ana: { agrees: true, result: "pass", reason: "", at }, ben: { agrees: false, result: "fail", reason: "I heard no example", at } };
   const { now, decision, section } = await openCandidate(context, page, baseURL!, { interviews: [submitted({ views })] });
   await expect(section).toContainText("The assessors didn't agree");
-  await expect(section).toContainText("Ben Assessor: Not recommendedI heard no example");
+  await expect(section).toContainText("Ben Assessor: FAILI heard no example");
   await expect(decision.getByRole("definition").last()).toHaveText("The assessors didn't agree");
 
   now.interviews = [submitted({ status: "correcting", submission: null, views: {}, corrections: [{ by: "ben", at, reason: "Wrong score", original: { form: FORM, submission: { id: "s1", by: "ana", at }, views } }] })];
@@ -234,7 +247,7 @@ test("a second interview keeps the first one's result", async ({ context, page, 
   await expect(section).toContainText("Waiting for them to book");
   await section.getByText("Earlier interviews (1)").click();
   await expect(section).toContainText("Strong overall");
-  await expect(decision.getByRole("definition").last()).toHaveText("Recommended for hire");
+  await expect(decision.getByRole("definition").last()).toHaveText("PASS");
   await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass"]);
 });
 

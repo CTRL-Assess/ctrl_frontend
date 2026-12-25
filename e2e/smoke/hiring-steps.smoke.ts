@@ -100,13 +100,13 @@ test("recruitment takes someone from passed on to hired", async ({ context, page
   const { card, changes } = await recruitment(context, page, baseURL!);
   const paula = card("Paula Pass");
   const history = paula.getByRole("list", { name: "What has happened" });
-  await expect(history).toHaveText("Recommended for hire · Harry Manager · 20 Dec 2026");
+  await expect(history).toHaveText("Ready for recruitment · Harry Manager · 20 Dec 2026");
   await expect(paula.getByRole("button", { name: "Mark as hired" })).toHaveCount(0);
 
   await paula.getByRole("button", { name: "Start checks" }).click();
   await paula.getByRole("button", { name: "Mark as hired" }).click();
   await expect(history.getByRole("listitem")).toHaveText([
-    /^Recommended for hire/,
+    /^Ready for recruitment/,
     "Checks in progress · Rita Recruiter · 20 Dec 2026",
     "Hired · Rita Recruiter · 20 Dec 2026",
   ]);

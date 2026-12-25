@@ -73,7 +73,7 @@ export function ClientOverviewContent() {
         count: summary?.candidatesToPickUp ?? 0,
         href: "/client-dashboard/candidates",
         label: "Candidates to pick up",
-        description: "Your hiring managers recommended them for hire. Start their checks.",
+        description: "Your hiring managers passed them on to you. Start their checks.",
       },
     ].filter((item) => item.count > 0),
     [summary]

@@ -73,7 +73,7 @@ export function ClientFinalCandidates() {
     <div className="relative mx-auto max-w-7xl space-y-6">
       <ClientPageHeader
         title="Final candidates"
-        description="Candidates your hiring managers recommended for hire. Start their checks, then mark them as hired."
+        description="Candidates your hiring managers passed on to you. Start their checks, then mark them as hired."
         notice={sharedError ? <ClientErrorBanner message={sharedError} /> : null}
         action={
           <ClientRefreshButton
@@ -234,7 +234,7 @@ function CandidateCard({
               {record.step !== "passed_on"
                 ? HIRING_STEP_LABELS[record.step]
                 : index === 0
-                  ? "Recommended for hire"
+                  ? "Ready for recruitment"
                   : "Checks stopped"}
             </span>
             <span className="text-muted-foreground"> · {hiringStepDetail(record)}</span>

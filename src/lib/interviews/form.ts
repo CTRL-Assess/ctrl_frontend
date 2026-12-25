@@ -19,10 +19,25 @@ export const NOTES_LIMIT = 10_000;
 export const REASON_LIMIT = 4_000;
 
 export const RESULT_LABEL: Record<InterviewResult, string> = {
-  recommended: "Recommended for hire",
-  not_recommended: "Not recommended",
+  pass: "PASS",
+  fail: "FAIL",
   not_agreed: "We don't agree",
 };
+
+/** The usual standard: at least this in every area. */
+const PASS_MARK = 3;
+
+/** Why a result doesn't match its scores, if it doesn't. */
+export function unusualResult({ areas }: QuestionSet, { result, scores }: InterviewForm): string | null {
+  const scored = areas.map(({ id, title }) => ({ title, score: scores[id]?.score ?? null }));
+  if (scored.some(({ score }) => score === null)) return null;
+  const low = scored.filter(({ score }) => score! < PASS_MARK).map(({ title }) => title);
+  if (result === "pass" && low.length > 0) {
+    return `This is a PASS, but ${new Intl.ListFormat("en-GB").format(low)} scored under ${PASS_MARK}.`;
+  }
+  if (result === "fail" && low.length === 0) return `This is a FAIL, but every area scored ${PASS_MARK} or more.`;
+  return null;
+}
 
 export const answerFor = (form: InterviewForm, questionId: string) => form.answers[questionId] ?? EMPTY_ANSWER;
 export const scoreFor = (form: InterviewForm, areaId: string) => form.scores[areaId] ?? EMPTY_SCORE;

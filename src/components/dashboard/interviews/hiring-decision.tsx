@@ -25,12 +25,16 @@ function consequence(interview: ManagerInterview | null, name: string): string |
     : "The assessors haven't handed in their result, and can't once you decide.";
 }
 
-function outcomeText(interview: ManagerInterview | null) {
-  const result = interview && latestResult(interview);
-  if (!result) return null;
+function outcomeText(interview: ManagerInterview, result: NonNullable<ReturnType<typeof latestResult>>) {
   const { status } = outcomeOf({ ...interview, form: result.form, views: result.views });
   return OUTCOME_LABEL[status === "not_agreed" ? "not_agreed" : result.form.result!];
 }
+
+/** What to ask when passing someone on needs a reason. */
+const ASK_WHY = {
+  not_interviewed: { button: "Pass without an interview", question: "Why are you passing them on without an interview?", saved: "Passed on without an interview" },
+  failed: { button: "Pass anyway", question: "Their interview result was FAIL. Why are you passing them on?", saved: "Passed on after a FAIL" },
+} as const;
 
 /** Send to interview, pass on to recruitment, or reject. */
 export function HiringDecision({
@@ -55,14 +59,16 @@ export function HiringDecision({
   const { name } = report.candidate;
   const { hmDecision, hiring, interviews } = report;
   const { current, others } = currentInterview(interviews ?? []);
-  const interviewed = (interviews ?? []).some(hasResult);
   // The latest result, even if they've been asked to come back since.
-  const outcome = outcomeText([current, ...others].find((one) => one && hasResult(one)) ?? null);
+  const lastDone = [current, ...others].find((one) => one && hasResult(one)) ?? null;
+  const result = lastDone && latestResult(lastDone);
+  const interviewed = result !== null;
+  const outcome = result && outcomeText(lastDone, result);
   const decided = hmDecision === "approved" || hmDecision === "rejected";
   const canDecide = complete && !decided;
   const waiting = current?.status === "to_book" || current?.status === "booked";
   const canSend = canDecide && Boolean(interviews) && !waiting && current?.status !== "correcting";
-  const needsReason = Boolean(interviews) && !interviewed;
+  const needsReason = !interviews ? null : !result ? "not_interviewed" : result.form.result === "fail" ? "failed" : null;
   // Once recruitment has started, only they can move the candidate.
   const pickedUp = hmDecision === "approved" && hiring && hiring.step !== "passed_on" ? hiring : null;
   const warning = canDecide ? consequence(current, name) : null;
@@ -130,7 +136,7 @@ export function HiringDecision({
           }}
         >
           <label htmlFor={`${id}-reason`} className="block font-semibold">
-            Why are you passing them on without an interview?
+            {ASK_WHY[needsReason].question}
           </label>
           <Textarea
             id={`${id}-reason`}
@@ -164,7 +170,7 @@ export function HiringDecision({
             {reject}
             {needsReason ? (
               <Button variant="outline" className="min-h-11" disabled={submitting !== null} onClick={() => setAsking("reason")}>
-                Pass without an interview
+                {ASK_WHY[needsReason].button}
               </Button>
             ) : null}
             {canSend ? (
@@ -199,7 +205,7 @@ export function HiringDecision({
       ) : null}
       {decided && report.hmDecisionNote ? (
         <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
-          {hmDecision === "approved" && needsReason ? <strong className="font-semibold text-foreground">Passed on without an interview: </strong> : null}
+          {hmDecision === "approved" && needsReason ? <strong className="font-semibold text-foreground">{ASK_WHY[needsReason].saved}: </strong> : null}
           {report.hmDecisionNote}
         </p>
       ) : null}
