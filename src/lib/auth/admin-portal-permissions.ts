@@ -45,6 +45,7 @@ export const ADMIN_PERMISSIONS = [
   "users.write",
   "privacy.read",
   "privacy.write",
+  "privacy.old_records",
   "comms.send",
   "tickets.read",
   "tickets.write",

@@ -12,6 +12,7 @@ import {
   RotateCcw,
   ShieldOff,
   Ticket,
+  Trash2,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -131,6 +132,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         isActive: (pathname) => pathname.startsWith("/admin/erasure-requests"),
       },
       {
+        href: "/admin/old-records",
+        label: "Deleting old records",
+        icon: Trash2,
+        permission: "privacy.old_records",
+        isActive: (pathname) => pathname.startsWith("/admin/old-records"),
+      },
+      {
         href: "/admin/assessment-recovery",
         label: "Assessment recovery",
         icon: RotateCcw,
@@ -167,6 +175,7 @@ const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: AdminPermission; ex
   { prefix: "/admin/interview-questions", permission: "interviews.publish" },
   { prefix: "/admin/comms", permission: "comms.send" },
   { prefix: "/admin/erasure-requests", permission: "privacy.read" },
+  { prefix: "/admin/old-records", permission: "privacy.old_records" },
   { prefix: "/admin/tickets", permission: "tickets.read" },
   { prefix: "/admin/assessment-recovery", permission: "recovery.read" },
   { prefix: "/admin/settings", permission: "security.manage" },
@@ -216,6 +225,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   comms: "Operational email",
   tickets: "Support",
   "erasure-requests": "Data erasure queue",
+  "old-records": "Deleting old records",
   "assessment-recovery": "Assessment recovery",
   settings: "Security",
   "audit-logs": "Audit log",
