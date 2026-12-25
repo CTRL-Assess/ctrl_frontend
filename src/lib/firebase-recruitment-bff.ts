@@ -250,6 +250,7 @@ export function toHiringManagerCampaignDetail(
     site: workspace.campaign.location,
     expectedCandidates: workspace.campaign.vacancyCount,
     unfinishedCandidates: workspace.counts.invited + workspace.counts.active,
+    deletedCandidates: workspace.counts.deleted ?? 0,
     assessmentsLocked: workspace.assessmentsLocked,
     assessmentReleaseIds: Object.fromEntries(
       workspace.assessmentStack

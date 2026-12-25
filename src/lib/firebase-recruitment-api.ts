@@ -93,6 +93,8 @@ export type FirebaseCampaignWorkspace = Readonly<{
     invited: number;
     active: number;
     completed: number;
+    /** Had joined, and have since been deleted for being too old. */
+    deleted?: number;
   };
 }>;
 

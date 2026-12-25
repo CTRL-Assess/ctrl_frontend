@@ -118,3 +118,25 @@ test("only CTRL's main administrators can open it", async ({ context, page, base
   await page.goto(PATH);
   await expect(page.getByLabel("Months to keep records")).toHaveCount(0);
 });
+
+test("a campaign still counts people whose records were deleted", async ({ context, page, baseURL }) => {
+  const campaign = {
+    id: "k1", documentId: "k1", name: "Nights", role: "Call handler", status: "Live", deliveryMode: "In-person", candidateCount: 5, sessions: 0, assessmentStack: [],
+    nextMilestone: "", startDate: "05 Jan 2027, 09:00", endDate: "No end date", location: "Leeds", linkedAssessmentSlugs: [], assessmentSessions: [], access: "owner",
+    expectedCandidates: 5, joinedCandidates: [], deletedCandidates: 4,
+  };
+  await signIn(context, baseURL!, {
+    role: "hiring_manager",
+    read: (path) => {
+      if (path.endsWith("/overview")) return { campaigns: [campaign], campaignDetails: [campaign], sessions: [] };
+      if (path.endsWith("/campaigns/k1")) return campaign;
+      if (path.endsWith("/team")) return { access: "owner", owner: null, helpers: [], available: [], interviews: null };
+      return undefined;
+    },
+  });
+  await page.goto("/hiring-manager-dashboard/campaigns/k1");
+  await expect(page.getByText("of 5 expected, 4 since deleted")).toBeVisible();
+  await page.goto("/hiring-manager-dashboard/campaigns/k1?tab=candidates");
+  await expect(page.getByText("4 older records have been deleted.")).toBeVisible();
+  await expect(page.getByText("No records left")).toBeVisible();
+});

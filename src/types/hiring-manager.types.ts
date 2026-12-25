@@ -151,6 +151,8 @@ export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
   assessmentReleaseIds?: Record<string, string>;
   linkedAssessmentSlugs: string[];
   assessmentSessions: HiringManagerSessionListItem[];
+  /** Had joined, and have since been deleted for being too old. */
+  deletedCandidates?: number;
   joinedCandidates: Array<{
     id: string;
     name: string;

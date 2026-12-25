@@ -375,6 +375,7 @@ export function HiringManagerCampaignDetailView({
   }
 
   const isDraft = campaign.status === "Draft";
+  const deletedCandidates = campaign.deletedCandidates ?? 0;
   const isHelping = campaign.access === "helper";
   const goLiveButton = (
     <Button
@@ -539,8 +540,8 @@ export function HiringManagerCampaignDetailView({
             />
             <PortalStatTile
               label="Candidates"
-              value={campaign.joinedCandidates.length}
-              detail={`of ${campaign.expectedCandidates ?? campaign.candidateCount} expected`}
+              value={campaign.joinedCandidates.length + deletedCandidates}
+              detail={`of ${campaign.expectedCandidates ?? campaign.candidateCount} expected${deletedCandidates > 0 ? `, ${deletedCandidates} since deleted` : ""}`}
             />
             <PortalStatTile
               label="Session capacity"
@@ -710,6 +711,9 @@ export function HiringManagerCampaignDetailView({
               <h2 className="text-lg font-semibold text-foreground">Campaign candidates</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Candidate progress and results for this campaign only.
+                {deletedCandidates > 0
+                  ? ` ${deletedCandidates} older record${deletedCandidates === 1 ? " has" : "s have"} been deleted.`
+                  : ""}
               </p>
             </div>
             <Button variant="outline" className="h-9 shrink-0" asChild>
@@ -723,8 +727,12 @@ export function HiringManagerCampaignDetailView({
           <PortalPanel padding={false}>
             {campaign.joinedCandidates.length === 0 ? (
               <PortalEmptyState
-                title="No candidates joined yet"
-                description="Invite candidates from a session workspace once delivery windows exist."
+                title={deletedCandidates > 0 ? "No records left" : "No candidates joined yet"}
+                description={
+                  deletedCandidates > 0
+                    ? "Everyone who joined has been deleted, because their records were old enough."
+                    : "Invite candidates from a session workspace once delivery windows exist."
+                }
                 icon={Users}
               />
             ) : (
