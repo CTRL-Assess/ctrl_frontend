@@ -22,13 +22,13 @@ export const UK_LEGAL = {
   icoRegistrationNumber: process.env.NEXT_PUBLIC_CTRL_ICO_NUMBER?.trim() ?? "",
   /** UK ICO data protection fee registration (assign to company officer) */
   icoRegistrationUrl: "https://ico.org.uk/for-organisations/data-protection-fee/",
-  privacyPolicyVersion: "2.1",
+  privacyPolicyVersion: "2.2",
   termsVersion: "2.1",
   cookiePolicyVersion: "1.1",
   equalityMonitoringNoticeVersion: "1.1",
   dpaInformationVersion: "1.1",
   /** ISO date string — update when policy text changes */
-  lastUpdated: "2026-07-14",
+  lastUpdated: "2026-12-24",
   registeredAddress: process.env.NEXT_PUBLIC_CTRL_REGISTERED_OFFICE?.trim() ?? "",
   registrationJurisdiction:
     process.env.NEXT_PUBLIC_CTRL_REGISTRATION_JURISDICTION?.trim() ?? "England and Wales",
@@ -113,6 +113,14 @@ export const UK_SUB_PROCESSOR_CATEGORIES: SubProcessorEntry[] = [
       process.env.NEXT_PUBLIC_CTRL_AI_PROVIDER?.trim()
       && process.env.NEXT_PUBLIC_CTRL_AI_PROVIDER_LOCATION?.trim(),
     ),
+  },
+  {
+    category: "Online interviews",
+    purpose: "Video interviews between candidates and assessors, where the recruiting organisation offers them",
+    currentVendor: "Microsoft Ireland Operations Ltd (Microsoft Teams)",
+    location: "UK, EEA and other locations described in Microsoft's service terms",
+    safeguard: "Microsoft Products and Services Data Protection Addendum; UK transfer safeguard where required",
+    verified: true,
   },
 ];
 
