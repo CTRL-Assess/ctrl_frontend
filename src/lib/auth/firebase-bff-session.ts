@@ -45,11 +45,15 @@ export async function requireFirebaseSession(
     throw new BffAuthError(`${roles.join(" or ")} access required`, 403);
   }
 
+  const firebaseUid = String(session.user.firebaseUid ?? session.user.id);
+  const { roleId } = session.user;
   return {
     session,
     firebaseSessionCookie,
-    domainApi: createDomainApi(),
-    firebaseUid: String(session.user.firebaseUid ?? session.user.id),
+    domainApi: createDomainApi({ role: roleId }),
+    firebaseUid,
+    /** Whose cached screens these are. One person sees different data in each role. */
+    cacheOwner: roleId ? `${firebaseUid}:${roleId}` : firebaseUid,
   };
 }
 

@@ -9,6 +9,7 @@ type PortalApiRule = {
 
 const PORTAL_API_RULES: PortalApiRule[] = [
   { prefix: "/api/hiring-manager", role: "hiring_manager" },
+  { prefix: "/api/assessor", role: "assessor" },
   { prefix: "/api/client", role: "client" },
   { prefix: "/api/admin", role: "admin_portal" },
   { prefix: "/api/candidate", role: "candidate" },

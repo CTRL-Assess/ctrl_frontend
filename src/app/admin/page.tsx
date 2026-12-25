@@ -17,7 +17,7 @@ import { portalProgressBarClass } from "@/components/dashboard/portal/portal-des
 type AdminOverviewData = {
   activeClients: number;
   awaitingClientSignups: number;
-  pendingCampaignApprovals: number;
+  pendingUpgrades: number;
   availableClientCodes: number;
   contractsExpiringSoon: number;
   seatUsage: Array<{
@@ -45,7 +45,7 @@ export default function AdminOverview() {
     {
       activeClients: 0,
       awaitingClientSignups: 0,
-      pendingCampaignApprovals: 0,
+      pendingUpgrades: 0,
       availableClientCodes: 0,
       contractsExpiringSoon: 0,
       seatUsage: [],
@@ -74,10 +74,10 @@ export default function AdminOverview() {
           icon={Building2}
         />
         <AdminStatTile
-          label="Pending approvals"
-          value={overview.pendingCampaignApprovals}
+          label="Pending upgrades"
+          value={overview.pendingUpgrades}
           loading={loading}
-          detail="Campaigns awaiting client sign-off"
+          detail="Upgrade requests waiting for an answer"
           icon={ClipboardCheck}
         />
         <AdminStatTile

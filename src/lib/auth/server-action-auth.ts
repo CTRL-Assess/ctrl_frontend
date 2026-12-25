@@ -29,8 +29,9 @@ export const getActionAuthContext = async (
   const resolvedCorrelationId = resolveCorrelationId(correlationId);
   const session = await getServerSession(authOptions);
   const userId = parseUserId(session?.user?.id);
+  const role = resolveSessionRole(session?.user?.role);
 
-  if (!session?.user || userId === null) {
+  if (!session?.user || userId === null || !role) {
     logAuthAuditEvent("authorization_denied", {
       action: actionName,
       reason: "missing_session",
@@ -41,7 +42,7 @@ export const getActionAuthContext = async (
 
   return {
     userId,
-    role: resolveSessionRole(session.user.role) as AppRole | AdminPortalRoleType,
+    role: role as AppRole | AdminPortalRoleType,
     organization:
       typeof session.user.organization === "string" &&
       session.user.organization.trim().length > 0

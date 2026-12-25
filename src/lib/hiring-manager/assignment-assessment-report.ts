@@ -27,10 +27,12 @@ export type AssignmentAssessmentReport = Readonly<{
  * released them.
  */
 export function buildAssignmentAssessmentReport(input: {
-  workspace: FirebaseCampaignWorkspace;
+  assessmentStack: FirebaseCampaignWorkspace["assessmentStack"];
+  /** When the campaign last changed. */
+  resolvedAt?: string;
   assessmentReports: readonly FirebaseAssignmentAssessmentReport[];
 }): AssignmentAssessmentReport {
-  const activeStack = input.workspace.assessmentStack
+  const activeStack = input.assessmentStack
     .filter((assessment) => assessment.status === "active")
     .sort((left, right) => left.position - right.position);
 
@@ -70,7 +72,7 @@ export function buildAssignmentAssessmentReport(input: {
           displayName: assessment.displayName,
           weight: assessment.weight ?? 0,
         })),
-        resolvedAt: input.workspace.campaign.updatedAt,
+        resolvedAt: input.resolvedAt,
       })
     : null;
 

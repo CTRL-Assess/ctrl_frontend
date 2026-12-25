@@ -42,7 +42,6 @@ import {
 } from "@/components/admin/admin-portal-ui";
 import { AdminSeatDowngradePanel } from "@/components/admin/admin-seat-downgrade-panel";
 import { resolveMinimumContractedSeats } from "@/lib/client/contract-seat-limits";
-import { AdminAssessmentRetentionPanel } from "@/components/admin/admin-assessment-retention-panel";
 import {
   portalBadgeClass,
   portalLabelClass,
@@ -67,11 +66,9 @@ type ClientDetails = {
   primaryContactPhone: string;
   address: string;
   timeZone: string;
-  campaignApprovalMode: "auto_approve" | "require_approval";
   onboardingCompleted: boolean;
   createdAt: string | null;
   updatedAt: string | null;
-  pendingCampaignApprovals: number;
   hasClientContact: boolean;
   clientInviteStatus: "none" | "available" | "used" | "expired" | "revoked";
   clientInviteExpiresAt: string | null;
@@ -84,11 +81,9 @@ type ClientDetails = {
     tier?: string;
     notes: string;
     paymentStatus?: string;
-    assessmentDataRetentionMonths?: number | null;
-    effectiveAssessmentDataRetentionMonths?: number;
   } | null;
-  users: Array<{ id: string; name: string; email: string; role: string; status: string }>;
-  campaigns: Array<{ id: string; title: string; status: string; approvalStatus: string; createdAt: string | null }>;
+  users: Array<{ id: string; name: string; email: string; roles: string[]; status: string }>;
+  campaigns: Array<{ id: string; title: string; status: string; createdAt: string | null }>;
   accessCodes: Array<{ id: string; status: string; targetRole: string; expiresAt: string | null; createdAt: string | null }>;
 };
 
@@ -537,7 +532,7 @@ export function AdminClientDetailContent() {
         </TabsList>
 
         <TabsContent value="summary" className="mt-6 space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-3">
             <AdminStatTile
               label="Contract state"
               value={client.billingStatus}
@@ -547,11 +542,6 @@ export function AdminClientDetailContent() {
               label="Hiring manager seats"
               value={`${client.seatsUsed} / ${client.seatsAllowed}`}
               detail="Active HM occupants against reusable seats"
-            />
-            <AdminStatTile
-              label="Pending approvals"
-              value={client.pendingCampaignApprovals}
-              detail={client.campaignApprovalMode === "require_approval" ? "Client approval required" : "Auto-approved"}
             />
             <AdminStatTile
               label="Contract end"
@@ -731,19 +721,6 @@ export function AdminClientDetailContent() {
                 <p className={portalLabelClass}>Notes</p>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{client.activeContract?.notes || "No notes recorded"}</p>
               </div>
-              {client.activeContract ? (
-                <div className="md:col-span-2 xl:col-span-4">
-                  <AdminAssessmentRetentionPanel
-                    clientId={client.id}
-                    configuredMonths={client.activeContract.assessmentDataRetentionMonths ?? null}
-                    onCompleted={async () => {
-                      invalidateAdminResource(`admin:client:${client.id}`);
-                      invalidateAdminResource("admin:clients");
-                      await refetchClient();
-                    }}
-                  />
-                </div>
-              ) : null}
             </div>
           </AdminPanel>
         </TabsContent>
@@ -755,7 +732,7 @@ export function AdminClientDetailContent() {
               description="Client-side account contacts. Admin only issues or replaces the client signup invite."
               empty="No client contacts are attached to this client."
               rows={client.users
-                .filter((user) => user.role === "Client Contact")
+                .filter((user) => user.roles.includes("Client Contact"))
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,
@@ -768,7 +745,7 @@ export function AdminClientDetailContent() {
               description="Current HM occupants are controlled by the client and count against contract capacity."
               empty="No active hiring-manager occupants are attached to this client."
               rows={client.users
-                .filter((user) => user.role === "Hiring Manager" && user.status !== "Disabled")
+                .filter((user) => user.roles.includes("Hiring Manager") && user.status !== "Disabled")
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,
@@ -792,11 +769,24 @@ export function AdminClientDetailContent() {
               )}
             />
             <SimpleList
+              title="Assessors"
+              description="People who interview candidates. Hiring managers invite them to a campaign, and they don't take a seat."
+              empty="No assessors are attached to this client."
+              rows={client.users
+                .filter((user) => user.roles.includes("Assessor"))
+                .map((user) => ({
+                  id: user.id,
+                  primary: user.name,
+                  secondary: user.email,
+                  badge: user.status,
+                }))}
+            />
+            <SimpleList
               title="Previous hiring-manager records"
               description="Disabled HM users are retained as history and no longer occupy a seat."
               empty="No previous hiring-manager records are attached to this client."
               rows={client.users
-                .filter((user) => user.role === "Hiring Manager" && user.status === "Disabled")
+                .filter((user) => user.roles.includes("Hiring Manager") && user.status === "Disabled")
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,
@@ -816,7 +806,7 @@ export function AdminClientDetailContent() {
               id: campaign.id,
               primary: campaign.title,
               secondary: `Created ${formatDate(campaign.createdAt)}`,
-              badge: campaign.approvalStatus,
+              badge: campaign.status,
             }))}
           />
         </TabsContent>

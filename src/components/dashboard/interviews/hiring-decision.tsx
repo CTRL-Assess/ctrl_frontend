@@ -1,0 +1,215 @@
+"use client";
+
+import { useId, useState } from "react";
+import { NoRecruitmentNotice } from "@/components/dashboard/no-recruitment-notice";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { HIRING_STEP_LABELS, hiringStepDetail } from "@/lib/hiring-steps";
+import { nameOf, outcomeOf } from "@/lib/interviews/form";
+import { currentInterview, hasResult, interviewWhen, latestResult, OUTCOME_LABEL } from "@/lib/interviews/progress";
+import { HiringManagerPortalClientService, type HiringManagerCandidateReport as Report } from "@/services/hiring-manager-portal-client.service";
+import type { ManagerInterview } from "@/types/interview.types";
+import { SendToInterview } from "./send-to-interview";
+
+type Decision = "approve" | "reject" | "reopen";
+
+/** What deciding now does to an interview that isn't finished. */
+function consequence(interview: ManagerInterview | null, name: string): string | null {
+  if (interview?.status === "to_book") return "Deciding now calls off the interview.";
+  if (interview?.status === "correcting") {
+    return `${nameOf(interview, interview.corrections.at(-1)!.by)} is correcting the result. Deciding now keeps the original.`;
+  }
+  if (interview?.status !== "booked") return null;
+  return new Date(interview.startsAt!) > new Date()
+    ? `Deciding now calls off the interview on ${interviewWhen(interview.startsAt!)}. ${name} is told it isn't going ahead.`
+    : "The assessors haven't handed in their result, and can't once you decide.";
+}
+
+function outcomeText(interview: ManagerInterview, result: NonNullable<ReturnType<typeof latestResult>>) {
+  const { status } = outcomeOf({ ...interview, form: result.form, views: result.views });
+  return OUTCOME_LABEL[status === "not_agreed" ? "not_agreed" : result.form.result!];
+}
+
+/** What to ask when passing someone on needs a reason. */
+const ASK_WHY = {
+  not_interviewed: { button: "Pass without an interview", question: "Why are you passing them on without an interview?", saved: "Passed on without an interview" },
+  failed: { button: "Pass anyway", question: "Their interview result was FAIL. Why are you passing them on?", saved: "Passed on after a FAIL" },
+} as const;
+
+/** Send to interview, pass on to recruitment, or reject. */
+export function HiringDecision({
+  report,
+  complete,
+  onDecided,
+  onChange,
+}: {
+  report: Report;
+  /** Every assessment is finished and scored. */
+  complete: boolean;
+  onDecided: (hmDecision: "approved" | "rejected" | "pending") => void;
+  /** Loads the page again. */
+  onChange: () => void;
+}) {
+  const [asking, setAsking] = useState<"interview" | "reason" | null>(null);
+  const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState<Decision | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const id = useId();
+
+  const { name } = report.candidate;
+  const { hmDecision, hiring, interviews } = report;
+  const { current, others } = currentInterview(interviews ?? []);
+  // The latest result, even if they've been asked to come back since.
+  const lastDone = [current, ...others].find((one) => one && hasResult(one)) ?? null;
+  const result = lastDone && latestResult(lastDone);
+  const interviewed = result !== null;
+  const outcome = result && outcomeText(lastDone, result);
+  const decided = hmDecision === "approved" || hmDecision === "rejected";
+  const canDecide = complete && !decided;
+  const waiting = current?.status === "to_book" || current?.status === "booked";
+  const canSend = canDecide && Boolean(interviews) && !waiting && current?.status !== "correcting";
+  const needsReason = !interviews ? null : !result ? "not_interviewed" : result.form.result === "fail" ? "failed" : null;
+  // Once recruitment has started, only they can move the candidate.
+  const pickedUp = hmDecision === "approved" && hiring && hiring.step !== "passed_on" ? hiring : null;
+  const warning = canDecide ? consequence(current, name) : null;
+
+  const decide = async (decision: Decision, note?: string) => {
+    setSubmitting(decision);
+    setError(null);
+    try {
+      const saved = await HiringManagerPortalClientService.submitCandidateDecision({
+        candidateSessionId: report.sessionId,
+        decision,
+        note,
+      });
+      setAsking(null);
+      setReason("");
+      onDecided(saved.hmDecision);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "The decision could not be saved.");
+    } finally {
+      setSubmitting(null);
+      onChange();
+    }
+  };
+
+  const reject = (
+    <Button variant="outline" className="min-h-11" disabled={submitting !== null} onClick={() => void decide("reject")}>
+      {submitting === "reject" ? "Saving…" : "Reject"}
+    </Button>
+  );
+
+  return (
+    <section aria-label="Hiring decision" className="space-y-4 border-t border-border pt-5">
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {report.hasRecruitment === false && (canDecide || hmDecision === "approved") ? <NoRecruitmentNotice /> : null}
+      {outcome ? (
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <div className="rounded-lg border border-border bg-card p-4">
+            <dt className="text-muted-foreground">Assessments</dt>
+            <dd className="mt-1 text-lg font-semibold tabular-nums">
+              {report.compositeScore === null ? "Not scored" : `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(report.compositeScore)} / 100`}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-4">
+            <dt className="text-muted-foreground">Interview</dt>
+            <dd className="mt-1 text-lg font-semibold">{outcome}</dd>
+          </div>
+        </dl>
+      ) : null}
+
+      {canDecide && asking === "interview" && canSend ? (
+        <SendToInterview
+          assignmentId={report.sessionId}
+          campaignId={report.campaign.documentId}
+          candidateName={name}
+          previous={current ?? others[0] ?? null}
+          second={interviewed}
+          onChange={onChange}
+          onClose={() => setAsking(null)}
+        />
+      ) : canDecide && asking === "reason" && needsReason ? (
+        <form
+          className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void decide("approve", reason);
+          }}
+        >
+          <label htmlFor={`${id}-reason`} className="block font-semibold">
+            {ASK_WHY[needsReason].question}
+          </label>
+          <Textarea
+            id={`${id}-reason`}
+            required
+            value={reason}
+            maxLength={500}
+            disabled={submitting !== null}
+            aria-describedby={`${id}-help`}
+            onChange={(event) => setReason(event.target.value)}
+            className="min-h-[72px] text-sm leading-6"
+          />
+          <p id={`${id}-help`} className="text-muted-foreground">
+            A sentence is enough. Hiring managers on this campaign can see it, but recruitment and the candidate can&apos;t.
+            {warning ? ` ${warning}` : ""}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" className="min-h-11" disabled={submitting !== null || !reason.trim()}>
+              {submitting === "approve" ? "Saving…" : "Pass on to recruitment"}
+            </Button>
+            <Button type="button" variant="ghost" className="min-h-11" disabled={submitting !== null} onClick={() => setAsking(null)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : canDecide ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-muted-foreground sm:max-w-md">
+            {warning ?? (outcome ? "The assessments and interview are done. Record your decision." : interviews ? "All assessments complete. Send them to interview, or decide now." : "All assessments complete — record your decision.")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {reject}
+            {needsReason ? (
+              <Button variant="outline" className="min-h-11" disabled={submitting !== null} onClick={() => setAsking("reason")}>
+                {ASK_WHY[needsReason].button}
+              </Button>
+            ) : null}
+            {canSend ? (
+              <Button variant={interviewed ? "outline" : "default"} className="min-h-11" disabled={submitting !== null} onClick={() => setAsking("interview")}>
+                {current ? "Ask for another interview" : "Send to interview"}
+              </Button>
+            ) : null}
+            {needsReason ? null : (
+              <Button className="min-h-11" disabled={submitting !== null} onClick={() => void decide("approve")}>
+                {submitting === "approve" ? "Saving…" : "Pass"}
+              </Button>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {decided ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-muted-foreground">
+            {hmDecision === "rejected"
+              ? "Rejected. This doesn't email the candidate. You can do that from Candidates when you're ready."
+              : pickedUp
+                ? <>Passed on. Recruitment: <strong className="font-semibold text-foreground">{HIRING_STEP_LABELS[pickedUp.step]}</strong> · {hiringStepDetail(pickedUp)}</>
+                : "Passed on to recruitment. You can change your mind until they start checks. The candidate hasn't been told."}
+          </p>
+          {pickedUp ? null : (
+            <Button variant="outline" className="min-h-11" disabled={submitting !== null} onClick={() => void decide("reopen")}>
+              {submitting === "reopen" ? "Saving…" : "Change decision"}
+            </Button>
+          )}
+        </div>
+      ) : null}
+      {decided && report.hmDecisionNote ? (
+        <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+          {hmDecision === "approved" && needsReason ? <strong className="font-semibold text-foreground">{ASK_WHY[needsReason].saved}: </strong> : null}
+          {report.hmDecisionNote}
+        </p>
+      ) : null}
+    </section>
+  );
+}

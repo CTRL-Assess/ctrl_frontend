@@ -1,13 +1,13 @@
 import "server-only";
 
 import type { UserProfileResponse, UserProfileUpdatePayload } from "@/services/user-profile.service";
-import { createDomainApi } from "@/lib/domain-api";
+import type { DomainApi } from "@/lib/domain-api-types";
 import { UK_LEGAL } from "@/lib/legal/uk-compliance";
 
 export async function getFirebaseUserProfile(
+  domainApi: DomainApi,
   firebaseSessionCookie: string,
 ): Promise<UserProfileResponse> {
-  const domainApi = createDomainApi();
   return domainApi.request<UserProfileResponse>({
     path: "/v1/profile",
     firebaseSessionCookie,
@@ -15,10 +15,10 @@ export async function getFirebaseUserProfile(
 }
 
 export async function updateFirebaseUserProfile(
+  domainApi: DomainApi,
   firebaseSessionCookie: string,
   payload: UserProfileUpdatePayload,
 ): Promise<UserProfileResponse> {
-  const domainApi = createDomainApi();
   const { equalityMonitoring, ...profileFields } = payload;
 
   if (equalityMonitoring) {
@@ -47,5 +47,5 @@ export async function updateFirebaseUserProfile(
     });
   }
 
-  return getFirebaseUserProfile(firebaseSessionCookie);
+  return getFirebaseUserProfile(domainApi, firebaseSessionCookie);
 }

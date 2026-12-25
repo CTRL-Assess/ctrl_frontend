@@ -234,7 +234,10 @@ export async function downgradeAdminSeats(input: {
     } else if (slot.seatId) {
       const seat = workspace.seats.find((row) => row.id === slot.seatId);
       if (seat?.pendingInvitationId) {
-        await tenancy.revokeInvitation(seat.pendingInvitationId);
+        await tenancy.revokeInvitation(
+          input.organizationId,
+          seat.pendingInvitationId,
+        );
       }
     }
   }
@@ -295,7 +298,7 @@ export async function downgradeAdminSeat(input: {
       (row) => row.id === input.accessCodeDocumentId,
     );
     if (invitation) {
-      await tenancy.revokeInvitation(invitation.id);
+      await tenancy.revokeInvitation(input.organizationId, invitation.id);
     }
   } else if (membership) {
     await tenancy.releaseSeatMembership(input.organizationId, membership.id);

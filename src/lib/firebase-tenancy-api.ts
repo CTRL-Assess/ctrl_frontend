@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { MembershipRole } from "@/lib/firebase-domain-api";
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
 import { invalidateOrganizationScreenCaches } from "@/lib/portal-cache-invalidation";
 
@@ -7,7 +8,6 @@ export type FirebaseOrganization = Readonly<{
   id: string;
   legalName: string;
   status: "active" | "suspended" | "closed";
-  campaignApprovalMode: "auto_approve" | "require_approval";
   createdAt: string;
   updatedAt: string;
 }>;
@@ -27,23 +27,26 @@ export type FirebaseMembership = Readonly<{
   userId: string;
   organizationId: string;
   seatId: string | null;
-  role: "hiring_manager" | "client_owner" | "client_admin";
+  role: MembershipRole;
   status: "active" | "revoked";
   displayName: string | null;
   email: string | null;
   createdAt: string;
   revokedAt: string | null;
+  /** What a client user can open. Empty for everyone else. */
+  areas: readonly string[];
 }>;
 
 export type FirebaseInvitation = Readonly<{
   id: string;
   organizationId: string;
   seatId: string | null;
-  role: "hiring_manager" | "client_owner" | "client_admin";
+  role: MembershipRole;
   status: "pending" | "accepted" | "revoked" | "expired";
   email: string;
   expiresAt: string;
   createdAt: string;
+  areas: readonly string[];
 }>;
 
 export type FirebaseEntitlement = Readonly<{
@@ -111,7 +114,6 @@ export function createFirebaseTenancyApi(
       organizationId: string,
       body: {
         legalName?: string;
-        campaignApprovalMode?: "auto_approve" | "require_approval";
       },
     ) {
       return request<FirebaseOrganization>(
@@ -136,16 +138,33 @@ export function createFirebaseTenancyApi(
       seatId?: string | null;
       seatNumber?: number | null;
       expiresAt: string;
+      /** What a `client_admin` can open. Left out, everything. */
+      areas?: readonly string[];
+      /** The owner lets this person see final candidates and be a hiring manager. */
+      allowBothRoles?: boolean;
     }) {
       return request<{
         invitationId: string;
-        token: string;
+        /** Null when `alreadyPending`. */
+        token: string | null;
         seatId: string | null;
+        /** They already had the same invitation, so nothing was changed or sent. */
+        alreadyPending?: boolean;
       }>("/v1/invitations", { method: "POST", body });
     },
-    revokeInvitation(invitationId: string) {
+    setClientAreas(
+      organizationId: string,
+      membershipId: string,
+      body: { areas: readonly string[]; allowBothRoles?: boolean },
+    ) {
+      return request<{ areas: string[]; changed: boolean }>(
+        `/v1/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/areas`,
+        { method: "PUT", body },
+      );
+    },
+    revokeInvitation(organizationId: string, invitationId: string) {
       return request<{ alreadyClosed: boolean }>(
-        `/v1/invitations/${encodeURIComponent(invitationId)}`,
+        `/v1/invitations/${encodeURIComponent(invitationId)}?organizationId=${encodeURIComponent(organizationId)}`,
         { method: "DELETE" },
       );
     },
@@ -160,10 +179,16 @@ export function createFirebaseTenancyApi(
         { method: "POST", body: {} },
       );
     },
+    moveCampaigns(organizationId: string, fromSeatId: string, toSeatId: string) {
+      return request<{ moved: number }>(
+        `/v1/organizations/${encodeURIComponent(organizationId)}/seats/${encodeURIComponent(fromSeatId)}/move-campaigns`,
+        { method: "POST", body: { toSeatId } },
+      );
+    },
     replaceSeatOccupant(
       organizationId: string,
       seatId: string,
-      body: { email: string; expiresAt: string },
+      body: { email: string; expiresAt: string; allowBothRoles?: boolean },
     ) {
       return request<{
         invitationId: string;

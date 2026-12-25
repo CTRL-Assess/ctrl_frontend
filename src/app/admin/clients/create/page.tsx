@@ -70,10 +70,8 @@ export default function CreateClientPage() {
     state: "",
     zipCode: "",
     timeZone: "Europe/London",
-    campaignApprovalMode: "require_approval" as "auto_approve" | "require_approval",
     contractTier: "professional" as ContractTier,
     seatCount: "3",
-    assessmentDataRetentionMonths: "",
     notes: "",
     issueAccessCode: true,
   });
@@ -116,15 +114,6 @@ export default function CreateClientPage() {
       setError(`${CONTRACT_TIERS[form.contractTier].label} contracts require at least ${tierMinimumSeats} hiring manager seats.`);
       return;
     }
-    const assessmentDataRetentionMonths = Number.parseInt(form.assessmentDataRetentionMonths, 10);
-    if (
-      !Number.isInteger(assessmentDataRetentionMonths)
-      || assessmentDataRetentionMonths < 1
-      || assessmentDataRetentionMonths > 120
-    ) {
-      setError("Choose a documented assessment retention period between 1 and 120 months.");
-      return;
-    }
 
     setIsSubmitting(true);
     try {
@@ -142,11 +131,9 @@ export default function CreateClientPage() {
           state: form.state,
           zipCode: form.zipCode,
           timeZone: form.timeZone,
-          campaignApprovalMode: form.campaignApprovalMode,
           contract: {
             tier: form.contractTier,
             seatCount,
-            assessmentDataRetentionMonths,
             notes: form.notes,
           },
           issueAccessCode: form.issueAccessCode,
@@ -412,7 +399,7 @@ export default function CreateClientPage() {
           <AdminPanel className="space-y-4">
             <AdminSectionHeader
               title="Primary Contact"
-              description="The person who receives client registration and approval workflow updates."
+              description="The person who receives client registration updates."
             />
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
@@ -446,23 +433,6 @@ export default function CreateClientPage() {
                   className={cn(portalInputClass, "h-10")}
                 />
               </div>
-              <div className="space-y-2">
-                <Label className={portalLabelClass}>Campaign approval mode</Label>
-                <Select
-                  value={form.campaignApprovalMode}
-                  onValueChange={(value) =>
-                    updateField("campaignApprovalMode", value as "auto_approve" | "require_approval")
-                  }
-                >
-                  <SelectTrigger className={cn(portalInputClass, "h-10")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="require_approval">Client approves campaigns</SelectItem>
-                    <SelectItem value="auto_approve">Auto-approve campaigns</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
           </AdminPanel>
 
@@ -494,27 +464,6 @@ export default function CreateClientPage() {
                     {CONTRACT_TIERS[form.contractTier].description} (minimum {CONTRACT_TIERS[form.contractTier].minimumSeats} seat{CONTRACT_TIERS[form.contractTier].minimumSeats === 1 ? "" : "s"} included)
                   </p>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="assessmentRetentionMonths" className={portalLabelClass}>
-                  Assessment retention (months)
-                </Label>
-                <Input
-                  id="assessmentRetentionMonths"
-                  type="number"
-                  min={1}
-                  max={120}
-                  required
-                  value={form.assessmentDataRetentionMonths}
-                  onChange={(event) => updateField("assessmentDataRetentionMonths", event.target.value)}
-                  placeholder="For example, 12"
-                  aria-describedby="assessment-retention-help"
-                  className={cn(portalInputClass, "h-10")}
-                />
-                <p id="assessment-retention-help" className="text-xs text-muted-foreground">
-                  Required. Enter the period approved for this client&apos;s recruitment purpose; do not
-                  copy a platform default without documented justification.
-                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="notes" className={portalLabelClass}>Contract notes</Label>
@@ -554,14 +503,6 @@ export default function CreateClientPage() {
               </span>
               {CONTRACT_TIERS[form.contractTier].label} contract with{" "}
               {Number.isInteger(seatCount) && seatCount > 0 ? seatCount : 0} hiring manager seats
-            </div>
-            <div className="flex items-center gap-3 font-medium text-foreground">
-              <span className={portalIconWrapLgClass}>
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              </span>
-              {form.assessmentDataRetentionMonths
-                ? `${form.assessmentDataRetentionMonths} month assessment retention`
-                : "Retention period required"}
             </div>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border/60 bg-muted/20 p-3.5 transition-colors hover:bg-muted/30">
               <Checkbox

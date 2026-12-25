@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { handleBffRouteError } from "@/lib/auth/bff-session";
 import {
+  bothRolesResponse,
   defaultInvitationExpiry,
   requireFirebaseTenancySession,
 } from "@/lib/firebase-tenancy-bff";
@@ -18,12 +19,14 @@ function parseSeatNumber(value: unknown) {
 }
 
 export async function POST(request: NextRequest) {
+  let isOwner = false;
   try {
     const crossOriginResponse = rejectMutatingCrossOrigin(request);
     if (crossOriginResponse) return crossOriginResponse;
 
     const { session, context, tenancy } =
       await requireFirebaseTenancySession("client");
+    isOwner = context.membershipRole === "client_owner";
     if (!context.organizationId) {
       return NextResponse.json(
         { error: "Organisation membership is required" },
@@ -45,6 +48,7 @@ export async function POST(request: NextRequest) {
       typeof body?.accessCodeDocumentId === "string"
         ? body.accessCodeDocumentId
         : undefined;
+    const allowBothRoles = body?.allowBothRoles === true;
 
     if (!email) {
       return NextResponse.json(
@@ -84,12 +88,20 @@ export async function POST(request: NextRequest) {
             role: "hiring_manager",
             seatId: seat.id,
             expiresAt,
+            ...(allowBothRoles ? { allowBothRoles } : {}),
           })
         : await tenancy.replaceSeatOccupant(context.organizationId, seat.id, {
             email,
             expiresAt,
+            ...(allowBothRoles ? { allowBothRoles } : {}),
           });
 
+    if (!result.token) {
+      return NextResponse.json(
+        { error: "They already have an invitation to be a hiring manager here." },
+        { status: 409 },
+      );
+    }
     const acceptUrl = invitationAcceptUrl(request, result.token, email);
 
     return NextResponse.json(
@@ -110,6 +122,9 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Hiring-manager invite could not be sent");
+    return (
+      bothRolesResponse(error, isOwner) ??
+      handleBffRouteError(error, "Hiring-manager invite could not be sent")
+    );
   }
 }

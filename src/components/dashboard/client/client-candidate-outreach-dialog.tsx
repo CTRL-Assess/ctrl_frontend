@@ -23,20 +23,24 @@ import { PortalSidePanel } from "@/components/dashboard/portal/portal-workspace-
 const TEMPLATE_OPTIONS: Array<{ key: ClientOutreachTemplateKey; label: string }> = [
   { key: "inperson", label: "In-person interview invite" },
   { key: "phone", label: "Phone call scheduling request" },
+  { key: "not_proceeding", label: "Not proceeding" },
 ];
 
 type ClientCandidateOutreachDialogProps = {
   candidate: ClientSharedCandidate;
+  /** What to start from when it opens. */
+  firstTemplate: ClientOutreachTemplateKey;
   children: ReactNode;
 };
 
 export function ClientCandidateOutreachDialog({
   candidate,
+  firstTemplate,
   children,
 }: ClientCandidateOutreachDialogProps) {
   const [open, setOpen] = useState(false);
   const [templates, setTemplates] = useState<ClientOutreachTemplates | null>(null);
-  const [templateKey, setTemplateKey] = useState<ClientOutreachTemplateKey>("inperson");
+  const [templateKey, setTemplateKey] = useState<ClientOutreachTemplateKey>(firstTemplate);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [loadingTemplates, setLoadingTemplates] = useState(false);
@@ -55,7 +59,6 @@ export function ClientCandidateOutreachDialog({
 
   const resetState = useCallback(() => {
     setTemplates(null);
-    setTemplateKey("inperson");
     setSubject("");
     setBody("");
     setLoadingTemplates(false);
@@ -86,9 +89,10 @@ export function ClientCandidateOutreachDialog({
         const loaded = payload.data ?? {
           inperson: { subject: "", body: "" },
           phone: { subject: "", body: "" },
+          not_proceeding: { subject: "", body: "" },
         };
         setTemplates(loaded);
-        applyTemplate("inperson", loaded);
+        applyTemplate(firstTemplate, loaded);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -102,7 +106,7 @@ export function ClientCandidateOutreachDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, candidate.documentId, applyTemplate]);
+  }, [open, candidate.documentId, firstTemplate, applyTemplate]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);

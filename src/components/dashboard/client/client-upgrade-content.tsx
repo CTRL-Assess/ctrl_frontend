@@ -14,8 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { formatDate } from "@/components/dashboard/client/client-portal-utils";
+import { ClientAgreementNotice } from "@/components/dashboard/client/client-agreement-notice";
 import { ClientUpgradeBuilder } from "@/components/dashboard/client/client-upgrade-builder";
-import { ClientDataRetentionNotice } from "@/components/dashboard/client/client-data-retention-notice";
 import {
   ClientPaymentConfirmDialog,
   type PendingPayment,
@@ -41,6 +41,7 @@ import {
   CLIENT_DELIVERY_FEATURES,
   type ClientUpgradeRequestType,
 } from "@/lib/client/entitlements";
+import { isCommercialLockMessage } from "@/lib/commercial-lock";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -89,6 +90,10 @@ function isPayableRequest(request: {
   );
 }
 
+/** Pays for a year with CTRL, which has to be accepted first. */
+const isContractRequest = ({ requestKind }: { requestKind?: string }) =>
+  requestKind === "contract_activation" || requestKind === "contract_renewal";
+
 function payLabel(request: {
   amountDuePence?: number | null;
   monthlyAmountPence?: number;
@@ -118,7 +123,7 @@ function pendingPaymentFromRequest(request: {
 
 /**
  * Intent: client ops lead managing contract capacity, unlocks, and payments.
- * Hierarchy: actionable pay / change builder wins; history and retention demoted.
+ * Hierarchy: actionable pay / change builder wins; history demoted.
  * Feel: calm operational ledger — dense, one job per band, no dashboard clutter.
  */
 export function ClientUpgradeContent() {
@@ -162,6 +167,7 @@ export function ClientUpgradeContent() {
   const contract = entitlements?.contract ?? summary?.activeContract ?? null;
   const seats = summary?.seats;
   const canRequestUpgrades = entitlements?.canRequestUpgrades !== false;
+  const agreementNeeded = entitlements?.agreementNeeded ?? null;
 
   const activationInvoice = useMemo(
     () =>
@@ -311,8 +317,6 @@ export function ClientUpgradeContent() {
   };
 
   const seatLimit = seats?.limit ?? contract?.seatCount ?? null;
-  const seatUsed = seats?.used ?? 0;
-  const seatAvailable = seats?.available ?? 0;
 
   return (
     <div className="relative mx-auto max-w-6xl space-y-10 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
@@ -328,6 +332,8 @@ export function ClientUpgradeContent() {
             <ClientErrorBanner tone="info">
               Payment confirmed. Your entitlements are up to date.
             </ClientErrorBanner>
+          ) : agreementNeeded ? (
+            <ClientAgreementNotice why={agreementNeeded} />
           ) : activationInvoice ? (
             <ClientErrorBanner tone="warning">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -365,7 +371,7 @@ export function ClientUpgradeContent() {
                   "Your organisation contract is inactive or payment is pending. Complete billing to restore full access."}
               </p>
             </ClientErrorBanner>
-          ) : error && !/not operational|no_active_contract/i.test(error) ? (
+          ) : error && !isCommercialLockMessage(error) ? (
             <ClientErrorBanner message={error} />
           ) : entitlementsLoading && !entitlements ? (
             <ClientErrorBanner tone="info">
@@ -483,13 +489,18 @@ export function ClientUpgradeContent() {
             <div>
               <p className={portalLabelClass}>Hiring manager seats</p>
               <p className="mt-2 font-display text-4xl font-semibold tabular-nums tracking-tight text-foreground">
-                {seatUsed}
-                <span className="text-2xl text-muted-foreground">
-                  /{seatLimit ?? "—"}
-                </span>
+                {seats ? (
+                  <>
+                    {seats.used}
+                    <span className="text-2xl text-muted-foreground">/{seats.limit}</span>
+                  </>
+                ) : (
+                  (seatLimit ?? "—")
+                )}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {seatAvailable} available
+                {/* Who has a seat belongs to Team, which not everyone here can open. */}
+                {seats ? `${seats.available} available` : "In your contract"}
                 {contract?.seatCount != null &&
                 seats?.limit != null &&
                 contract.seatCount !== seats.limit
@@ -555,19 +566,25 @@ export function ClientUpgradeContent() {
                     </p>
                   ) : null}
                 </div>
-                <Button
-                  size="sm"
-                  className="shrink-0 rounded-xl"
-                  disabled={payingRequestId === request.id}
-                  onClick={() =>
-                    setPendingPayment(pendingPaymentFromRequest(request))
-                  }
-                >
-                  {payingRequestId === request.id ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : null}
-                  {payLabel(request)}
-                </Button>
+                {agreementNeeded && isContractRequest(request) ? (
+                  <p className="shrink-0 text-sm text-muted-foreground">
+                    Accept the agreement first
+                  </p>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="shrink-0 rounded-xl"
+                    disabled={payingRequestId === request.id}
+                    onClick={() =>
+                      setPendingPayment(pendingPaymentFromRequest(request))
+                    }
+                  >
+                    {payingRequestId === request.id ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : null}
+                    {payLabel(request)}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
@@ -699,8 +716,6 @@ export function ClientUpgradeContent() {
           .
         </p>
       </section>
-
-      <ClientDataRetentionNotice entitlements={entitlements} />
 
       <ClientPaymentConfirmDialog
         payment={pendingPayment}

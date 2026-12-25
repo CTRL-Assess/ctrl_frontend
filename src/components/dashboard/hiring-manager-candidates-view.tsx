@@ -18,6 +18,8 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   Columns3,
+  Mail,
+  MessagesSquare,
   RefreshCw,
   Search,
   Share2,
@@ -30,7 +32,13 @@ import { getAssessmentCatalogueIcon } from "@/assessments/plugins/display";
 import type {
   HiringManagerCampaignDetail,
   HiringManagerAssessmentResult,
+  HiringManagerRejectionEmail,
 } from "@/services/hiring-manager-portal-client.service";
+import {
+  RejectionEmailPanel,
+  type RejectedCandidate,
+} from "@/components/dashboard/hiring-manager-rejection-emails";
+import { NoRecruitmentNotice } from "@/components/dashboard/no-recruitment-notice";
 import { HiringManagerPageHeader } from "@/components/dashboard/hiring-manager-page-header";
 import { HmErrorBanner, HmRefreshButton } from "@/components/dashboard/hiring-manager-portal-ui";
 import {
@@ -53,6 +61,14 @@ import {
   portalProgressBarClass,
 } from "@/components/dashboard/portal/portal-design-tokens";
 import { cn } from "@/lib/utils";
+import {
+  HIRING_STEP_LABELS,
+  HIRING_STEPS,
+  hiringStepDetail,
+  type HiringStepRecord,
+} from "@/lib/hiring-steps";
+import { INTERVIEW_STAGES, interviewDetail, interviewStage, interviewUnderway } from "@/lib/interviews/progress";
+import type { InterviewProgress } from "@/types/interview.types";
 import { getHmAssessmentItemStatus } from "@/lib/assessment-result-status";
 import {
   buildCompositeStackEntries,
@@ -76,6 +92,7 @@ type CandidateRow = {
   status?: string;
   campaignId: string;
   campaignName: string;
+  role: string;
   sessionName: string;
   progress: "completed" | "in_progress" | "not_started";
   completedAssessments: number;
@@ -86,7 +103,11 @@ type CandidateRow = {
   overallScore: number | null;
   stackEntries: CompositeStackEntry[];
   hmDecision: "pending" | "approved" | "rejected";
-  clientOutcome: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected" | null;
+  rejectionEmail: HiringManagerRejectionEmail | null;
+  /** Null unless they were passed on to recruitment. */
+  hiring: HiringStepRecord | null;
+  /** Null until they're sent to interview. */
+  interview: InterviewProgress | null;
 };
 
 function buildCandidateRows(campaigns: HiringManagerCampaignDetail[]): CandidateRow[] {
@@ -129,6 +150,7 @@ function buildCandidateRows(campaigns: HiringManagerCampaignDetail[]): Candidate
         status: candidate.status,
         campaignId,
         campaignName: candidate.campaignName ?? campaign.name,
+        role: campaign.role,
         sessionName: candidate.sessionName ?? "Session",
         progress,
         completedAssessments,
@@ -139,7 +161,9 @@ function buildCandidateRows(campaigns: HiringManagerCampaignDetail[]): Candidate
         overallScore,
         stackEntries,
         hmDecision: candidate.hmDecision ?? "pending",
-        clientOutcome: candidate.clientReviewStatus ?? null,
+        interview: candidate.interview ?? null,
+        rejectionEmail: candidate.rejectionEmail ?? null,
+        hiring: candidate.hiring ?? null,
       });
     }
   }
@@ -173,24 +197,49 @@ function hmDecisionLabel(decision: CandidateRow["hmDecision"]) {
   return "HM decision pending";
 }
 
-function clientOutcomeLabel(outcome: CandidateRow["clientOutcome"]) {
-  if (outcome === "pending_review") return "Awaiting client review";
-  if (outcome === "reviewed") return "Reviewed by client";
-  if (outcome === "progressed") return "Progressed by client";
-  if (outcome === "hired") return "Hired by client";
-  if (outcome === "rejected") return "Rejected by client";
-  return "Not shared with client";
+/** It's up to the hiring manager now, not the candidate or the assessors. */
+const needsDecision = ({ progress, hmDecision, interview }: CandidateRow) =>
+  progress === "completed" && hmDecision === "pending" && !interviewUnderway(interview);
+
+const notToldYet = (candidate: CandidateRow) =>
+  candidate.hmDecision === "rejected" && !candidate.rejectionEmail;
+
+/** Whether a rejected candidate knows, with a way to tell them if not. */
+function RejectionEmailStatus({ email, onSend }: { email: CandidateRow["rejectionEmail"]; onSend: () => void }) {
+  if (!email) {
+    return (
+      <>
+        <p className="mt-0.5 text-xs text-muted-foreground">Not told yet</p>
+        <Button variant="outline" size="sm" className="mt-2 min-h-11 gap-2" onClick={onSend}>
+          <Mail className="h-4 w-4" aria-hidden="true" />
+          Email candidate
+        </Button>
+      </>
+    );
+  }
+  if (email.status === "failed") {
+    return (
+      <p className="mt-0.5 text-xs text-destructive">
+        The email couldn&apos;t be delivered. To send another, change the decision on their report, then reject them again.
+      </p>
+    );
+  }
+  const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
+  return <p className="mt-0.5 text-xs text-muted-foreground">Emailed {date.format(new Date(email.sentAt))}</p>;
 }
 
 export function HiringManagerCandidatesView() {
-  const { campaignDetails: campaigns, error, lastRefreshAt, loading, loadOverview } =
+  const { campaignDetails: campaigns, error, hasRecruitment, interviewsOn, lastRefreshAt, loading, loadOverview } =
     useHiringManagerPortal();
   const [isForceRefreshing, setIsForceRefreshing] = useState(false);
   const [campaignFilter, setCampaignFilter] = useState("all");
   const [sessionFilter, setSessionFilter] = useState("all");
   const [progressFilter, setProgressFilter] = useState("all");
   const [outcomeFilter, setOutcomeFilter] = useState("all");
+  const [interviewFilter, setInterviewFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  /** Who is ticked when the email panel opens. Null while it's closed. */
+  const [emailing, setEmailing] = useState<string[] | null>(null);
   const router = useRouter();
   // Kept across filter changes so an HM can tick candidates from several searches.
   const [compareSelection, setCompareSelection] = useState<CompareSelection[]>([]);
@@ -242,31 +291,49 @@ export function HiringManagerCandidatesView() {
         const matchesSession = sessionFilter === "all" || candidate.sessionName === sessionFilter;
         const matchesProgress = progressFilter === "all" || candidate.progress === progressFilter;
         const matchesOutcome = outcomeFilter === "all" ||
-          (outcomeFilter === "not_shared" ? candidate.clientOutcome === null : candidate.clientOutcome === outcomeFilter);
+          (outcomeFilter === "not_told"
+            ? notToldYet(candidate)
+            : outcomeFilter === "not_passed_on" ? candidate.hiring === null : candidate.hiring?.step === outcomeFilter);
+        const matchesInterview = interviewFilter === "all" || interviewStage(candidate.interview) === interviewFilter;
         const matchesSearch = !searchQuery.trim() ||
           candidate.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           (candidate.email ?? "").toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesCampaign && matchesSession && matchesProgress && matchesOutcome && matchesSearch;
+        return matchesCampaign && matchesSession && matchesProgress && matchesOutcome && matchesInterview && matchesSearch;
       }),
-    [campaignFilter, candidates, outcomeFilter, progressFilter, sessionFilter, searchQuery]
+    [campaignFilter, candidates, interviewFilter, outcomeFilter, progressFilter, sessionFilter, searchQuery]
   );
+
+  const notTold: RejectedCandidate[] = useMemo(
+    () =>
+      candidates.filter(notToldYet).map(({ id, name, campaignName, role }) => ({ id, name, campaign: campaignName, role })),
+    [candidates],
+  );
+
+  const resetFilters = () => {
+    setCampaignFilter("all");
+    setSessionFilter("all");
+    setProgressFilter("all");
+    setOutcomeFilter("all");
+    setInterviewFilter("all");
+    setSearchQuery("");
+  };
 
   const stats = useMemo(() => {
     let awaitingDecision = 0;
-    let shared = 0;
-    let finalOutcomes = 0;
+    let passedOn = 0;
+    let hired = 0;
 
     for (const c of candidates) {
-      if (c.progress === "completed" && c.hmDecision === "pending") awaitingDecision++;
-      if (c.clientOutcome) shared++;
-      if (c.clientOutcome === "hired" || c.clientOutcome === "rejected") finalOutcomes++;
+      if (needsDecision(c)) awaitingDecision++;
+      if (c.hiring) passedOn++;
+      if (c.hiring?.step === "hired") hired++;
     }
 
     return {
       total: candidates.length,
       awaitingDecision,
-      shared,
-      finalOutcomes,
+      passedOn,
+      hired,
     };
   }, [candidates]);
 
@@ -280,6 +347,7 @@ export function HiringManagerCandidatesView() {
       />
 
       {error ? <HmErrorBanner>{error}</HmErrorBanner> : null}
+      {hasRecruitment === false && stats.passedOn > 0 ? <NoRecruitmentNotice /> : null}
 
       {/* Stats Summary Widget Row */}
       <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
@@ -292,22 +360,44 @@ export function HiringManagerCandidatesView() {
         <PortalStatTile
           label="Awaiting HM decision"
           value={stats.awaitingDecision}
-          detail="completed assessments to review"
+          detail={interviewsOn ? "to interview, pass on or reject" : "completed assessments to review"}
           icon={UserRoundCheck}
         />
         <PortalStatTile
-          label="Shared with client"
-          value={stats.shared}
-          detail="explicitly progressed by HM"
+          label="Passed on"
+          value={stats.passedOn}
+          detail="passed on to recruitment"
           icon={Share2}
         />
         <PortalStatTile
-          label="Final outcomes"
-          value={stats.finalOutcomes}
-          detail="hired or rejected by client"
+          label="Hired"
+          value={stats.hired}
+          detail="marked as hired by recruitment"
           icon={BriefcaseBusiness}
         />
       </div>
+
+      {notTold.length > 0 && (
+        <PortalPanel className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <Mail className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {notTold.length} rejected {notTold.length === 1 ? "candidate hasn't" : "candidates haven't"} been told yet
+              </p>
+              <p className="text-xs text-muted-foreground">Rejecting doesn&apos;t email anyone. Send the emails when you&apos;re ready.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
+            <Button variant="ghost" className="min-h-11" onClick={() => { resetFilters(); setOutcomeFilter("not_told"); }}>
+              Show {notTold.length === 1 ? "candidate" : "candidates"}
+            </Button>
+            <Button className="min-h-11" onClick={() => setEmailing(notTold.length === 1 ? [notTold[0]!.id] : [])}>
+              {notTold.length === 1 ? "Email candidate" : "Choose who to email"}
+            </Button>
+          </div>
+        </PortalPanel>
+      )}
 
       {/* Unified Search & Filters Card */}
       <PortalPanel className="space-y-4">
@@ -331,7 +421,7 @@ export function HiringManagerCandidatesView() {
             </div>
 
             {/* Select Filters */}
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 flex-[2] md:flex-[3]">
+            <div className={cn("grid gap-3 sm:grid-cols-2 flex-[2] md:flex-[3]", interviewsOn ? "xl:grid-cols-5" : "xl:grid-cols-4")}>
               <FilterSelect
                 label="Campaign"
                 allLabel="All campaigns"
@@ -348,14 +438,20 @@ export function HiringManagerCandidatesView() {
                 value={outcomeFilter}
                 onChange={setOutcomeFilter}
                 options={[
-                  { label: "Not shared", value: "not_shared" },
-                  { label: "Pending client review", value: "pending_review" },
-                  { label: "Reviewed", value: "reviewed" },
-                  { label: "Progressed", value: "progressed" },
-                  { label: "Hired", value: "hired" },
-                  { label: "Rejected", value: "rejected" },
+                  { label: "Rejected, not told yet", value: "not_told" },
+                  { label: "Not passed on", value: "not_passed_on" },
+                  ...HIRING_STEPS.map((step) => ({ label: HIRING_STEP_LABELS[step], value: step })),
                 ]}
               />
+              {interviewsOn ? (
+                <FilterSelect
+                  label="Interview"
+                  allLabel="All interviews"
+                  value={interviewFilter}
+                  onChange={setInterviewFilter}
+                  options={Object.entries(INTERVIEW_STAGES).map(([value, label]) => ({ label, value }))}
+                />
+              ) : null}
               <FilterSelect
                 label="Session"
                 allLabel="All sessions"
@@ -378,7 +474,7 @@ export function HiringManagerCandidatesView() {
           </div>
 
           {/* Active Filters Summary */}
-          {(campaignFilter !== "all" || sessionFilter !== "all" || progressFilter !== "all" || outcomeFilter !== "all" || searchQuery !== "") && (
+          {(campaignFilter !== "all" || sessionFilter !== "all" || progressFilter !== "all" || outcomeFilter !== "all" || interviewFilter !== "all" || searchQuery !== "") && (
             <div className="flex items-center justify-between border-t border-border/60 pt-3">
               <p className="text-xs text-muted-foreground">
                 Found {filteredCandidates.length} matches of {candidates.length} total candidates
@@ -386,13 +482,7 @@ export function HiringManagerCandidatesView() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  setCampaignFilter("all");
-                  setSessionFilter("all");
-                  setProgressFilter("all");
-                  setOutcomeFilter("all");
-                  setSearchQuery("");
-                }}
+                onClick={resetFilters}
                 className="h-8 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 Reset Filters
@@ -491,18 +581,34 @@ export function HiringManagerCandidatesView() {
                   </div>
                 </div>
 
-                <ol className="grid gap-2 border-t border-border pt-4 md:grid-cols-3" aria-label="Candidate decision journey">
+                <ol className={cn("grid gap-2 border-t border-border pt-4", interviewsOn ? "sm:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3")} aria-label="Candidate decision journey">
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assessment</p><p className="mt-0.5 text-sm font-medium text-foreground">{progressLabel(candidate.progress)}</p></div>
                   </li>
+                  {interviewsOn ? (
+                    <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
+                      <MessagesSquare className={cn("mt-0.5 h-4 w-4 shrink-0", candidate.interview ? "text-primary" : "text-muted-foreground")} aria-hidden="true" />
+                      <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Interview</p><p className="mt-0.5 text-sm font-medium text-foreground">{INTERVIEW_STAGES[interviewStage(candidate.interview)]}</p>
+                        {interviewDetail(candidate.interview) ? <p className="mt-0.5 text-xs text-muted-foreground">{interviewDetail(candidate.interview)}</p> : null}
+                      </div>
+                    </li>
+                  ) : null}
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
                     {candidate.hmDecision === "rejected" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <UserRoundCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">HM decision</p><p className="mt-0.5 text-sm font-medium text-foreground">{hmDecisionLabel(candidate.hmDecision)}</p></div>
+                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">HM decision</p><p className="mt-0.5 text-sm font-medium text-foreground">{hmDecisionLabel(candidate.hmDecision)}</p>
+                      {candidate.hmDecision === "rejected" && (
+                        <RejectionEmailStatus email={candidate.rejectionEmail} onSend={() => setEmailing([candidate.id])} />
+                      )}
+                    </div>
                   </li>
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
-                    {candidate.clientOutcome === "hired" ? <BriefcaseBusiness className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> : candidate.clientOutcome === "rejected" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <Share2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client outcome</p><p className="mt-0.5 text-sm font-medium text-foreground">{clientOutcomeLabel(candidate.clientOutcome)}</p></div>
+                    {candidate.hiring?.step === "hired" ? <BriefcaseBusiness className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> : candidate.hiring?.step === "not_proceeding" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <Share2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                    <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recruitment</p><p className="mt-0.5 text-sm font-medium text-foreground">{!candidate.hiring ? "Not passed on" : candidate.hiring.step === "passed_on" ? "Not picked up yet" : HIRING_STEP_LABELS[candidate.hiring.step]}</p>
+                      {candidate.hiring && candidate.hiring.step !== "passed_on" && (
+                        <p className="mt-0.5 break-words text-xs text-muted-foreground">{hiringStepDetail(candidate.hiring)}</p>
+                      )}
+                    </div>
                   </li>
                 </ol>
 
@@ -678,6 +784,15 @@ export function HiringManagerCandidatesView() {
           ))
         )}
       </div>
+
+      {emailing && (
+        <RejectionEmailPanel
+          candidates={notTold}
+          initialIds={emailing}
+          onClose={() => setEmailing(null)}
+          onSent={() => void loadOverview(true)}
+        />
+      )}
 
       {compareSelection.length > 0 && (
         <div

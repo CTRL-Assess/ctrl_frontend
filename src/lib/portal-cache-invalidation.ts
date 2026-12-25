@@ -158,20 +158,20 @@ export async function invalidateClientEntitlementsServerCache(userSub?: string |
 
 /**
  * Firebase-authenticated client portal bust: entitlements/dashboard keys use
- * `firebaseUid`, not NextAuth `sub` (domain userId).
+ * the session's `cacheOwner`, not NextAuth `sub` (domain userId).
  */
 export async function invalidateFirebaseClientPortalCaches(input: {
-  firebaseUid: string;
+  cacheOwner: string;
   organizationId?: string | null;
 }): Promise<void> {
   if (input.organizationId) {
     await bumpHmOverviewOrgGeneration(input.organizationId);
   }
-  if (!input.firebaseUid) return;
+  if (!input.cacheOwner) return;
   await portalServerCacheDelMany([
-    portalClientEntitlementsCacheKey(input.firebaseUid),
-    portalClientDashboardCacheKey(input.firebaseUid),
-    portalClientOverviewCacheKey(input.firebaseUid),
+    portalClientEntitlementsCacheKey(input.cacheOwner),
+    portalClientDashboardCacheKey(input.cacheOwner),
+    portalClientOverviewCacheKey(input.cacheOwner),
   ]);
 }
 

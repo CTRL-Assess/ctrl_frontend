@@ -54,7 +54,7 @@ type AdminClientRow = {
   billingStatus: "Active" | "Not configured" | "Expired" | "Paused";
   primaryContact: string;
   lastActivity: string;
-  pendingCampaignApprovals: number;
+  pendingUpgrades: number;
   hasClientContact: boolean;
   clientInviteStatus: "none" | "available" | "used" | "expired" | "revoked";
   clientInviteExpiresAt: string | null;
@@ -244,7 +244,7 @@ export default function ClientsListPage() {
                 <TableHead className="font-semibold text-foreground">Onboarding</TableHead>
                 <TableHead className="font-semibold text-foreground">Contract</TableHead>
                 <TableHead className="font-semibold text-foreground">HM seats</TableHead>
-                <TableHead className="font-semibold text-foreground">Approvals</TableHead>
+                <TableHead className="font-semibold text-foreground">Upgrade requests</TableHead>
                 <TableHead className="font-semibold text-foreground">Client invite</TableHead>
                 <TableHead className="text-right font-semibold text-foreground">Actions</TableHead>
               </TableRow>
@@ -296,12 +296,12 @@ export default function ClientsListPage() {
                     <div className="text-[10px] text-muted-foreground/70 mt-1">Occupied / Limit</div>
                   </TableCell>
                   <TableCell>
-                    {client.pendingCampaignApprovals > 0 ? (
+                    {client.pendingUpgrades > 0 ? (
                       <Badge variant="outline" className={portalToneBadge("pending")}>
-                        {client.pendingCampaignApprovals} pending
+                        {client.pendingUpgrades} pending
                       </Badge>
                     ) : (
-                      <span className="text-xs text-muted-foreground/75 font-medium">Clear</span>
+                      <span className="text-xs text-muted-foreground/75 font-medium">None</span>
                     )}
                   </TableCell>
                   <TableCell>

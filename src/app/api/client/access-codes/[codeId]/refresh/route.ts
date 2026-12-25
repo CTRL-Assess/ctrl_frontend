@@ -56,7 +56,10 @@ export async function POST(
 
     if (!email) {
       if (seat.pendingInvitationId) {
-        await tenancy.revokeInvitation(seat.pendingInvitationId);
+        await tenancy.revokeInvitation(
+          context.organizationId,
+          seat.pendingInvitationId,
+        );
       }
       return NextResponse.json(
         {

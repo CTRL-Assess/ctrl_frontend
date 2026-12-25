@@ -114,7 +114,7 @@ export default function ProfilePage() {
         ? "md:grid-cols-2"
         : "md:grid-cols-3",
   );
-  const returnPath = routeForRole(user?.role);
+  const returnPath = user ? routeForRole(user.role) : "/dashboard";
   const verificationLabel = emailVerificationLabel(accountFacts.emailVerified);
 
   useEffect(() => {

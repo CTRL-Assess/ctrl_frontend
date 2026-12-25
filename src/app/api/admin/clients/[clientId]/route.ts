@@ -107,20 +107,11 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     }
 
     const clientId = await getClientId(context);
-    const patch: {
-      legalName?: string;
-      campaignApprovalMode?: "auto_approve" | "require_approval";
-    } = {};
+    const patch: { legalName?: string } = {};
     if (typeof body.legalName === "string" && body.legalName.trim()) {
       patch.legalName = body.legalName.trim();
     } else if (typeof body.name === "string" && body.name.trim()) {
       patch.legalName = body.name.trim();
-    }
-    if (
-      body.campaignApprovalMode === "auto_approve" ||
-      body.campaignApprovalMode === "require_approval"
-    ) {
-      patch.campaignApprovalMode = body.campaignApprovalMode;
     }
     if (Object.keys(patch).length > 0) {
       await auth.domainApi.request({

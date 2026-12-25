@@ -29,7 +29,7 @@ export async function handleSharedCandidateNotesGet(
           ? "client_only"
           : "hiring_manager_and_client",
       createdAt: note.createdAt,
-      authorName: note.actorUserId,
+      authorName: note.actorName,
       canDelete: false,
     }));
     return NextResponse.json({ data });
@@ -81,7 +81,7 @@ export async function handleSharedCandidateNotesPost(
       content,
       authorRole: role,
       visibility: "hiring_manager_and_client",
-      authorName: actor.userId,
+      authorName: actor.displayName,
       createdAt: new Date().toISOString(),
       canDelete: false,
     };

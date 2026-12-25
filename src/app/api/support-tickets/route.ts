@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { handleBffRouteError } from "@/lib/auth/bff-route-errors";
 import { rejectMutatingCrossOrigin } from "@/lib/security/bff-mutation-guard";
+import { APP_ROLES } from "@/lib/auth/role-model";
 import { requireFirebaseSupportSession } from "@/lib/firebase-support-bff";
 
 export async function GET(request: NextRequest) {
@@ -26,12 +27,7 @@ export async function POST(request: NextRequest) {
     const crossOriginResponse = rejectMutatingCrossOrigin(request);
     if (crossOriginResponse) return crossOriginResponse;
 
-    const { support } = await requireFirebaseSupportSession(
-      "candidate",
-      "hiring_manager",
-      "client",
-      "admin",
-    );
+    const { support } = await requireFirebaseSupportSession(...APP_ROLES);
     const body = await request.json();
     const ticket = await support.createTicket({
       subject: String(body?.subject ?? ""),

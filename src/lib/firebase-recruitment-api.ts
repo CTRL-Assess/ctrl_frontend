@@ -3,6 +3,12 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import type { ReturnTypeOfCreateFirebaseDomainApi } from "@/lib/firebase-domain-api-types";
+import type { HiringStep, HiringStepRecord, NotProceedingReason } from "@/lib/hiring-steps";
+import type { HiringManagerCampaignTeam } from "@/types/hiring-manager.types";
+import type {
+  RejectionEmailResult,
+  RejectionMessage,
+} from "@/lib/hiring-manager/rejection-message";
 import { invalidateOrganizationScreenCaches } from "@/lib/portal-cache-invalidation";
 
 export type FirebaseCampaign = Readonly<{
@@ -19,6 +25,7 @@ export type FirebaseCampaign = Readonly<{
   isOngoing: boolean;
   vacancyCount: number;
   location: string | null;
+  /** `pending_review`, `approved` and `rejected` are from when clients approved campaigns. */
   status: "draft" | "pending_review" | "approved" | "rejected" | "active" | "closed";
   version: number;
   createdAt: string;
@@ -62,6 +69,8 @@ export type FirebaseAssignment = Readonly<{
 
 export type FirebaseCampaignWorkspace = Readonly<{
   campaign: FirebaseCampaign;
+  /** Null for the client and CTRL staff. */
+  access?: "owner" | "helper" | null;
   assessmentStack: Array<{
     id: string;
     definitionId: string;
@@ -77,20 +86,15 @@ export type FirebaseCampaignWorkspace = Readonly<{
     weight: number | null;
     status: "active" | "disabled";
   }>;
-  reviews: Array<{
-    id: string;
-    campaignVersion: number;
-    reviewerUserId: string;
-    decision: "approved" | "rejected";
-    rationale: string;
-    createdAt: string;
-  }>;
+  assessmentsLocked: boolean;
   sessions: FirebaseSession[];
   counts: {
     assignments: number;
     invited: number;
     active: number;
     completed: number;
+    /** Had joined, and have since been deleted for being too old. */
+    deleted?: number;
   };
 }>;
 
@@ -187,6 +191,41 @@ export function createFirebaseRecruitmentApi(
         `/v1/campaigns/${encodeURIComponent(campaignId)}`,
       );
     },
+    getCampaignTeam(campaignId: string) {
+      return request<HiringManagerCampaignTeam>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/team`,
+      );
+    },
+    addCampaignHelper(campaignId: string, membershipId: string) {
+      return request<{ changed: boolean }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/helpers/${encodeURIComponent(membershipId)}`,
+        { method: "PUT" },
+      );
+    },
+    removeCampaignHelper(campaignId: string, membershipId: string) {
+      return request<{ changed: boolean }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/helpers/${encodeURIComponent(membershipId)}`,
+        { method: "DELETE" },
+      );
+    },
+    addCampaignAssessor(campaignId: string, email: string) {
+      return request<{
+        outcome: "added" | "invited";
+        emailed: boolean;
+        changed: boolean;
+        /** Null unless they were `emailed` an invitation just now. */
+        token: string | null;
+      }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/assessors`,
+        { method: "POST", body: { email } },
+      );
+    },
+    removeCampaignAssessor(campaignId: string, assessorId: string) {
+      return request<{ changed: boolean }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/assessors/${encodeURIComponent(assessorId)}`,
+        { method: "DELETE" },
+      );
+    },
     createCampaign(body: Record<string, unknown>) {
       return request<{
         campaignId: string;
@@ -216,9 +255,9 @@ export function createFirebaseRecruitmentApi(
         { method: "PUT", body },
       );
     },
-    reviewCampaign(campaignId: string, body: Record<string, unknown>) {
-      return request<{ reviewId: string; version: number; alreadyApplied: boolean }>(
-        `/v1/campaigns/${encodeURIComponent(campaignId)}/reviews`,
+    goLive(campaignId: string, body: Record<string, unknown>) {
+      return request<{ version: number; alreadyApplied: boolean }>(
+        `/v1/campaigns/${encodeURIComponent(campaignId)}/go-live`,
         { method: "POST", body },
       );
     },
@@ -278,18 +317,27 @@ export function createFirebaseRecruitmentApi(
           id: string;
           actorUserId: string;
           decision: "progress" | "hold" | "reject" | "hire" | "reopen";
+          /** Whose decision it was. Clients used to decide too. */
+          decisionStage?: "hm_screening" | "client_hiring";
           rationale: string;
           createdAt: string;
         }>;
         notes: Array<{
           id: string;
           actorUserId: string;
+          actorName: string;
           actorPortalRole: "hiring_manager" | "client" | "admin";
           visibility: "organization" | "internal";
           content: string;
           createdAt: string;
         }>;
         adjustment: unknown | null;
+        /** Where recruitment is with them. Null unless they were passed on. */
+        hiring: HiringStepRecord | null;
+        /** Whether anyone at the client can see final candidates. For hiring managers. */
+        hasRecruitment?: boolean;
+        /** Every assessment in the campaign. Only for clients who can see reports. */
+        assessmentStack?: FirebaseCampaignWorkspace["assessmentStack"];
       }>(`/v1/assignments/${encodeURIComponent(assignmentId)}`);
     },
     createAssignment(campaignId: string, body: Record<string, unknown>) {
@@ -327,6 +375,25 @@ export function createFirebaseRecruitmentApi(
         `/v1/assignments/${encodeURIComponent(assignmentId)}/decisions`,
         { method: "POST", body },
       );
+    },
+    /** `changed` is false if a colleague got there first. */
+    setHiringStep(
+      assignmentId: string,
+      body: { step: HiringStep; reason?: NotProceedingReason },
+    ) {
+      return request<{ steps: HiringStepRecord[]; changed: boolean }>(
+        `/v1/assignments/${encodeURIComponent(assignmentId)}/hiring-steps`,
+        { method: "POST", body },
+      );
+    },
+    getRejectionEmailTemplate() {
+      return request<RejectionMessage>("/v1/rejection-emails/template");
+    },
+    sendRejectionEmails(body: RejectionMessage & { assignmentIds: string[] }) {
+      return request<RejectionEmailResult>("/v1/rejection-emails", {
+        method: "POST",
+        body,
+      });
     },
     addNote(assignmentId: string, body: Record<string, unknown>) {
       return request<{ noteId: string; alreadyCreated: boolean }>(

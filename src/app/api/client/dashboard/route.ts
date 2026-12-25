@@ -14,7 +14,7 @@ import { rejectRateLimitedPortalRead } from "@/lib/security/api-rate-limit";
 
 export async function GET(request: Request) {
   try {
-    const { context, domainApi, firebaseSessionCookie } =
+    const { cacheOwner, context, domainApi, firebaseSessionCookie } =
       await requireFirebaseRecruitmentSession("client");
     if (!context.organizationId) {
       return NextResponse.json(
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     });
     const data = await portalServerCacheGetOrSet(
       portalClientDashboardCacheKeyWithGeneration(
-        context.firebaseUid,
+        cacheOwner,
         generation,
       ),
       PORTAL_USER_SCOPED_TTL_MS,

@@ -1,13 +1,19 @@
 import "server-only";
 
-import type { FirebaseClientTeamWorkspace } from "@/lib/firebase-client-portal-api";
+import type {
+  FirebaseClientTeamWorkspace,
+  FirebaseOrganization,
+} from "@/lib/firebase-tenancy-api";
 import type {
   FirebaseAssignment,
   FirebaseCampaign,
   FirebaseCampaignWorkspace,
   FirebaseDomainRequester,
 } from "@/lib/firebase-recruitment-api";
+import type { HiringStepRecord } from "@/lib/hiring-steps";
 import type { FirebaseAssignmentAssessmentReport } from "@/lib/hm-assessment-progress";
+import type { ClientSharedCandidate } from "@/types/client-portal";
+import type { InterviewProgress } from "@/types/interview.types";
 
 /**
  * Screen aggregates.
@@ -26,37 +32,43 @@ export type FirebaseHiringManagerOverview = Readonly<{
   reports: Readonly<
     Record<string, ReadonlyArray<FirebaseAssignmentAssessmentReport>>
   >;
+  /**
+   * Decisions on this hiring manager's own candidates, by assignment. Absent
+   * until the backend that sends it is deployed.
+   */
+  screening?: Readonly<Record<string, FirebaseScreeningOutcome>>;
+  /** Whether anyone at the client can see candidates who are passed on. */
+  hasRecruitment: boolean;
+  /**
+   * Where candidates are with their interviews, by assignment. Null if the
+   * client doesn't have them.
+   */
+  interviews?: Readonly<Record<string, InterviewProgress>> | null;
 }>;
 
+type FirebaseDecision = "progress" | "hold" | "reject" | "reopen";
+
+export type FirebaseScreeningOutcome = Readonly<{
+  decision: FirebaseDecision;
+  decidedAt: string;
+  /** Where recruitment is with them, once they were passed on. */
+  hiring: HiringStepRecord | null;
+  rejectionEmail: Readonly<{
+    sentAt: string;
+    status: "sending" | "sent" | "failed";
+  }> | null;
+}>;
+
+/** Everything but the organisation is null for someone without that area. */
 export type FirebaseClientDashboard = Readonly<{
-  workspace: FirebaseClientTeamWorkspace;
-  campaigns: FirebaseCampaign[];
-  /** Keyed by campaign id; absent for archived campaigns and older APIs. */
-  assessmentStacks?: Readonly<
-    Record<string, FirebaseCampaignWorkspace["assessmentStack"]>
-  >;
-  releasedAssignmentCount: number;
-}>;
-
-export type FirebaseClientSharedCandidate = Readonly<{
-  documentId: string;
-  reviewStatus:
-    | "pending_review"
-    | "reviewed"
-    | "progressed"
-    | "hired"
-    | "rejected";
-  sharedAt: string;
-  reviewStatusChangedAt: string;
-  candidateName: string;
-  candidateEmail: string;
-  hiringManagerName: string;
-  campaignName: string;
-  role: string;
+  organization: FirebaseOrganization;
+  workspace: FirebaseClientTeamWorkspace | null;
+  openCampaignsBySeatId: Readonly<Record<string, number>> | null;
+  candidatesToReview: number | null;
 }>;
 
 export type FirebaseClientSharedCandidates = Readonly<{
-  items: FirebaseClientSharedCandidate[];
+  items: ClientSharedCandidate[];
 }>;
 
 export type FirebaseAdminOverviewOrganizationCard = Readonly<{
@@ -84,6 +96,7 @@ export type FirebaseAdminOverviewOrganizationCard = Readonly<{
     deliveryRemote?: boolean;
     deliveryHybrid?: boolean;
     assessmentRecovery?: boolean;
+    interviews?: boolean;
     additionalAssessmentSlugs?: readonly string[];
   } | null;
 }>;

@@ -1,3 +1,8 @@
+import type { CampaignDetailsInput } from "@/lib/hiring-manager/campaign-details";
+import type {
+  RejectionEmailResult,
+  RejectionMessage,
+} from "@/lib/hiring-manager/rejection-message";
 import { validateCandidateReport } from "@/lib/hiring-manager/validate-report";
 import {
   getPortalCacheUpdatedAt,
@@ -8,6 +13,8 @@ import type {
   HiringManagerAssessmentResult,
   HiringManagerCampaignDetail,
   HiringManagerCampaignListItem,
+  AddedCampaignAssessor,
+  HiringManagerCampaignTeam,
   HiringManagerCandidateReport,
   HiringManagerSessionListItem,
 } from "@/types/hiring-manager.types";
@@ -17,6 +24,7 @@ export type {
   HiringManagerCampaignDetail,
   HiringManagerCampaignListItem,
   HiringManagerCandidateReport,
+  HiringManagerRejectionEmail,
   HiringManagerResolvedStackItem,
   HiringManagerResolvedStackSummary,
   HiringManagerSessionListItem,
@@ -182,6 +190,75 @@ export class HiringManagerPortalClientService {
     this.invalidate();
   }
 
+  static async goLive(campaignId: string): Promise<void> {
+    await readJson(
+      await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/go-live`, {
+        method: "POST",
+      }),
+    );
+    this.invalidate();
+  }
+
+  /** Saves only the details that are passed in. */
+  static async updateCampaign(
+    campaignId: string,
+    changes: Partial<CampaignDetailsInput>,
+  ): Promise<void> {
+    await readJson(
+      await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(changes),
+      }),
+    );
+    this.invalidate();
+  }
+
+  static async getCampaignTeam(campaignId: string): Promise<HiringManagerCampaignTeam> {
+    const { data } = await readJson<{ data: HiringManagerCampaignTeam }>(
+      await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/team`, {
+        cache: "no-store",
+      }),
+    );
+    return data;
+  }
+
+  static async changeCampaignHelper(
+    campaignId: string,
+    membershipId: string,
+    action: "add" | "remove",
+  ): Promise<void> {
+    await readJson(
+      await fetch(
+        `/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/helpers/${encodeURIComponent(membershipId)}`,
+        { method: action === "add" ? "PUT" : "DELETE" },
+      ),
+    );
+  }
+
+  static async addCampaignAssessor(
+    campaignId: string,
+    email: string,
+  ): Promise<AddedCampaignAssessor> {
+    const { data } = await readJson<{ data: AddedCampaignAssessor }>(
+      await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/assessors`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      }),
+    );
+    return data;
+  }
+
+  static async removeCampaignAssessor(campaignId: string, assessorId: string): Promise<void> {
+    await readJson(
+      await fetch(
+        `/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/assessors/${encodeURIComponent(assessorId)}`,
+        { method: "DELETE" },
+      ),
+    );
+  }
+
   static async deleteCampaign(campaignId: string): Promise<void> {
     const response = await fetch(`/api/hiring-manager/campaigns/${campaignId}`, {
       method: "DELETE",
@@ -207,9 +284,9 @@ export class HiringManagerPortalClientService {
 
   static async submitCandidateDecision(input: {
     candidateSessionId: string;
-    decision: "approve" | "reject";
+    decision: "approve" | "reject" | "reopen";
     note?: string;
-  }): Promise<{ hmDecision: "approved" | "rejected" }> {
+  }): Promise<{ hmDecision: "approved" | "rejected" | "pending" }> {
     const response = await fetch(
       `/api/hiring-manager/candidate-sessions/${encodeURIComponent(input.candidateSessionId)}/decision`,
       {
@@ -225,15 +302,35 @@ export class HiringManagerPortalClientService {
       }
     );
     const body = await readJson<{
-      data?: { hmDecision?: "approved" | "rejected" };
+      data: { hmDecision: "approved" | "rejected" | "pending" };
       error?: string;
     }>(response);
 
     this.invalidate();
 
-    return {
-      hmDecision: body.data?.hmDecision ?? (input.decision === "approve" ? "approved" : "rejected"),
-    };
+    return { hmDecision: body.data.hmDecision };
+  }
+
+  static async getRejectionEmailTemplate(): Promise<RejectionMessage> {
+    const body = await readJson<{ data: RejectionMessage; error?: string }>(
+      await fetch("/api/hiring-manager/rejection-emails"),
+    );
+    return body.data;
+  }
+
+  /** Emails each rejected candidate once. Sending again skips them. */
+  static async sendRejectionEmails(
+    input: RejectionMessage & { assignmentIds: string[] },
+  ): Promise<RejectionEmailResult> {
+    const body = await readJson<{ data: RejectionEmailResult; error?: string }>(
+      await fetch("/api/hiring-manager/rejection-emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      }),
+    );
+    this.invalidate();
+    return body.data;
   }
 
   static async inviteCandidatesToSession(

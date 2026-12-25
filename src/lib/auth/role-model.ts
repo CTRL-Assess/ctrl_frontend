@@ -11,11 +11,15 @@ import {
 export const APP_ROLES = [
   "candidate",
   "hiring_manager",
+  "assessor",
   "client",
   "admin",
 ] as const;
 
 export type AppRole = (typeof APP_ROLES)[number];
+
+/** The roles one login can hold together and switch between. */
+export type StaffRole = Exclude<AppRole, "candidate">;
 
 const ROLE_ALIASES: Record<string, AppRole | AdminPortalRoleType> = {
   candidate: "candidate",
@@ -25,6 +29,7 @@ const ROLE_ALIASES: Record<string, AppRole | AdminPortalRoleType> = {
   hiring_manager: "hiring_manager",
   "hiring-manager": "hiring_manager",
   hiringmanager: "hiring_manager",
+  assessor: "assessor",
   client: "client",
   customer: "client",
   buyer: "client",
@@ -77,15 +82,9 @@ export const resolveAppRole = (role: unknown): AppRole | AdminPortalRoleType | n
   return null;
 };
 
-export const normalizeRole = (role: unknown): AppRole | AdminPortalRoleType => {
-  return resolveAppRole(role) ?? "candidate";
-};
-
-/** Session/login role — preserves scoped admin types. */
-export const resolveSessionRole = (role: unknown): string => {
-  const portalAdmin = normalizeAdminPortalRoleType(role);
-  if (portalAdmin) return portalAdmin;
-  return normalizeRole(role);
+/** Session/login role — preserves scoped admin types. Null when unknown. */
+export const resolveSessionRole = (role: unknown): string | null => {
+  return normalizeAdminPortalRoleType(role) ?? resolveAppRole(role);
 };
 
 export const isAdminPortalRole = (role: unknown) => {
@@ -107,6 +106,7 @@ export const roleSupportsTotp = (role: unknown) => {
     isAdminPortalRole(role) ||
     resolved === "client" ||
     resolved === "hiring_manager" ||
+    resolved === "assessor" ||
     resolved === "candidate"
   );
 };
@@ -133,6 +133,7 @@ export const inferDevSeededRole = (email?: string | null): AppRole | AdminPortal
   return DEV_SEEDED_ROLE_BY_EMAIL[email.trim().toLowerCase()] ?? null;
 };
 
+/** Where a role starts. A role this website doesn't know has to sign in again. */
 export const routeForRole = (role: unknown): string => {
   if (isRestrictedAdminRoleType(role)) {
     return "/profile";
@@ -141,16 +142,17 @@ export const routeForRole = (role: unknown): string => {
     return "/admin";
   }
 
-  const normalized = normalizeRole(role);
-
-  switch (normalized) {
+  switch (resolveAppRole(role)) {
     case "hiring_manager":
       return "/hiring-manager-dashboard";
+    case "assessor":
+      return "/assessor-dashboard";
     case "client":
       return "/client-dashboard";
     case "candidate":
-    default:
       return "/candidate-dashboard/";
+    default:
+      return "/auth/login";
   }
 };
 

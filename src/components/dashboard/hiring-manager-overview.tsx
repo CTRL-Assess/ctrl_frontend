@@ -33,7 +33,6 @@ import {
 } from "@/components/dashboard/portal/portal-design-tokens";
 import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
 import { HiringManagerCommandWorkspace } from "@/components/dashboard/hiring-manager-command-workspace";
-import { isArchivedCampaign } from "@/lib/hiring-manager/campaign-session-approval";
 import {
   PortalSkeletonRegion,
   SessionQueueCardSkeleton,
@@ -44,7 +43,7 @@ import { formatPortalLastRefresh } from "@/lib/hiring-manager/format-portal-last
 
 export function HiringManagerOverview() {
   const {
-    campaigns: allCampaigns,
+    campaigns,
     campaignDetails,
     sessions,
     loading: isRefreshing,
@@ -52,19 +51,15 @@ export function HiringManagerOverview() {
     lastRefreshAt,
     loadOverview,
   } = useHiringManagerPortal();
-  const campaigns = useMemo(
-    () => allCampaigns.filter((campaign) => !isArchivedCampaign(campaign)),
-    [allCampaigns]
-  );
   // Placeholders only before the first response; refreshes keep the content.
   const isFirstLoad =
-    isRefreshing && lastRefreshAt === null && allCampaigns.length === 0;
+    isRefreshing && lastRefreshAt === null && campaigns.length === 0;
 
   const metrics = useMemo(() => {
     const liveSessions = sessions.filter((session) => session.status === "Live").length;
     const upcomingSessions = sessions.filter((session) => session.status === "Upcoming").length;
     const joinedCandidates = sessions.reduce((total, session) => total + session.candidateCount, 0);
-    const pendingApprovals = campaigns.filter((campaign) => campaign.approvalStatus === "Pending approval").length;
+    const drafts = campaigns.filter((campaign) => campaign.status === "Draft").length;
     const completedCandidates = campaignDetails.reduce(
       (total, campaign) =>
         total +
@@ -78,7 +73,7 @@ export function HiringManagerOverview() {
       liveSessions,
       upcomingSessions,
       joinedCandidates,
-      pendingApprovals,
+      drafts,
       completedCandidates,
     };
   }, [campaignDetails, campaigns, sessions]);
@@ -87,9 +82,9 @@ export function HiringManagerOverview() {
     () =>
       [...campaigns]
         .sort((a, b) => {
-          const aPending = a.approvalStatus === "Pending approval" ? 0 : 1;
-          const bPending = b.approvalStatus === "Pending approval" ? 0 : 1;
-          return aPending - bPending || a.name.localeCompare(b.name);
+          const aDraft = a.status === "Draft" ? 0 : 1;
+          const bDraft = b.status === "Draft" ? 0 : 1;
+          return aDraft - bDraft || a.name.localeCompare(b.name);
         })
         .slice(0, 3),
     [campaigns]
@@ -148,10 +143,10 @@ export function HiringManagerOverview() {
           icon={Users}
         />
         <PortalStatTile
-          label="Pending approvals"
-          value={metrics.pendingApprovals}
+          label="Drafts"
+          value={metrics.drafts}
           loading={isRefreshing && campaigns.length === 0}
-          detail="Campaigns waiting on client review"
+          detail="Campaigns not live yet"
           icon={ClipboardList}
         />
       </div>
@@ -242,7 +237,7 @@ export function HiringManagerOverview() {
           items={priorityCampaigns.map((campaign) => ({
             id: campaign.id,
             title: campaign.name,
-            detail: `${campaign.role} · ${campaign.candidateCount} candidates · ${campaign.approvalStatus || campaign.status}`,
+            detail: `${campaign.role} · ${campaign.candidateCount} candidates · ${campaign.status}`,
             href: `/hiring-manager-dashboard/campaigns/${campaign.id}`,
             meta: campaign.nextMilestone,
             actionLabel: "Open",

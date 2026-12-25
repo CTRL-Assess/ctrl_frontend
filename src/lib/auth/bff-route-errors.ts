@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readableLockMessage } from "@/lib/commercial-lock";
 
 export class BffAuthError extends Error {
   status: number;
@@ -17,8 +18,10 @@ export function handleBffRouteError(error: unknown, fallbackMessage = "Request f
 
   const upstreamStatus = getUpstreamErrorStatus(error);
   if (upstreamStatus) {
-    const message = error instanceof Error ? error.message : fallbackMessage;
-    return NextResponse.json({ error: message }, { status: upstreamStatus });
+    return NextResponse.json(
+      { error: upstreamMessage(error) ?? fallbackMessage },
+      { status: upstreamStatus },
+    );
   }
 
   const message = error instanceof Error ? error.message : fallbackMessage;
@@ -30,6 +33,12 @@ export function handleBffRouteError(error: unknown, fallbackMessage = "Request f
         : 500;
 
   return NextResponse.json({ error: message }, { status });
+}
+
+/** The backend's wording for people, without the error's name in front. */
+function upstreamMessage(error: unknown): string | undefined {
+  if (!(error instanceof Error)) return undefined;
+  return readableLockMessage((error as { detail?: string }).detail ?? error.message);
 }
 
 function getUpstreamErrorStatus(error: unknown): number | null {

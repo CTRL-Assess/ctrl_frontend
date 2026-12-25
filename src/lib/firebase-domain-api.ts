@@ -7,6 +7,7 @@ import {
   type SubjectTokenSupplier,
 } from "google-auth-library";
 
+import type { AppRole, StaffRole } from "@/lib/auth/role-model";
 import { createCloudRunBffClient } from "@/lib/cloud-run-bff-client";
 import type {
   AdministratorBootstrapRequest,
@@ -23,11 +24,33 @@ import type {
   SessionJoinAccountResponse,
 } from "@/lib/firebase-provisioning-contracts";
 
+/** What someone is at a client. */
+export type MembershipRole =
+  | "client_owner"
+  | "client_admin"
+  | "hiring_manager"
+  | "assessor";
+
+/** One of the roles a member of staff holds. */
+export type FirebaseDomainRole = Readonly<{
+  /** Their membership's id, or "admin" for CTRL staff. */
+  id: string;
+  portalRole: StaffRole;
+  organizationId?: string;
+  /** Only sent to someone with more than one role. */
+  organizationName?: string;
+}>;
+
 export type FirebaseDomainUserContext = Readonly<{
   userId: string;
   firebaseUid: string;
   accountStatus: "active" | "suspended" | "closed";
-  portalRole: "candidate" | "hiring_manager" | "client" | "admin";
+  /** The role in use. Candidates have none, only `portalRole`. */
+  roleId?: string;
+  portalRole: AppRole;
+  membershipRole?: MembershipRole;
+  /** Every role they hold, including the one in use. */
+  roles?: readonly FirebaseDomainRole[];
   displayName?: string;
   email?: string;
   organizationId?: string;
@@ -36,6 +59,8 @@ export type FirebaseDomainUserContext = Readonly<{
     "super_admin" | "support_admin" | "billing_admin" | "operations_admin"
   >;
   secondFactorSatisfied?: boolean;
+  /** What a client user can open. Only sent for clients. */
+  clientAreas?: readonly string[];
   permissions: readonly string[];
 }>;
 
@@ -194,12 +219,16 @@ function getIdentityTokenProvider(
   return provider;
 }
 
-export function createFirebaseDomainApi(
-  environment = getFirebaseDomainEnvironment(),
-) {
+/**
+ * `role` is the id of the role in use. Routes for signed-in people get a client
+ * that already has it from `requireFirebaseSession`.
+ */
+export function createFirebaseDomainApi(options: { role?: string } = {}) {
+  const environment = getFirebaseDomainEnvironment();
   const transport = createCloudRunBffClient({
     baseUrl: environment.baseUrl,
     getIdentityToken: getIdentityTokenProvider(environment),
+    role: options.role,
   });
 
   return {

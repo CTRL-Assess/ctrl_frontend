@@ -1,10 +1,13 @@
+import type { HiringStepRecord } from "@/lib/hiring-steps";
+import type { InterviewProgress, ManagerInterview } from "@/types/interview.types";
+
 export type HiringManagerCampaignListItem = {
   id: string;
   documentId?: string;
   name: string;
   role: string;
-  status: "Live" | "Configured" | "Draft" | "Closed" | "Archived";
-  approvalStatus?: "Pending approval" | "Approved" | "Rejected";
+  /** Archived means deleted: hidden from every list. */
+  status: "Draft" | "Live" | "Archived";
   deliveryMode: "In-person" | "Remote" | "Hybrid";
   candidateCount: number;
   sessions: number;
@@ -12,6 +15,50 @@ export type HiringManagerCampaignListItem = {
   assessmentSettings?: Record<string, unknown> | null;
   resolvedStackSummary?: HiringManagerResolvedStackSummary | null;
   nextMilestone: string;
+  /** Helpers can't delete the campaign or choose helpers. */
+  access?: "owner" | "helper" | null;
+};
+
+export type HiringManagerCampaignTeamMember = {
+  membershipId: string;
+  name: string;
+  email: string;
+};
+
+export type HiringManagerCampaignTeam = {
+  access: "owner" | "helper";
+  /** Null if the owner has left and nobody has taken over yet. */
+  owner: HiringManagerCampaignTeamMember | null;
+  helpers: HiringManagerCampaignTeamMember[];
+  /** Who the owner could add. Empty for helpers. */
+  available: HiringManagerCampaignTeamMember[];
+  /** Null until CTRL switches interviews on for this client. */
+  interviews?: CampaignInterviews | null;
+};
+
+export type CampaignAssessor = {
+  id: string;
+  /** Who they are on an interview. Null until they accept their invitation. */
+  membershipId: string | null;
+  /** Null until they accept their invitation. */
+  name: string | null;
+  email: string;
+  status: "active" | "invited" | "expired";
+};
+
+export type CampaignInterviews = {
+  assessors: CampaignAssessor[];
+  /** The client's other assessors, who can be added without an invitation. */
+  available: { name: string; email: string }[];
+};
+
+export type AddedCampaignAssessor = {
+  /** `invited`: they haven't accepted an invitation yet. */
+  outcome: "added" | "invited";
+  /** False if they were already on the campaign. */
+  changed: boolean;
+  /** Set only when an invitation was sent just now. */
+  inviteAcceptUrl: string | null;
 };
 
 export type HiringManagerAssessmentResult = {
@@ -78,15 +125,34 @@ export type HiringManagerSessionListItem = {
   }>;
 };
 
+export type HiringManagerRejectionEmail = {
+  sentAt: string;
+  status: "sending" | "sent" | "failed";
+};
+
 export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
   /** Display string ("05 Nov 2026, 09:00"); see startsOn for comparisons. */
   startDate: string;
   /** Raw ISO campaign start; sessions cannot be scheduled before its day. */
   startsOn?: string | null;
   endDate: string;
+  /** Raw ISO campaign end, or null when it runs until it's deleted. */
+  endsOn?: string | null;
   location: string;
+  /** The saved location, or null when none is set. */
+  site?: string | null;
+  /** How many candidates the hiring manager expects. */
+  expectedCandidates?: number;
+  /** Invited or part way through. */
+  unfinishedCandidates?: number;
+  /** Someone has started, so assessments and weights can't change. */
+  assessmentsLocked?: boolean;
+  /** The release each assessment uses, by assessment. */
+  assessmentReleaseIds?: Record<string, string>;
   linkedAssessmentSlugs: string[];
   assessmentSessions: HiringManagerSessionListItem[];
+  /** Had joined, and have since been deleted for being too old. */
+  deletedCandidates?: number;
   joinedCandidates: Array<{
     id: string;
     name: string;
@@ -94,9 +160,13 @@ export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
     status?: string;
     inviteStatus?: "invited" | "registered" | "started" | null;
     hmDecision?: "pending" | "approved" | "rejected" | null;
+    /** Null while a rejected candidate hasn't been told. */
+    rejectionEmail?: HiringManagerRejectionEmail | null;
     sharedCandidateDocumentId?: string | null;
-    clientReviewStatus?: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected" | null;
-    clientReviewStatusChangedAt?: string | null;
+    /** Where recruitment is with them, once they were passed on. */
+    hiring?: HiringStepRecord | null;
+    /** Null until they're sent to interview. */
+    interview?: InterviewProgress | null;
     sessionName?: string;
     campaignId?: string;
     campaignName?: string;
@@ -146,6 +216,10 @@ export type HiringManagerCandidateReport = {
   hmDecisionAt?: string | null;
   hmDecisionNote?: string | null;
   sharedCandidateDocumentId?: string | null;
-  clientReviewStatus?: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected" | null;
-  clientReviewStatusChangedAt?: string | null;
+  /** Where recruitment is with them, once they were passed on. */
+  hiring?: HiringStepRecord | null;
+  /** Whether anyone at the client can see candidates who are passed on. */
+  hasRecruitment?: boolean;
+  /** Oldest first. Null until CTRL switches interviews on for this client. */
+  interviews?: ManagerInterview[] | null;
 };

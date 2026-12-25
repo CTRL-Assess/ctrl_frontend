@@ -1,12 +1,6 @@
-import type { HiringManagerCampaignListItem } from "@/types/hiring-manager.types";
-
-export type ClientCampaignApprovalItem = HiringManagerCampaignListItem & {
-  createdAt?: string;
-  createdBy: string;
-  approvalNote?: string | null;
-  /** Delivery stage worded for the client; `status` keeps the HM workflow term. */
-  clientStage: "Not started" | "Running" | "Archived";
-};
+import type { AgreementReason } from "@/lib/agreement";
+import type { ClientArea } from "@/lib/client/areas";
+import type { HiringStepRecord } from "@/lib/hiring-steps";
 
 export type ClientContract = {
   documentId?: string;
@@ -23,52 +17,33 @@ export type ClientDashboardSummary = {
   client?: {
     documentId?: string;
     name?: string;
-    campaignApprovalMode?: "auto_approve" | "require_approval";
     features?: Record<string, unknown> | null;
     stripeCustomerId?: string | null;
     stripeSubscriptionId?: string | null;
   };
+  /** Null without Team access. */
   seats: {
     limit: number;
     used: number;
     available: number;
-  };
-  availableAccessCodes: number;
-  candidatesPendingReview: number;
-  campaignsPendingApproval: number;
+  } | null;
+  /** Final candidates nobody has picked up. Null without Final candidates. */
+  candidatesToPickUp: number | null;
   activeContract?: ClientContract | null;
 };
 
+/** Someone a hiring manager passed on. */
 export type ClientSharedCandidate = {
   documentId: string;
-  reviewStatus: "pending_review" | "reviewed" | "progressed" | "hired" | "rejected";
-  sharedAt?: string | null;
-  reviewStatusChangedAt?: string | null;
   candidateName: string;
-  candidateEmail?: string;
-  hiringManagerName: string;
+  candidateEmail: string;
   campaignName: string;
   role: string;
+  /** Oldest first. The last one is where they are now, and there's always one. */
+  steps: HiringStepRecord[];
 };
 
-export type ClientCampaignWorkspace = ClientCampaignApprovalItem & {
-  startDate?: string | null;
-  endDate?: string | null;
-  location?: string | null;
-  vacancyCount?: number | null;
-  sessionsDetail: Array<{
-    documentId: string;
-    name: string;
-    sessionStatus: string;
-    startsAt?: string | null;
-    location?: string | null;
-    mode?: string;
-    candidateLimit?: number;
-  }>;
-  sharedCandidates: ClientSharedCandidate[];
-};
-
-export type ClientOutreachTemplateKey = "inperson" | "phone";
+export type ClientOutreachTemplateKey = "inperson" | "phone" | "not_proceeding";
 
 export type ClientOutreachTemplatePrefill = {
   subject: string;
@@ -99,25 +74,44 @@ export type ClientHiringManagerSeat = {
   email: string;
   status: "active" | "previous";
   createdAt?: string;
+  seatId?: string | null;
   seatNumber?: number | null;
   seatLabel?: string | null;
   accessCodeDocumentId?: string | null;
-  candidatesOnboarded: number;
-  campaigns: Array<{
-    documentId: string;
-    name: string;
-    jobRole: string;
-    campaignStatus: string;
-    approvalStatus: string;
-    candidatesOnboarded: number;
-  }>;
+  /** For someone who has left: the ones still waiting for a new owner. */
+  openCampaigns: number;
+};
+
+/** Who is signed in to the client portal, and what they can open. */
+export type ClientAccess = {
+  membershipId: string;
+  isOwner: boolean;
+  areas: ClientArea[];
+};
+
+/** Someone at the client, or someone invited who hasn't joined yet. */
+export type ClientPerson = {
+  /** Of the invitation, for someone who hasn't joined yet. */
+  id: string;
+  name: string;
+  email: string;
+  invited: boolean;
+  /** Their invitation ran out before they used it. */
+  expired: boolean;
+};
+
+export type ClientPortalUser = ClientPerson & {
+  isOwner: boolean;
+  areas: ClientArea[];
 };
 
 export type ClientOverviewData = {
   summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignApprovalItem[];
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
+  portalUsers: ClientPortalUser[];
+  /** Who interviews candidates. Hiring managers add them, campaign by campaign. */
+  assessors: ClientPerson[];
 };
 
 export type ClientAuditLog = {
@@ -157,14 +151,7 @@ export type BackendClientEntitlements = {
     tier?: string;
     minimumContractedSeats?: number;
     founderDiscountPercent?: number | null;
-    assessmentDataRetentionMonths?: number | null;
-    effectiveAssessmentDataRetentionMonths?: number;
   } | null;
-  dataRetention?: {
-    platformDefaultMonths: number;
-    effectiveMonths: number;
-    contractConfiguredMonths: number | null;
-  };
   platformFeatures: Record<string, boolean>;
   deliveryFeatures?: Record<string, boolean>;
   defaultAssessments: Array<{
@@ -190,6 +177,8 @@ export type BackendClientEntitlements = {
     entitlementTier?: "core" | "premium" | string;
   }>;
   canRequestUpgrades: boolean;
+  /** Whether the agreement with CTRL is waiting to be accepted, and why. */
+  agreementNeeded: AgreementReason | null;
   lockState?: {
     operational: boolean;
     reason: string | null;

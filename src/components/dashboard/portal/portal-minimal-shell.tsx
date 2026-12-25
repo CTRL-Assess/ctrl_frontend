@@ -15,6 +15,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PortalClock } from "@/components/dashboard/portal/portal-clock";
 import { PortalMfaNudge } from "@/components/dashboard/portal/portal-mfa-nudge";
+import {
+  PortalRoleSwitcher,
+  useLeaveOnRoleChange,
+} from "@/components/dashboard/portal/portal-role-switcher";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
@@ -43,6 +47,7 @@ function PortalMinimalHeader({
   resetAccessibilitySettings: () => void;
 }) {
   const { user, logout } = useAuth();
+  useLeaveOnRoleChange();
   const displayName = formatPortalUserLabel(user);
 
   return (
@@ -99,6 +104,7 @@ function PortalMinimalHeader({
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {user?.hasSeveralRoles ? <PortalRoleSwitcher /> : null}
             <DropdownMenuItem asChild>
               <Link href="/profile" className="flex cursor-pointer items-center">
                 <UserCircle className="mr-2 h-4 w-4" aria-hidden="true" />

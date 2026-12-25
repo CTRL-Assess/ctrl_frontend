@@ -70,6 +70,7 @@ import {
   type HiringManagerSessionListItem,
 } from "@/services/hiring-manager-portal-client.service";
 
+import { isLiveCampaign } from "@/lib/hiring-manager/campaign-status";
 import { getHmSessionDisplayName } from "@/lib/hiring-manager/session-display";
 import { formatPortalLastRefresh } from "@/lib/hiring-manager/format-portal-last-refresh";
 import { copySessionJoinLink } from "@/lib/copy-share-links";
@@ -87,10 +88,7 @@ export function HiringManagerSessionsList() {
   const campaigns = useMemo(
     () =>
       allCampaigns.filter(
-        (campaign) =>
-          campaign.documentId &&
-          campaign.approvalStatus !== "Pending approval" &&
-          campaign.approvalStatus !== "Rejected"
+        (campaign) => campaign.documentId && isLiveCampaign(campaign)
       ),
     [allCampaigns]
   );

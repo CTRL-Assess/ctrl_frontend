@@ -59,8 +59,14 @@ function validateCreatePayload(
   ) {
     return { valid: false, error: "Expected candidates must be at least 1" };
   }
-  if (!Array.isArray(data.assessmentDocumentIds) || data.assessmentDocumentIds.length === 0) {
-    return { valid: false, error: "Select at least one assessment" };
+  if (!Array.isArray(data.assessmentDocumentIds)) {
+    return { valid: false, error: "Assessments must be a list" };
+  }
+  if (data.assessmentDocumentIds.length === 0) {
+    // A draft can be saved before its assessments are chosen.
+    return data.goLive
+      ? { valid: false, error: "Select at least one assessment" }
+      : { valid: true, data: data as HiringManagerCampaignCreateInput };
   }
   if (
     data.assessmentSettings !== undefined &&
@@ -135,6 +141,8 @@ type HiringManagerCampaignCreateInput = {
   bypassEmailConfirmation?: boolean;
   assessmentDocumentIds: string[];
   assessmentSettings?: Record<string, unknown>;
+  /** False or missing saves a draft. */
+  goLive?: boolean;
 };
 export async function GET(request: NextRequest) {
   try {
@@ -149,7 +157,9 @@ export async function GET(request: NextRequest) {
 
     const result = await recruitment.listCampaigns(context.organizationId);
     return NextResponse.json({
-      data: result.items.map((campaign) => toHiringManagerCampaign(campaign)),
+      data: result.items
+        .filter((campaign) => campaign.status !== "closed")
+        .map((campaign) => toHiringManagerCampaign(campaign)),
     });
   } catch (error) {
     return handleBffRouteError(error, "Campaigns could not be loaded");
@@ -180,7 +190,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    const payload = validation.data;
+    const { goLive, ...payload } = validation.data;
     const operationKey = recruitmentIdempotencyKey(
       "campaign:create",
       context.userId,
@@ -208,7 +218,10 @@ export async function POST(request: NextRequest) {
       idempotencyKey: operationKey,
     });
 
-    const catalogue = await recruitment.listAssessmentCatalogue();
+    const catalogue =
+      payload.assessmentDocumentIds.length > 0
+        ? await recruitment.listAssessmentCatalogue()
+        : [];
     const assessments = payload.assessmentDocumentIds.map((selectedId) => {
       const item = catalogue.find(
         (candidate) =>
@@ -253,15 +266,33 @@ export async function POST(request: NextRequest) {
       typeof result.version === "number"
         ? result.version
         : (await recruitment.getCampaign(result.campaignId)).campaign.version;
-    await recruitment.replaceAssessmentStack(result.campaignId, {
-      expectedVersion: createdVersion,
-      assessments,
-      idempotencyKey: recruitmentIdempotencyKey(
-        "campaign:assessment-stack",
-        context.userId,
-        { campaignId: result.campaignId, assessments },
-      ),
-    });
+    if (assessments.length > 0) {
+      const { version } = await recruitment.replaceAssessmentStack(result.campaignId, {
+        expectedVersion: createdVersion,
+        assessments,
+        idempotencyKey: recruitmentIdempotencyKey(
+          "campaign:assessment-stack",
+          context.userId,
+          { campaignId: result.campaignId, assessments },
+        ),
+      });
+      if (goLive) {
+        // The campaign is saved by now, so a refusal leaves a draft the hiring
+        // manager can put live later. Its status tells the page which it is.
+        await recruitment
+          .goLive(result.campaignId, {
+            expectedVersion: version,
+            idempotencyKey: recruitmentIdempotencyKey(
+              "campaign:go-live",
+              context.userId,
+              { campaignId: result.campaignId, version },
+            ),
+          })
+          .catch((error: unknown) =>
+            console.error("[POST /campaigns] Saved but could not go live", error),
+          );
+      }
+    }
     const workspace = await recruitment.getCampaign(result.campaignId);
     return NextResponse.json(
       { data: { campaign: toHiringManagerCampaign(workspace.campaign, workspace) } },

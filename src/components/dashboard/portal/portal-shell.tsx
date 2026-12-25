@@ -10,6 +10,10 @@ import { AccessibilityDropdown } from "@/components/accessibility/accessibility-
 import { PortalBreadcrumbs, type PortalBreadcrumb } from "@/components/dashboard/portal/portal-ui";
 import { PortalEqualityNudge } from "@/components/dashboard/portal/portal-equality-nudge";
 import { PortalMfaNudge } from "@/components/dashboard/portal/portal-mfa-nudge";
+import {
+  PortalRoleSwitcher,
+  useLeaveOnRoleChange,
+} from "@/components/dashboard/portal/portal-role-switcher";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -93,6 +97,7 @@ function PortalHeaderBar({
   compactNavItems?: PortalNavItem[];
 }) {
   const { user, logout } = useAuth();
+  useLeaveOnRoleChange();
   const pathname = usePathname();
   const displayName = formatPortalUserLabel(user);
 
@@ -175,6 +180,7 @@ function PortalHeaderBar({
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {user?.hasSeveralRoles ? <PortalRoleSwitcher /> : null}
             <DropdownMenuItem asChild>
               <Link href="/profile" className="flex cursor-pointer items-center">
                 <UserCircle className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -312,6 +318,8 @@ export function PortalShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  // So someone who works for two clients can see which one they're in.
+  const roleOrganizationName = useAuth().user?.roleOrganizationName;
   const [breadcrumbDetail, setBreadcrumbDetail] = useState<{
     pathname: string;
     label: string;
@@ -368,6 +376,11 @@ export function PortalShell({
                       <span className="block text-xs font-medium text-muted-foreground">
                         {brandSubtitle}
                       </span>
+                      {roleOrganizationName ? (
+                        <span className="block break-words text-xs text-muted-foreground">
+                          {roleOrganizationName}
+                        </span>
+                      ) : null}
                     </span>
                   </Link>
                 </SidebarHeader>

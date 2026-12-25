@@ -1,12 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ClientArea } from "@/lib/client/areas";
+import { isCommercialLockMessage } from "@/lib/commercial-lock";
+import type { HiringStep, HiringStepRecord, NotProceedingReason } from "@/lib/hiring-steps";
 import type {
+  ClientAccess,
   ClientAccessCode,
-  ClientCampaignApprovalItem,
   ClientContract,
   ClientDashboardSummary,
   ClientHiringManagerSeat,
+  ClientOverviewData,
+  ClientPerson,
+  ClientPortalUser,
   ClientSharedCandidate,
 } from "@/types/client-portal";
 import type {
@@ -17,10 +23,8 @@ import type { BackendClientEntitlements } from "@/types/client-portal";
 import {
   fetchPortalJson,
   invalidatePortalCache,
-  isCommercialLockMessage,
   PORTAL_CACHE_TTL_MS,
 } from "@/lib/portal-fetch-cache";
-import { getClientSharedCandidateReopenBffPath, getClientSharedCandidateStatusBffPath } from "@/lib/client-shared-candidate-routes";
 
 export type SeatSlot =
   | { type: "occupied"; label: string; seatNumber: number; manager: ClientHiringManagerSeat }
@@ -29,8 +33,15 @@ export type SeatSlot =
 export type ClientEntitlements = BackendClientEntitlements;
 
 type ClientPortalContextValue = {
+  /** Null until it has loaded. */
+  access: ClientAccess | null;
+  accessError: string | null;
+  loadAccess: (force?: boolean) => Promise<void>;
+  /** Whether they can open this. The backend checks every request itself. */
+  can: (area: ClientArea) => boolean;
+  portalUsers: ClientPortalUser[];
+  assessors: ClientPerson[];
   summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignApprovalItem[];
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
   sharedCandidates: ClientSharedCandidate[];
@@ -39,24 +50,20 @@ type ClientPortalContextValue = {
   upgradeRequests: ClientUpgradeRequestRecord[];
   loading: boolean;
   sharedLoading: boolean;
+  sharedError: string | null;
   entitlementsLoading: boolean;
   upgradeRequestsLoading: boolean;
-  reviewingId: string | null;
-  reviewingCandidateId: string | null;
   codeBusy: string | null;
   inviteBusy: string | null;
   releasingManagerId: string | null;
-  approvalModeBusy: boolean;
   submittingUpgrade: boolean;
   error: string | null;
   setError: (message: string | null) => void;
-  pendingCampaigns: ClientCampaignApprovalItem[];
   activeHiringManagers: ClientHiringManagerSeat[];
   previousHiringManagers: ClientHiringManagerSeat[];
-  pendingSharedCandidates: ClientSharedCandidate[];
   seatSlots: SeatSlot[];
   loadOverview: (force?: boolean) => Promise<void>;
-  loadSharedCandidates: (reviewStatus?: string, force?: boolean) => Promise<void>;
+  loadSharedCandidates: (force?: boolean) => Promise<void>;
   loadEntitlements: (force?: boolean) => Promise<void>;
   loadUpgradeRequests: (force?: boolean) => Promise<void>;
   markUpgradeRequestPaid: (billingRequestDocumentId: string) => void;
@@ -64,52 +71,96 @@ type ClientPortalContextValue = {
     payload: ClientUpgradeRequestPayload;
     priority?: "low" | "normal" | "high" | "urgent";
   }) => Promise<ClientUpgradeRequestRecord>;
-  reviewCampaign: (campaignId: string, decision: "approved" | "rejected") => Promise<void>;
-  updateSharedCandidateStatus: (
-    id: string,
-    reviewStatus: ClientSharedCandidate["reviewStatus"]
+  /** Throws if it fails. `reason` is only for someone who isn't proceeding. */
+  setHiringStep: (
+    candidate: ClientSharedCandidate,
+    step: HiringStep,
+    reason?: NotProceedingReason,
   ) => Promise<void>;
-  reopenSharedCandidateStatus: (id: string, reason: string) => Promise<void>;
   generateSeatCode: (seatLabel: string) => Promise<void>;
   refreshSeatCode: (seatLabel: string, refreshCodeDocumentId: string) => Promise<void>;
   sendSeatInvite: (
     seatLabel: string,
     email: string,
     accessCodeDocumentId?: string,
-  ) => Promise<{ inviteAcceptUrl: string | null }>;
-  releaseHiringManager: (manager: ClientHiringManagerSeat) => Promise<any>;
-  updateApprovalMode: (checked: boolean) => Promise<void>;
+    allowBothRoles?: boolean,
+  ) => Promise<SeatInviteResult>;
+  /** These throw if they fail. `bothRoles` means nothing was changed. */
+  invitePortalUser: (invite: PortalUserInvite) => Promise<SeatInviteResult>;
+  setPortalUserAreas: (
+    user: ClientPortalUser,
+    areas: readonly ClientArea[],
+    allowBothRoles?: boolean,
+  ) => Promise<BothRolesQuestion | null>;
+  /** Cancels the invitation of someone who hasn't joined yet. */
+  removePerson: (person: ClientPerson) => Promise<void>;
+  /** Gives their campaigns to `newOwner` first, if there is one. Throws if it fails. */
+  releaseHiringManager: (
+    manager: ClientHiringManagerSeat,
+    newOwner?: ClientHiringManagerSeat,
+  ) => Promise<void>;
+  /** Gives every campaign `from` still has to `to`. Throws if it fails. */
+  moveCampaigns: (
+    from: ClientHiringManagerSeat,
+    to: ClientHiringManagerSeat,
+  ) => Promise<void>;
   updateAutoRenew: (checked: boolean) => Promise<void>;
   autoRenewBusy: boolean;
   redirectToBillingPortal: () => Promise<void>;
 };
 
-export type ClientOverviewData = {
-  summary: ClientDashboardSummary | null;
-  campaigns: ClientCampaignApprovalItem[];
-  accessCodes: ClientAccessCode[];
-  hiringManagers: ClientHiringManagerSeat[];
-};
+/** One person would pass candidates on and receive them. The owner can allow it. */
+export type BothRolesQuestion = { canAllow: boolean };
+
+/** `bothRoles`: nothing was sent, and someone has to agree to it first. */
+export type SeatInviteResult =
+  | { inviteAcceptUrl: string | null; bothRoles?: undefined }
+  | { bothRoles: BothRolesQuestion };
+
+export type PortalUserInvite =
+  | { email: string; owner: true }
+  | {
+      email: string;
+      owner: false;
+      areas: readonly ClientArea[];
+      allowBothRoles?: boolean;
+    };
 
 const EMPTY_OVERVIEW: ClientOverviewData = {
   summary: null,
-  campaigns: [],
   accessCodes: [],
   hiringManagers: [],
+  portalUsers: [],
+  assessors: [],
 };
 
 export function invalidateClientOverviewCache() {
   invalidatePortalCache("client:dashboard");
 }
 
-function applyOverview(state: ClientOverviewData) {
-  return {
-    summary: state.summary,
-    campaigns: state.campaigns,
-    accessCodes: state.accessCodes,
-    hiringManagers: state.hiringManagers,
-    contract: state.summary?.activeContract ?? null,
+/** Sends a change. `both_roles` is a question for the owner, not a failure. */
+async function change(
+  url: string,
+  method: "POST" | "PUT" | "DELETE",
+  body: unknown,
+  problem: string,
+): Promise<SeatInviteResult> {
+  const response = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const answer = (await response.json().catch(() => ({}))) as {
+    data?: { inviteAcceptUrl?: string };
+    error?: string;
+    code?: string;
+    canAllow?: boolean;
   };
+  if (response.ok) return { inviteAcceptUrl: answer.data?.inviteAcceptUrl ?? null };
+  if (answer.code === "both_roles") {
+    return { bothRoles: { canAllow: answer.canAllow === true } };
+  }
+  throw new Error(answer.error || problem);
 }
 
 function parseSeatNumber(value: unknown): number | null {
@@ -134,8 +185,11 @@ async function fetchOverviewCached(force = false) {
 }
 
 export function useClientPortalState(): ClientPortalContextValue {
+  const [access, setAccess] = useState<ClientAccess | null>(null);
+  const [accessError, setAccessError] = useState<string | null>(null);
+  const [portalUsers, setPortalUsers] = useState<ClientPortalUser[]>([]);
+  const [assessors, setAssessors] = useState<ClientPerson[]>([]);
   const [summary, setSummary] = useState<ClientDashboardSummary | null>(null);
-  const [campaigns, setCampaigns] = useState<ClientCampaignApprovalItem[]>([]);
   const [accessCodes, setAccessCodes] = useState<ClientAccessCode[]>([]);
   const [hiringManagers, setHiringManagers] = useState<ClientHiringManagerSeat[]>([]);
   const [sharedCandidates, setSharedCandidates] = useState<ClientSharedCandidate[]>([]);
@@ -146,24 +200,17 @@ export function useClientPortalState(): ClientPortalContextValue {
   // Only the Candidates page reads this and it loads on mount, so start in the
   // loading state rather than flashing "No candidates yet" for a frame.
   const [sharedLoading, setSharedLoading] = useState(true);
+  const [sharedError, setSharedError] = useState<string | null>(null);
   const [entitlementsLoading, setEntitlementsLoading] = useState(false);
   const [upgradeRequestsLoading, setUpgradeRequestsLoading] = useState(false);
-  const [reviewingId, setReviewingId] = useState<string | null>(null);
-  const [reviewingCandidateId, setReviewingCandidateId] = useState<string | null>(null);
   const [codeBusy, setCodeBusy] = useState<string | null>(null);
   const [inviteBusy, setInviteBusy] = useState<string | null>(null);
   const [releasingManagerId, setReleasingManagerId] = useState<string | null>(null);
-  const [approvalModeBusy, setApprovalModeBusy] = useState(false);
   const [autoRenewBusy, setAutoRenewBusy] = useState(false);
   const [submittingUpgrade, setSubmittingUpgrade] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const entitlementsLoadIdRef = useRef(0);
   const upgradeRequestsLoadIdRef = useRef(0);
-
-  const pendingCampaigns = useMemo(
-    () => campaigns.filter((c) => c.approvalStatus === "Pending approval"),
-    [campaigns]
-  );
 
   const activeHiringManagers = useMemo(
     () => hiringManagers.filter((m) => m.status !== "previous"),
@@ -175,13 +222,8 @@ export function useClientPortalState(): ClientPortalContextValue {
     [hiringManagers]
   );
 
-  const pendingSharedCandidates = useMemo(
-    () => sharedCandidates.filter((c) => c.reviewStatus === "pending_review"),
-    [sharedCandidates]
-  );
-
   const seatSlots = useMemo<SeatSlot[]>(() => {
-    const limit = summary?.seats.limit ?? 0;
+    const limit = summary?.seats?.limit ?? 0;
     const managersBySeat = new Map<number, ClientHiringManagerSeat>();
     const codesBySeat = new Map<number, ClientAccessCode>();
 
@@ -205,18 +247,42 @@ export function useClientPortalState(): ClientPortalContextValue {
       const accessCode = codesBySeat.get(seatNumber);
       return { type: "empty", label, seatNumber, accessCode } as const;
     });
-  }, [accessCodes, activeHiringManagers, summary?.seats.limit]);
+  }, [accessCodes, activeHiringManagers, summary?.seats?.limit]);
+
+  const can = useCallback(
+    (area: ClientArea) => access?.areas.includes(area) ?? false,
+    [access],
+  );
+
+  const loadAccess = useCallback(async (force = false) => {
+    try {
+      setAccess(
+        await fetchPortalJson<ClientAccess | null>({
+          key: "client:access",
+          url: "/api/client/access",
+          fallback: null,
+          force,
+          minRefetchMs: 0,
+        }),
+      );
+      setAccessError(null);
+    } catch (problem) {
+      setAccessError(
+        problem instanceof Error ? problem.message : "Your access could not be loaded",
+      );
+    }
+  }, []);
 
   const loadOverview = useCallback(async (force = false) => {
     setLoading(true);
     try {
-      const overview = await fetchOverviewCached(force);
-      const next = applyOverview(overview);
+      const next = await fetchOverviewCached(force);
       setSummary(next.summary);
-      setCampaigns(next.campaigns);
       setAccessCodes(next.accessCodes);
       setHiringManagers(next.hiringManagers);
-      setContract(next.contract);
+      setPortalUsers(next.portalUsers);
+      setAssessors(next.assessors ?? []);
+      setContract(next.summary?.activeContract ?? null);
       setError(null);
     } catch (err) {
       const message =
@@ -232,22 +298,23 @@ export function useClientPortalState(): ClientPortalContextValue {
     }
   }, []);
 
-  const loadSharedCandidates = useCallback(async (reviewStatus?: string, force = false) => {
+  const loadSharedCandidates = useCallback(async (force = false) => {
     setSharedLoading(true);
-    const cacheKey = `client:shared:${reviewStatus ?? "all"}`;
-    const query = reviewStatus ? `?reviewStatus=${encodeURIComponent(reviewStatus)}` : "";
-
     try {
-      const data = await fetchPortalJson<ClientSharedCandidate[]>({
-        key: cacheKey,
-        url: `/api/client/shared-candidates${query}`,
-        fallback: [],
-        force,
-        allowEmpty: true,
-      });
-      setSharedCandidates(data);
-    } catch {
-      // Keep existing list — shared candidates are secondary data.
+      setSharedCandidates(
+        await fetchPortalJson<ClientSharedCandidate[]>({
+          key: "client:shared",
+          url: "/api/client/shared-candidates",
+          fallback: [],
+          force,
+          allowEmpty: true,
+        }),
+      );
+      setSharedError(null);
+    } catch (problem) {
+      setSharedError(
+        problem instanceof Error ? problem.message : "Candidates could not be loaded",
+      );
     } finally {
       setSharedLoading(false);
     }
@@ -311,83 +378,41 @@ export function useClientPortalState(): ClientPortalContextValue {
   }, []);
 
   useEffect(() => {
+    void loadAccess();
     void loadOverview(false);
-  }, [loadOverview]);
+  }, [loadAccess, loadOverview]);
 
-  const reviewCampaign = async (campaignId: string, decision: "approved" | "rejected") => {
-    setReviewingId(campaignId);
-    try {
-      const response = await fetch(`/api/client/campaign-approvals/${campaignId}/review`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({ decision }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Campaign could not be reviewed");
-      }
-      invalidateClientOverviewCache();
-      await loadOverview(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Campaign could not be reviewed");
-    } finally {
-      setReviewingId(null);
-    }
-  };
-
-  const updateSharedCandidateStatus = async (
-    id: string,
-    reviewStatus: ClientSharedCandidate["reviewStatus"]
+  const setHiringStep = async (
+    candidate: ClientSharedCandidate,
+    step: HiringStep,
+    reason?: NotProceedingReason,
   ) => {
-    setReviewingCandidateId(id);
-    try {
-      const response = await fetch(getClientSharedCandidateStatusBffPath(id), {
+    const response = await fetch(
+      `/api/client/shared-candidates/${encodeURIComponent(candidate.documentId)}/step`,
+      {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({ reviewStatus }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Review status could not be updated");
-      }
-      invalidatePortalCache("client:shared:all");
-      await Promise.all([loadSharedCandidates(undefined, true), loadOverview(true)]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Review status could not be updated");
-    } finally {
-      setReviewingCandidateId(null);
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ step, reason }),
+      },
+    );
+    const body = (await response.json().catch(() => ({}))) as {
+      data?: { steps: HiringStepRecord[] };
+      error?: string;
+    };
+    invalidatePortalCache("client:shared");
+    if (!response.ok || !body.data) {
+      // A colleague may have moved them, or the hiring manager taken them back.
+      void loadSharedCandidates(true);
+      throw new Error(body.error || "That could not be saved");
     }
-  };
-
-  const reopenSharedCandidateStatus = async (id: string, reason: string) => {
-    setReviewingCandidateId(id);
-    try {
-      const response = await fetch(getClientSharedCandidateReopenBffPath(id), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({ reason }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Candidate outcome could not be reopened");
-      }
-      invalidatePortalCache("client:shared:all");
-      await Promise.all([loadSharedCandidates(undefined, true), loadOverview(true)]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Candidate outcome could not be reopened");
-      throw err;
-    } finally {
-      setReviewingCandidateId(null);
-    }
+    const { steps } = body.data;
+    setSharedCandidates((current) =>
+      current.map((item) =>
+        item.documentId === candidate.documentId ? { ...item, steps } : item,
+      ),
+    );
+    // The overview counts who hasn't been picked up.
+    void loadOverview(true);
   };
 
   const generateSeatCode = async (seatLabel: string) => {
@@ -435,86 +460,114 @@ export function useClientPortalState(): ClientPortalContextValue {
   const sendSeatInvite = async (
     seatLabel: string,
     email: string,
-    accessCodeDocumentId?: string
-  ) => {
+    accessCodeDocumentId?: string,
+    allowBothRoles?: boolean,
+  ): Promise<SeatInviteResult> => {
     setInviteBusy(seatLabel);
     try {
-      const response = await fetch("/api/client/hiring-managers/invite", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const result = await change(
+        "/api/client/hiring-managers/invite",
+        "POST",
+        {
           email,
           accessCodeDocumentId,
           seatLabel,
           seatNumber: parseSeatNumber(seatLabel),
-        }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Invite could not be sent");
-      }
-      const body = (await response.json().catch(() => ({}))) as {
-        data?: { inviteAcceptUrl?: string; inviteUrl?: string };
-      };
-      invalidateClientOverviewCache();
-      await loadOverview(true);
-      return {
-        inviteAcceptUrl:
-          body.data?.inviteAcceptUrl ?? body.data?.inviteUrl ?? null,
-      };
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Invite could not be sent");
-      throw err;
+          allowBothRoles,
+        },
+        "Invite could not be sent",
+      );
+      if (!result.bothRoles) await reloadOverview();
+      return result;
     } finally {
       setInviteBusy(null);
     }
   };
 
-  const releaseHiringManager = async (manager: ClientHiringManagerSeat) => {
-    setReleasingManagerId(manager.documentId);
-    try {
-      const response = await fetch(`/api/client/hiring-managers/${manager.documentId}/release`, {
-        method: "POST",
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Hiring manager could not be released");
-      }
-      const data = await response.json();
-      invalidateClientOverviewCache();
-      await loadOverview(true);
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Hiring manager could not be released");
-    } finally {
-      setReleasingManagerId(null);
-    }
+  const reloadOverview = async () => {
+    invalidateClientOverviewCache();
+    await loadOverview(true);
   };
 
-  const updateApprovalMode = async (checked: boolean) => {
-    setApprovalModeBusy(true);
-    try {
-      const clientDocumentId = summary?.client?.documentId;
-      if (!clientDocumentId) {
-        throw new Error("Client account could not be resolved");
-      }
+  const invitePortalUser = async (invite: PortalUserInvite) => {
+    const result = await change(
+      "/api/client/users",
+      "POST",
+      invite,
+      "The invitation could not be sent",
+    );
+    if (!result.bothRoles) await reloadOverview();
+    return result;
+  };
 
-      const mode = checked ? "auto_approve" : "require_approval";
-      const response = await fetch("/api/client/approval-mode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, clientDocumentId }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Approval mode could not be updated");
-      }
+  const setPortalUserAreas = async (
+    user: ClientPortalUser,
+    areas: readonly ClientArea[],
+    allowBothRoles?: boolean,
+  ) => {
+    const { bothRoles } = await change(
+      `/api/client/users/${user.id}`,
+      "PUT",
+      { areas, allowBothRoles },
+      "Their access could not be changed",
+    );
+    if (bothRoles) return bothRoles;
+    await Promise.all([
+      reloadOverview(),
+      user.id === access?.membershipId ? loadAccess(true) : null,
+    ]);
+    return null;
+  };
+
+  const removePerson = async (person: ClientPerson) => {
+    await change(
+      `/api/client/users/${person.invited ? "invitations/" : ""}${person.id}`,
+      "DELETE",
+      undefined,
+      person.invited ? "The invitation could not be cancelled" : "They could not be removed",
+    );
+    await reloadOverview();
+  };
+
+  const giveCampaigns = async (
+    from: ClientHiringManagerSeat,
+    to: ClientHiringManagerSeat,
+  ) => {
+    await change(
+      `/api/client/seats/${from.seatId}/move-campaigns`,
+      "POST",
+      { toSeatId: to.seatId },
+      "The campaigns could not be moved",
+    );
+    invalidateClientOverviewCache();
+  };
+
+  const moveCampaigns = async (
+    from: ClientHiringManagerSeat,
+    to: ClientHiringManagerSeat,
+  ) => {
+    await giveCampaigns(from, to);
+    await loadOverview(true);
+  };
+
+  const releaseHiringManager = async (
+    manager: ClientHiringManagerSeat,
+    newOwner?: ClientHiringManagerSeat,
+  ) => {
+    setReleasingManagerId(manager.documentId);
+    try {
+      // Campaigns first: if that fails, nothing about the person has changed.
+      if (newOwner) await giveCampaigns(manager, newOwner);
+      await change(
+        `/api/client/hiring-managers/${manager.documentId}/release`,
+        "POST",
+        {},
+        "Hiring manager could not be released",
+      );
       invalidateClientOverviewCache();
-      await loadOverview(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Approval mode could not be updated");
     } finally {
-      setApprovalModeBusy(false);
+      setReleasingManagerId(null);
+      await loadOverview(true);
     }
   };
 
@@ -594,8 +647,13 @@ export function useClientPortalState(): ClientPortalContextValue {
   };
 
   return {
+    access,
+    accessError,
+    loadAccess,
+    can,
+    portalUsers,
+    assessors,
     summary,
-    campaigns,
     accessCodes,
     hiringManagers,
     sharedCandidates,
@@ -604,21 +662,17 @@ export function useClientPortalState(): ClientPortalContextValue {
     upgradeRequests,
     loading,
     sharedLoading,
+    sharedError,
     entitlementsLoading,
     upgradeRequestsLoading,
-    reviewingId,
-    reviewingCandidateId,
     codeBusy,
     inviteBusy,
     releasingManagerId,
-    approvalModeBusy,
     submittingUpgrade,
     error,
     setError,
-    pendingCampaigns,
     activeHiringManagers,
     previousHiringManagers,
-    pendingSharedCandidates,
     seatSlots,
     loadOverview,
     loadSharedCandidates,
@@ -626,14 +680,15 @@ export function useClientPortalState(): ClientPortalContextValue {
     loadUpgradeRequests,
     markUpgradeRequestPaid,
     submitUpgradeRequest,
-    reviewCampaign,
-    updateSharedCandidateStatus,
-    reopenSharedCandidateStatus,
+    setHiringStep,
     generateSeatCode,
     refreshSeatCode,
     sendSeatInvite,
+    invitePortalUser,
+    setPortalUserAreas,
+    removePerson,
     releaseHiringManager,
-    updateApprovalMode,
+    moveCampaigns,
     updateAutoRenew,
     autoRenewBusy,
     redirectToBillingPortal,

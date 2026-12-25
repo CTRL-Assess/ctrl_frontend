@@ -18,12 +18,18 @@ export type HiringManagerOverviewData = {
   campaigns: HiringManagerCampaignListItem[];
   campaignDetails: HiringManagerCampaignDetail[];
   sessions: HiringManagerSessionListItem[];
+  /** Whether anyone at the client can see candidates who are passed on. */
+  hasRecruitment: boolean;
+  /** Whether CTRL has switched interviews on for this client. */
+  interviewsOn: boolean;
 };
 
 const EMPTY_OVERVIEW: HiringManagerOverviewData = {
   campaigns: [],
   campaignDetails: [],
   sessions: [],
+  hasRecruitment: true,
+  interviewsOn: false,
 };
 
 export const HM_OVERVIEW_CACHE_KEY = "hm:overview";
@@ -38,7 +44,6 @@ async function fetchOverviewCached(force = false) {
     url: "/api/hiring-manager/overview",
     fallback: EMPTY_OVERVIEW,
     force,
-    allowEmpty: true,
     transform: (body) => {
       const record = body as { data?: HiringManagerOverviewData };
       return record.data ?? EMPTY_OVERVIEW;
@@ -88,6 +93,8 @@ export function useHiringManagerPortal() {
     campaigns: overview.campaigns,
     campaignDetails: overview.campaignDetails,
     sessions: overview.sessions,
+    hasRecruitment: overview.hasRecruitment,
+    interviewsOn: overview.interviewsOn,
     loading,
     error,
     lastRefreshAt,

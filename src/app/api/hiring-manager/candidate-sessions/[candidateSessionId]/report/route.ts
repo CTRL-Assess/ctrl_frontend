@@ -7,7 +7,9 @@ import { requireFirebaseRecruitmentSession } from "@/lib/firebase-recruitment-bf
 import type { FirebaseAssignmentAssessmentReport } from "@/lib/hm-assessment-progress";
 import { buildAssignmentAssessmentReport } from "@/lib/hiring-manager/assignment-assessment-report";
 import { rejectRateLimitedPortalRead } from "@/lib/security/api-rate-limit";
+import { dataFrom } from "@/lib/interviews/bff";
 import type { HiringManagerCandidateReport } from "@/types/hiring-manager.types";
+import type { ManagerInterview } from "@/types/interview.types";
 
 export async function GET(
   request: NextRequest,
@@ -29,28 +31,29 @@ export async function GET(
 
     const report = await (async () => {
         const detail = await recruitment.getAssignment(candidateSessionId);
-        const [workspace, assessmentReports] = await Promise.all([
+        const [workspace, assessmentReports, interviews] = await Promise.all([
           recruitment.getCampaign(detail.assignment.campaignId),
           domainApi.request<FirebaseAssignmentAssessmentReport[]>({
             path: `/v1/assessment-runtime/assignments/${encodeURIComponent(candidateSessionId)}/report`,
             firebaseSessionCookie,
           }),
+          domainApi.request<ManagerInterview[] | null>({
+            path: `/v1/assignments/${encodeURIComponent(candidateSessionId)}/interviews`,
+            firebaseSessionCookie,
+          }),
         ]);
         const { results, compositeScore, assessmentStack, resolvedStackSummary } =
-          buildAssignmentAssessmentReport({ workspace, assessmentReports: assessmentReports.map(row => assessmentReportRowSchema.parse(row) as FirebaseAssignmentAssessmentReport) });
+          buildAssignmentAssessmentReport({ assessmentStack: workspace.assessmentStack, resolvedAt: workspace.campaign.updatedAt, assessmentReports: assessmentReports.map(row => assessmentReportRowSchema.parse(row) as FirebaseAssignmentAssessmentReport) });
 
         const assessmentSession = detail.assignment.sessionId
           ? workspace.sessions.find(
               (session) => session.id === detail.assignment.sessionId,
             ) ?? null
           : null;
-        const latestDecision = detail.decisions.at(0) as
-          | {
-              decision?: "progress" | "hold" | "reject" | "hire" | "reopen";
-              rationale?: string;
-              createdAt?: string;
-            }
-          | undefined;
+        // Newest first. Clients used to decide too, in the same list.
+        const latestDecision = detail.decisions.find(
+          ({ decisionStage }) => !decisionStage || decisionStage === "hm_screening",
+        );
         const candidateReport: HiringManagerCandidateReport = {
           sessionId: detail.assignment.id,
           candidate: {
@@ -82,17 +85,19 @@ export async function GET(
                 ? "approved"
                 : "pending",
           hmDecisionAt: latestDecision?.createdAt ?? null,
-          hmDecisionNote: latestDecision?.rationale ?? null,
+          // Filled in for them when they didn't write one.
+          hmDecisionNote: latestDecision?.rationale.startsWith(
+            "Hiring manager decision: ",
+          )
+            ? null
+            : (latestDecision?.rationale ?? null),
           sharedCandidateDocumentId:
             detail.assignment.visibility === "released"
               ? detail.assignment.id
               : null,
-          clientReviewStatus:
-            detail.assignment.visibility === "released" ? "pending_review" : null,
-          clientReviewStatusChangedAt:
-            detail.assignment.visibility === "released"
-              ? detail.assignment.updatedAt
-              : null,
+          hiring: detail.hiring,
+          hasRecruitment: detail.hasRecruitment,
+          interviews: dataFrom(interviews),
         };
         return candidateReport;
       })();

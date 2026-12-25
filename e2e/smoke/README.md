@@ -3,7 +3,7 @@
 Checks, with no credentials, that:
 
 - the public pages render (`/`, `/pricing`, the legal pages, `/auth/login`, `/join`);
-- each portal root (`/admin`, `/client-dashboard`, `/hiring-manager-dashboard`, `/candidate-dashboard`) redirects an anonymous visitor to `/auth/login?callbackUrl=…`;
+- each portal root (`/admin`, `/client-dashboard`, `/hiring-manager-dashboard`, `/assessor-dashboard`, `/candidate-dashboard`) redirects an anonymous visitor to `/auth/login?callbackUrl=…`;
 - none of those pages log console errors, throw page errors or get a 5xx response.
 
 ## Against a running deployment (strict)

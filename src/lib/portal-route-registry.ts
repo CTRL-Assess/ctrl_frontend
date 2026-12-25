@@ -9,6 +9,7 @@ export type PortalRouteAudience =
   | "shared"
   | "candidate"
   | "hiring_manager"
+  | "assessor"
   | "client"
   | "admin";
 
@@ -52,6 +53,7 @@ export const PORTAL_ROUTES = [
   { id: "shared.profile", path: "/profile", classification: "canonical", audience: "shared", owner: "identity", implementation: "live" },
   { id: "shared.dashboard-router", path: "/dashboard", classification: "canonical", audience: "shared", owner: "identity", implementation: "live" },
   { id: "candidate.dashboard", path: "/candidate-dashboard", classification: "canonical", audience: "candidate", owner: "candidate-readiness", implementation: "live" },
+  { id: "candidate.interviews", path: "/candidate-dashboard/interviews", classification: "canonical", audience: "candidate", owner: "candidate-readiness", implementation: "live" },
   { id: "candidate.support", path: "/candidate-dashboard/support", classification: "canonical", audience: "candidate", owner: "support", implementation: "adapter" },
   { id: "candidate.assessment", path: "/assessment/[slug]", classification: "canonical", audience: "candidate", owner: "assessment-execution", implementation: "live" },
   { id: "candidate.session-join", path: "/join", classification: "canonical", audience: "public", owner: "candidate-readiness", implementation: "live" },
@@ -73,19 +75,20 @@ export const PORTAL_ROUTES = [
   { id: "hm.session-legacy", path: "/hiring-manager-dashboard/sessions/[sessionId]", classification: "redirect", audience: "hiring_manager", owner: "campaign-evidence", canonicalPath: "/hiring-manager-dashboard/campaigns", removalDate: RETIREMENT_DATE },
   { id: "hm.activity-legacy", path: "/hiring-manager-dashboard/activity-logs", classification: "redirect", audience: "hiring_manager", owner: "governance", canonicalPath: "/hiring-manager-dashboard/activity", removalDate: RETIREMENT_DATE },
   { id: "hm.recovery", path: "/hiring-manager-dashboard/assessment-recovery", classification: "removed", audience: "hiring_manager", owner: "assessment-execution", removalDate: RETIREMENT_DATE },
+  { id: "assessor.dashboard", path: "/assessor-dashboard", classification: "canonical", audience: "assessor", owner: "interviews", implementation: "live" },
+  { id: "assessor.availability", path: "/assessor-dashboard/campaigns/[campaignId]", classification: "canonical", audience: "assessor", owner: "interviews", implementation: "live" },
+  { id: "assessor.interview", path: "/assessor-dashboard/interviews/[interviewId]", classification: "canonical", audience: "assessor", owner: "interviews", implementation: "live" },
+  { id: "assessor.support", path: "/assessor-dashboard/support", classification: "canonical", audience: "assessor", owner: "support", implementation: "live" },
   { id: "client.dashboard", path: "/client-dashboard", classification: "canonical", audience: "client", owner: "client-decisions", implementation: "live" },
   { id: "client.team", path: "/client-dashboard/team", classification: "canonical", audience: "client", owner: "tenancy", implementation: "live" },
-  { id: "client.campaigns", path: "/client-dashboard/campaigns", classification: "canonical", audience: "client", owner: "client-decisions", implementation: "live" },
-  { id: "client.campaign-detail", path: "/client-dashboard/campaigns/[campaignId]", classification: "canonical", audience: "client", owner: "client-decisions", implementation: "live" },
   { id: "client.candidates", path: "/client-dashboard/candidates", classification: "canonical", audience: "client", owner: "client-decisions", implementation: "live" },
+  { id: "client.agreement", path: "/client-dashboard/agreement", classification: "canonical", audience: "client", owner: "commercial", implementation: "live" },
   { id: "client.billing", path: "/client-dashboard/billing", classification: "canonical", audience: "client", owner: "commercial", implementation: "live" },
   { id: "client.support", path: "/client-dashboard/support", classification: "canonical", audience: "client", owner: "support", implementation: "live" },
   { id: "client.activity", path: "/client-dashboard/activity", classification: "canonical", audience: "client", owner: "governance", implementation: "adapter" },
   { id: "client.team-legacy", path: "/client-dashboard/hiring-managers", classification: "redirect", audience: "client", owner: "tenancy", canonicalPath: "/client-dashboard/team", removalDate: RETIREMENT_DATE },
-  { id: "client.campaign-approvals", path: "/client-dashboard/campaign-approvals", classification: "redirect", audience: "client", owner: "client-decisions", canonicalPath: "/client-dashboard/campaigns", removalDate: RETIREMENT_DATE },
   { id: "client.candidate-approvals", path: "/client-dashboard/candidate-approvals", classification: "redirect", audience: "client", owner: "client-decisions", canonicalPath: "/client-dashboard/candidates", removalDate: RETIREMENT_DATE },
   { id: "client.approved-candidates", path: "/client-dashboard/client-approved-candidates", classification: "redirect", audience: "client", owner: "client-decisions", canonicalPath: "/client-dashboard/candidates", removalDate: RETIREMENT_DATE },
-  { id: "client.progressed", path: "/client-dashboard/progressed", classification: "redirect", audience: "client", owner: "client-decisions", canonicalPath: "/client-dashboard/campaigns", removalDate: RETIREMENT_DATE },
   { id: "client.messages", path: "/client-dashboard/messages", classification: "redirect", audience: "client", owner: "support", canonicalPath: "/client-dashboard/support", removalDate: RETIREMENT_DATE },
   { id: "client.upgrade", path: "/client-dashboard/upgrade-requests", classification: "redirect", audience: "client", owner: "commercial", canonicalPath: "/client-dashboard/billing", removalDate: RETIREMENT_DATE },
   { id: "client.activity-legacy", path: "/client-dashboard/activity-logs", classification: "redirect", audience: "client", owner: "governance", canonicalPath: "/client-dashboard/activity", removalDate: RETIREMENT_DATE },
@@ -93,6 +96,9 @@ export const PORTAL_ROUTES = [
   { id: "admin.dashboard", path: "/admin", classification: "canonical", audience: "admin", owner: "operations", implementation: "live" },
   { id: "admin.organizations", path: "/admin/organizations", classification: "canonical", audience: "admin", owner: "tenancy", implementation: "adapter" },
   { id: "admin.organization-detail", path: "/admin/organizations/[organizationId]", classification: "canonical", audience: "admin", owner: "tenancy", implementation: "adapter" },
+  { id: "admin.old-records", path: "/admin/old-records", classification: "canonical", audience: "admin", owner: "governance", implementation: "live" },
+  { id: "admin.interview-questions", path: "/admin/interview-questions", classification: "canonical", audience: "admin", owner: "interviews", implementation: "live" },
+  { id: "admin.agreement", path: "/admin/agreement", classification: "canonical", audience: "admin", owner: "commercial", implementation: "live" },
   { id: "admin.billing", path: "/admin/billing", classification: "canonical", audience: "admin", owner: "commercial", implementation: "live" },
   { id: "admin.people", path: "/admin/people", classification: "canonical", audience: "admin", owner: "identity", implementation: "adapter" },
   { id: "admin.assessments", path: "/admin/assessments", classification: "canonical", audience: "admin", owner: "assessment-catalogue", implementation: "adapter" },

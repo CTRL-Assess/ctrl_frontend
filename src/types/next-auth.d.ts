@@ -6,6 +6,11 @@ declare module 'next-auth' {
         user: {
             id: string | number;
             role?: string;
+            /** The role in use, as the backend names it. */
+            roleId?: string;
+            hasSeveralRoles?: boolean;
+            /** The client this role is for. Only set when they have several roles. */
+            roleOrganizationName?: string;
             authProvider?: 'firebase';
             firebaseUid?: string;
             firstName?: string;
@@ -43,6 +48,9 @@ declare module 'next-auth' {
 declare module 'next-auth/jwt' {
     interface JWT extends DefaultJWT {
         role?: string;
+        roleId?: string;
+        hasSeveralRoles?: boolean;
+        roleOrganizationName?: string;
         authProvider?: 'firebase';
         firebaseUid?: string;
         firstName?: string;
