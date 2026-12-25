@@ -9,7 +9,14 @@ export type InterviewStatus =
   | "cancelled";
 
 /** Where someone is with an interview they were put on. */
-export type AssessorStatus = "asked" | "conducting" | "not_conducting" | "released" | "left";
+export type AssessorStatus =
+  | "asked"
+  | "conducting"
+  | "not_conducting"
+  | "released"
+  | "left"
+  /** They were conducting it, but weren't there when it started. */
+  | "absent";
 
 /** One interview in an assessor's list. */
 export type AssessorInterview = {
@@ -122,6 +129,10 @@ export type InterviewRecord = {
     /** They're a hiring manager on the campaign too, so they also decide. */
     isManager?: boolean;
   }[];
+  /** When someone said who was there and opened the form. Nobody can type before. */
+  startedAt: string | null;
+  /** Going ahead with one assessor, which a hiring manager has to allow. */
+  alone: { askedAt: string | null; allowed: { at: string; by: string; reason: string } | null };
   hostId: string | null;
   typistId: string | null;
   form: InterviewForm;

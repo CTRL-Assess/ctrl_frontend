@@ -39,10 +39,11 @@ function sorted(interviews: AssessorInterview[]) {
   const ahead = (one: AssessorInterview) =>
     one.status === "booked" && new Date(one.endsAt) > new Date();
   const mine = (one: AssessorInterview) => one.myStatus === "conducting";
+  const late = (one: AssessorInterview) => one.myStatus === "absent";
   return {
     asked: interviews.filter((one) => ahead(one) && one.myStatus === "asked"),
-    booked: interviews.filter((one) => ahead(one) && mine(one)),
-    others: interviews.filter((one) => ahead(one) && !mine(one) && one.myStatus !== "asked"),
+    booked: interviews.filter((one) => ahead(one) && (mine(one) || late(one))),
+    others: interviews.filter((one) => ahead(one) && !mine(one) && !late(one) && one.myStatus !== "asked"),
     // Newest first. Ones they were asked about but never answered are left out.
     finished: interviews.filter((one) => !ahead(one) && mine(one)).reverse(),
   };
@@ -120,7 +121,7 @@ export function AssessorInterviews() {
         <>
           <Section
             title="Are you conducting these?"
-            description="You were free when the candidate booked. Once two of you say yes, everyone else gets the time back."
+            description="You were free when the candidate booked. Each interview needs two of you. Once two say yes, everyone else gets the time back."
             interviews={asked}
             onChange={refresh}
           />

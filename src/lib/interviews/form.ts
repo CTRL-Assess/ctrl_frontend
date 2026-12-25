@@ -118,6 +118,17 @@ export const nameOf = ({ people }: InterviewRecord, id: string) =>
 export const isOpen = ({ status, decidedAt }: InterviewRecord) =>
   decidedAt === null && (status === "booked" || status === "correcting");
 
+/** An interview needs this many, unless the hiring manager allows one. */
+export const ASSESSORS_NEEDED = 2;
+
+/** Nobody has said who's there yet, so the form can only be read. */
+export const isWaitingToStart = ({ status, startedAt, decidedAt }: InterviewRecord) =>
+  decidedAt === null && status === "booked" && startedAt === null;
+
+/** They can start up to an hour before the time it's booked for. */
+export const startsFrom = ({ startsAt }: InterviewRecord) =>
+  startsAt ? new Date(new Date(startsAt).getTime() - 60 * 60_000) : null;
+
 export const canType = (record: InterviewRecord, viewerId: string) => isOpen(record) && record.typistId === viewerId;
 
 /** Where a submitted result stands, and who hasn't answered yet. */

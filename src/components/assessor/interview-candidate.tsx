@@ -12,6 +12,7 @@ import type { InterviewRoom } from "@/lib/interviews/room";
 import type { HiringManagerAssessmentResult } from "@/types/hiring-manager.types";
 import type { InterviewMethod, InterviewRoomRecord } from "@/types/interview.types";
 import { InterviewPlan } from "./interview-plan-details";
+import { useNow } from "./use-now";
 
 /** The assessment report the hiring manager sent them to interview on. */
 function CandidateReport({ record }: { record: InterviewRoomRecord }) {
@@ -81,7 +82,8 @@ function NoShow({ room, busy }: { room: InterviewRoom; busy: boolean }) {
 /** How to hold the interview, what they need, and how they did before it. */
 export function InterviewCandidate({ record, room, busy }: { record: InterviewRoomRecord; room: InterviewRoom; busy: boolean }) {
   const before = record.status === "booked" && isOpen(record);
-  const started = record.startsAt !== null && new Date(record.startsAt) <= new Date();
+  const now = useNow();
+  const started = record.startsAt !== null && new Date(record.startsAt).getTime() <= now;
   return (
     <section aria-label="Candidate" className="flex min-h-0 min-w-0 flex-1 flex-col bg-muted/25">
       <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-2">

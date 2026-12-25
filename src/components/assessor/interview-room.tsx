@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ASSESSOR_HOME } from "@/lib/assessor-nav";
-import { canType, isOpen, nameOf, writtenOnlyIn } from "@/lib/interviews/form";
+import { canType, isOpen, isWaitingToStart, nameOf, writtenOnlyIn } from "@/lib/interviews/form";
 import type { InterviewRoom, RoomState } from "@/lib/interviews/room";
 import { formatInterviewDate, formatInterviewTime, formatTimeRange } from "@/lib/interviews/times";
 import { cn } from "@/lib/utils";
 import type { InterviewRoomRecord } from "@/types/interview.types";
 import { InterviewCandidate } from "./interview-candidate";
 import { InterviewReview } from "./interview-review";
+import { InterviewStart } from "./interview-start";
 import { PeopleStrip } from "./people-strip";
 import { QuestionForm } from "./question-form";
 import { useInterviewRoom } from "./use-interview-room";
@@ -144,7 +145,7 @@ function Room({ record, form, room, busy, problem, lost, connection, unsaved, sa
           </p>
         </div>
         <SaveStatus unsaved={unsaved} savedAt={savedAt} connection={connection} />
-        {!set || !isOpen(record) || step === reviewStep ? null : (
+        {!set || !isOpen(record) || isWaitingToStart(record) || step === reviewStep ? null : (
           <Button type="button" className="hidden min-h-9 sm:inline-flex" onClick={() => goTo(reviewStep)}>Finish and review</Button>
         )}
       </header>
@@ -203,7 +204,7 @@ function Room({ record, form, room, busy, problem, lost, connection, unsaved, sa
 
           <div ref={formTop} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
             {lost ? <LostTyping lost={lost} record={record} onClose={room.closeLost} /> : null}
-            {set ? <Notice record={record} room={room} busy={busy} /> : null}
+            {!set ? null : isWaitingToStart(record) ? <InterviewStart record={record} room={room} busy={busy} /> : <Notice record={record} room={room} busy={busy} />}
             {!set ? (
               <p role="status" className="rounded-md border border-info/40 bg-info/10 px-4 py-2.5 text-sm">CTRL hasn&apos;t added the interview questions yet, so there&apos;s nothing to fill in.</p>
             ) : question && area ? (

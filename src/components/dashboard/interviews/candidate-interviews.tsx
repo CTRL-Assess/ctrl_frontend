@@ -3,10 +3,12 @@
 import { useState, type ReactNode } from "react";
 import { PortalAlert, portalToneBadge } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
+import { ASSESSORS_NEEDED, conductors } from "@/lib/interviews/form";
 import { INTERVIEW_METHODS } from "@/lib/interviews/methods";
 import { currentInterview, hasResult, INTERVIEW_STAGES, interviewWhen, stageOf } from "@/lib/interviews/progress";
 import { formatInterviewDay, formatTimeRange } from "@/lib/interviews/times";
 import type { AssessorStatus, InterviewStatus, ManagerInterview } from "@/types/interview.types";
+import { AllowOneAssessor } from "./allow-one-assessor";
 import { ChangeAssessors } from "./change-assessors";
 import { InterviewOutcome } from "./interview-outcome";
 import { useInterviewSettings } from "./send-to-interview";
@@ -17,9 +19,11 @@ const PERSON_STATUS: Record<Exclude<AssessorStatus, "released">, string> = {
   conducting: "Conducting",
   not_conducting: "Not conducting",
   left: "No longer on it",
+  absent: "Wasn't there",
 };
 
-const hasStarted = ({ startsAt }: ManagerInterview) => startsAt !== null && new Date(startsAt) <= new Date();
+const hasStarted = ({ startsAt, startedAt }: ManagerInterview) =>
+  startedAt !== null || (startsAt !== null && new Date(startsAt) <= new Date());
 
 function Plan({ interview }: { interview: ManagerInterview }) {
   const { method, details, startsAt, endsAt } = interview;
@@ -63,8 +67,8 @@ function People({ interview }: { interview: ManagerInterview }) {
 }
 
 /** What's happening, and what the hiring manager needs to do about it. */
-function Situation({ interview, name }: { interview: ManagerInterview; name: string }) {
-  const { status, changeRequest, people } = interview;
+function Situation({ interview, name, assignmentId, onChange }: { interview: ManagerInterview; name: string; assignmentId: string; onChange: () => void }) {
+  const { status, changeRequest, people, alone } = interview;
   const settings = useInterviewSettings(changeRequest || status === "to_book" ? interview.campaign.id : null);
   const nothingFree = settings?.freeTimes === 0;
   const free = settings?.freeTimes
@@ -92,10 +96,39 @@ function Situation({ interview, name }: { interview: ManagerInterview; name: str
     return <p>An assessor marked that {name} didn&apos;t turn up. You can send them to interview again, or decide without one.</p>;
   }
   if (status !== "booked") return null;
-  if (!people.some((person) => person.status === "asked" || person.status === "conducting")) {
-    return <PortalAlert tone="warning">Nobody is on this interview. It&apos;s still booked, so add an assessor or call it off.</PortalAlert>;
+  const allow = <div className="mt-3"><AllowOneAssessor assignmentId={assignmentId} interview={interview} onChange={onChange} /></div>;
+  if (alone.askedAt && !alone.allowed && !interview.startedAt) {
+    return (
+      <PortalAlert tone="warning">
+        <p>Only one assessor is there, and they&apos;re asking to go ahead without a second. They can&apos;t start until you allow it.</p>
+        {allow}
+      </PortalAlert>
+    );
+  }
+  const on = people.filter((person) => person.status === "asked" || person.status === "conducting").length;
+  if (on === 0) {
+    return <PortalAlert tone="warning">Nobody is on this interview. It&apos;s still booked, so add two assessors or call it off.</PortalAlert>;
+  }
+  if (on < ASSESSORS_NEEDED && !alone.allowed && !interview.startedAt) {
+    return (
+      <PortalAlert tone="warning">
+        <p>Only one assessor is on this interview, and it needs two. Add another, or allow it to go ahead with one.</p>
+        {allow}
+      </PortalAlert>
+    );
   }
   return hasStarted(interview) ? <p>The assessors haven&apos;t handed in a result yet.</p> : null;
+}
+
+/** Why it could go ahead with one assessor, if it did. */
+function WentAheadAlone({ interview }: { interview: ManagerInterview }) {
+  const { allowed } = interview.alone;
+  if (!allowed || (interview.startedAt && conductors(interview).length >= ASSESSORS_NEEDED)) return null;
+  return (
+    <p className="rounded-md border border-border bg-muted/30 p-3">
+      {allowed.by} allowed one assessor: <span className="whitespace-pre-wrap break-words">{allowed.reason}</span>
+    </p>
+  );
 }
 
 function Actions({ interview, assignmentId, name, onChange }: { interview: ManagerInterview; assignmentId: string; name: string; onChange: () => void }) {
@@ -213,8 +246,9 @@ export function CandidateInterviews({
       </div>
       {current ? (
         <>
-          {current.decidedAt ? null : <Situation interview={current} name={candidateName} />}
+          {current.decidedAt ? null : <Situation interview={current} name={candidateName} assignmentId={assignmentId} onChange={onChange} />}
           {hasResult(current) ? <InterviewOutcome interview={current} /> : null}
+          <WentAheadAlone interview={current} />
           <Plan interview={current} />
           {hasResult(current) ? null : <People interview={current} />}
           {over || current.decidedAt ? null : <Actions interview={current} assignmentId={assignmentId} name={candidateName} onChange={onChange} />}

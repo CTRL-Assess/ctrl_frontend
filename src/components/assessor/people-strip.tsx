@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { canType, conductors, isOpen } from "@/lib/interviews/form";
+import { canType, conductors, isOpen, isWaitingToStart } from "@/lib/interviews/form";
 import type { InterviewRoom } from "@/lib/interviews/room";
 import { cn } from "@/lib/utils";
 import type { InterviewRoomRecord } from "@/types/interview.types";
@@ -21,6 +21,9 @@ export function PeopleStrip({ record, room, busy }: { record: InterviewRoomRecor
             </li>
           );
         })}
+        {record.people.filter(({ status }) => status === "absent").map(({ id, name }) => (
+          <li key={id} className="rounded-md border border-dashed border-border px-2.5 py-1 text-xs text-muted-foreground">{name} · not here</li>
+        ))}
       </ul>
       {open ? (
         <div className="flex gap-2">
@@ -29,7 +32,7 @@ export function PeopleStrip({ record, room, busy }: { record: InterviewRoomRecor
               Host this interview
             </Button>
           )}
-          {canType(record, record.me) ? null : (
+          {canType(record, record.me) || isWaitingToStart(record) ? null : (
             <Button type="button" size="sm" className="h-10 sm:h-9" disabled={busy} onClick={() => void room.act("/typist")}>
               {record.typistId ? "Take over typing" : "Start typing"}
             </Button>

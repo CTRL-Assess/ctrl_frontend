@@ -33,17 +33,26 @@ class Backend {
     candidateName: "Cara Candidate", campaign: { id: "c1", title: "Night call handlers" }, role: "Call handler", location: "Leeds",
     details: { adjustment: "Extra time to answer" }, questions: QUESTIONS,
     people: [{ id: "ana", name: "Ana Assessor", status: "conducting" }, { id: "ben", name: "Ben Assessor", status: "conducting" }],
+    startedAt: at, alone: { askedAt: null, allowed: null },
     hostId: null, typistId: null, form: EMPTY, submission: null, views: {}, corrections: [], decidedAt: null,
   };
+  sent: string[] = [];
 
-  private save(change: Record<string, unknown>) {
+  save(change: Record<string, unknown>) {
     this.record = { ...this.record, ...change, version: this.record.version + 1 };
   }
 
   change(who: string, { method, path, body }: Call): Answer | "lost" {
     const step = `${method} ${path.replace("/assessor/interviews/i1/", "")}`;
     const { record } = this;
-    if (step === "POST typist") this.save({ typistId: who });
+    if (step !== "PUT form") this.sent.push(`${step}${body ? ` ${JSON.stringify(body)}` : ""}`);
+    if (step === "POST start") {
+      const people = record.people.map((one: any) => (body.absent.includes(one.id) ? { ...one, status: "absent" } : one));
+      const alone = body.aloneReason ? { askedAt: null, allowed: { at, by: "Ana Assessor", reason: body.aloneReason } } : record.alone;
+      this.save({ startedAt: at, people, alone });
+    } else if (step === "POST alone") this.save({ alone: { ...record.alone, askedAt: at } });
+    else if (step === "POST not-held") this.save({ status: "to_book", startsAt: null, endsAt: null, people: record.people.map((one: any) => ({ ...one, status: "released" })) });
+    else if (step === "POST typist") this.save({ typistId: who });
     else if (step === "POST host") this.save({ hostId: who });
     else if (step === "PUT method") this.save({ method: body.method });
     else if (step === "PUT no-show") this.save({ status: body.noShow ? "no_show" : "booked" });
@@ -188,6 +197,72 @@ test("two assessors complete one interview without losing anything", async ({ br
   await ana.getByText("See the original").click();
   await expect(ana.getByRole("listitem").filter({ hasText: "Wrong score for question 1" }).getByText("Score 4")).toHaveCount(AREAS.length);
   expect(errors).toEqual([]);
+});
+
+test.describe("starting", () => {
+  const minutes = (count: number) => new Date(Date.now() + count * 60_000).toISOString();
+  /** Booked for a few minutes ago, and nobody has said who's there. */
+  async function waiting(browser: Browser, baseURL: string, change: Record<string, unknown> = {}) {
+    const backend = new Backend();
+    backend.save({ startedAt: null, startsAt: minutes(-5), endsAt: minutes(40), ...change });
+    const open = async (who: string) => openAs(await browser.newContext({ baseURL }), baseURL, backend, who);
+    const ana = await open("ana");
+    return { backend, open, ana, panel: ana.getByRole("region", { name: "Before you start" }) };
+  }
+
+  test("asks who's here, then opens the form for everyone", async ({ browser, baseURL }) => {
+    const { backend, open, ana, panel } = await waiting(browser, baseURL!);
+    const ben = await open("ben");
+    // The questions can be read, but nobody can type.
+    await expect(ana.getByText("Made-up question 1")).toBeVisible();
+    await expect(ana.getByRole("button", { name: "Start typing" })).toHaveCount(0);
+    await expect(panel.getByRole("checkbox", { name: "Ana Assessor (you)" })).toBeDisabled();
+    await expect(panel.getByRole("button", { name: "Start the interview" })).toHaveCount(0);
+    await panel.getByRole("checkbox", { name: "Ben Assessor" }).check();
+    await panel.getByRole("button", { name: "Start the interview" }).click();
+    await expect(panel).toHaveCount(0);
+    await ben.getByRole("button", { name: "Start typing" }).click();
+    await expect(notes(ben)).toBeEditable();
+    expect(backend.sent).toEqual(['POST start {"absent":[],"aloneReason":null}', "POST typist"]);
+  });
+
+  test("one assessor waits for the hiring manager to allow it", async ({ browser, baseURL }) => {
+    const { backend, ana, panel } = await waiting(browser, baseURL!);
+    await panel.getByRole("button", { name: "Ask the hiring manager" }).click();
+    await expect(panel).toContainText("You've asked the hiring manager if you can go ahead alone.");
+    backend.save({ alone: { askedAt: at, allowed: { at, by: "Harry Manager", reason: "Ben is ill" } } });
+    await expect(panel).toContainText("Harry Manager has allowed this to go ahead with one assessor.");
+    await panel.getByRole("button", { name: "Start with one assessor" }).click();
+    await expect(ana.getByRole("list", { name: "Assessors conducting this interview" }).getByRole("listitem")).toHaveText(["Ana Assessor (you)", "Ben Assessor · not here"]);
+    expect(backend.sent).toEqual(["POST alone", 'POST start {"absent":["ben"],"aloneReason":null}']);
+  });
+
+  test("a hiring manager on their own says why", async ({ browser, baseURL }) => {
+    const { backend, panel } = await waiting(browser, baseURL!, { people: [{ id: "ana", name: "Ana Assessor", status: "conducting", isManager: true }] });
+    await expect(panel).toContainText("Nobody else is conducting this.");
+    await expect(panel.getByRole("button", { name: "Start with one assessor" })).toBeDisabled();
+    await panel.getByLabel("Why are you going ahead alone?").fill("Ben is ill");
+    await panel.getByRole("button", { name: "Start with one assessor" }).click();
+    await expect(panel).toHaveCount(0);
+    expect(backend.sent).toEqual(['POST start {"absent":[],"aloneReason":"Ben is ill"}']);
+  });
+
+  test("it can be called off if it couldn't go ahead", async ({ browser, baseURL }) => {
+    const { backend, ana, panel } = await waiting(browser, baseURL!);
+    await panel.getByRole("button", { name: "It couldn't go ahead" }).click();
+    await expect(panel).toContainText("Cara Candidate gets an apology and can choose another time.");
+    await panel.getByRole("button", { name: "Yes, it couldn't go ahead" }).click();
+    await expect(ana.getByRole("heading", { name: "You're not conducting this interview any more." })).toBeVisible();
+    expect(backend.sent).toEqual(["POST not-held"]);
+  });
+
+  test("it can only be read until an hour before", async ({ browser, baseURL }) => {
+    const { ana, panel } = await waiting(browser, baseURL!, { startsAt: minutes(300), endsAt: minutes(345) });
+    await expect(ana.getByText(/^You can read the questions now\. You can start from \d\d:\d\d on /)).toBeVisible();
+    await expect(panel).toHaveCount(0);
+    await expect(ana.getByRole("button", { name: "Start typing" })).toHaveCount(0);
+    await expect(ana.getByText("Made-up question 1")).toBeVisible();
+  });
 });
 
 test("a result that doesn't match its scores asks why", async ({ browser, baseURL }) => {

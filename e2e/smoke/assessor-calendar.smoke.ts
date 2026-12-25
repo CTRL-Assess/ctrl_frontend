@@ -42,10 +42,15 @@ test("interviews are sorted by what the assessor has to do", async ({ context, p
     interview("i5", "New One", 3),
     interview("i6", "Mine Soon", 4, { myStatus: "conducting", conducting: ["Ana Assessor", "Ben Assessor"] }),
     interview("i7", "Said No", 5, { myStatus: "not_conducting", method: "phone" }),
-    interview("i8", "Let Go", 6, { myStatus: "released", method: "face_to_face" }),
+    interview("i8", "Let Go", 6, { myStatus: "released", method: "face_to_face", conducting: ["Ana Assessor", "Ben Assessor"] }),
+    interview("i9", "Late For", 7, { myStatus: "absent", conducting: ["Ana Assessor"] }),
   ]);
   await expect(list(page, "Are you conducting these?").getByRole("listitem")).toHaveText([/New One.*Microsoft Teams.*Nobody is conducting yet/]);
-  await expect(list(page, "Your interviews").getByRole("listitem")).toHaveText([/Mine Soon.*Conducting: Ana Assessor and Ben Assessor/]);
+  await expect(list(page, "Your interviews").getByRole("listitem")).toHaveText([/Mine Soon.*Conducting: Ana Assessor and Ben Assessor/, /Late For.*It started without you\. You can still join\./]);
+  await expect(row(page, "Late For").getByRole("button")).toHaveText(["I'm here now"]);
+  // A third is up to the hiring manager.
+  await expect(row(page, "Let Go")).toContainText("It has enough assessors.");
+  await expect(row(page, "Let Go").getByRole("button")).toHaveCount(0);
   await expect(list(page, "Others you could conduct").getByRole("listitem")).toHaveText([/Said No.*Phone/, /Let Go.*Face to face/]);
   await expect(list(page, "Finished").getByRole("listitem")).toHaveText([/Past Missed\s*Didn't attend/, /Past Waiting\s*Needs your view/, /Past Done\s*Result submitted/]);
   await expect(page.getByText("Past Unanswered")).toHaveCount(0);

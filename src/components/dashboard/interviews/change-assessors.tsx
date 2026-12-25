@@ -65,7 +65,7 @@ export function ChangeAssessors({
       ) : (
         <p className="text-muted-foreground">Nobody interviews for this campaign yet. Add assessors on the campaign&apos;s page.</p>
       )}
-      <p className="text-muted-foreground">They&apos;re emailed. Anyone you add still has to click Conducting.</p>
+      <p className="text-muted-foreground">They&apos;re emailed. Anyone you add is conducting it, unless they say they can&apos;t. You can have up to three.</p>
     </div>
   );
 }

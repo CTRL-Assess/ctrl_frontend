@@ -28,7 +28,7 @@ const interview = (more: Record<string, unknown> = {}) => ({
   id: "i1", version: 1, formVersion: 0, status: "to_book", method: "teams", startsAt: null, endsAt: null,
   candidateName: "Cara Candidate", campaign: { id: "k1", title: "Nights" }, role: "Call handler", location: "Leeds",
   details: {}, questions: QUESTIONS, people: [], hostId: null, typistId: null, form: EMPTY, submission: null, views: {},
-  corrections: [], decidedAt: null, changeRequest: null, ...more,
+  corrections: [], decidedAt: null, changeRequest: null, startedAt: null, alone: { askedAt: null, allowed: null }, ...more,
 });
 const booked = (more: Record<string, unknown> = {}) =>
   interview({ status: "booked", startsAt: from(72), endsAt: from(72.75), people: [ANA, BEN], ...more });
@@ -157,7 +157,7 @@ test("a booked interview shows who is on it, and can be changed or called off", 
       if (method === "DELETE") now.interviews = [booked({ status: "cancelled" })];
       if (!path.endsWith("/assessors/cat")) return undefined;
       if (busy) return { status: 409, body: { error: "They're already on another interview then." } };
-      now.interviews = [booked({ people: [ANA, BEN, { id: "cat", name: "Cat Assessor", status: body.on ? "asked" : "left" }] })];
+      now.interviews = [booked({ people: [ANA, BEN, { id: "cat", name: "Cat Assessor", status: body.on ? "conducting" : "left" }] })];
       return undefined;
     },
   });
@@ -185,6 +185,31 @@ test("a booked interview shows who is on it, and can be changed or called off", 
   expect(changes.map(({ method, path }) => `${method} ${path.replace(PATH, "")}`)).toEqual([
     "PUT /interviews/i1/assessors/cat", "PUT /interviews/i1/assessors/cat", "DELETE /interviews/i1",
   ]);
+});
+
+test("one assessor can be allowed to go ahead, with a reason", async ({ context, page, baseURL }) => {
+  const asking = (alone: unknown, more: Record<string, unknown> = {}) => booked({ startsAt: from(-0.1), endsAt: from(0.65), people: [ANA, { ...BEN, status: "conducting" }], alone, ...more });
+  const { now, changes, section } = await openCandidate(context, page, baseURL!, {
+    interviews: [asking({ askedAt: at, allowed: null })],
+    change: ({ path, body }) => {
+      if (path.endsWith("/one-assessor")) now.interviews = [asking({ askedAt: at, allowed: { at, by: "Harry Manager", reason: body.note } })];
+      return undefined;
+    },
+  });
+  await expect(section).toContainText("Only one assessor is there, and they're asking to go ahead without a second.");
+  await section.getByRole(...button("Allow one assessor")).click();
+  await expect(section.getByRole(...button("Allow it"))).toBeDisabled();
+  await section.getByLabel("Why can this go ahead with one assessor?").fill("Ben is ill");
+  await section.getByRole(...button("Allow it")).click();
+  await expect(section).toContainText("Harry Manager allowed one assessor: Ben is ill");
+  await expect(section.getByRole(...button("Allow one assessor"))).toHaveCount(0);
+  expect(changes).toEqual([{ method: "POST", path: `${PATH}/interviews/i1/one-assessor`, body: { note: "Ben is ill" } }]);
+
+  // It stays with the result, and shows who wasn't there.
+  now.interviews = [submitted({ startedAt: at, people: [ANA, { ...BEN, status: "absent" }], alone: { askedAt: at, allowed: { at, by: "Harry Manager", reason: "Ben is ill" } } })];
+  await page.reload();
+  await expect(section).toContainText("Harry Manager allowed one assessor: Ben is ill");
+  await expect(section).not.toContainText("Ben Assessor hasn't answered yet");
 });
 
 test("someone who didn't turn up can be sent again, the same way as before", async ({ context, page, baseURL }) => {

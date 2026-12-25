@@ -7,6 +7,7 @@ import { portalToneBadge } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { assessorPaths } from "@/lib/assessor-nav";
 import { interviewRequest, messageFrom } from "@/lib/interviews/client";
+import { ASSESSORS_NEEDED } from "@/lib/interviews/form";
 import { INTERVIEW_METHODS } from "@/lib/interviews/methods";
 import { formatInterviewDate, formatTimeRange, ukDate } from "@/lib/interviews/times";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,9 @@ export function AssessorInterviewRow({
   const { label, icon: MethodIcon } = INTERVIEW_METHODS[method];
   const conducting = myStatus === "conducting";
   const ahead = interview.status === "booked" && new Date(endsAt) > new Date();
+  // It started without them. Once there are two, a third is up to the hiring manager.
+  const absent = myStatus === "absent";
+  const full = !conducting && !absent && interview.conducting.length >= ASSESSORS_NEEDED;
   const badge = ahead ? null : finishedBadge(interview);
   // On the day, only the hiring manager can take someone off.
   const canLeave = ahead && conducting && ukDate(new Date(startsAt)) > ukDate(new Date());
@@ -86,11 +90,13 @@ export function AssessorInterviewRow({
               ? `Conducting: ${names.format(interview.conducting)}`
               : "Nobody is conducting yet"}
           </p>
+          {ahead && absent ? <p>It started without you. You can still join.</p> : null}
+          {ahead && full ? <p className="text-muted-foreground">It has enough assessors. You can take it if one of them drops out.</p> : null}
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          {ahead && !conducting ? (
+          {ahead && !conducting && !full ? (
             <Button type="button" className="h-11 sm:h-9" disabled={busy} onClick={() => void answer(true)}>
-              Conducting
+              {absent ? "I'm here now" : "Conducting"}
             </Button>
           ) : null}
           {ahead && myStatus === "asked" ? (
