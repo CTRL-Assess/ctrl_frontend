@@ -52,6 +52,25 @@ export type AssessorAvailability = {
   gapMinutes: number;
   noticeHours: number;
   times: { id: string; startsAt: string; endsAt: string }[];
+  /** Times the hiring manager put them down for, and who with. */
+  named: { id: string; startsAt: string; endsAt: string; others: string[] }[];
+};
+
+/** A time a hiring manager added for candidates to book. */
+export type InterviewTime = {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  /** Null when it's open to every assessor on the campaign. */
+  assessors: { id: string; name: string }[] | null;
+  /** How many interviews are booked in it. */
+  booked: number;
+};
+
+/** A campaign's interview times, and when its assessors say they're free. */
+export type InterviewTimes = {
+  times: InterviewTime[];
+  assessors: { id: string; name: string; free: { startsAt: string; endsAt: string }[] }[];
 };
 
 /** What was looked for, and what a strong or weak answer sounds like. */

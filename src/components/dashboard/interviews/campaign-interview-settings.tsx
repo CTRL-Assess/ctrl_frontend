@@ -16,7 +16,7 @@ const FIELDS = [
 ] as const;
 
 /** How long a campaign's interviews are, and how much time there is between them. */
-export function CampaignInterviewSettings({ campaignId }: { campaignId: string }) {
+export function CampaignInterviewSettings({ campaignId, timesChanged }: { campaignId: string; /** Goes up when the free times might have. */ timesChanged: number }) {
   const [settings, setSettings] = useState<InterviewSettings | null>(null);
   const [draft, setDraft] = useState({ minutes: "", gapMinutes: "" });
   const [busy, setBusy] = useState(false);
@@ -58,6 +58,17 @@ export function CampaignInterviewSettings({ campaignId }: { campaignId: string }
       setBusy(false);
     }
   };
+  // Only the count, so a length they're typing isn't lost.
+  useEffect(() => {
+    if (timesChanged === 0) return;
+    let current = true;
+    interviewRequest<InterviewSettings>(path)
+      .then(({ freeTimes }) => current && setSettings((known) => known && { ...known, freeTimes }))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [path, timesChanged]);
   const changed = settings && FIELDS.some(({ key }) => draft[key] !== String(settings[key]));
 
   return (
@@ -102,7 +113,7 @@ export function CampaignInterviewSettings({ campaignId }: { campaignId: string }
             <p role="status" className="text-muted-foreground">
               {saved ? "Saved. " : ""}
               {settings.freeTimes === 0
-                ? "There are no free times for candidates to book. Assessors add them from their own page."
+                ? "There are no free times for candidates to book. Add some below, or ask the assessors to."
                 : `${settings.freeTimes} free ${settings.freeTimes === 1 ? "time" : "times"} for candidates to book.`}
             </p>
           </>

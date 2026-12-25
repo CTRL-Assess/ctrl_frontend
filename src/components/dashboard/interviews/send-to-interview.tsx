@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import Link from "next/link";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -29,6 +30,15 @@ export function useInterviewSettings(campaignId: string | null) {
     };
   }, [campaignId]);
   return settings;
+}
+
+/** Where a hiring manager adds times to a campaign. */
+export function InterviewTimesLink({ campaignId, children }: { campaignId: string; children: ReactNode }) {
+  return (
+    <Link href={`/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignId)}#interview-times`} className="underline underline-offset-2">
+      {children}
+    </Link>
+  );
 }
 
 /** How the interview is held and what the candidate needs, then the email to book. */
@@ -84,8 +94,8 @@ export function SendToInterview({
       </div>
       {settings?.freeTimes === 0 ? (
         <PortalAlert tone="warning">
-          None of this campaign&apos;s assessors have any free times. Ask them to add some first, or there will be
-          nothing to choose from.
+          There are no free times to choose from. <InterviewTimesLink campaignId={campaignId}>Add some to the campaign</InterviewTimesLink>, or ask
+          the assessors to.
         </PortalAlert>
       ) : null}
       <div>

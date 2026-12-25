@@ -4,24 +4,49 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { portalInputClass, portalPanelBorderClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { PortalAlert, PortalPageHeader, PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
+import { isWholeTime, TimeFields } from "@/components/dashboard/interviews/time-fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { interviewRequest, messageFrom } from "@/lib/interviews/client";
-import { byDay, formatInterviewDay, formatTimeRange, ukDate } from "@/lib/interviews/times";
+import { byDay, formatInterviewDay, formatTimeRange } from "@/lib/interviews/times";
 import { cn } from "@/lib/utils";
 import type { AssessorCampaign } from "@/types/assessor.types";
 import type { AssessorAvailability } from "@/types/interview.types";
-
-const WEEKS = [1, 2, 4, 6, 8, 12, 26];
-const weeksLabel = (weeks: number) => (weeks === 1 ? "Just this day" : `Every week for ${weeks} weeks`);
 
 const NOTICE = [0, 2, 12, 24, 48, 72, 168, 336];
 function noticeLabel(hours: number) {
   if (hours === 0) return "No notice";
   if (hours < 48) return `${hours} hours`;
   return hours % 24 === 0 ? `${hours / 24} days` : `${hours} hours`;
+}
+
+const names = new Intl.ListFormat("en-GB");
+
+/** A time the hiring manager put them down for, until they say they can't. */
+function NamedTime({ time, busy, onDrop }: { time: AssessorAvailability["named"][number]; busy: boolean; onDrop: () => void }) {
+  const [sure, setSure] = useState(false);
+  const { startsAt, endsAt, others } = time;
+  const label = `${formatInterviewDay(startsAt)}, ${formatTimeRange(startsAt, endsAt)}`;
+  return (
+    <li className="flex flex-col gap-3 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5" aria-label={label}>
+      <div>
+        <p className="font-medium tabular-nums text-foreground">{label}</p>
+        <p className="text-muted-foreground">{others.length > 0 ? `With ${names.format(others)}` : "Nobody else is down for it"}</p>
+        {sure ? <p className="mt-1">Tell the hiring manager you can&apos;t do this? Any interviews already booked with you stay yours.</p> : null}
+      </div>
+      <div className="flex shrink-0 gap-2">
+        {sure ? (
+          <>
+            <Button type="button" className="h-11 sm:h-9" disabled={busy} onClick={onDrop}>Tell them</Button>
+            <Button type="button" variant="ghost" className="h-11 sm:h-9" disabled={busy} onClick={() => setSure(false)}>Cancel</Button>
+          </>
+        ) : (
+          <Button type="button" variant="outline" className="h-11 sm:h-9" disabled={busy} onClick={() => setSure(true)}>I can&apos;t do this</Button>
+        )}
+      </div>
+    </li>
+  );
 }
 
 /** When an assessor is free for one campaign. Candidates book from these times. */
@@ -92,6 +117,32 @@ export function AssessorAvailabilityPage({ campaignId }: { campaignId: string })
         </p>
       ) : (
         <>
+          {availability.named.length > 0 ? (
+            <PortalPanel padding={false}>
+              <div className={cn("border-b p-4 sm:p-5", portalPanelBorderClass)}>
+                <PortalSectionHeader
+                  title="Times you're down for"
+                  description="The hiring manager chose you for these, and candidates can book them. You're conducting whatever is booked."
+                />
+              </div>
+              <ul className="divide-y divide-border" aria-label="Times you're down for">
+                {availability.named.map((one) => (
+                  <NamedTime
+                    key={one.id}
+                    time={one}
+                    busy={busy}
+                    onDrop={() =>
+                      void change(
+                        () => interviewRequest<AssessorAvailability>(`${path}/named-times/${one.id}`, { method: "DELETE" }),
+                        "Done. The hiring manager has been told.",
+                      )
+                    }
+                  />
+                ))}
+              </ul>
+            </PortalPanel>
+          ) : null}
+
           <PortalPanel padding={false}>
             <div className={cn("border-b p-4 sm:p-5", portalPanelBorderClass)}>
               <PortalSectionHeader
@@ -109,34 +160,9 @@ export function AssessorAvailabilityPage({ campaignId }: { campaignId: string })
                 );
               }}
             >
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${id}-date`}>Date</Label>
-                  <Input id={`${id}-date`} type="date" required min={ukDate(new Date())} className={field} value={time.date} onChange={(event) => setTime({ ...time, date: event.target.value })} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${id}-from`}>From</Label>
-                  <Input id={`${id}-from`} type="time" required step={300} className={field} value={time.from} onChange={(event) => setTime({ ...time, from: event.target.value })} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${id}-to`}>To</Label>
-                  <Input id={`${id}-to`} type="time" required step={300} className={field} value={time.to} onChange={(event) => setTime({ ...time, to: event.target.value })} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${id}-weeks`}>Repeat</Label>
-                  <Select value={String(time.weeks)} onValueChange={(weeks) => setTime({ ...time, weeks: Number(weeks) })}>
-                    <SelectTrigger id={`${id}-weeks`} className={field}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {WEEKS.map((weeks) => <SelectItem key={weeks} value={String(weeks)}>{weeksLabel(weeks)}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              {time.from && time.to && time.from >= time.to ? (
-                <p className="text-sm text-destructive">The end has to be after the start.</p>
-              ) : null}
+              <TimeFields time={time} onChange={setTime} />
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" className="h-11" disabled={busy || !time.date || !time.from || !time.to || time.from >= time.to}>
+                <Button type="submit" className="h-11" disabled={busy || !isWholeTime(time)}>
                   Add this time
                 </Button>
                 <p role="status" className="text-sm text-muted-foreground">{said}</p>

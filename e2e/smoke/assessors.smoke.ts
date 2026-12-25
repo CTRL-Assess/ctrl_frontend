@@ -84,6 +84,7 @@ test.describe("a campaign's assessors", () => {
           };
         }
         if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: 3 };
+        if (path.endsWith("/interview-times")) return { times: [], assessors: [] };
         if (path.endsWith("/overview")) return { campaigns: [campaign], campaignDetails: [campaign], sessions: [] };
         if (path.endsWith("/campaigns/c1")) return campaign;
       },

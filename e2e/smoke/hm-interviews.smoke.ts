@@ -114,7 +114,7 @@ test("they're warned when there's nothing to book, and told why sending failed",
     change: () => ({ status: 409, body: { error: "This campaign has ended." } }),
   });
   await decision.getByRole(...button("Send to interview")).click();
-  await expect(decision.getByText(/None of this campaign's assessors have any free times/)).toBeVisible();
+  await expect(decision.getByRole("status").getByRole("link", { name: "Add some to the campaign" })).toHaveAttribute("href", "/hiring-manager-dashboard/campaigns/k1#interview-times");
   await decision.getByLabel("Anything they need on the day (optional)").fill("A quiet room");
   await decision.getByRole(...button("Send to interview")).click();
   await expect(decision.getByRole("alert")).toHaveText("This campaign has ended.");
@@ -322,22 +322,109 @@ test("the candidate list shows and filters by interview", async ({ context, page
   await expect(page.getByRole("combobox").filter({ hasText: "All interviews" })).toHaveCount(0);
 });
 
-test("a campaign's interviews can be made longer", async ({ context, page, baseURL }) => {
+/** A campaign's page, with assessors and what the hiring manager has added. */
+async function openCampaign(context: BrowserContext, page: Page, baseURL: string, setup: { times?: any[]; change: (call: Call, now: { times: any[] }) => Answer | undefined }) {
+  const now = { times: setup.times ?? [] };
   const campaign = {
     id: "k1", documentId: "k1", name: "Nights", role: "Call handler", status: "Live", deliveryMode: "In-person", candidateCount: 0, sessions: 0, assessmentStack: [],
     nextMilestone: "", startDate: "05 Jan 2027, 09:00", endDate: "No end date", location: "Leeds", linkedAssessmentSlugs: [], assessmentSessions: [], joinedCandidates: [], access: "owner",
   };
-  const changes = await signIn(context, baseURL!, {
+  const free = [{ startsAt: "2027-01-07T09:00:00Z", endsAt: "2027-01-07T12:00:00Z" }];
+  const changes = await signIn(context, baseURL, {
     role: "hiring_manager",
     read: (path) => {
-      if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: 0 };
+      if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: now.times.length };
+      if (path.endsWith("/interview-times")) {
+        return { times: now.times, assessors: [{ id: "ana", name: "Ana Assessor", free }, { id: "ben", name: "Ben Assessor", free: [] }, { id: "cat", name: "Cat Assessor", free: [] }, { id: "dan", name: "Dan Assessor", free: [] }] };
+      }
       if (path.endsWith("/team")) return { access: "owner", owner: null, helpers: [], available: [], interviews: { assessors: [], available: [] } };
       if (path.endsWith("/overview")) return { campaigns: [campaign], campaignDetails: [campaign], sessions: [] };
       if (path.endsWith("/campaigns/k1")) return campaign;
     },
-    change: ({ body }) => ({ body: { data: { ...body, freeTimes: 8 } } }),
+    change: (call) => setup.change(call, now),
   });
   await page.goto("/hiring-manager-dashboard/campaigns/k1");
+  return { changes, panel: page.getByRole("region", { name: "Interview times" }) };
+}
+
+test("a hiring manager adds times, and chooses who does them", async ({ context, page, baseURL }) => {
+  const person = (id: string) => ({ id, name: `${id[0].toUpperCase()}${id.slice(1)} Assessor` });
+  const time = (id: string, assessors: unknown, more = {}) => ({ id, startsAt: "2027-03-22T09:00:00Z", endsAt: "2027-03-22T11:00:00Z", assessors, booked: 0, ...more });
+  const { changes, panel } = await openCampaign(context, page, baseURL!, {
+    change: ({ method, body }, now) => {
+      if (method === "DELETE") now.times = now.times.slice(1);
+      const people = body?.named?.membershipIds ?? body?.membershipIds ?? null;
+      if (people?.includes("ben") && !(body.named ?? body).anyway) return { body: { data: { saved: false, notFree: ["Ben Assessor"] } } };
+      if (method === "POST") now.times = [...now.times, time(`t${now.times.length + 1}`, people && people.map(person))];
+      if (method === "PUT") now.times = now.times.map((one) => ({ ...one, assessors: people.map(person) }));
+      return { body: { data: { saved: true, notFree: [] } } };
+    },
+  });
+  await expect(page.getByText("There are no free times for candidates to book. Add some below, or ask the assessors to.")).toBeVisible();
+  const add = panel.getByRole(...button("Add this time"));
+  await expect(add).toBeDisabled();
+  await panel.getByLabel("Date").fill("2027-03-22");
+  await panel.getByLabel("To", { exact: true }).fill("11:00");
+  await add.click();
+  const row = panel.getByRole("listitem", { name: "Monday 22 March 2027, 09:00 to 11:00" });
+  await expect(row).toContainText("Anyone on this campaign");
+  await expect(page.getByText("1 free time for candidates to book.")).toBeVisible();
+
+  // Two or three, and a warning about someone who hasn't said they're free.
+  await panel.getByRole("radio", { name: /Two or three people I choose/ }).check();
+  await panel.getByLabel("Date").fill("2027-03-29");
+  await panel.getByRole("checkbox", { name: "Ana Assessor" }).check();
+  await expect(add).toBeDisabled();
+  await panel.getByRole("checkbox", { name: "Ben Assessor" }).check();
+  await panel.getByRole("checkbox", { name: "Cat Assessor" }).check();
+  await expect(panel.getByRole("checkbox", { name: "Dan Assessor" })).toBeDisabled();
+  await panel.getByRole("checkbox", { name: "Cat Assessor" }).uncheck();
+  await add.click();
+  await expect(panel).toContainText("Ben Assessor hasn't said they're free then.");
+  await panel.getByRole(...button("Go ahead anyway")).click();
+  await expect(row).toHaveCount(2);
+  await expect(row.last()).toContainText("Ana Assessor and Ben Assessor");
+
+  await row.last().getByRole("button", { name: /^Change who interviews/ }).click();
+  await row.last().getByRole("checkbox", { name: "Ben Assessor" }).uncheck();
+  await row.last().getByRole("checkbox", { name: "Dan Assessor" }).check();
+  await row.last().getByRole(...button("Save")).click();
+  await expect(row.last()).toContainText("Ana Assessor and Dan Assessor");
+  await row.first().getByRole("button", { name: /^Remove/ }).click();
+  await expect(row).toHaveCount(1);
+
+  await panel.getByText("When assessors say they're free").click();
+  await expect(panel.getByRole("list", { name: "When assessors say they're free" }).getByText("Thu 7 Jan, 09:00 to 12:00")).toBeVisible();
+  const at = (date: string) => ({ date, from: "09:00", to: "11:00", weeks: 1 });
+  expect(changes.map(({ method, path, body }) => [method, path.split("/k1")[1], body])).toEqual([
+    ["POST", "/interview-times", { time: at("2027-03-22"), named: { membershipIds: null, anyway: false } }],
+    ["POST", "/interview-times", { time: at("2027-03-29"), named: { membershipIds: ["ana", "ben"], anyway: false } }],
+    ["POST", "/interview-times", { time: at("2027-03-29"), named: { membershipIds: ["ana", "ben"], anyway: true } }],
+    ["PUT", "/interview-times/t2", { membershipIds: ["ana", "dan"], anyway: false }],
+    ["DELETE", "/interview-times/t1", null],
+  ]);
+});
+
+test("a time someone dropped out of says so, and a refusal keeps what was chosen", async ({ context, page, baseURL }) => {
+  const at = { startsAt: "2027-03-22T09:00:00Z", endsAt: "2027-03-22T11:00:00Z" };
+  const { panel } = await openCampaign(context, page, baseURL!, {
+    times: [{ id: "t1", ...at, assessors: [{ id: "ana", name: "Ana Assessor" }], booked: 1 }, { id: "t2", ...at, assessors: [], booked: 0 }],
+    change: () => ({ status: 409, body: { error: "Ana Assessor is already down for interviews then, on 22 March." } }),
+  });
+  const rows = panel.getByRole("listitem", { name: "Monday 22 March 2027, 09:00 to 11:00" });
+  await expect(rows.first()).toContainText("1 booked");
+  await expect(rows.first()).toContainText("Only one person is left. Candidates can still book it.");
+  await expect(rows.last()).toContainText("Everyone has dropped out, so candidates can't book this.");
+  await rows.first().getByRole("button", { name: /^Change who interviews/ }).click();
+  await expect(rows.first()).toContainText("Interviews already booked keep the people they have.");
+  await rows.first().getByRole("checkbox", { name: "Cat Assessor" }).check();
+  await rows.first().getByRole(...button("Save")).click();
+  await expect(panel.getByRole("alert")).toHaveText("Ana Assessor is already down for interviews then, on 22 March.");
+  await expect(rows.first().getByRole("checkbox", { name: "Cat Assessor" })).toBeChecked();
+});
+
+test("a campaign's interviews can be made longer", async ({ context, page, baseURL }) => {
+  const { changes } = await openCampaign(context, page, baseURL!, { change: ({ body }) => ({ body: { data: { ...body, freeTimes: 8 } } }) });
   await expect(page.getByText("There are no free times for candidates to book.")).toBeVisible();
   const save = page.getByRole(...button("Save"));
   await expect(save).toBeDisabled();

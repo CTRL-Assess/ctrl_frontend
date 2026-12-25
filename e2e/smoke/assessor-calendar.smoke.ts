@@ -129,13 +129,13 @@ test("someone can't leave on the day, or see an address before saying yes", asyn
 
 test.describe("when an assessor is free", () => {
   const span = (id: string, startsAt: string, endsAt: string) => ({ id, startsAt, endsAt });
-  async function openTimes(context: BrowserContext, page: Page, baseURL: string, change?: (call: Call) => Answer | undefined) {
+  async function openTimes(context: BrowserContext, page: Page, baseURL: string, change?: (call: Call) => Answer | undefined, named: unknown[] = []) {
     const changes = await signIn(context, baseURL, {
       role: "assessor",
       read: (path) => {
         if (path === "/assessor/campaigns") return CAMPAIGNS;
         if (path === "/assessor/interviews") return [];
-        return { minutes: 45, gapMinutes: 15, noticeHours: 24, times: [] };
+        return { minutes: 45, gapMinutes: 15, noticeHours: 24, times: [], named };
       },
       change,
     });
@@ -147,7 +147,7 @@ test.describe("when an assessor is free", () => {
 
   test("is added by the day, shown in UK time, and removed", async ({ context, page, baseURL }) => {
     // The clocks go forward between these two, so 9 in the morning is 09:00 and then 08:00 UTC.
-    const saved = { minutes: 45, gapMinutes: 15, noticeHours: 24, times: [span("t1", "2027-03-22T09:00:00Z", "2027-03-22T12:00:00Z"), span("t2", "2027-03-22T13:00:00Z", "2027-03-22T17:00:00Z"), span("t3", "2027-03-29T08:00:00Z", "2027-03-29T11:00:00Z")] };
+    const saved = { minutes: 45, gapMinutes: 15, noticeHours: 24, named: [], times: [span("t1", "2027-03-22T09:00:00Z", "2027-03-22T12:00:00Z"), span("t2", "2027-03-22T13:00:00Z", "2027-03-22T17:00:00Z"), span("t3", "2027-03-29T08:00:00Z", "2027-03-29T11:00:00Z")] };
     const changes = await openTimes(context, page, baseURL!, ({ method }) => ({
       body: { data: method === "DELETE" ? { ...saved, times: saved.times.slice(1) } : saved },
     }));
@@ -174,10 +174,23 @@ test.describe("when an assessor is free", () => {
     ]);
   });
 
+  test("includes what the hiring manager put them down for, which they can drop", async ({ context, page, baseURL }) => {
+    const named = [{ ...span("n1", "2027-03-22T09:00:00Z", "2027-03-22T11:00:00Z"), others: ["Ben Assessor", "Cat Assessor"] }];
+    const changes = await openTimes(context, page, baseURL!, () => ({ body: { data: { minutes: 45, gapMinutes: 15, noticeHours: 24, times: [], named: [] } } }), named);
+    const row = page.getByRole("listitem", { name: "Monday 22 March 2027, 09:00 to 11:00" });
+    await expect(row).toContainText("With Ben Assessor and Cat Assessor");
+    await row.getByRole("button", { name: "I can't do this" }).click();
+    await expect(row).toContainText("Any interviews already booked with you stay yours.");
+    await row.getByRole("button", { name: "Tell them" }).click();
+    await expect(row).toHaveCount(0);
+    await expect(page.getByText("Done. The hiring manager has been told.")).toBeVisible();
+    expect(changes).toEqual([{ method: "DELETE", path: "/assessor/campaigns/c1/named-times/n1", body: null }]);
+  });
+
   test("keeps what was typed when it's refused, and saves the notice they need", async ({ context, page, baseURL }) => {
     const changes = await openTimes(context, page, baseURL!, ({ path }) =>
       path.endsWith("/notice")
-        ? { body: { data: { minutes: 45, gapMinutes: 15, noticeHours: 72, times: [] } } }
+        ? { body: { data: { minutes: 45, gapMinutes: 15, noticeHours: 72, times: [], named: [] } } }
         : { status: 409, body: { error: "You're already free then on 22 March." } },
     );
     await page.getByLabel("Date").fill("2027-03-22");

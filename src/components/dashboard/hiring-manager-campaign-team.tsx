@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { CampaignAssessors } from "@/components/dashboard/hiring-manager-campaign-assessors";
 import { CampaignInterviewSettings } from "@/components/dashboard/interviews/campaign-interview-settings";
+import { CampaignInterviewTimes } from "@/components/dashboard/interviews/campaign-interview-times";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -38,6 +39,7 @@ export function HiringManagerCampaignTeamPanel({
   const [chosen, setChosen] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [timesChanged, setTimesChanged] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -175,7 +177,17 @@ export function HiringManagerCampaignTeamPanel({
             readOnly={readOnly}
             onChange={load}
           />
-          {readOnly ? null : <CampaignInterviewSettings campaignId={campaignId} />}
+          {readOnly ? null : (
+            <>
+              <CampaignInterviewSettings campaignId={campaignId} timesChanged={timesChanged} />
+              <CampaignInterviewTimes
+                // Someone added or removed changes who can be chosen.
+                key={team.interviews.assessors.map(({ id }) => id).join()}
+                campaignId={campaignId}
+                onChange={() => setTimesChanged((count) => count + 1)}
+              />
+            </>
+          )}
         </>
       ) : null}
     </>

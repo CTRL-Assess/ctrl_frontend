@@ -11,7 +11,7 @@ import type { AssessorStatus, InterviewStatus, ManagerInterview } from "@/types/
 import { AllowOneAssessor } from "./allow-one-assessor";
 import { ChangeAssessors } from "./change-assessors";
 import { InterviewOutcome } from "./interview-outcome";
-import { useInterviewSettings } from "./send-to-interview";
+import { InterviewTimesLink, useInterviewSettings } from "./send-to-interview";
 import { useInterviewChange } from "./use-interview-change";
 
 const PERSON_STATUS: Record<Exclude<AssessorStatus, "released">, string> = {
@@ -73,7 +73,7 @@ function Situation({ interview, name, assignmentId, onChange }: { interview: Man
   const nothingFree = settings?.freeTimes === 0;
   const free = settings?.freeTimes
     ? ` There ${settings.freeTimes === 1 ? "is 1 free time" : `are ${settings.freeTimes} free times`} now.`
-    : nothingFree ? " There are no free times now, so ask the assessors to add some first." : "";
+    : nothingFree ? " There are no free times now, so add some first." : "";
   if (changeRequest) {
     return (
       <PortalAlert tone="warning">
@@ -86,7 +86,8 @@ function Situation({ interview, name, assignmentId, onChange }: { interview: Man
   if (status === "to_book") {
     return nothingFree ? (
       <PortalAlert tone="warning">
-        {name} has nothing to choose from, because none of the assessors have any free times. Ask them to add some.
+        {name} has nothing to choose from. <InterviewTimesLink campaignId={interview.campaign.id}>Add some times to the campaign</InterviewTimesLink>, or
+        ask the assessors to.
       </PortalAlert>
     ) : (
       <p>{name} has been asked to choose a time.{free}</p>
