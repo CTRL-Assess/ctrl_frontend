@@ -172,7 +172,6 @@ export type AdminClientCreateInput = {
   contract: {
     tier: ContractTier;
     seatCount: number;
-    assessmentDataRetentionMonths: number;
     notes?: string;
   };
   issueAccessCode?: boolean;
@@ -187,7 +186,6 @@ export type AdminContractSummary = {
   paymentStatus?: string;
   tier?: string;
   notes?: string | null;
-  assessmentDataRetentionMonths?: number | null;
 };
 
 export type AdminClientCreateResult = {
@@ -221,8 +219,6 @@ export type AdminClientDetails = AdminClientRow & {
     tier?: string;
     notes: string;
     paymentStatus?: string;
-    assessmentDataRetentionMonths: number | null;
-    effectiveAssessmentDataRetentionMonths: number;
   } | null;
   users: AdminUserRow[];
   campaigns: Array<{

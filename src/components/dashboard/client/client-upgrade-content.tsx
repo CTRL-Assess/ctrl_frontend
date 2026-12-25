@@ -16,7 +16,6 @@ import { Switch } from "@/components/ui/switch";
 import { formatDate } from "@/components/dashboard/client/client-portal-utils";
 import { ClientAgreementNotice } from "@/components/dashboard/client/client-agreement-notice";
 import { ClientUpgradeBuilder } from "@/components/dashboard/client/client-upgrade-builder";
-import { ClientDataRetentionNotice } from "@/components/dashboard/client/client-data-retention-notice";
 import {
   ClientPaymentConfirmDialog,
   type PendingPayment,
@@ -124,7 +123,7 @@ function pendingPaymentFromRequest(request: {
 
 /**
  * Intent: client ops lead managing contract capacity, unlocks, and payments.
- * Hierarchy: actionable pay / change builder wins; history and retention demoted.
+ * Hierarchy: actionable pay / change builder wins; history demoted.
  * Feel: calm operational ledger — dense, one job per band, no dashboard clutter.
  */
 export function ClientUpgradeContent() {
@@ -717,8 +716,6 @@ export function ClientUpgradeContent() {
           .
         </p>
       </section>
-
-      <ClientDataRetentionNotice entitlements={entitlements} />
 
       <ClientPaymentConfirmDialog
         payment={pendingPayment}

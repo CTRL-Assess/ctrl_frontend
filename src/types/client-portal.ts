@@ -151,14 +151,7 @@ export type BackendClientEntitlements = {
     tier?: string;
     minimumContractedSeats?: number;
     founderDiscountPercent?: number | null;
-    assessmentDataRetentionMonths?: number | null;
-    effectiveAssessmentDataRetentionMonths?: number;
   } | null;
-  dataRetention?: {
-    platformDefaultMonths: number;
-    effectiveMonths: number;
-    contractConfiguredMonths: number | null;
-  };
   platformFeatures: Record<string, boolean>;
   deliveryFeatures?: Record<string, boolean>;
   defaultAssessments: Array<{

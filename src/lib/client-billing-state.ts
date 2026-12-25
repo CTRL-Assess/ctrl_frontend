@@ -92,8 +92,6 @@ export async function loadClientBillingState(input: LoadClientBillingStateInput)
     minimumContractedSeats: seats?.quantity ?? seatCount,
     founderDiscountPercent:
       billing.founderDiscountPercent ?? inclusions.founderDiscountPercent,
-    assessmentDataRetentionMonths: undefined,
-    effectiveAssessmentDataRetentionMonths: 12,
     autoRenew: billing.client.autoRenew,
   };
 
@@ -131,11 +129,6 @@ export async function loadClientBillingState(input: LoadClientBillingStateInput)
     client,
     contractActive,
     contract,
-    dataRetention: {
-      platformDefaultMonths: 12,
-      effectiveMonths: 12,
-      contractConfiguredMonths: null,
-    },
     platformFeatures,
     deliveryFeatures,
     defaultAssessments: defaultEntitlementAssessments,

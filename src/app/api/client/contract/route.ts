@@ -48,7 +48,6 @@ export async function GET() {
           paidAt: null,
           daysUntilExpiry: null,
           founderDiscountPercent: contract.founderDiscountPercent ?? null,
-          assessmentDataRetentionMonths: null,
         },
         client: {
           documentId: client.documentId,

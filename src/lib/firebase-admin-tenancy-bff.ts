@@ -404,8 +404,6 @@ export function toAdminClientDetails(
           tier: contract.tier ?? "professional",
           notes: "",
           paymentStatus: contract.paymentStatus ?? "not_required",
-          assessmentDataRetentionMonths: null,
-          effectiveAssessmentDataRetentionMonths: 36,
         }
       : seatEntitlement
         ? {
@@ -417,8 +415,6 @@ export function toAdminClientDetails(
             tier: "professional",
             notes: `Source: ${seatEntitlement.source}`,
             paymentStatus: "not_required",
-            assessmentDataRetentionMonths: null,
-            effectiveAssessmentDataRetentionMonths: 36,
           }
         : null,
     users: workspace.memberships
