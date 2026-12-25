@@ -33,8 +33,6 @@ export async function GET() {
 const acceptSchema = z.object({
   accepted: z.literal(true),
   shown: z.string().min(1),
-  name: z.string().trim().min(1).max(200),
-  jobTitle: z.string().trim().min(1).max(200),
 });
 
 export async function POST(request: NextRequest) {
@@ -54,7 +52,7 @@ export async function POST(request: NextRequest) {
     const input = acceptSchema.safeParse(await request.json().catch(() => null));
     if (!input.success) {
       return NextResponse.json(
-        { error: "Enter your name and job title, and tick the box to accept." },
+        { error: "Tick the box to accept the agreement." },
         { status: 400 },
       );
     }

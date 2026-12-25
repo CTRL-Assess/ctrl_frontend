@@ -9,7 +9,7 @@ import { encode } from "next-auth/jwt";
 const at = "2026-12-20T10:00:00Z";
 const wording = (number: number) => ({ id: `w${number}`, number, body: `Sample wording ${number}\n\n1. The first clause`, publishedAt: at });
 const terms = { contractId: "k1", term: 1, tier: "professional", seatCount: 3, annualPricePence: 1_200_000, start: null, end: null };
-const acceptance = { id: "a1", wordingNumber: 1, acceptedAt: at, name: "Finn Finance", jobTitle: "Finance director", terms };
+const acceptance = { id: "a1", wordingNumber: 1, acceptedAt: at, name: "Finn Finance", terms };
 const needed = { status: "needed", why: "first", wording: wording(1), terms, shown: "a".repeat(64), acceptances: [], wordings: [] };
 const accepted = { status: "accepted", acceptances: [acceptance], wordings: [wording(1)] };
 const invoice = (id: string, requestKind: string, subject: string) => ({
@@ -94,24 +94,31 @@ test("a new client reads its agreement, accepts it, then pays", async ({ context
 
   await expect(page.getByText("£12,000.00 a year, charged monthly")).toBeVisible();
   await expect(page.getByText("One year, from the day you pay")).toBeVisible();
-  await expect(page.getByText("1. The first clause")).toBeVisible();
 
+  // They can't tick it until they've opened it.
   const accept = page.getByRole("button", { name: "Accept the agreement" });
-  await page.getByLabel("Your full name").fill("Finn Finance");
-  await page.getByLabel("Your job title").fill("Finance director");
+  const box = page.getByRole("checkbox", { name: "I have read and accept the licensing agreement." });
+  await expect(box).toBeDisabled();
   await accept.click();
-  await expect(page.getByText("Enter your name and job title, and tick the box to accept.")).toBeVisible();
+  await expect(page.getByText("Open the agreement, then tick the box.")).toBeVisible();
+  await page.getByRole("button", { name: "Read the licensing agreement" }).click();
+  await expect(page.getByRole("dialog").getByText("1. The first clause")).toBeVisible();
+  await page.getByRole("button", { name: "Print or save as PDF" }).click();
+  await expect(page.frameLocator("iframe[aria-hidden]").getByText("1. The first clause")).toBeAttached();
+  await page.getByRole("button", { name: "Close" }).first().click();
+  await accept.click();
+  await expect(page.getByText("Tick the box to accept the agreement.")).toBeVisible();
   expect(changes).toEqual([]);
 
-  await page.getByRole("checkbox", { name: "I've read this agreement and accept it for Northshire Control." }).click();
+  await box.click();
   await accept.click();
-  await expect(page.getByText("Accepted by Finn Finance, Finance director, on 20 Dec 2026")).toBeVisible();
-  expect(changes).toEqual([{ accepted: true, shown: needed.shown, name: "Finn Finance", jobTitle: "Finance director" }]);
+  await expect(page.getByText("Accepted by Finn Finance on 20 Dec 2026")).toBeVisible();
+  expect(changes).toEqual([{ accepted: true, shown: needed.shown }]);
   await page.getByRole("link", { name: "pay to open your account" }).click();
   await expect(page.getByRole("button", { name: "Pay now" }).first()).toBeVisible();
 });
 
-test("someone has to tick again if the agreement changes while they read it", async ({ context, page, baseURL }) => {
+test("someone has to open it and tick again if the agreement changes while they read it", async ({ context, page, baseURL }) => {
   let latest = needed;
   await signIn(context, baseURL!, {
     role: "client",
@@ -124,14 +131,16 @@ test("someone has to tick again if the agreement changes while they read it", as
     },
   });
   await page.goto("/client-dashboard/agreement");
-  await page.getByLabel("Your full name").fill("Ada Agreement");
-  await page.getByLabel("Your job title").fill("Director");
+  const read = page.getByRole("button", { name: "Read the licensing agreement" });
+  await read.click();
+  await page.getByRole("button", { name: "Close" }).first().click();
   await page.getByRole("checkbox").click();
   await page.getByRole("button", { name: "Accept the agreement" }).click();
   await expect(page.getByText("The agreement has changed since you opened it.")).toBeVisible();
-  await expect(page.getByText("Sample wording 2")).toBeVisible();
   await expect(page.getByRole("checkbox")).not.toBeChecked();
-  await expect(page.getByLabel("Your full name")).toHaveValue("Ada Agreement");
+  await expect(page.getByRole("checkbox")).toBeDisabled();
+  await read.click();
+  await expect(page.getByText("Sample wording 2")).toBeVisible();
 });
 
 test("paying for a year waits for the agreement, and extra seats don't", async ({ context, page, baseURL }) => {
@@ -190,7 +199,7 @@ test("CTRL is warned who will be locked out before it publishes", async ({ conte
     },
   });
   await page.goto("/admin/agreement");
-  await expect(page.getByText("Version 1 accepted by Finn Finance, Finance director, on 20 Dec 2026")).toBeVisible();
+  await expect(page.getByText("Version 1 accepted by Finn Finance on 20 Dec 2026")).toBeVisible();
   const publish = page.getByRole("button", { name: "Publish…" });
   await expect(publish).toBeDisabled();
   await page.getByLabel("The agreement", { exact: true }).fill("Sample wording, changed");

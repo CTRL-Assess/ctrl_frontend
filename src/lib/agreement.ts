@@ -25,8 +25,8 @@ export type AgreementAcceptance = {
   id: string;
   wordingNumber: number;
   acceptedAt: string;
+  /** From their account, when they accepted. */
   name: string;
-  jobTitle: string;
   terms: AgreementTerms;
 };
 

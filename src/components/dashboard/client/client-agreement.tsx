@@ -7,9 +7,11 @@ import {
   acceptedBy,
   AgreementTermsTable,
   AgreementText,
+  PrintAgreementButton,
 } from "@/components/dashboard/agreement-details";
 import { Problem } from "@/components/dashboard/client/client-invite-parts";
 import { ClientErrorBanner, ClientPageHeader } from "@/components/dashboard/client/client-portal-ui";
+import { formatDate } from "@/components/dashboard/client/client-portal-utils";
 import {
   PortalEmptyState,
   PortalInlineLoading,
@@ -18,7 +20,14 @@ import {
 } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useClientPortal } from "@/context/client-portal-provider";
 import { AGREEMENT_REASONS, type ClientAgreement } from "@/lib/agreement";
@@ -127,20 +136,28 @@ function AcceptAgreement({
   onAccepted: () => Promise<void>;
   onChanged: () => Promise<void>;
 }) {
-  const { summary } = useClientPortal();
-  const [name, setName] = useState("");
-  const [jobTitle, setJobTitle] = useState("");
-  // Which terms they ticked, so a tick can't carry over if those change.
+  const { shown, terms, wording } = agreement;
+  // Which terms they opened and ticked, so neither carries over if those change.
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
   const [tickedFor, setTickedFor] = useState<string | null>(null);
-  const ticked = tickedFor === agreement.shown;
+  const opened = openedFor === shown;
+  const ticked = tickedFor === shown;
+  const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const organisation = summary?.client?.name ?? "my organisation";
+
+  const read = () => {
+    setReading(true);
+    setOpenedFor(shown);
+    setError(null);
+  };
 
   const accept = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || !jobTitle.trim() || !ticked) {
-      setError("Enter your name and job title, and tick the box to accept.");
+    if (!ticked) {
+      setError(
+        opened ? "Tick the box to accept the agreement." : "Open the agreement, then tick the box.",
+      );
       return;
     }
     setBusy(true);
@@ -149,7 +166,7 @@ function AcceptAgreement({
       const response = await fetch("/api/client/agreement", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accepted: true, shown: agreement.shown, name, jobTitle }),
+        body: JSON.stringify({ accepted: true, shown }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -170,61 +187,44 @@ function AcceptAgreement({
     <>
       <section className="space-y-3" aria-labelledby="agreement-terms">
         <PortalSectionHeader title="What it covers" titleId="agreement-terms" />
-        <AgreementTermsTable terms={agreement.terms} />
-      </section>
-      <section className="space-y-3" aria-labelledby="agreement-wording">
-        <PortalSectionHeader title="The agreement" titleId="agreement-wording" />
-        <PortalPanel>
-          <AgreementText body={agreement.wording.body} />
-        </PortalPanel>
+        <AgreementTermsTable terms={terms} />
       </section>
       <section aria-labelledby="agreement-accept" className="space-y-3">
         <PortalSectionHeader
           title="Accept it"
           titleId="agreement-accept"
-          description="Only accept if you're allowed to sign agreements for your organisation."
+          description="Only accept if you're allowed to do so for your organisation. We record your name and the date."
         />
         <PortalPanel>
           <form className="max-w-xl space-y-5" onSubmit={(event) => void accept(event)} noValidate>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="signatory-name">Your full name</Label>
-                <Input
-                  id="signatory-name"
-                  autoComplete="name"
-                  className="h-11"
-                  maxLength={200}
-                  value={name}
-                  disabled={busy}
-                  onChange={(event) => setName(event.target.value)}
+            <div>
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="agreement-tick"
+                  className="mt-1"
+                  checked={ticked}
+                  disabled={busy || !opened}
+                  aria-describedby="agreement-tick-help"
+                  onCheckedChange={(checked) => setTickedFor(checked === true ? shown : null)}
                 />
+                <Label htmlFor="agreement-tick" className="font-normal leading-6">
+                  I have read and accept the licensing agreement.
+                </Label>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="signatory-job">Your job title</Label>
-                <Input
-                  id="signatory-job"
-                  autoComplete="organization-title"
-                  className="h-11"
-                  maxLength={200}
-                  value={jobTitle}
-                  disabled={busy}
-                  onChange={(event) => setJobTitle(event.target.value)}
-                />
+              <div className="pl-7">
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-11 gap-2 px-0 underline underline-offset-4"
+                  onClick={read}
+                >
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  Read the licensing agreement
+                </Button>
+                <p id="agreement-tick-help" className="text-sm text-muted-foreground">
+                  {opened ? "You've opened it, so you can tick the box." : "Open it before you tick the box."}
+                </p>
               </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="agreement-tick"
-                className="mt-1"
-                checked={ticked}
-                disabled={busy}
-                onCheckedChange={(checked) =>
-                  setTickedFor(checked === true ? agreement.shown : null)
-                }
-              />
-              <Label htmlFor="agreement-tick" className="font-normal leading-6">
-                I&apos;ve read this agreement and accept it for {organisation}.
-              </Label>
             </div>
             <Problem text={error} />
             <Button type="submit" className="h-11 w-full sm:w-auto" disabled={busy}>
@@ -233,6 +233,30 @@ function AcceptAgreement({
           </form>
         </PortalPanel>
       </section>
+      <Dialog open={reading} onOpenChange={setReading}>
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Licensing agreement</DialogTitle>
+            <DialogDescription>
+              Version {wording.number}, published on {formatDate(wording.publishedAt)}
+            </DialogDescription>
+          </DialogHeader>
+          <div
+            role="region"
+            aria-label="Licensing agreement"
+            tabIndex={0}
+            className="min-h-0 flex-1 overflow-y-auto rounded-md border p-4"
+          >
+            <AgreementText body={wording.body} />
+          </div>
+          <DialogFooter className="gap-2">
+            <PrintAgreementButton wording={wording} />
+            <Button type="button" className="h-11" onClick={() => setReading(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -242,29 +266,32 @@ function AcceptedAgreements({ agreement }: { agreement: ClientAgreement }) {
     <section className="space-y-3" aria-labelledby="agreement-accepted">
       <PortalSectionHeader title="Accepted" titleId="agreement-accepted" />
       <ul className="space-y-3">
-        {agreement.acceptances.map((acceptance, index) => (
-          <li key={acceptance.id}>
-            <PortalPanel className="space-y-4">
-              <p className="break-words text-sm font-semibold text-foreground">
-                Accepted by {acceptedBy(acceptance)}
-              </p>
-              <AgreementTermsTable terms={acceptance.terms} />
-              <details open={index === 0 && agreement.status === "accepted"}>
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary">
-                  What they accepted
-                </summary>
-                <div className="pt-2">
-                  <AgreementText
-                    body={
-                      agreement.wordings.find(({ number }) => number === acceptance.wordingNumber)
-                        ?.body ?? ""
-                    }
-                  />
-                </div>
-              </details>
-            </PortalPanel>
-          </li>
-        ))}
+        {agreement.acceptances.map((acceptance, index) => {
+          const wording = agreement.wordings.find(
+            ({ number }) => number === acceptance.wordingNumber,
+          );
+          return (
+            <li key={acceptance.id}>
+              <PortalPanel className="space-y-4">
+                <p className="break-words text-sm font-semibold text-foreground">
+                  Accepted by {acceptedBy(acceptance)}
+                </p>
+                <AgreementTermsTable terms={acceptance.terms} />
+                <details open={index === 0 && agreement.status === "accepted"}>
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary">
+                    What they accepted
+                  </summary>
+                  {wording ? (
+                    <div className="space-y-4 pt-2">
+                      <AgreementText body={wording.body} />
+                      <PrintAgreementButton wording={wording} />
+                    </div>
+                  ) : null}
+                </details>
+              </PortalPanel>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
