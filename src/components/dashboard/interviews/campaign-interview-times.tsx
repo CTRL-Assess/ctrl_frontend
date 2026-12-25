@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { portalPanelBorderClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { PortalAlert, PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { ASSESSORS_NEEDED } from "@/lib/interviews/form";
 import { byDay, formatInterviewDate, formatInterviewDay, formatTimeRange } from "@/lib/interviews/times";
 import { cn } from "@/lib/utils";
 import type { InterviewTime, InterviewTimes } from "@/types/interview.types";
+import { useScrollHere } from "./campaign-interview-link";
 import { isWholeTime, TimeFields, type TimeDraft } from "./time-fields";
 
 const MOST_ASSESSORS = 3;
@@ -181,12 +182,7 @@ export function CampaignInterviewTimes({ campaignId, onChange }: { campaignId: s
   useEffect(() => {
     void load();
   }, [load]);
-  // It isn't on the page yet when someone follows a link straight to it.
-  const panel = useRef<HTMLElement>(null);
-  const loaded = data !== null;
-  useEffect(() => {
-    if (loaded && window.location.hash === "#interview-times") panel.current?.scrollIntoView();
-  }, [loaded]);
+  const panel = useScrollHere("interview-times", data !== null);
 
   /** Gives back who hasn't said they're free, or null if it was refused. */
   const send = async (rest: string, request: InterviewRequest, done: string): Promise<string[] | null> => {

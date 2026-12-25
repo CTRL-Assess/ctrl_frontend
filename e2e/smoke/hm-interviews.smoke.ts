@@ -11,15 +11,35 @@ const from = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString(
 const at = "2026-12-01T10:00:00Z";
 const EMPTY = { answers: {}, scores: {}, result: null, resultReason: "" };
 const FORM = {
-  answers: { q1: { ticks: ["calm-1"], noEvidence: false, notes: "They described a busy night shift." } },
+  answers: { q1: { ticks: ["strong-1"], noEvidence: false, notes: "They described a busy night shift." } },
   scores: { calm: { score: 4, reason: "A clear example" } },
   result: "pass",
   resultReason: "Strong overall",
 };
 const QUESTIONS = {
-  number: 1, maxScore: 5,
-  areas: [{ id: "calm", kind: "competency", title: "Stays calm", positive: [{ id: "calm-1", text: "Made-up positive" }], negative: [{ id: "calm-2", text: "Made-up negative" }] }],
-  questions: [{ id: "q1", areaId: "calm", text: "Made-up question one" }],
+  candidateOnly: false,
+  areas: [{ id: "calm", kind: "competency", title: "Stays calm", level: 2 }],
+  questions: [{ id: "q1", areaId: "calm", from: "ctrl", text: "Made-up question one", positive: [{ id: "strong-1", text: "Made-up positive" }], negative: [{ id: "weak-1", text: "Made-up negative" }] }],
+};
+/** What there is to choose from on a campaign that has chosen one question. */
+const CHOICES = {
+  minutes: 45, locked: false, copyFrom: [] as unknown[],
+  bank: {
+    areas: [{ id: "calm", kind: "competency", title: "Stays calm" }, { id: "team", kind: "competency", title: "Works together" }, { id: "care", kind: "value", title: "Cares" }],
+    questions: [
+      { id: "q1", areaId: "calm", level: 2, text: "Newer wording of question one", positive: [], negative: [] },
+      { id: "q2", areaId: "calm", level: 2, text: "Made-up question two", positive: ["Made-up sign"], negative: [] },
+      { id: "q3", areaId: "calm", level: 3, text: "Made-up question three", positive: [], negative: [] },
+      { id: "q4", areaId: "care", level: null, text: "Made-up question four", positive: [], negative: [] },
+    ],
+  },
+  own: [{ id: "11111111-1111-4111-8111-111111111111", areaId: "care", text: "One I wrote before", positive: ["Kind"], negative: [] }],
+  set: { id: "set1", savedAt: at, savedBy: "Harry Manager", areas: QUESTIONS.areas, questions: QUESTIONS.questions },
+};
+/** Another campaign's, with one question that CTRL has since taken out. */
+const EARLIER = {
+  areas: [{ id: "calm", kind: "competency", title: "Stays calm", level: 3 }],
+  questions: ["q3", "gone"].map((id) => ({ id, areaId: "calm", from: "ctrl", text: `Made-up ${id}`, positive: [], negative: [] })),
 };
 const ANA = { id: "ana", name: "Ana Assessor", status: "conducting" };
 const BEN = { id: "ben", name: "Ben Assessor", status: "asked" };
@@ -40,15 +60,16 @@ const submitted = (more: Record<string, unknown> = {}) =>
   });
 
 type Interview = ReturnType<typeof interview>;
-type Setup = { interviews: Interview[] | null; freeTimes?: number; hmDecision?: string; change?: (call: Call) => Answer | undefined };
+type Setup = { interviews: Interview[] | null; freeTimes?: number; questionsChosen?: boolean; hmDecision?: string; change?: (call: Call) => Answer | undefined };
 
 /** The page about one candidate, with a backend that a test can change. */
 async function openCandidate(context: BrowserContext, page: Page, baseURL: string, setup: Setup) {
-  const now = { freeTimes: 3, hmDecision: "pending", hmDecisionNote: null as string | null, ...setup };
+  const now = { freeTimes: 3, questionsChosen: true, hmDecision: "pending", hmDecisionNote: null as string | null, ...setup };
   const changes = await signIn(context, baseURL, {
     role: "hiring_manager",
     read: (path) => {
-      if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: now.freeTimes };
+      if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: now.freeTimes, questionsChosen: now.questionsChosen };
+      if (path.endsWith("/interview-questions")) return CHOICES;
       if (path.endsWith("/team")) {
         const person = (id: string, name: string | null, status = "active") => ({ id: `ca-${id}`, membershipId: status === "active" ? id : null, name, email: `${id}@example.test`, status });
         return { access: "owner", owner: null, helpers: [], available: [], interviews: { available: [], assessors: [person("ana", "Ana Assessor"), person("ben", "Ben Assessor"), person("cat", "Cat Assessor"), person("ina", null, "invited")] } };
@@ -323,8 +344,8 @@ test("the candidate list shows and filters by interview", async ({ context, page
 });
 
 /** A campaign's page, with assessors and what the hiring manager has added. */
-async function openCampaign(context: BrowserContext, page: Page, baseURL: string, setup: { times?: any[]; change: (call: Call, now: { times: any[] }) => Answer | undefined }) {
-  const now = { times: setup.times ?? [] };
+async function openCampaign(context: BrowserContext, page: Page, baseURL: string, setup: { times?: any[]; questions?: any; change: (call: Call, now: { times: any[]; questions: any }) => Answer | undefined }) {
+  const now = { times: setup.times ?? [], questions: setup.questions ?? { ...CHOICES, bank: null, set: null } };
   const campaign = {
     id: "k1", documentId: "k1", name: "Nights", role: "Call handler", status: "Live", deliveryMode: "In-person", candidateCount: 0, sessions: 0, assessmentStack: [],
     nextMilestone: "", startDate: "05 Jan 2027, 09:00", endDate: "No end date", location: "Leeds", linkedAssessmentSlugs: [], assessmentSessions: [], joinedCandidates: [], access: "owner",
@@ -333,7 +354,9 @@ async function openCampaign(context: BrowserContext, page: Page, baseURL: string
   const changes = await signIn(context, baseURL, {
     role: "hiring_manager",
     read: (path) => {
-      if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: now.times.length };
+      if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: now.times.length, questionsChosen: now.questions.set !== null };
+      if (path.endsWith("/k2/interview-questions")) return { ...now.questions, set: { ...now.questions.set, ...EARLIER } };
+      if (path.endsWith("/interview-questions")) return now.questions;
       if (path.endsWith("/interview-times")) {
         return { times: now.times, assessors: [{ id: "ana", name: "Ana Assessor", free }, { id: "ben", name: "Ben Assessor", free: [] }, { id: "cat", name: "Cat Assessor", free: [] }, { id: "dan", name: "Dan Assessor", free: [] }] };
       }
@@ -421,6 +444,143 @@ test("a time someone dropped out of says so, and a refusal keeps what was chosen
   await rows.first().getByRole(...button("Save")).click();
   await expect(panel.getByRole("alert")).toHaveText("Ana Assessor is already down for interviews then, on 22 March.");
   await expect(rows.first().getByRole("checkbox", { name: "Cat Assessor" })).toBeChecked();
+});
+
+test("a hiring manager chooses what every candidate is asked", async ({ context, page, baseURL }) => {
+  const { changes } = await openCampaign(context, page, baseURL!, {
+    questions: { ...CHOICES, set: null },
+    change: ({ body }, now) => {
+      now.questions = { ...now.questions, set: { ...CHOICES.set, id: "set2" }, copyFrom: [{ id: "k2", title: "Last year" }] };
+      return { body: { data: now.questions } };
+    },
+  });
+  const panel = page.getByRole("region", { name: "Interview questions" });
+  await panel.getByRole(...button("Choose the questions")).click();
+  const save = panel.getByRole(...button("Save the questions"));
+  await expect(save).toBeDisabled();
+  await panel.getByRole("checkbox", { name: "Stays calm" }).check();
+  await panel.getByRole("checkbox", { name: "Cares" }).check();
+  await expect(panel.getByText('Choose a level for "Stays calm".')).toBeVisible();
+  await panel.getByRole("radio", { name: "Level 2" }).check();
+  const calm = panel.getByRole("list", { name: "Questions for Stays calm" }).getByRole("listitem");
+  await calm.getByRole("checkbox", { name: "Made-up question two" }).check();
+  // A value has no level. Their saved questions are there, and new ones.
+  const care = panel.getByRole("region", { name: "Cares" });
+  await expect(care.getByRole("radio")).toHaveCount(0);
+  await expect(panel.getByText('Choose at least one question for "Cares".')).toBeVisible();
+  await care.getByRole("checkbox", { name: "One I wrote before" }).check();
+  await care.getByRole("button", { name: "Write your own question for Cares" }).click();
+  await expect(care.getByText(/Don't ask about age, health or disability/)).toBeVisible();
+  await care.getByRole(...button("Use this question")).click();
+  await expect(care.getByText("Write the question first.")).toBeVisible();
+  // It can't be left behind half written.
+  await expect(save).toBeDisabled();
+  await expect(panel.getByText('Use or cancel the question you\'re writing for "Cares".')).toBeVisible();
+  await care.getByLabel("Question", { exact: true }).fill("A new one of mine");
+  await care.getByLabel("Signs of a weak answer (optional)").fill("• Vague\n- Off the point");
+  await care.getByRole(...button("Use this question")).click();
+  await expect(care.getByRole("checkbox", { name: "A new one of mine" })).toBeChecked();
+  await expect(panel.getByText("3 questions. At about 5 minutes each, that's 15 minutes of a 45-minute interview.")).toBeVisible();
+
+  // Another level has other questions, and going back finds these still ticked.
+  await panel.getByRole("radio", { name: "Level 3" }).check();
+  await expect(save).toBeDisabled();
+  await panel.getByRole("radio", { name: "Level 2" }).check();
+  await save.click();
+  await expect(panel.getByText("Saved. Chosen by Harry Manager on Tuesday 1 December 2026.")).toBeVisible();
+  expect(changes).toEqual([{
+    method: "PUT", path: "/hiring-manager/campaigns/k1/interview-questions",
+    body: {
+      replaces: null,
+      chosen: {
+        areas: [{ id: "calm", level: 2 }, { id: "care", level: null }],
+        questions: [
+          { from: "ctrl", id: "q2" },
+          { from: "own", ...CHOICES.own[0] },
+          { from: "own", id: expect.stringMatching(/^[0-9a-f-]{36}$/), areaId: "care", text: "A new one of mine", positive: [], negative: ["Vague", "Off the point"] },
+        ],
+      },
+    },
+  }]);
+});
+
+test("chosen questions keep their wording, can be copied, and lock once an interview starts", async ({ context, page, baseURL }) => {
+  const { changes } = await openCampaign(context, page, baseURL!, {
+    questions: { ...CHOICES, copyFrom: [{ id: "k2", title: "Last year" }] },
+    change: ({ method }, now) => {
+      if (method === "DELETE") return {};
+      now.questions = { ...now.questions, locked: true };
+      return { status: 409, body: { error: "An interview has started with these questions, so they can't change." } };
+    },
+  });
+  const panel = page.getByRole("region", { name: "Interview questions" });
+  await expect(panel.getByText("Made-up question one")).toBeVisible();
+  await panel.getByRole(...button("Change the questions")).click();
+  await expect(panel.getByRole("checkbox", { name: "Made-up question one" })).toBeChecked();
+  await expect(panel.getByText("Newer wording of question one")).toHaveCount(0);
+
+  await panel.getByRole("combobox", { name: "Campaign to copy from" }).click();
+  await page.getByRole("option", { name: "Last year" }).click();
+  await panel.getByRole(...button("Copy them")).click();
+  await expect(panel.getByText("Copied, except 1 that CTRL has changed or taken out since. Check them below, then save.")).toBeVisible();
+  await expect(panel.getByRole("radio", { name: "Level 3" })).toBeChecked();
+  await expect(panel.getByRole("checkbox", { name: "Made-up question three" })).toBeChecked();
+
+  await panel.getByRole("checkbox", { name: "Cares" }).check();
+  await panel.getByRole("button", { name: 'Delete "One I wrote before"' }).click();
+  await panel.getByRole(...button("Delete it")).click();
+  await expect(panel.getByRole("checkbox", { name: "One I wrote before" })).toHaveCount(0);
+  await panel.getByRole("checkbox", { name: "Cares" }).uncheck();
+  await panel.getByRole(...button("Save the questions")).click();
+  await expect(panel.getByRole("alert")).toHaveText("An interview has started with these questions, so they can't change.");
+  expect(changes.map(({ method, path }) => [method, path])).toEqual([
+    ["DELETE", `/hiring-manager/own-interview-questions/${CHOICES.own[0].id}`],
+    ["PUT", "/hiring-manager/campaigns/k1/interview-questions"],
+  ]);
+  expect(changes[1].body).toEqual({ replaces: "set1", chosen: { areas: [{ id: "calm", level: 3 }], questions: [{ from: "ctrl", id: "q3" }] } });
+  await panel.getByRole(...button("Cancel")).click();
+  await expect(panel.getByText("An interview has started, so these can't change.")).toBeVisible();
+  await expect(panel.getByRole(...button("Change the questions"))).toHaveCount(0);
+});
+
+test("nobody can be sent to interview until the questions are chosen", async ({ context, page, baseURL }) => {
+  const { decision } = await openCandidate(context, page, baseURL!, { interviews: [], questionsChosen: false });
+  await decision.getByRole(...button("Send to interview")).click();
+  await expect(decision.getByRole("link", { name: "Choose them" })).toHaveAttribute("href", "/hiring-manager-dashboard/campaigns/k1#interview-questions");
+  await expect(decision.getByRole(...button("Send to interview"))).toBeDisabled();
+});
+
+test("a second interview can ask that candidate something else", async ({ context, page, baseURL }) => {
+  const first = submitted();
+  const care = { areas: [{ id: "care", kind: "value", title: "Cares", level: null }], questions: [{ id: "q4", areaId: "care", from: "ctrl", text: "Made-up question four", positive: [], negative: [] }] };
+  const { changes, now, decision, section } = await openCandidate(context, page, baseURL!, {
+    interviews: [first],
+    change: ({ method, body }) => {
+      const questions = method === "POST" ? { candidateOnly: true, ...care } : { ...QUESTIONS, candidateOnly: body.chosen !== null };
+      now.interviews = [first, interview({ id: "i2", questions })];
+      return undefined;
+    },
+  });
+  await decision.getByRole(...button("Ask for another interview")).click();
+  await expect(decision.getByRole("radio", { name: "The campaign's questions, as before" })).toBeChecked();
+  await decision.getByRole("radio", { name: "Different ones, only for Cara Candidate" }).check();
+  await expect(decision.getByRole("checkbox", { name: "Made-up question one" })).toBeChecked();
+  await decision.getByRole("checkbox", { name: "Stays calm" }).uncheck();
+  await expect(decision.getByRole(...button("Send to interview"))).toBeDisabled();
+  await decision.getByRole("checkbox", { name: "Cares" }).check();
+  await decision.getByRole("checkbox", { name: "Made-up question four" }).check();
+  await decision.getByRole(...button("Send to interview")).click();
+
+  await section.getByText("Questions only for Cara Candidate (1)").click();
+  await expect(section.getByText("Made-up question four")).toBeVisible();
+  await section.getByRole(...button("Ask different questions")).click();
+  await section.getByRole("radio", { name: "The campaign's questions, as before" }).check();
+  await section.getByRole(...button("Save the questions")).click();
+  await expect(section.getByText("The campaign's questions (1)")).toBeVisible();
+  expect(changes.map(({ method, path, body }) => [method, path.replace(PATH, ""), body])).toEqual([
+    ["POST", "/interviews", { method: "teams", questions: { areas: [{ id: "care", level: null }], questions: [{ from: "ctrl", id: "q4" }] } }],
+    ["PUT", "/interviews/i2/questions", { chosen: null }],
+  ]);
 });
 
 test("a campaign's interviews can be made longer", async ({ context, page, baseURL }) => {

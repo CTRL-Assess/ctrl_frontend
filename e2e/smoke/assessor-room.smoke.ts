@@ -10,14 +10,15 @@ const AREAS = ["Stays calm", "Listens", "Decides", "Shows care", "Works as a tea
   id: `a${index + 1}`,
   kind: index > 2 ? "value" : "competency",
   title,
-  positive: [{ id: `a${index + 1}-p1`, text: "Made-up strong sign" }, { id: `a${index + 1}-p2`, text: "Another made-up strong sign" }],
-  negative: [{ id: `a${index + 1}-n1`, text: "Made-up weak sign" }],
+  level: index > 2 ? null : 2,
 }));
 const QUESTIONS = {
-  number: 1,
-  maxScore: 5,
+  candidateOnly: false,
   areas: AREAS,
-  questions: AREAS.map(({ id }, index) => ({ id: `q${index + 1}`, areaId: id, text: `Made-up question ${index + 1}` })),
+  questions: AREAS.map(({ id }, index) => ({ id: `q${index + 1}`, areaId: id, from: "ctrl", text: `Made-up question ${index + 1}`,
+    positive: [{ id: `a${index + 1}-p1`, text: "Made-up strong sign" }, { id: `a${index + 1}-p2`, text: "Another made-up strong sign" }],
+    negative: [{ id: `a${index + 1}-n1`, text: "Made-up weak sign" }],
+  })),
 };
 const EMPTY = { answers: {}, scores: {}, result: null as string | null, resultReason: "" };
 const at = "2026-12-01T10:00:00Z";
@@ -419,4 +420,20 @@ test("on a phone, the form and the candidate take turns", async ({ browser, base
   await expect(page.getByText("Extra time to answer")).toBeVisible();
   await expect(page.getByText("Q1. Made-up question 1")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("a question with nothing to tick needs notes", async ({ browser, baseURL }) => {
+  const backend = new Backend();
+  const [first] = QUESTIONS.questions;
+  backend.record.questions = { ...QUESTIONS, areas: [AREAS[3]], questions: [{ ...first, areaId: "a4", positive: [], negative: [] }] };
+  const ana = await openAs(await browser.newContext({ baseURL }), baseURL!, backend, "ana");
+  await ana.getByRole("button", { name: "Start typing" }).click();
+  await expect(ana.getByLabel("No evidence seen")).toHaveCount(0);
+  await expect(ana.getByRole("group", { name: "Positive indicators" })).toHaveCount(0);
+  await openReview(ana);
+  await expect(ana.getByText("Question 1: add notes about their answer")).toBeVisible();
+  await openQuestion(ana, 1);
+  await notes(ana).fill("They gave a clear example");
+  await openReview(ana);
+  await expect(ana.getByText("Question 1: add notes about their answer")).toHaveCount(0);
 });

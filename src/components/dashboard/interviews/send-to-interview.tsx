@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,11 +10,13 @@ import { interviewRequest } from "@/lib/interviews/client";
 import { INTERVIEW_METHODS } from "@/lib/interviews/methods";
 import { cn } from "@/lib/utils";
 import type { InterviewMethod, InterviewSettings, ManagerInterview } from "@/types/interview.types";
+import { CampaignInterviewLink } from "./campaign-interview-link";
+import { SecondInterviewQuestions, type SecondQuestions } from "./second-interview-questions";
 import { useInterviewChange } from "./use-interview-change";
 
 const METHODS = Object.keys(INTERVIEW_METHODS) as InterviewMethod[];
 
-/** Whether there's anything for a candidate to book. Null until it's known. */
+/** Whether a campaign is ready for interviews. Null until it's known. */
 export function useInterviewSettings(campaignId: string | null) {
   const [settings, setSettings] = useState<InterviewSettings | null>(null);
   useEffect(() => {
@@ -32,21 +33,13 @@ export function useInterviewSettings(campaignId: string | null) {
   return settings;
 }
 
-/** Where a hiring manager adds times to a campaign. */
-export function InterviewTimesLink({ campaignId, children }: { campaignId: string; children: ReactNode }) {
-  return (
-    <Link href={`/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignId)}#interview-times`} className="underline underline-offset-2">
-      {children}
-    </Link>
-  );
-}
-
 /** How the interview is held and what the candidate needs, then the email to book. */
 export function SendToInterview({
   assignmentId,
   campaignId,
   candidateName,
   previous,
+  second,
   onChange,
   onClose,
 }: {
@@ -55,6 +48,8 @@ export function SendToInterview({
   candidateName: string;
   /** Their last interview, to start from what was agreed then. */
   previous: ManagerInterview | null;
+  /** They have a result already, so they can be asked something else. */
+  second: boolean;
   /** Loads their page again. */
   onChange: () => void;
   onClose: () => void;
@@ -62,6 +57,7 @@ export function SendToInterview({
   const [method, setMethod] = useState<InterviewMethod>(previous?.method ?? "teams");
   const [address, setAddress] = useState(previous?.details.address ?? "");
   const [adjustment, setAdjustment] = useState(previous?.details.adjustment ?? "");
+  const [questions, setQuestions] = useState<SecondQuestions>(null);
   const { busy, error, change } = useInterviewChange(assignmentId, onChange);
   const settings = useInterviewSettings(campaignId);
   const id = useId();
@@ -78,6 +74,7 @@ export function SendToInterview({
             method,
             ...(method === "face_to_face" ? { address: address.trim() } : {}),
             ...(adjustment.trim() ? { adjustment: adjustment.trim() } : {}),
+            ...(questions ? { questions } : {}),
           },
         }).then((sent) => sent && onClose());
       }}
@@ -92,9 +89,15 @@ export function SendToInterview({
           {settings?.freeTimes ? ` There ${settings.freeTimes === 1 ? "is 1 free time" : `are ${settings.freeTimes} free times`} to choose from.` : ""}
         </p>
       </div>
+      {settings?.questionsChosen === false ? (
+        <PortalAlert tone="warning">
+          This campaign has no interview questions yet.{" "}
+          <CampaignInterviewLink campaignId={campaignId} to="interview-questions">Choose them</CampaignInterviewLink> before you send anyone.
+        </PortalAlert>
+      ) : null}
       {settings?.freeTimes === 0 ? (
         <PortalAlert tone="warning">
-          There are no free times to choose from. <InterviewTimesLink campaignId={campaignId}>Add some to the campaign</InterviewTimesLink>, or ask
+          There are no free times to choose from. <CampaignInterviewLink campaignId={campaignId} to="interview-times">Add some to the campaign</CampaignInterviewLink>, or ask
           the assessors to.
         </PortalAlert>
       ) : null}
@@ -163,13 +166,14 @@ export function SendToInterview({
           The assessors see this. Say what they need, such as extra time, but never why.
         </p>
       </div>
+      {second ? <SecondInterviewQuestions campaignId={campaignId} candidateName={candidateName} start={null} onChange={setQuestions} /> : null}
       {error ? (
         <p role="alert" className="text-destructive">
           {error}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" className="min-h-11" disabled={busy || (method === "face_to_face" && !address.trim())}>
+        <Button type="submit" className="min-h-11" disabled={busy || settings?.questionsChosen === false || questions === "unfinished" || (method === "face_to_face" && !address.trim())}>
           {busy ? "Sending…" : "Send to interview"}
         </Button>
         <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={onClose}>

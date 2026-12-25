@@ -9,9 +9,11 @@ import { currentInterview, hasResult, INTERVIEW_STAGES, interviewWhen, stageOf }
 import { formatInterviewDay, formatTimeRange } from "@/lib/interviews/times";
 import type { AssessorStatus, InterviewStatus, ManagerInterview } from "@/types/interview.types";
 import { AllowOneAssessor } from "./allow-one-assessor";
+import { CampaignInterviewLink } from "./campaign-interview-link";
 import { ChangeAssessors } from "./change-assessors";
 import { InterviewOutcome } from "./interview-outcome";
-import { InterviewTimesLink, useInterviewSettings } from "./send-to-interview";
+import { InterviewQuestions } from "./second-interview-questions";
+import { useInterviewSettings } from "./send-to-interview";
 import { useInterviewChange } from "./use-interview-change";
 
 const PERSON_STATUS: Record<Exclude<AssessorStatus, "released">, string> = {
@@ -86,7 +88,7 @@ function Situation({ interview, name, assignmentId, onChange }: { interview: Man
   if (status === "to_book") {
     return nothingFree ? (
       <PortalAlert tone="warning">
-        {name} has nothing to choose from. <InterviewTimesLink campaignId={interview.campaign.id}>Add some times to the campaign</InterviewTimesLink>, or
+        {name} has nothing to choose from. <CampaignInterviewLink campaignId={interview.campaign.id} to="interview-times">Add some times to the campaign</CampaignInterviewLink>, or
         ask the assessors to.
       </PortalAlert>
     ) : (
@@ -252,6 +254,9 @@ export function CandidateInterviews({
           <WentAheadAlone interview={current} />
           <Plan interview={current} />
           {hasResult(current) ? null : <People interview={current} />}
+          {over || current.decidedAt ? null : (
+            <InterviewQuestions interview={current} second={others.some(hasResult)} assignmentId={assignmentId} name={candidateName} onChange={onChange} />
+          )}
           {over || current.decidedAt ? null : <Actions interview={current} assignmentId={assignmentId} name={candidateName} onChange={onChange} />}
         </>
       ) : (

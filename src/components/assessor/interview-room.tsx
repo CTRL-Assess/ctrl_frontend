@@ -206,9 +206,9 @@ function Room({ record, form, room, busy, problem, lost, connection, unsaved, sa
             {lost ? <LostTyping lost={lost} record={record} onClose={room.closeLost} /> : null}
             {!set ? null : isWaitingToStart(record) ? <InterviewStart record={record} room={room} busy={busy} /> : <Notice record={record} room={room} busy={busy} />}
             {!set ? (
-              <p role="status" className="rounded-md border border-info/40 bg-info/10 px-4 py-2.5 text-sm">CTRL hasn&apos;t added the interview questions yet, so there&apos;s nothing to fill in.</p>
+              <p role="status" className="rounded-md border border-info/40 bg-info/10 px-4 py-2.5 text-sm">The hiring manager hasn&apos;t chosen the interview questions yet, so there&apos;s nothing to fill in.</p>
             ) : question && area ? (
-              <QuestionForm key={question.id} question={question} area={area} number={step + 1} maxScore={set.maxScore} form={form} locked={!canType(record, record.me)} edit={room.edit} />
+              <QuestionForm key={question.id} question={question} area={area} number={step + 1} form={form} locked={!canType(record, record.me)} edit={room.edit} />
             ) : (
               <InterviewReview record={record} questions={set} form={form} room={room} busy={busy} onOpenQuestion={(id) => goTo(questions.findIndex((item) => item.id === id))} />
             )}

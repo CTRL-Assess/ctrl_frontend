@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { CampaignAssessors } from "@/components/dashboard/hiring-manager-campaign-assessors";
+import { CampaignInterviewQuestions } from "@/components/dashboard/interviews/campaign-interview-questions";
 import { CampaignInterviewSettings } from "@/components/dashboard/interviews/campaign-interview-settings";
 import { CampaignInterviewTimes } from "@/components/dashboard/interviews/campaign-interview-times";
 import { Button } from "@/components/ui/button";
@@ -179,6 +180,7 @@ export function HiringManagerCampaignTeamPanel({
           />
           {readOnly ? null : (
             <>
+              <CampaignInterviewQuestions campaignId={campaignId} />
               <CampaignInterviewSettings campaignId={campaignId} timesChanged={timesChanged} />
               <CampaignInterviewTimes
                 // Someone added or removed changes who can be chosen.

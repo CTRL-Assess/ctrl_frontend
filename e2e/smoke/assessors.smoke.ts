@@ -83,7 +83,8 @@ test.describe("a campaign's assessors", () => {
             interviews: current.assessors && { assessors: current.assessors, available: [{ name: "Bo Known", email: "bo@example.test" }] },
           };
         }
-        if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: 3 };
+        if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: 3, questionsChosen: false };
+        if (path.endsWith("/interview-questions")) return { minutes: 45, bank: null, own: [], set: null, locked: false, copyFrom: [] };
         if (path.endsWith("/interview-times")) return { times: [], assessors: [] };
         if (path.endsWith("/overview")) return { campaigns: [campaign], campaignDetails: [campaign], sessions: [] };
         if (path.endsWith("/campaigns/c1")) return campaign;

@@ -1,22 +1,21 @@
 "use client";
 
 import { AssessorViews, PastVersions, ScoreList } from "@/components/assessor/interview-review";
-import { answerFor, nameOf, outcomeOf, unusualResult } from "@/lib/interviews/form";
+import { answerFor, MAX_SCORE, nameOf, outcomeOf, unusualResult } from "@/lib/interviews/form";
 import { interviewWhen, latestResult, OUTCOME_LABEL } from "@/lib/interviews/progress";
 import type { InterviewForm, ManagerInterview, QuestionSet } from "@/types/interview.types";
 
 const list = new Intl.ListFormat("en-GB");
 
 /** What was seen and written for each question. */
-function Answers({ questions: { questions, areas }, form }: { questions: QuestionSet; form: InterviewForm }) {
+function Answers({ questions: { questions }, form }: { questions: QuestionSet; form: InterviewForm }) {
   return (
     <ol className="mt-3 divide-y divide-border rounded-lg border border-border bg-card">
-      {questions.map(({ id, areaId, text }, index) => {
+      {questions.map(({ id, text, positive, negative }, index) => {
         const { ticks, noEvidence, notes } = answerFor(form, id);
-        const area = areas.find((one) => one.id === areaId);
         const seen = [
-          ["Positive", area?.positive ?? []],
-          ["Negative", area?.negative ?? []],
+          ["Positive", positive],
+          ["Negative", negative],
         ] as const;
         return (
           <li key={id} className="space-y-2 p-3.5">
@@ -72,7 +71,7 @@ export function InterviewOutcome({ interview }: { interview: ManagerInterview })
         <AssessorViews record={interview} views={views} />
       </div>
       <div>
-        <h4 className="mb-2 font-semibold">Scores out of {questions.maxScore}</h4>
+        <h4 className="mb-2 font-semibold">Scores out of {MAX_SCORE}</h4>
         <ScoreList questions={questions} scores={form.scores} />
       </div>
       <details>

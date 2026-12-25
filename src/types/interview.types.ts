@@ -73,21 +73,67 @@ export type InterviewTimes = {
   assessors: { id: string; name: string; free: { startsAt: string; endsAt: string }[] }[];
 };
 
-/** What was looked for, and what a strong or weak answer sounds like. */
-export type FrameworkArea = {
+/** Only competencies have one. */
+export type Level = 1 | 2 | 3;
+
+/** Something CTRL lists for interviews to look for. */
+export type BankArea = { id: string; kind: "competency" | "value"; title: string };
+
+/** A question, with signs of a strong and a weak answer. There may be none. */
+export type WrittenQuestion = {
   id: string;
-  kind: "competency" | "value";
-  title: string;
-  positive: { id: string; text: string }[];
-  negative: { id: string; text: string }[];
+  areaId: string;
+  text: string;
+  positive: string[];
+  negative: string[];
+};
+export type BankQuestion = WrittenQuestion & { level: Level | null };
+
+/** What hiring managers can choose from. */
+export type QuestionBank = { areas: BankArea[]; questions: BankQuestion[] };
+
+type Published = { number: number; publishedAt: string; publishedBy: string | null };
+/** The bank as CTRL sees it. */
+export type PublishedBank = {
+  current: (QuestionBank & Published) | null;
+  /** Newest first, with how many questions each had. */
+  earlier: (Published & { questions: number })[];
 };
 
-/** One version of CTRL's interview questions. */
+type Sign = { id: string; text: string };
+/** The questions an interview asks, as they were when they were chosen. */
 export type QuestionSet = {
-  areas: FrameworkArea[];
-  questions: { id: string; areaId: string; text: string }[];
-  /** Each area is scored from 1 up to this. */
-  maxScore: number;
+  areas: (BankArea & { level: Level | null })[];
+  questions: {
+    id: string;
+    areaId: string;
+    /** CTRL's, or written by a hiring manager. */
+    from: "ctrl" | "own";
+    text: string;
+    positive: Sign[];
+    negative: Sign[];
+  }[];
+};
+
+/** What's sent to save a set. CTRL's own questions are looked up again. */
+export type ChosenQuestions = {
+  areas: { id: string; level: Level | null }[];
+  questions: ({ from: "ctrl"; id: string } | ({ from: "own" } & WrittenQuestion))[];
+};
+
+/** Everything on a campaign's page for choosing its questions. */
+export type CampaignQuestions = {
+  /** How long its interviews are. */
+  minutes: number;
+  /** Null until CTRL has published its list. */
+  bank: QuestionBank | null;
+  /** Ones this hiring manager wrote, on any campaign. */
+  own: WrittenQuestion[];
+  set: (QuestionSet & { id: string; savedAt: string; savedBy: string }) | null;
+  /** An interview has started, so they can't change. */
+  locked: boolean;
+  /** Their other campaigns that have questions. */
+  copyFrom: { id: string; title: string }[];
 };
 
 export type PassOrFail = "pass" | "fail";
@@ -138,8 +184,8 @@ export type InterviewRecord = {
   role: string;
   location: string | null;
   details: InterviewDetails;
-  /** Null until CTRL has published some. */
-  questions: (QuestionSet & { number: number }) | null;
+  /** The campaign's, or different ones for this candidate's second interview. */
+  questions: (QuestionSet & { candidateOnly: boolean }) | null;
   /** Everyone who was put on it, whether or not they still are. */
   people: {
     id: string;
@@ -200,12 +246,5 @@ export type InterviewProgress = {
   result: InterviewResult | null;
 };
 
-/** How long a campaign's interviews are, and how many times are free to book. */
-export type InterviewSettings = { minutes: number; gapMinutes: number; freeTimes: number };
-
-/** One published version of the questions, as CTRL sees it. */
-export type PublishedQuestions = QuestionSet & {
-  number: number;
-  publishedAt: string;
-  publishedBy: string | null;
-};
+/** How long a campaign's interviews are, and whether it's ready for them. */
+export type InterviewSettings = { minutes: number; gapMinutes: number; freeTimes: number; questionsChosen: boolean };

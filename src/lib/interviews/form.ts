@@ -24,6 +24,9 @@ export const RESULT_LABEL: Record<InterviewResult, string> = {
   not_agreed: "We don't agree",
 };
 
+/** Each area is scored from 1 up to this. */
+export const MAX_SCORE = 5;
+
 /** The usual standard: at least this in every area. */
 const PASS_MARK = 3;
 
@@ -66,6 +69,10 @@ export const withScore = (form: InterviewForm, areaId: string, change: Partial<A
   scores: { ...form.scores, [areaId]: { ...scoreFor(form, areaId), ...change } },
 });
 
+/** With none to tick, the notes are what's left to go on. */
+export const hasSigns = ({ positive, negative }: QuestionSet["questions"][number]) =>
+  positive.length + negative.length > 0;
+
 /* ── What's left to do ───────────────────────────────────────── */
 
 export type MissingItem = { questionId: string | null; text: string };
@@ -73,9 +80,12 @@ export type MissingItem = { questionId: string | null; text: string };
 /** What still has to be filled in before the result can be submitted. */
 export function missingItems({ questions, areas }: QuestionSet, form: InterviewForm): MissingItem[] {
   const missing: MissingItem[] = [];
-  questions.forEach(({ id }, index) => {
-    const { ticks, noEvidence } = answerFor(form, id);
-    if (ticks.length === 0 && !noEvidence) {
+  questions.forEach((question, index) => {
+    const { id } = question;
+    const { ticks, noEvidence, notes } = answerFor(form, id);
+    if (!hasSigns(question)) {
+      if (!notes.trim()) missing.push({ questionId: id, text: `Question ${index + 1}: add notes about their answer` });
+    } else if (ticks.length === 0 && !noEvidence) {
       missing.push({ questionId: id, text: `Question ${index + 1}: tick what you saw, or "No evidence seen"` });
     }
   });

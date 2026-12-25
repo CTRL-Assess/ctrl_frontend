@@ -3,16 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireAdminDualAccess } from "@/lib/auth/admin-dual-access";
 import { handleBffRouteError } from "@/lib/auth/bff-route-errors";
 import { rejectMutatingCrossOrigin } from "@/lib/security/bff-mutation-guard";
-import type { PublishedQuestions } from "@/types/interview.types";
+import type { PublishedBank } from "@/types/interview.types";
 
 const path = "/v1/admin/interview-questions";
 
-/** Every version of the interview questions, newest first. */
+/** The question bank now, and when it was published before. */
 export async function GET() {
   try {
     const auth = await requireAdminDualAccess("interviews.publish");
     if ("error" in auth) return auth.error;
-    const data = await auth.domainApi.request<PublishedQuestions[]>({
+    const data = await auth.domainApi.request<PublishedBank>({
       path,
       firebaseSessionCookie: auth.firebaseSessionCookie,
     });

@@ -124,6 +124,7 @@ export function HiringDecision({
           campaignId={report.campaign.documentId}
           candidateName={name}
           previous={current ?? others[0] ?? null}
+          second={interviewed}
           onChange={onChange}
           onClose={() => setAsking(null)}
         />
