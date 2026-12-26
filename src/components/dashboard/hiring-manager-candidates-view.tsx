@@ -225,6 +225,10 @@ function RejectionEmailStatus({ email, onSend }: { email: CandidateRow["rejectio
     );
   }
   const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
+  if (email.status === "sending") {
+    // Still in the outbox, or being tried again. It hasn't reached them yet.
+    return <p className="mt-0.5 text-xs text-muted-foreground">Email queued {date.format(new Date(email.sentAt))}, not sent yet</p>;
+  }
   return <p className="mt-0.5 text-xs text-muted-foreground">Emailed {date.format(new Date(email.sentAt))}</p>;
 }
 
