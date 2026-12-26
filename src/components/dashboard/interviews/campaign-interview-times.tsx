@@ -12,7 +12,7 @@ import { byDay, formatInterviewDate, formatInterviewDay, formatTimeRange } from 
 import { cn } from "@/lib/utils";
 import type { InterviewTime, InterviewTimes } from "@/types/interview.types";
 import { useScrollHere } from "./campaign-interview-link";
-import { isWholeTime, TimeFields, type TimeDraft } from "./time-fields";
+import { isTooSoon, isWholeTime, MANAGER_NOTICE_HOURS, TimeFields, type TimeDraft } from "./time-fields";
 
 const MOST_ASSESSORS = 3;
 const names = new Intl.ListFormat("en-GB");
@@ -214,7 +214,7 @@ export function CampaignInterviewTimes({ campaignId, onChange }: { campaignId: s
     <section ref={panel} id="interview-times" aria-label="Interview times" className="scroll-mt-24">
       <PortalPanel padding={false} className="overflow-hidden">
         <div className={cn("border-b p-4", portalPanelBorderClass)}>
-          <PortalSectionHeader title="Interview times" description="Add times for candidates to book, up to 24 hours before. Assessors can add their own too. All times are UK time." />
+          <PortalSectionHeader title="Interview times" description={`Add times for candidates to book. Each has to be at least ${MANAGER_NOTICE_HOURS} hours from now. Assessors can add their own too. All times are UK time.`} />
         </div>
         <div className="space-y-5 p-4 text-sm">
           {error ? <p role="alert" className="text-destructive">{error}</p> : null}
@@ -232,13 +232,13 @@ export function CampaignInterviewTimes({ campaignId, onChange }: { campaignId: s
                   void add(false);
                 }}
               >
-                <TimeFields time={time} onChange={(next) => { setTime(next); setNotFree(null); }} />
+                <TimeFields time={time} noticeHours={MANAGER_NOTICE_HOURS} onChange={(next) => { setTime(next); setNotFree(null); }} />
                 <WhoFields assessors={data.assessors} chosen={chosen} onChange={(next) => { setChosen(next); setNotFree(null); }} />
                 {notFree ? (
                   <NotFree people={notFree} busy={busy} onGoAhead={() => void add(true)} onCancel={() => setNotFree(null)} />
                 ) : (
                   <div className="flex flex-wrap items-center gap-3">
-                    <Button type="submit" className="h-11" disabled={busy || !isWholeTime(time) || !isEnough(chosen)}>Add this time</Button>
+                    <Button type="submit" className="h-11" disabled={busy || !isWholeTime(time) || isTooSoon(time, MANAGER_NOTICE_HOURS) || !isEnough(chosen)}>Add this time</Button>
                     <p role="status" className="text-muted-foreground">{said}</p>
                   </div>
                 )}

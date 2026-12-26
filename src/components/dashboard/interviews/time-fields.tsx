@@ -5,7 +5,7 @@ import { portalInputClass } from "@/components/dashboard/portal/portal-design-to
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ukDate } from "@/lib/interviews/times";
+import { formatInterviewDate, formatInterviewTime, ukDate, ukDateTime } from "@/lib/interviews/times";
 import { cn } from "@/lib/utils";
 
 /** A stretch of time on a day in the UK, and how many weeks it repeats for. */
@@ -16,15 +16,23 @@ const weeksLabel = (weeks: number) => (weeks === 1 ? "Just this day" : `Every we
 
 export const isWholeTime = ({ date, from, to }: TimeDraft) => Boolean(date && from && to && from < to);
 
-export function TimeFields({ time, onChange }: { time: TimeDraft; onChange: (time: TimeDraft) => void }) {
+/** Candidates can book a hiring manager's time until this long before it. */
+export const MANAGER_NOTICE_HOURS = 24;
+const noticeFrom = (hours: number) => new Date(Date.now() + hours * 3_600_000);
+/** It starts sooner than that much notice allows. */
+export const isTooSoon = ({ date, from }: TimeDraft, noticeHours: number) =>
+  Boolean(date && from) && `${date}T${from}` < ukDateTime(noticeFrom(noticeHours));
+
+export function TimeFields({ time, onChange, noticeHours }: { time: TimeDraft; onChange: (time: TimeDraft) => void; noticeHours?: number }) {
   const id = useId();
   const field = cn(portalInputClass, "h-11 text-foreground");
+  const earliest = noticeFrom(noticeHours ?? 0);
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-date`}>Date</Label>
-          <Input id={`${id}-date`} type="date" required min={ukDate(new Date())} className={field} value={time.date} onChange={(event) => onChange({ ...time, date: event.target.value })} />
+          <Input id={`${id}-date`} type="date" required min={ukDate(earliest)} className={field} value={time.date} onChange={(event) => onChange({ ...time, date: event.target.value })} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-from`}>From</Label>
@@ -46,6 +54,11 @@ export function TimeFields({ time, onChange }: { time: TimeDraft; onChange: (tim
       </div>
       {time.from && time.to && time.from >= time.to ? (
         <p className="text-sm text-destructive">The end has to be after the start.</p>
+      ) : null}
+      {noticeHours && isTooSoon(time, noticeHours) ? (
+        <p className="text-sm text-destructive">
+          Candidates need {noticeHours} hours&apos; notice. Start at {formatInterviewTime(earliest.toISOString())} on {formatInterviewDate(earliest.toISOString())} or later.
+        </p>
       ) : null}
     </div>
   );
