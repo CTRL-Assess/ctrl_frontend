@@ -183,7 +183,21 @@ function YourView({ record, room, busy }: Pick<Props, "record" | "room" | "busy"
         <>
           <h2 className="font-semibold">Do you agree with this result?</h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" disabled={busy} onClick={() => answer(true, result, "")}>Confirm the result</Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" disabled={busy}>Confirm the result</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Confirm the result as {RESULT_LABEL[result]}?</AlertDialogTitle>
+                  <AlertDialogDescription>You&apos;re agreeing to it on your own login. To change it afterwards, the record has to be corrected and everyone confirms again.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => answer(true, result, "")}>Confirm</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             <Button type="button" variant="outline" disabled={busy} onClick={() => setDisagreeing(true)}>I don&apos;t agree</Button>
           </div>
         </>
