@@ -20,6 +20,10 @@ export const formatTimeRange = (startsAt: string, endsAt: string) =>
 export const ukDate = (when: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(when);
 
+/** A UK date and time as 2027-01-07T15:05, which sorts like the time itself. */
+export const ukDateTime = (when: Date) =>
+  `${ukDate(when)}T${new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(when)}`;
+
 /** Puts times under the day they're on, keeping their order. */
 export function byDay<T extends { startsAt: string }>(times: readonly T[]): { day: string; times: T[] }[] {
   const days = new Map<string, T[]>();
