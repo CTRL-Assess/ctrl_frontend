@@ -18,7 +18,7 @@ export async function GET() {
     });
     return NextResponse.json({ data }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return handleBffRouteError(error, "The interview questions could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the interview questions");
   }
 }
 
@@ -37,6 +37,6 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "The questions could not be published");
+    return handleBffRouteError(error, "We couldn't publish the questions");
   }
 }

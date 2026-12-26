@@ -161,7 +161,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             setLoadingError(
               error instanceof Error
                 ? error.message
-                : "In-progress attempt could not be resumed",
+                : "We couldn't reopen your assessment",
             );
             setResuming(false);
             return;
@@ -173,7 +173,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       })
       .catch((error: unknown) => {
         if (!active) return;
-        setLoadingError(error instanceof Error ? error.message : "Readiness could not be loaded");
+        setLoadingError(error instanceof Error ? error.message : "We couldn't load the readiness checks");
         setResuming(false);
       });
     return () => {
@@ -215,7 +215,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       return;
     }
     if (hasExtraScreens()) {
-      setLaunchError("More than one monitor is connected. Disconnect or switch off the others before you begin.");
+      setLaunchError("More than one monitor is connected. Disconnect or switch off the others before you start.");
       return;
     }
     setLaunching(true);
@@ -233,7 +233,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       setLaunch(started);
     } catch (error) {
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
-      setLaunchError(error instanceof Error ? error.message : "The assessed section could not be started");
+      setLaunchError(error instanceof Error ? error.message : "We couldn't start the assessed section");
     } finally {
       setLaunching(false);
     }
@@ -251,9 +251,11 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       return (
         <main className="mx-auto max-w-3xl p-6">
           <div role="alert" className="border border-destructive/40 bg-destructive/10 p-6 rounded-lg text-foreground space-y-4">
-            <h1 className="text-xl font-semibold text-foreground">Attempt Interrupted and Locked</h1>
+            <h1 className="text-xl font-semibold text-foreground">This attempt is locked</h1>
             <p className="text-sm leading-6 text-muted-foreground">
-              Your attempt has been locked because of an integrity interruption or time limit. Candidates cannot continue or restart this attempt. Please contact CTRL support or your hiring manager using Support tickets in your candidate portal.
+              This attempt was locked because it was interrupted or reached its time limit. You
+              can&apos;t carry on or restart it. Contact your hiring manager or CTRL Support, using
+              Support in your candidate portal.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Button
@@ -279,7 +281,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
     return (
       <main className="mx-auto max-w-3xl p-6">
         <div role="alert" className="border border-destructive/40 bg-destructive/10 p-5 text-foreground">
-          <h1 className="font-semibold">Assessment unavailable</h1>
+          <h1 className="font-semibold">This assessment isn&apos;t available</h1>
           <p className="mt-2 text-sm">{loadingError}</p>
           <Button
             type="button"
@@ -301,8 +303,8 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
         <p className="flex items-center gap-2 text-sm">
           <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           {resuming
-            ? "Resuming your in-progress assessment…"
-            : "Loading assessment preparation…"}
+            ? "Taking you back to your assessment…"
+            : "Loading…"}
         </p>
       </main>
     );
@@ -314,13 +316,13 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             {!online ? (
               <p className="mt-4 flex gap-2 border border-destructive/40 bg-destructive/10 p-3 text-xs leading-5 text-foreground" role="alert">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-                You're offline. Reconnect to begin the assessed section.
+                You&apos;re offline. Reconnect to start the assessed section.
               </p>
             ) : null}
             {deviceEligibility && !deviceEligibility.supported ? (
               <p className="mt-4 flex gap-2 border border-destructive/40 bg-destructive/10 p-3 text-xs leading-5 text-foreground" role="alert">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-                Assessment launch is unavailable on mobile and tablet devices.
+                You can&apos;t take this assessment on a phone or tablet.
               </p>
             ) : null}
             {launchError ? (
@@ -353,7 +355,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                     onClick={() => void begin()}
                     disabled={!readyToBegin || launching}
                   >
-                    Retry launch
+                    Try again
                   </Button>
                 )}
               </div>
@@ -361,7 +363,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
     </>
   );
 
-  const readinessSteps = ["Welcome", "Instructions", "Explore", "Practice", "Assessed welcome"];
+  const readinessSteps = ["Welcome", "Instructions", "Explore", "Practice", "Ready to start"];
 
   return (
     <AssessmentLockdown assessmentTitle={readiness.module.title} needsAudio={needsAudio} attemptMonitored={false} soundCheck={preparation?.soundCheck}>
@@ -399,7 +401,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       {preparation ? preparation.renderPosition(preparationStage, practiceState, setPreparationStage) : <PreparationTray
         steps={readinessSteps}
         current={preparationStage}
-        nextLabel={["Continue to instructions", "Explore the workspace", "Continue to practice", "Continue to assessed welcome"][preparationStage]}
+        nextLabel={["Continue to instructions", "Explore the screen", "Continue to practice", "Continue"][preparationStage]}
         onBack={() => setPreparationStage(Math.max(0, preparationStage - 1) as PreparationStage)}
         onNext={() => setPreparationStage(Math.min(4, preparationStage + 1) as PreparationStage)}
         onJump={(index) => setPreparationStage(index as PreparationStage)}
@@ -419,16 +421,16 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             <section className="grid gap-6 rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(250px,360px)] lg:items-center" aria-labelledby="welcome-title">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">Your assessment</p>
-                <h2 ref={stageHeadingRef} tabIndex={-1} id="welcome-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Welcome to {readiness.module.title}</h2>
+                <h2 ref={stageHeadingRef} tabIndex={-1} id="welcome-title" className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Welcome to the {readiness.module.title}</h2>
                 <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">{readiness.module.description}</p>
-                <p className="mt-4 max-w-2xl text-sm leading-7">You can read the instructions and try the practice workspace before starting.</p>
+                <p className="mt-4 max-w-2xl text-sm leading-7">You can read the instructions and practise before you start.</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
                 <h3 className="text-base font-semibold">Before the assessed section</h3>
                 <ol className="mt-4 space-y-3 text-sm leading-6">
                   <li><span className="font-semibold text-primary">1.</span> Read the instructions.</li>
-                  <li><span className="font-semibold text-primary">2.</span> Explore and try the unscored workspace.</li>
-                  <li><span className="font-semibold text-primary">3.</span> Confirm when you are ready to begin.</li>
+                  <li><span className="font-semibold text-primary">2.</span> Explore the screen and practise. Neither is scored.</li>
+                  <li><span className="font-semibold text-primary">3.</span> Start when you&apos;re ready.</li>
                 </ol>
               </div>
             </section>
@@ -437,16 +439,16 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             <div className="border-b border-border px-5 py-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">Before you start</p>
               <h2 ref={stageHeadingRef} tabIndex={-1} id="brief-title" className="mt-1 text-xl font-semibold">Instructions</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Read the guidance below before you begin. You can return to this page during preparation.</p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">Read this before you start. You can come back to this page until you start the assessed section.</p>
             </div>
             <InstructionsGuidance instructions={readiness.instructions} requirements={readiness.requirements} />
           </section>}
 
           {!preparation && preparationStage === 2 && <section aria-labelledby="explore-title" className="space-y-4">
             <div className="border-b border-border pb-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Unscored preparation</p>
-              <h2 ref={stageHeadingRef} tabIndex={-1} id="explore-title" className="mt-1 text-xl font-semibold">Explore the workspace</h2>
-              <p className="mt-2 text-sm text-muted-foreground">Look over the layout and try the controls. Nothing here is timed, saved or marked.</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Not scored</p>
+              <h2 ref={stageHeadingRef} tabIndex={-1} id="explore-title" className="mt-1 text-xl font-semibold">Explore the screen</h2>
+              <p className="mt-2 text-sm text-muted-foreground">See how the screen is set out and try the controls. Nothing here is timed, saved or marked.</p>
             </div>
             {renderExploration?.(readiness.practice, readiness.media)}
           </section>}
@@ -457,17 +459,18 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Unscored</p>
                 <h2 ref={stageHeadingRef} tabIndex={-1} id="practice-title" className="mt-1 text-xl font-semibold">Practice</h2>
                 <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  Get familiar with the controls. Your practice answers are separate from the assessed attempt and are not scored.
+                  Get used to the controls. Your practice answers aren&apos;t scored and don&apos;t
+                  carry over.
                 </p>
               </div>
               <div className="flex max-w-xl flex-col items-start gap-2 sm:items-end">
                 <p className="text-sm text-muted-foreground">
-                  Monitoring and assessed time begin only after you launch the assessed section.
+                  Monitoring and the timer start only when you start the assessed section.
                 </p>
                 {deviceEligibility?.supported && !practiceComplete ? (
                   skipConfirmOpen ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-xs text-muted-foreground">Skip practice and continue to checks?</p>
+                      <p className="text-xs text-muted-foreground">Skip practice and go to the checks?</p>
                       <Button
                         type="button"
                         size="sm"
@@ -477,7 +480,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                           setSkipConfirmOpen(false);
                         }}
                       >
-                        Confirm skip
+                        Yes, skip it
                       </Button>
                       <Button
                         type="button"
@@ -503,7 +506,8 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                 ) : null}
                 {practiceSkipped && !isPracticeComplete(practiceState) ? (
                   <p className="text-xs text-muted-foreground" role="status">
-                    Practice skipped. Complete the technical checks, then begin the assessed section.
+                    You&apos;ve skipped practice. Finish the checks, then start the assessed
+                    section.
                   </p>
                 ) : null}
               </div>
@@ -511,7 +515,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             {deviceEligibility === null ? (
               <div className="flex min-h-40 items-center justify-center border border-border bg-card p-5 text-sm text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                Checking device compatibility…
+                Checking your device…
               </div>
             ) : deviceEligibility.supported ? (
               renderPractice(readiness.practice, practiceState, setPracticeState, readiness.media, () => {
@@ -525,12 +529,13 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                 <div className="flex gap-3">
                   <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
                   <div>
-                    <h3 className="font-semibold">This device cannot run an assessment</h3>
+                    <h3 className="font-semibold">You can&apos;t take an assessment on this device</h3>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      {deviceEligibility.detail} Practice and assessed content remain locked on this device.
+                      {deviceEligibility.detail} You can&apos;t open the practice or the assessment here.
                     </p>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      No assessed attempt has started. Open this session on a desktop or laptop and reload the page.
+                      Your assessment hasn&apos;t started. Open this session on a desktop or laptop
+                      and reload the page.
                     </p>
                   </div>
                 </div>
@@ -545,17 +550,17 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
           ) : null}
           {!preparation && preparationStage === 4 && <section aria-labelledby="assessed-welcome-title" className="border border-border bg-card p-6 sm:p-8">
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">Assessed section</p>
-            <h2 ref={stageHeadingRef} tabIndex={-1} id="assessed-welcome-title" className="mt-2 text-xl font-semibold">Ready for the assessed section</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">Your practice workspace is separate from this attempt. The assessed workspace starts with fresh entries after you confirm that you are ready.</p>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">Your device checks were completed before you started. The assessed timer and monitoring start when the attempt opens.</p>
+            <h2 ref={stageHeadingRef} tabIndex={-1} id="assessed-welcome-title" className="mt-2 text-xl font-semibold">Ready to start?</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">Nothing from your practice carries over. You&apos;ll start with a blank screen.</p>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">Your device passed its checks. The timer and monitoring start when the assessed section opens.</p>
           </section>}
         </div>
 
-        {!preparation && preparationStage === 4 && <aside className="min-w-0 space-y-4 lg:sticky lg:top-5 lg:self-start lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto" aria-label="Begin the assessed section">
+        {!preparation && preparationStage === 4 && <aside className="min-w-0 space-y-4 lg:sticky lg:top-5 lg:self-start lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto" aria-label="Start the assessed section">
           <section className="border border-border bg-card p-4">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-              Begin the assessed section
+              Start the assessed section
             </h2>
             <ul className="mt-3 space-y-2 text-xs leading-5 text-muted-foreground">
               {readiness.requirements.map((item) => <li key={item}>• {item}</li>)}
@@ -563,7 +568,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
             {deviceEligibility?.supported && !practiceComplete ? (
               <p className="mt-4 flex gap-2 border border-warning/40 bg-warning/10 p-3 text-xs leading-5 text-foreground">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                Complete or skip practice to unlock the assessment.
+                Finish or skip practice first.
               </p>
             ) : null}
             {launchNotices}
@@ -575,7 +580,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
               onClick={() => setStartConfirmOpen(true)}
             >
               {launching ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <LockKeyhole className="h-4 w-4" aria-hidden="true" />}
-              {launching ? "Starting securely…" : "Begin assessed section"}
+              {launching ? "Starting…" : "Start assessed section"}
             </Button>
             <p className="mt-3 text-center text-xs text-muted-foreground">
               {readiness.support.label}: <a className="underline underline-offset-4" href={`mailto:${readiness.support.email}`}>{readiness.support.email}</a>
@@ -586,12 +591,12 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
       <AlertDialog open={startConfirmOpen} onOpenChange={setStartConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Ready to begin the assessed section?</AlertDialogTitle>
-            <AlertDialogDescription>The assessed attempt starts when you select Yes. Your practice entries will not carry over.</AlertDialogDescription>
+            <AlertDialogTitle>Start the assessed section?</AlertDialogTitle>
+            <AlertDialogDescription>It starts when you choose Yes. Your practice entries won&apos;t carry over.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Back to preparation</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void begin()} disabled={!readyToBegin || launching}>Yes, begin</AlertDialogAction>
+            <AlertDialogAction onClick={() => void begin()} disabled={!readyToBegin || launching}>Yes, start</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

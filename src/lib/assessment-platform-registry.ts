@@ -46,7 +46,7 @@ export const ASSESSMENT_PLATFORM_REGISTRY = [
     shortLabel: "TA",
     title: "Typing",
     description:
-      "Measure typing speed, accuracy and stability across timed operational passages.",
+      "Candidates type timed passages. This measures speed, accuracy and stability.",
     entitlementTier: "core",
     preferredReleaseVersion: "1.0.1",
     timerMode: "stage_owned",
@@ -57,7 +57,7 @@ export const ASSESSMENT_PLATFORM_REGISTRY = [
     shortLabel: "PJA",
     title: "Prioritisation judgement",
     description:
-      "Rank competing incidents by urgency, seriousness, vulnerability, immediacy and potential risk.",
+      "Rank incidents by urgency, seriousness, vulnerability, immediacy and possible risk.",
     entitlementTier: "core",
     preferredReleaseVersion: "1.0.1",
     timerMode: "enforced",
@@ -68,7 +68,7 @@ export const ASSESSMENT_PLATFORM_REGISTRY = [
     shortLabel: "SCA",
     title: "Simulated call",
     description:
-      "Practice plus two assessed calls, recorded live in a six-section incident log.",
+      "One practice call and two assessed calls. Candidates fill in a six-section incident log as they listen.",
     entitlementTier: "core",
     preferredReleaseVersion: "2.0.0",
     timerMode: "stage_owned",

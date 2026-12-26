@@ -43,7 +43,7 @@ export const AuthTotpForm = memo(function AuthTotpForm({
 
       const normalized = code.replace(/\s/g, "");
       if (!normalized) {
-        setError("Enter the 6-digit code from your authenticator app.");
+        setError("Enter the six-digit code from your authenticator app.");
         setSubmitStatus("invalid");
         return;
       }
@@ -54,7 +54,7 @@ export const AuthTotpForm = memo(function AuthTotpForm({
         await onSubmit(normalized);
         setSubmitStatus("success");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Verification failed.");
+        setError(err instanceof Error ? err.message : "That code didn't work.");
         setSubmitStatus("error");
       }
     },
@@ -66,8 +66,8 @@ export const AuthTotpForm = memo(function AuthTotpForm({
       <div className="flex items-center gap-3 rounded-xl border border-info/30 bg-info/10 px-4 py-3 text-sm text-foreground">
         <ShieldCheck className="h-5 w-5 shrink-0 text-info" aria-hidden="true" />
         <p>
-          Enter the 6-digit code from your authenticator app (including iOS Passwords). Backup codes
-          work too.
+          Enter the six-digit code from your authenticator app, or from Passwords on an iPhone.
+          Backup codes work too.
         </p>
       </div>
 
@@ -114,7 +114,7 @@ export const AuthTotpForm = memo(function AuthTotpForm({
           disabled={disabled || submitStatus === "loading"}
           onClick={onCancel}
         >
-          Back to password sign-in
+          Back to password
         </Button>
       ) : null}
     </form>

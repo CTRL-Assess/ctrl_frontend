@@ -43,7 +43,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       navGroups={navGroups}
       getBreadcrumbs={getAdminBreadcrumbs}
       getActiveLabel={(currentPath) => getActiveAdminNavItem(currentPath)?.label ?? "Admin"}
-      accessibilityDescription="Adjust the admin portal display."
+      accessibilityDescription="Change how the admin portal looks."
       showEqualityNudge={false}
     >
       {children}

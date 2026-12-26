@@ -16,7 +16,7 @@ export async function GET(
       await requireFirebaseTenancySession("client");
     if (!actor.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -29,7 +29,7 @@ export async function GET(
     });
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         {
           status: 429,
           headers: { "retry-after": String(limiter.retryAfterSeconds) },
@@ -41,11 +41,11 @@ export async function GET(
     return NextResponse.json(
       {
         error:
-          "Invitation tokens are one-shot. Copy the accept link from the create or resend response — it cannot be revealed again.",
+          "You can only copy an invite link when you send or resend it. To get a new one, resend the invite.",
       },
       { status: 410 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Invite accept link could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the invite link");
   }
 }

@@ -57,8 +57,7 @@ export function AssessmentBriefDialog({
                 {assessment.title}
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed">
-                Review what to expect before you begin. Your responses are submitted
-                securely once you finish.
+                Read this before you start. Your answers are sent securely when you finish.
               </DialogDescription>
             </div>
           </div>
@@ -78,7 +77,7 @@ export function AssessmentBriefDialog({
             ) : null}
             <Badge className={cn("gap-1.5 rounded-lg px-2.5 py-1", portalBadgeClass)}>
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-              Desktop recommended
+              Best on a computer
             </Badge>
             <Badge className={cn("gap-1.5 rounded-lg px-2.5 py-1", portalBadgeClass)}>
               <Shield className="h-3.5 w-3.5" aria-hidden="true" />
@@ -87,9 +86,9 @@ export function AssessmentBriefDialog({
           </div>
 
           <ul className={cn(portalPanelNestedClass, "space-y-2 p-4 text-sm text-muted-foreground")}>
-            <li>Find a quiet space with a stable internet connection.</li>
-            <li>Allow pop-ups when prompted — assessments open in a secure window.</li>
-            <li>Do not refresh or navigate away once an assessment has started.</li>
+            <li>Find a quiet place with a stable internet connection.</li>
+            <li>Allow pop-ups if your browser asks. Assessments open in a secure window.</li>
+            <li>Don&apos;t refresh or leave the page once you&apos;ve started.</li>
           </ul>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

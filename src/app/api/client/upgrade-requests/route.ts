@@ -110,7 +110,7 @@ export async function GET() {
         .filter(Boolean),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Upgrade requests could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the upgrade requests");
   }
 }
 
@@ -142,7 +142,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Upgrade request could not be submitted";
+      error instanceof Error ? error.message : "We couldn't send your upgrade request";
     if (
       message.includes("must be") ||
       message.includes("Please provide") ||
@@ -150,6 +150,6 @@ export async function POST(request: Request) {
     ) {
       return NextResponse.json({ error: message }, { status: 400 });
     }
-    return handleBffRouteError(error, "Upgrade request could not be submitted");
+    return handleBffRouteError(error, "We couldn't send your upgrade request");
   }
 }

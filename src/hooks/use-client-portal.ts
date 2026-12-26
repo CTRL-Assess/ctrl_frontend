@@ -268,7 +268,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       setAccessError(null);
     } catch (problem) {
       setAccessError(
-        problem instanceof Error ? problem.message : "Your access could not be loaded",
+        problem instanceof Error ? problem.message : "We couldn't load your access",
       );
     }
   }, []);
@@ -286,7 +286,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       setError(null);
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Client dashboard could not be loaded";
+        err instanceof Error ? err.message : "We couldn't load the dashboard";
       // Unpaid activation locks operational APIs — show payment CTA, not a red error.
       if (isCommercialLockMessage(message)) {
         setError(null);
@@ -313,7 +313,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       setSharedError(null);
     } catch (problem) {
       setSharedError(
-        problem instanceof Error ? problem.message : "Candidates could not be loaded",
+        problem instanceof Error ? problem.message : "We couldn't load the candidates",
       );
     } finally {
       setSharedLoading(false);
@@ -403,7 +403,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     if (!response.ok || !body.data) {
       // A colleague may have moved them, or the hiring manager taken them back.
       void loadSharedCandidates(true);
-      throw new Error(body.error || "That could not be saved");
+      throw new Error(body.error || "We couldn't save that");
     }
     const { steps } = body.data;
     setSharedCandidates((current) =>
@@ -425,12 +425,12 @@ export function useClientPortalState(): ClientPortalContextValue {
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Access code could not be generated");
+        throw new Error((body as { error?: string }).error || "We couldn't create an access code");
       }
       invalidateClientOverviewCache();
       await loadOverview(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Access code could not be generated");
+      setError(err instanceof Error ? err.message : "We couldn't create an access code");
     } finally {
       setCodeBusy(null);
     }
@@ -446,12 +446,12 @@ export function useClientPortalState(): ClientPortalContextValue {
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Access code could not be refreshed");
+        throw new Error((body as { error?: string }).error || "We couldn't refresh the access code");
       }
       invalidateClientOverviewCache();
       await loadOverview(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Access code could not be refreshed");
+      setError(err instanceof Error ? err.message : "We couldn't refresh the access code");
     } finally {
       setCodeBusy(null);
     }
@@ -475,7 +475,7 @@ export function useClientPortalState(): ClientPortalContextValue {
           seatNumber: parseSeatNumber(seatLabel),
           allowBothRoles,
         },
-        "Invite could not be sent",
+        "We couldn't send the invite",
       );
       if (!result.bothRoles) await reloadOverview();
       return result;
@@ -494,7 +494,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       "/api/client/users",
       "POST",
       invite,
-      "The invitation could not be sent",
+      "We couldn't send the invitation",
     );
     if (!result.bothRoles) await reloadOverview();
     return result;
@@ -509,7 +509,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       `/api/client/users/${user.id}`,
       "PUT",
       { areas, allowBothRoles },
-      "Their access could not be changed",
+      "We couldn't change their access",
     );
     if (bothRoles) return bothRoles;
     await Promise.all([
@@ -524,7 +524,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       `/api/client/users/${person.invited ? "invitations/" : ""}${person.id}`,
       "DELETE",
       undefined,
-      person.invited ? "The invitation could not be cancelled" : "They could not be removed",
+      person.invited ? "We couldn't cancel the invitation" : "We couldn't remove them",
     );
     await reloadOverview();
   };
@@ -537,7 +537,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       `/api/client/seats/${from.seatId}/move-campaigns`,
       "POST",
       { toSeatId: to.seatId },
-      "The campaigns could not be moved",
+      "We couldn't move the campaigns",
     );
     invalidateClientOverviewCache();
   };
@@ -562,7 +562,7 @@ export function useClientPortalState(): ClientPortalContextValue {
         `/api/client/hiring-managers/${manager.documentId}/release`,
         "POST",
         {},
-        "Hiring manager could not be released",
+        "We couldn't release the seat",
       );
       invalidateClientOverviewCache();
     } finally {
@@ -576,7 +576,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     try {
       const clientDocumentId = summary?.client?.documentId || entitlements?.client?.documentId;
       if (!clientDocumentId) {
-        throw new Error("Client account could not be resolved");
+        throw new Error("We couldn't find your client account");
       }
 
       const response = await fetch("/api/client/auto-renew", {
@@ -586,12 +586,12 @@ export function useClientPortalState(): ClientPortalContextValue {
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error || "Auto-renew could not be updated");
+        throw new Error((body as { error?: string }).error || "We couldn't change auto-renew");
       }
       invalidatePortalCache("client:entitlements");
       await loadEntitlements(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Auto-renew could not be updated");
+      setError(err instanceof Error ? err.message : "We couldn't change auto-renew");
     } finally {
       setAutoRenewBusy(false);
     }
@@ -604,15 +604,15 @@ export function useClientPortalState(): ClientPortalContextValue {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error((body as { error?: string }).error || "Could not load billing portal");
+        throw new Error((body as { error?: string }).error || "We couldn't open the Stripe portal");
       }
       if (body.data?.url) {
         window.location.href = body.data.url;
       } else {
-        throw new Error("Billing portal URL was not returned");
+        throw new Error("We couldn't open the Stripe portal");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load billing portal");
+      setError(err instanceof Error ? err.message : "We couldn't open the Stripe portal");
     }
   };
 
@@ -629,7 +629,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error((body as { error?: string }).error || "Upgrade request could not be submitted");
+        throw new Error((body as { error?: string }).error || "We couldn't send your upgrade request");
       }
       const data = (body as { data: ClientUpgradeRequestRecord }).data;
       invalidatePortalCache("client:upgrade-requests");
@@ -639,7 +639,7 @@ export function useClientPortalState(): ClientPortalContextValue {
       }
       return data;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upgrade request could not be submitted");
+      setError(err instanceof Error ? err.message : "We couldn't send your upgrade request");
       throw err;
     } finally {
       setSubmittingUpgrade(false);

@@ -53,6 +53,6 @@ export async function POST(
       data: await recruitment.setHiringStep(id, input.data),
     });
   } catch (error) {
-    return handleBffRouteError(error, "That could not be saved");
+    return handleBffRouteError(error, "We couldn't save that");
   }
 }

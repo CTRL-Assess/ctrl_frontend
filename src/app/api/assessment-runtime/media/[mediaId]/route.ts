@@ -56,6 +56,6 @@ export async function GET(
     }
     return new NextResponse(upstream.body, { status: upstream.status, headers });
   } catch (error) {
-    return handleBffRouteError(error, "Assessment media could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the audio or video");
   }
 }

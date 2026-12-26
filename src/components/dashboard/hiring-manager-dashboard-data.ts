@@ -3,16 +3,16 @@ import { portalBadgeClass } from "@/components/dashboard/portal/portal-design-to
 
 export const hiringManagerSupport = [
   {
-    title: "Operations support",
-    description: "Help with campaign setup, candidate access, and sessions.",
+    title: "Campaign support",
+    description: "Help with campaigns, access codes and sessions.",
   },
   {
-    title: "Assessment operations",
-    description: "Request assessment guidance before campaign launch.",
+    title: "Assessment support",
+    description: "Ask about assessments before your campaign goes live.",
   },
   {
-    title: "Commercial access",
-    description: "Request access to remote delivery and premium modules.",
+    title: "Plan and access",
+    description: "Ask for remote delivery or premium assessments.",
   },
 ];
 
@@ -22,21 +22,21 @@ export function getStatusTone(_status: string) {
 
 export const premiumLockMeta = {
   icon: Lock,
-  label: "Premium locked",
-  helper: "Visible for planning, unlocks when permissions and commercial access are enabled.",
+  label: "Premium",
+  helper: "You can see this now, and use it once it's part of your plan.",
 };
 
 export const sessionGuideSteps = [
   {
     title: "Create session",
-    body: "Set date, candidate volume, and the intended delivery environment.",
+    body: "Set the date, the number of candidates and how it's delivered.",
   },
   {
-    title: "Review access output",
-    body: "Open the session to immediately view the code or secure link that will be issued.",
+    title: "Share the access code",
+    body: "Open the session to see the code or link for candidates.",
   },
   {
-    title: "Monitor completion",
-    body: "Track live completion status and move ready candidates into the report queue.",
+    title: "Follow progress",
+    body: "See who has finished, and open their reports.",
   },
 ];

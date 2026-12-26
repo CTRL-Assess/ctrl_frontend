@@ -29,7 +29,7 @@ export async function POST(
         error:
           error instanceof Error
             ? error.message
-            : "Invoice could not be created",
+            : "We couldn't create the invoice",
       },
       { status: 500 },
     );

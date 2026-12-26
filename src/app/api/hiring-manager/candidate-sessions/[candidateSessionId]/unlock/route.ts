@@ -30,7 +30,7 @@ export async function POST(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         {
           status: 429,
           headers: {
@@ -47,7 +47,7 @@ export async function POST(
     const current = await recruitment.getAssignment(candidateSessionId);
     if (current.assignment.status !== "locked" && current.assignment.status !== "active") {
       return NextResponse.json(
-        { error: "Only locked candidates can be unlocked for attendance." },
+        { error: "You can only unlock candidates who are locked." },
         { status: 409 },
       );
     }
@@ -71,6 +71,6 @@ export async function POST(
       },
     });
   } catch (error) {
-    return handleBffRouteError(error, "Candidate could not be unlocked");
+    return handleBffRouteError(error, "We couldn't unlock the candidate");
   }
 }

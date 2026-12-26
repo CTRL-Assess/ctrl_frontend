@@ -120,10 +120,10 @@ export default function EqualityMonitoringForm({
   const renderStep1 = () => (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold mb-4">Personal Information</h3>
+        <h3 className="text-lg font-semibold mb-4">About you</h3>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="age-range">Age Range</Label>
+            <Label htmlFor="age-range">Age range</Label>
             <Select
               value={formData.age_range || ""}
               onValueChange={(value) => handleInputChange("age_range", value)}
@@ -254,10 +254,10 @@ export default function EqualityMonitoringForm({
   const renderStep2 = () => (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold mb-4">Background Information</h3>
+        <h3 className="text-lg font-semibold mb-4">Your background</h3>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="ethnicity">Ethnic Group</Label>
+            <Label htmlFor="ethnicity">Ethnic group</Label>
             <Select
               value={formData.ethnicity || ""}
               onValueChange={(value) => handleInputChange("ethnicity", value)}
@@ -302,7 +302,7 @@ export default function EqualityMonitoringForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="religion">Religion or Belief</Label>
+            <Label htmlFor="religion">Religion or belief</Label>
             <Select
               value={formData.religion || ""}
               onValueChange={(value) => handleInputChange("religion", value)}
@@ -327,7 +327,7 @@ export default function EqualityMonitoringForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="marital-status">Marital Status</Label>
+            <Label htmlFor="marital-status">Marital status</Label>
             <Select
               value={formData.marital_status || ""}
               onValueChange={(value) =>
@@ -341,7 +341,7 @@ export default function EqualityMonitoringForm({
                 <SelectItem value="single">Single</SelectItem>
                 <SelectItem value="married">Married</SelectItem>
                 <SelectItem value="civil-partnership">
-                  Civil Partnership
+                  Civil partnership
                 </SelectItem>
                 <SelectItem value="divorced">Divorced</SelectItem>
                 <SelectItem value="separated">Separated</SelectItem>
@@ -387,7 +387,7 @@ export default function EqualityMonitoringForm({
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-semibold mb-4">
-          Disability and Accessibility
+          Disability and accessibility
         </h3>
         <div className="space-y-4">
           <div className="space-y-3">
@@ -424,8 +424,8 @@ export default function EqualityMonitoringForm({
             <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
               <p className="font-medium">Need an assessment adjustment?</p>
               <p className="mt-1 text-muted-foreground">
-                Do not include medical details in this monitoring form. Use the separate,
-                confidential adjustment request so the appropriate support team can act on it.
+                Please don&apos;t put medical details in this form. Use the separate, confidential
+                adjustment request, so the right support team can help.
               </p>
               <Link
                 href="/candidate-dashboard/help-support?action=reasonable-adjustment"
@@ -444,10 +444,10 @@ export default function EqualityMonitoringForm({
   const renderStep4 = () => (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold mb-4">Education and Employment</h3>
+        <h3 className="text-lg font-semibold mb-4">Education and work</h3>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="education">Highest Level of Education</Label>
+            <Label htmlFor="education">Highest level of education</Label>
             <Select
               value={formData.education_level || ""}
               onValueChange={(value) =>
@@ -483,7 +483,7 @@ export default function EqualityMonitoringForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="employment">Current Employment Status</Label>
+            <Label htmlFor="employment">Current employment status</Label>
             <Select
               value={formData.employment_status || ""}
               onValueChange={(value) =>
@@ -542,15 +542,14 @@ export default function EqualityMonitoringForm({
 
           <div className="space-y-2">
             <Label htmlFor="additional-info">
-              Additional Information (Optional)
+              Anything else (optional)
             </Label>
             <p className="text-sm text-muted-foreground">
-              Is there any other information you would like to provide to help
-              us understand your background?
+              Is there anything else you&apos;d like to tell us about your background?
             </p>
             <Textarea
               id="additional-info"
-              placeholder="Any additional information you'd like to share…"
+              placeholder="Anything you'd like to add…"
               value={formData.additional_information || ""}
               onChange={(e) =>
                 handleInputChange("additional_information", e.target.value)
@@ -573,11 +572,12 @@ export default function EqualityMonitoringForm({
           <Users className="mt-0.5 h-5 w-5 text-primary" aria-hidden="true" />
           <div>
             <p className="text-sm font-semibold tracking-tight text-foreground mb-1">
-              Why do we collect this information?
+              Why we ask
             </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              This optional data helps monitor equality and identify barriers. It is kept
-              separate from hiring decisions and reported only for statistical analysis.
+              Your answers are optional. They help us check that everyone is treated equally and
+              find anything that gets in the way. We keep them separate from hiring decisions and
+              only use them for statistics.
             </p>
           </div>
         </div>
@@ -635,7 +635,7 @@ export default function EqualityMonitoringForm({
           </Button>
         ) : (
           <Button onClick={handleComplete} disabled={isLoading || !voluntarySubmissionAcknowledged} size="lg" className="w-full sm:w-auto bg-primary hover:bg-primary/95 text-primary-foreground shadow-md shadow-primary/20">
-            {isLoading ? "Saving..." : inline ? "Save Changes" : "Complete Registration"}
+            {isLoading ? "Saving..." : inline ? "Save changes" : "Finish registration"}
           </Button>
         )}
       </div>
@@ -658,7 +658,7 @@ export default function EqualityMonitoringForm({
                   variant="outline"
                   disabled={isLoading}
                 >
-                  Skip to Dashboard
+                  Skip to dashboard
                 </Button>
               </div>
             ) : (
@@ -668,15 +668,15 @@ export default function EqualityMonitoringForm({
                 disabled={isLoading}
                 className="text-muted-foreground hover:text-foreground"
               >
-                Skip this form and continue to dashboard
+                Skip this form and go to the dashboard
               </Button>
             )}
           </div>
 
           <p className="text-xs text-muted-foreground text-center">
             {isOptional
-              ? "You can complete this form later in your profile settings."
-              : "All questions are optional. You can skip any question or the entire form."}
+              ? "You can fill this in later from your profile."
+              : "Every question is optional. You can skip any of them, or the whole form."}
           </p>
         </>
       )}
@@ -696,11 +696,11 @@ export default function EqualityMonitoringForm({
             icon={Heart}
             color="green"
             title={isOptional
-              ? "Complete Your Equality Monitoring (Optional)"
-              : "Equality and Diversity Monitoring"}
+              ? "Equality monitoring (optional)"
+              : "Equality and diversity monitoring"}
             description={isOptional
-              ? "Help monitor whether the assessment process is fair and accessible. This information is optional, stored separately from hiring decisions, and can be skipped."
-              : "This optional information supports equality monitoring. It is linked to your account while retained but is not shown to hiring decision-makers in identifiable form."}
+              ? "Your answers help us check that assessments are fair and accessible. This is optional, and stored separately from hiring decisions. You can skip it."
+              : "This is optional. Your answers are linked to your account while we keep them, but they aren't shown to the people making hiring decisions in a way that identifies you."}
           />
         </CardHeader>
 

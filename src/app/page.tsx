@@ -26,18 +26,18 @@ const navItems = [
 
 const hiringPoints = [
   {
-    title: "Set the standard once",
-    text: "Define the skills and behaviours that matter for the role, then assess every candidate against the same bar.",
+    title: "Set the standard first",
+    text: "Decide which skills and behaviours matter for the role, then assess every candidate against them.",
     icon: ClipboardList,
   },
   {
-    title: "See performance, not polish",
-    text: "Structured exercises surface how people think and decide under pressure, beyond interview confidence.",
+    title: "See how people work",
+    text: "The exercises show how people think and make decisions under pressure, which is hard to judge in an interview.",
     icon: Target,
   },
   {
-    title: "Decide with shared evidence",
-    text: "Hiring managers review clear results together, so decisions stay consistent and defensible.",
+    title: "Decide together",
+    text: "Hiring managers all look at the same results, so your decisions are consistent and you can explain them.",
     icon: Scale,
   },
 ] as const;
@@ -91,19 +91,19 @@ const contractDetails: Record<
   { summary: string; badge: string; footnote: string }
 > = {
   essential: {
-    summary: "For smaller teams running secure in-person assessment sessions.",
+    summary: "For smaller teams running secure assessments in person.",
     badge: "Starter",
-    footnote: "In-person delivery only",
+    footnote: "In-person sessions only",
   },
   professional: {
-    summary: "For teams that need flexible delivery across sites and remote sessions.",
+    summary: "For teams that assess people on site, remotely or both.",
     badge: "Teams",
     footnote: "In-person, remote and hybrid",
   },
   founder: {
-    summary: "Professional access with Founder pricing on upgrades and add-ons.",
+    summary: "Everything in Professional, with Founder prices on upgrades and add-ons.",
     badge: "Limited",
-    footnote: "Founder window pricing",
+    footnote: "Founder prices",
   },
 };
 
@@ -165,10 +165,10 @@ export default function Home() {
                 settings={settings}
                 updateSettings={updateSettings}
                 resetSettings={resetSettings}
-                description="Theme, text size, and reading preferences for this device."
+                description="Change the theme, text size and reading settings on this device."
               />
               <Button asChild size="sm" className="h-9 px-4">
-                <Link href="/auth/login">Login</Link>
+                <Link href="/auth/login">Sign in</Link>
               </Button>
             </div>
 
@@ -177,7 +177,7 @@ export default function Home() {
                 settings={settings}
                 updateSettings={updateSettings}
                 resetSettings={resetSettings}
-                description="Theme, text size, and reading preferences for this device."
+                description="Change the theme, text size and reading settings on this device."
               />
               <button
                 type="button"
@@ -206,7 +206,7 @@ export default function Home() {
                   ))}
                   <Button asChild className="mt-2">
                     <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)}>
-                      Login
+                      Sign in
                     </Link>
                   </Button>
                 </div>
@@ -221,11 +221,11 @@ export default function Home() {
             <div className="mx-auto max-w-[1440px] px-6 py-20 lg:px-10 lg:py-28">
               <div className="max-w-2xl">
                 <h2 className="font-display text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
-                  A clearer path from role to decision
+                  From job role to hiring decision
                 </h2>
                 <p className="mt-4 text-base leading-7 text-muted-foreground">
-                  CTRL keeps assessment delivery simple for hiring teams: one shared process,
-                  structured evidence, and less noise in the room.
+                  Everyone on your hiring team follows the same process and works from the same
+                  results.
                 </p>
               </div>
 
@@ -250,8 +250,8 @@ export default function Home() {
                   Options for hiring teams
                 </h2>
                 <p className="mt-4 text-base leading-7 text-muted-foreground">
-                  Choose the seats and delivery modes your organisation needs. Every option includes
-                  CTRL&apos;s core released assessments.
+                  Choose how many seats you need and how you&apos;ll run your assessments. Every
+                  contract includes CTRL&apos;s core assessments.
                 </p>
               </div>
 
@@ -260,12 +260,12 @@ export default function Home() {
                   const details = contractDetails[option.tier];
                   const features = [
                     `${option.includedSeats} hiring manager ${option.includedSeats === 1 ? "seat" : "seats"}`,
-                    "All core released and future assessments",
+                    "All core assessments, including new ones",
                     option.tier === "essential"
-                      ? "In-person delivery only"
-                      : "In-person, remote and hybrid delivery",
+                      ? "In-person sessions only"
+                      : "In-person, remote and hybrid sessions",
                     option.tier === "founder" && option.discountPercent
-                      ? `${option.discountPercent}% discount on upgrades and add-on assessments`
+                      ? `${option.discountPercent}% off upgrades and add-on assessments`
                       : null,
                   ].filter((feature): feature is string => Boolean(feature));
 
@@ -300,7 +300,7 @@ export default function Home() {
 
               {contractData.founderOfferExpiresAt ? (
                   <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-6 text-muted-foreground">
-                    Founder availability is currently listed until{" "}
+                    Founder contracts are available until{" "}
                     {new Date(contractData.founderOfferExpiresAt).toLocaleDateString("en-GB", {
                       day: "2-digit",
                       month: "short",
@@ -316,11 +316,10 @@ export default function Home() {
             <div className="mx-auto max-w-3xl px-6 py-24 text-center lg:py-32">
               <div>
                 <h2 className="font-display text-4xl font-medium tracking-tight text-foreground sm:text-5xl">
-                  Ready when your team is
+                  Get started
                 </h2>
                 <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-                  Start with the contract that fits your hiring process, or join a session if you
-                  already have a code.
+                  Choose a contract for your team, or join a session if you already have a code.
                 </p>
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                   <Button asChild className="h-11 px-6">
@@ -330,7 +329,7 @@ export default function Home() {
                     </Link>
                   </Button>
                   <Button asChild variant="outline" className="h-11 px-6">
-                    <Link href="/auth/login">Login</Link>
+                    <Link href="/auth/login">Sign in</Link>
                   </Button>
                 </div>
               </div>
@@ -343,7 +342,7 @@ export default function Home() {
             <div className="max-w-sm">
               <BrandLogo className="h-8 w-auto" />
               <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                Structured assessment delivery and review for organisational hiring teams.
+                Run assessments and review the results with your hiring team.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
@@ -390,7 +389,7 @@ export default function Home() {
                 <ul className="mt-3 space-y-2 text-sm">
                   <li>
                     <Link href="/auth/login" className="text-foreground hover:text-primary">
-                      Login
+                      Sign in
                     </Link>
                   </li>
                 </ul>

@@ -13,7 +13,7 @@ export const CLIENT_DELIVERY_FEATURES = [
 
 export const CLIENT_PLATFORM_FEATURES = [
   ...CLIENT_DELIVERY_FEATURES,
-  { key: "assessmentRecovery", label: "Assessment recovery audit", group: "Recovery" },
+  { key: "assessmentRecovery", label: "Record of recovered assessments", group: "Recovery" },
 ] as const;
 
 /** Derived from `assessment-platform-registry` (core tier). */
@@ -242,18 +242,18 @@ function buildBundleSubject(items: ClientUpgradeBundleItem[]) {
       case "new_assessment":
         return `Upgrade request: add ${item.assessmentLabel} assessment`;
       default:
-        return "Platform upgrade request";
+        return "Upgrade request";
     }
   }
-  return `Upgrade request: ${items.length} entitlement changes`;
+  return `Upgrade request: ${items.length} changes`;
 }
 
 export function buildUpgradeRequestSubject(payload: ClientUpgradeRequestPayload) {
   switch (payload.type) {
     case "contract_activation":
-      return `Initial contract activation — ${payload.seatCount} hiring manager seats`;
+      return `First contract: ${payload.seatCount} hiring manager seats`;
     case "contract_extension":
-      return `Contract renewal through ${payload.newEndDate}`;
+      return `Contract renewal until ${payload.newEndDate}`;
     case "upgrade_bundle":
       return buildBundleSubject(payload.items);
     case "seat_increase":
@@ -268,7 +268,7 @@ export function buildUpgradeRequestSubject(payload: ClientUpgradeRequestPayload)
     case "new_assessment":
       return `Upgrade request: add ${payload.assessmentLabel} assessment`;
     default:
-      return "Platform upgrade request";
+      return "Upgrade request";
   }
 }
 
@@ -288,7 +288,7 @@ function describeBundleItem(item: ClientUpgradeBundleItem, index: number) {
         : `${index}. Add assessment: ${item.assessmentLabel} (${item.assessmentSlug})`;
     }
     default:
-      return `${index}. Entitlement change`;
+      return `${index}. Change`;
   }
 }
 
@@ -300,7 +300,7 @@ export function buildUpgradeRequestDescription(
 
   switch (payload.type) {
     case "upgrade_bundle":
-      return `${header}Request type: Bundled platform upgrade\n\n${payload.items
+      return `${header}Request type: Several changes\n\n${payload.items
         .map((item, index) => describeBundleItem(item, index + 1))
         .join("\n")}${payload.notes?.trim() ? `\n\nAdditional context:\n${payload.notes.trim()}` : ""}`.trim();
     case "delivery_feature":
@@ -310,11 +310,11 @@ Feature: ${
         payload.featureKey
       }`.trim();
     case "contract_activation":
-      return `${header}Request type: Initial contract activation
+      return `${header}Request type: First contract
 Client: ${payload.clientName}
 Seats on activation: ${payload.seatCount}
 
-Contract term begins on payment and runs for one year from the activation date.`.trim();
+The contract starts when the client pays and runs for one year.`.trim();
     case "contract_extension":
       return `${header}Request type: Annual contract renewal
 Client: ${payload.clientName}
@@ -338,7 +338,7 @@ ${payload.notes?.trim() ? `Additional context:\n${payload.notes.trim()}` : ""}`.
     case "new_assessment": {
       const businessCase = payload.notes?.trim();
       const lines = [
-        `${header}Request type: New assessment entitlement`,
+        `${header}Request type: New assessment`,
         `Assessment: ${payload.assessmentLabel} (${payload.assessmentSlug})`,
       ];
       if (businessCase) {

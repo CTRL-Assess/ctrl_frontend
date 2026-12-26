@@ -11,7 +11,7 @@ import { rejectCrossOriginRequest } from "@/lib/security/origin-guard";
 
 const MAX_BODY_BYTES = 4_096;
 const GENERIC_CLAIM_ERROR =
-  "Could not join this assessment session. Check your access code and try again.";
+  "We couldn't join you to this session. Check your access code and try again.";
 
 function parseIdempotencyKey(value: unknown): string | null {
   if (typeof value !== "string") return null;

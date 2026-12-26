@@ -31,7 +31,7 @@ export async function POST(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         {
           status: 429,
           headers: {
@@ -67,11 +67,11 @@ export async function POST(
       return NextResponse.json({ data });
     } catch (error) {
       return NextResponse.json(
-        { error: error instanceof Error ? error.message : "Internal Server Error" },
+        { error: error instanceof Error ? error.message : "That didn't work" },
         { status: 500 }
       );
     }
   } catch (error) {
-    return handleBffRouteError(error, "Session status could not be updated");
+    return handleBffRouteError(error, "We couldn't update the session");
   }
 }

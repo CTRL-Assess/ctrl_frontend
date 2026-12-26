@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     return handleBffRouteError(
       error,
-      "Assessment versions could not be loaded",
+      "We couldn't load the assessment versions",
     );
   }
 }

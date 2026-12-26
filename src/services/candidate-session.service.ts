@@ -140,7 +140,7 @@ export class CandidateSessionService {
       })
       .catch((error) => {
         const message = normalizePortalError(
-          error instanceof Error ? error.message : "Request could not be completed",
+          error instanceof Error ? error.message : "That didn't work. Try again",
           true
         );
 
@@ -150,7 +150,7 @@ export class CandidateSessionService {
           return myApplicationsCache ?? [];
         }
 
-        throw new Error(message || "We could not load your assessments. Please try again shortly.");
+        throw new Error(message || "We couldn't load your assessments. Try again shortly.");
       })
       .finally(() => {
         myApplicationsInFlight = null;

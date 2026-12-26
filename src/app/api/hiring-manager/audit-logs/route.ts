@@ -13,7 +13,7 @@ export async function GET() {
       await requireFirebaseRecruitmentSession("hiring_manager");
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -26,6 +26,6 @@ export async function GET() {
     });
     return NextResponse.json({ data: toClientAuditLogs(events) });
   } catch (error) {
-    return handleBffRouteError(error, "Activity logs could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the activity log");
   }
 }

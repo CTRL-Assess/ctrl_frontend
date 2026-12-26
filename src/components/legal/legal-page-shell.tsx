@@ -48,7 +48,7 @@ export function LegalPageShell({
           <Button asChild variant="ghost">
             <Link href="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Home
+              Back to home
             </Link>
           </Button>
           <AccessibilityDropdown

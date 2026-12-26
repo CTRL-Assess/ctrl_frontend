@@ -31,7 +31,7 @@ export async function POST(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many messages sent. Please retry shortly." },
+        { error: "You've sent too many messages. Try again shortly." },
         {
           status: 429,
           headers: { "retry-after": String(limiter.retryAfterSeconds) },
@@ -77,6 +77,6 @@ export async function POST(
       data: { sent: data.sent, failed: data.failed },
     });
   } catch (error) {
-    return handleBffRouteError(error, "Message could not be sent");
+    return handleBffRouteError(error, "We couldn't send the message");
   }
 }

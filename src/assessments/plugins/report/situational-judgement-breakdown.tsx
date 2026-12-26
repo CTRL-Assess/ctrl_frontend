@@ -80,7 +80,7 @@ export function SituationalJudgementReportBreakdown({
       </div>
 
       {rationale.length ? (
-        <BreakdownSection title="Decision rationale">
+        <BreakdownSection title="Why this result">
           <ul className="space-y-1 text-sm text-muted-foreground">
             {rationale.map((reason) => (
               <li key={reason}>{reason}</li>
@@ -148,7 +148,7 @@ export function SituationalJudgementReportBreakdown({
         </div>
       </div>
 
-      <ScoringTable title="Scenario scoring records" columns={["Scenario", "Score / 100", "Risk flags"]} rows={(Array.isArray(metrics.scenarioScores) ? metrics.scenarioScores : []).map((scenario: Record<string, unknown>) => [String(scenario.scenarioId ?? ""), numberOrNull(scenario.score), Array.isArray(scenario.riskFlagIds) ? scenario.riskFlagIds.length : null])} />
+      <ScoringTable title="Score for each scenario" columns={["Scenario", "Score / 100", "Risk flags"]} rows={(Array.isArray(metrics.scenarioScores) ? metrics.scenarioScores : []).map((scenario: Record<string, unknown>) => [String(scenario.scenarioId ?? ""), numberOrNull(scenario.score), Array.isArray(scenario.riskFlagIds) ? scenario.riskFlagIds.length : null])} />
       <CriticalGates flags={asFlags(metrics.criticalFlags)} />
     </div>
   );

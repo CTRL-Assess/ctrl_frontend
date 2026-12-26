@@ -59,7 +59,7 @@ function computeBundleLineItemsFromPricing(
         const additional = Math.max(0, item.requestedSeats - item.currentSeats);
         if (additional > 0) {
           lineItems.push({
-            label: `${additional} additional HM seat${additional === 1 ? "" : "s"}`,
+            label: `${additional} extra hiring manager seat${additional === 1 ? "" : "s"}`,
             quantity: additional,
             unitAmountPence: seatPrice,
             billingInterval: "month",
@@ -77,7 +77,7 @@ function computeBundleLineItemsFromPricing(
         break;
       case "new_assessment":
         lineItems.push({
-          label: `Add-on assessment: ${item.assessmentLabel}`,
+          label: `Extra assessment: ${item.assessmentLabel}`,
           quantity: 1,
           unitAmountPence: addonPrice,
           billingInterval: "month",
@@ -144,7 +144,7 @@ function mapLineItemToStripe(
       product_data: {
         name: item.label,
         description: isMonthly
-          ? `${item.label} · paid monthly via Direct Debit`
+          ? `${item.label} · paid monthly by Direct Debit`
           : fallbackDescription,
         metadata: {
           ...(item.ctrlLineKind ? { [CTRL_STRIPE_LINE_KIND_KEY]: item.ctrlLineKind } : {}),
@@ -175,7 +175,7 @@ function buildStripeLineItems(
           recurring: { interval: "month" },
           product_data: {
             name: billingRequest.subject ?? "CTRL platform upgrade",
-            description: "Annual platform contract · paid monthly via Direct Debit",
+            description: "Yearly contract · paid monthly by Direct Debit",
             metadata: { [CTRL_STRIPE_LINE_KIND_KEY]: "platform" },
           },
         },
@@ -188,7 +188,7 @@ function buildStripeLineItems(
   if (payload.type === "upgrade_bundle") {
     const bundleLineItems = computeBundleLineItemsFromPricing(payload, pricing);
     if (bundleLineItems.length === 0) {
-      throw new Error("No billable line items found for this upgrade bundle");
+      throw new Error("There's nothing to charge for in this request");
     }
 
     return bundleLineItems.map((item) => mapLineItemToStripe(item, currency, fallbackDescription));
@@ -197,13 +197,13 @@ function buildStripeLineItems(
   if (payload.type === "seat_increase") {
     const additional = Math.max(0, payload.requestedSeats - payload.currentSeats);
     if (additional <= 0) {
-      throw new Error("No additional seats to bill");
+      throw new Error("There are no extra seats to charge for");
     }
 
     return [
       mapLineItemToStripe(
         {
-          label: `${additional} additional HM seat${additional === 1 ? "" : "s"}`,
+          label: `${additional} extra hiring manager seat${additional === 1 ? "" : "s"}`,
           quantity: additional,
           unitAmountPence: monthlySeatPricePence(pricing),
           billingInterval: "month",
@@ -219,7 +219,7 @@ function buildStripeLineItems(
     return [
       mapLineItemToStripe(
         {
-          label: `Add-on assessment: ${payload.assessmentLabel}`,
+          label: `Extra assessment: ${payload.assessmentLabel}`,
           quantity: 1,
           unitAmountPence: monthlyAssessmentAddonPence(pricing),
           billingInterval: "month",
@@ -234,7 +234,7 @@ function buildStripeLineItems(
 
   const amountPence = computeUpgradeAmountPence(payload, pricing, billingRequest);
   if (amountPence <= 0) {
-    throw new Error("Pricing is not configured for this upgrade type. Set prices in Admin → Billing.");
+    throw new Error("There's no price set for this upgrade. Add it in Prices and invoices.");
   }
 
   const usesSubscription = payloadUsesSubscriptionCheckout(payload);
@@ -249,7 +249,7 @@ function buildStripeLineItems(
         product_data: {
           name: billingRequest.subject ?? "CTRL platform upgrade",
           description: usesSubscription
-            ? "Annual platform contract · paid monthly via Direct Debit"
+            ? "Yearly contract · paid monthly by Direct Debit"
             : (billingRequest.upgradeType?.replace(/_/g, " ") ?? "Upgrade request"),
         },
       },
@@ -274,7 +274,7 @@ export async function createBillingCheckoutSession(
 
   const amountPence = computeUpgradeAmountPence(payload, pricing, billingRequest);
   if (amountPence <= 0) {
-    throw new Error("Pricing is not configured for this upgrade type. Set prices in Admin → Billing.");
+    throw new Error("There's no price set for this upgrade. Add it in Prices and invoices.");
   }
 
   const currency = String(pricing.currency ?? "gbp");

@@ -22,10 +22,10 @@ export async function DELETE(
     if (rateLimited) return rateLimited;
     await context.params;
     return NextResponse.json(
-      { error: "Candidate notes are append-only audit evidence and cannot be deleted." },
+      { error: "Notes about candidates are kept as a record, so you can't delete them." },
       { status: 405, headers: { Allow: "GET, POST" } },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Note could not be deleted");
+    return handleBffRouteError(error, "We couldn't delete the note");
   }
 }

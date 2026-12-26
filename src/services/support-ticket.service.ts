@@ -154,7 +154,7 @@ export class SupportTicketService {
       })
       .catch((error) => {
         const rawMessage =
-          error instanceof Error ? error.message : "Request could not be completed";
+          error instanceof Error ? error.message : "That didn't work. Try again";
         const message = normalizePortalError(rawMessage, true);
 
         if (!message || /not found|404|forbidden|403/i.test(rawMessage)) {
@@ -163,7 +163,7 @@ export class SupportTicketService {
           return this.myTicketsCache ?? [];
         }
 
-        throw new Error(message || "We could not load your tickets. Please try again shortly.");
+        throw new Error(message || "We couldn't load your tickets. Try again shortly.");
       })
       .finally(() => {
         this.myTicketsInFlight = null;

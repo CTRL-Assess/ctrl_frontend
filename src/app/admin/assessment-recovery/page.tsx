@@ -11,7 +11,7 @@ export default function AdminAssessmentRecoveryPage() {
         scope="admin"
         showSearch
         title="Assessment recovery"
-        description="Search abandoned attempts and review saved snapshots for audit."
+        description="Find abandoned attempts and see what was saved."
       />
     </div>
   );

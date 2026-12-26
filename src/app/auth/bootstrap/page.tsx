@@ -15,7 +15,7 @@ async function readData<T>(response: Response): Promise<T> {
     error?: string;
   };
   if (!response.ok || !body.data) {
-    throw new Error(body.error ?? "Request failed");
+    throw new Error(body.error ?? "That didn't work");
   }
   return body.data;
 }
@@ -45,7 +45,7 @@ export default function AdministratorBootstrapPage() {
         setOpen(Boolean(currentEmail) && nextStatus.status === "pending");
       })
       .catch((loadError) => {
-        setError(loadError instanceof Error ? loadError.message : "Bootstrap unavailable");
+        setError(loadError instanceof Error ? loadError.message : "Setup isn't available");
       });
   }, [router]);
 
@@ -55,15 +55,14 @@ export default function AdministratorBootstrapPage() {
         <CardHeader>
           <CardTitle>Administrator setup</CardTitle>
           <CardDescription>
-            Complete password, authenticator and profile setup in the secure dialog.
-            Status: {status?.status ?? "checking"}
+            Set your password, authenticator app and profile in the window that opens. Status: {status?.status ?? "checking"}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           {!email ? (
             <p className="text-sm text-muted-foreground">
-              Sign in first, then return here or use the login dialog when prompted.
+              Sign in first, then come back here, or use the sign-in window when it appears.
             </p>
           ) : null}
           <div className="flex flex-wrap gap-3">

@@ -9,7 +9,7 @@ export type AdminAssessmentVersionOption = {
 export type AdminClientRow = {
   id: string;
   name: string;
-  status: "Active" | "Awaiting signup" | "Awaiting payment" | "Paused" | "Expired" | "Needs contract";
+  status: "Active" | "Waiting to sign up" | "Waiting for payment" | "Paused" | "Expired" | "Needs contract";
   plan: string;
   seatsUsed: number;
   seatsAllowed: number;
@@ -101,8 +101,8 @@ export type AdminRevenueAnalytics = {
 
 export type AdminUserRole =
   | "CTRL Admin"
-  | "Client Contact"
-  | "Hiring Manager"
+  | "Client contact"
+  | "Hiring manager"
   | "Assessor"
   | "Candidate";
 

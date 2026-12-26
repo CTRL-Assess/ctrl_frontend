@@ -19,7 +19,7 @@ export type AssessorNavGroup = { label: string; items: AssessorNavItem[]; collap
 
 export const ASSESSOR_NAV_GROUPS: AssessorNavGroup[] = [
   {
-    label: "Workspace",
+    label: "Main",
     items: [
       {
         href: ASSESSOR_HOME,

@@ -45,11 +45,11 @@ interface CreateTicketDialogProps {
 }
 
 const CATEGORIES = [
-  { value: "bug", label: "Bug Report" },
-  { value: "feature_request", label: "Feature Request" },
-  { value: "access_issue", label: "Access Issue" },
-  { value: "assessment_issue", label: "Assessment Issue" },
-  { value: "reasonable_adjustment", label: "Reasonable Adjustment" },
+  { value: "bug", label: "Something isn't working" },
+  { value: "feature_request", label: "Suggest an improvement" },
+  { value: "access_issue", label: "I can't get in" },
+  { value: "assessment_issue", label: "Problem with an assessment" },
+  { value: "reasonable_adjustment", label: "Reasonable adjustment" },
   { value: "general", label: "General" },
 ];
 
@@ -62,7 +62,7 @@ const PRIORITIES = [
 
 export function CreateTicketDialog({
   children,
-  triggerLabel = "Create Ticket",
+  triggerLabel = "Create ticket",
   open: controlledOpen,
   onOpenChange,
   defaultOpen = false,
@@ -115,14 +115,14 @@ export function CreateTicketDialog({
 
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
-    if (!category) errors.category = "Please select a category.";
-    if (!subject.trim()) errors.subject = "Subject is required.";
+    if (!category) errors.category = "Choose a category.";
+    if (!subject.trim()) errors.subject = "Add a subject.";
     else if (subject.trim().length > 200)
-      errors.subject = "Subject must be 200 characters or fewer.";
+      errors.subject = "Keep the subject to 200 characters or fewer.";
     if (!description.trim())
-      errors.description = "Description is required.";
+      errors.description = "Add a description.";
     else if (description.trim().length < 20)
-      errors.description = "Description must be at least 20 characters.";
+      errors.description = "Your description needs at least 20 characters.";
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -154,7 +154,7 @@ export function CreateTicketDialog({
       setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please try again."
+          : "Something went wrong. Try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -183,10 +183,10 @@ export function CreateTicketDialog({
             </span>
             <div className="space-y-1">
               <DialogTitle className="font-display text-lg font-bold tracking-tight text-foreground">
-                Create Support Ticket
+                Create a support ticket
               </DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">
-                Submit a detailed ticket and our team will review it shortly.
+                Tell us what&apos;s happened and we&apos;ll look into it.
               </DialogDescription>
             </div>
           </div>
@@ -205,10 +205,10 @@ export function CreateTicketDialog({
                 {ticketNumber}
               </p>
               <p className="font-display text-lg font-bold text-foreground">
-                Ticket submitted successfully
+                Ticket sent
               </p>
               <p className="text-sm text-muted-foreground">
-                Your ticket has been submitted. We&apos;ll review it shortly.
+                We&apos;ll look at it soon.
               </p>
             </div>
             <Button
@@ -228,7 +228,7 @@ export function CreateTicketDialog({
               </label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger className="h-10 rounded-lg border-border bg-background focus:ring-primary">
-                  <SelectValue placeholder="Select a category" />
+                  <SelectValue placeholder="Choose a category" />
                 </SelectTrigger>
                 <SelectContent>
                   {CATEGORIES.map((c) => (
@@ -257,7 +257,7 @@ export function CreateTicketDialog({
                 id="ticket-subject"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="Brief summary of the issue"
+                placeholder="What's the problem?"
                 maxLength={200}
                 className="h-10 rounded-lg border-border bg-background focus-visible:ring-primary"
               />
@@ -288,7 +288,7 @@ export function CreateTicketDialog({
                 maxLength={5000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Please describe the issue in detail (min. 20 characters)"
+                placeholder="Tell us what happened (at least 20 characters)"
                 rows={5}
                 className="resize-none rounded-lg border-border bg-background focus-visible:ring-primary"
               />
@@ -381,12 +381,12 @@ export function CreateTicketDialog({
                     className="h-4 w-4 animate-spin"
                     aria-hidden="true"
                   />
-                  Submitting…
+                  Sending…
                 </>
               ) : (
                 <>
                   <Send className="h-4 w-4" aria-hidden="true" />
-                  Submit Ticket
+                  Send ticket
                 </>
               )}
             </Button>

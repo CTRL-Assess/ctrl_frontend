@@ -18,6 +18,6 @@ export async function GET(
     const data = await portal.getOutreachTemplates(id);
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Message templates could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the message templates");
   }
 }

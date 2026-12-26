@@ -121,7 +121,7 @@ function primaryContact(workspace?: FirebaseClientTeamWorkspace): string {
       invitation.status === "pending" &&
       (invitation.role === "client_owner" || invitation.role === "client_admin"),
   );
-  return pending?.email ?? "No primary contact";
+  return pending?.email ?? "No main contact";
 }
 
 function inviteStatus(
@@ -201,10 +201,10 @@ function mapOnboardingStatus(
 ): AdminClientRow["status"] {
   if (organizationStatus === "suspended") return "Paused";
   if (organizationStatus === "closed") return "Expired";
-  if (!hasClientContact) return "Awaiting signup";
+  if (!hasClientContact) return "Waiting to sign up";
   if (!contractStatus) return "Needs contract";
   if (contractStatus === "draft" || contractStatus === "pending_payment") {
-    return "Awaiting payment";
+    return "Waiting for payment";
   }
   if (contractStatus === "expired") return "Expired";
   return "Active";
@@ -261,7 +261,7 @@ export function toAdminClientRowFromOverviewCard(
     primaryContact:
       org.primaryContactName ||
       org.primaryContactEmail ||
-      (hasClientContact ? "Client contact" : "No primary contact"),
+      (hasClientContact ? "Client contact" : "No main contact"),
     lastActivity: formatAdminTimestamp(org.updatedAt),
     pendingUpgrades: org.pendingUpgradesCount,
     hasClientContact,
@@ -492,8 +492,8 @@ const DIRECTORY_ROLE_NAMES: Record<
   AdminUserRole
 > = {
   admin: "CTRL Admin",
-  client: "Client Contact",
-  hiring_manager: "Hiring Manager",
+  client: "Client contact",
+  hiring_manager: "Hiring manager",
   assessor: "Assessor",
   candidate: "Candidate",
 };
@@ -523,8 +523,8 @@ export function toAdminUsersSummary(
     totals: {
       all: rows.length,
       ctrlAdmins: rows.filter((row) => row.roles.includes("CTRL Admin")).length,
-      clientContacts: rows.filter((row) => row.roles.includes("Client Contact")).length,
-      hiringManagers: rows.filter((row) => row.roles.includes("Hiring Manager")).length,
+      clientContacts: rows.filter((row) => row.roles.includes("Client contact")).length,
+      hiringManagers: rows.filter((row) => row.roles.includes("Hiring manager")).length,
       candidates: rows.filter((row) => row.roles.includes("Candidate")).length,
       active: rows.filter((row) => row.status === "Active").length,
       invited: rows.filter((row) => row.status === "Invited").length,
@@ -545,7 +545,7 @@ export function toAdminOverviewFromOrganizations(
   );
   const activeClients = rows.filter((row) => row.status === "Active").length;
   const awaitingClientSignups = rows.filter(
-    (row) => row.status === "Awaiting signup",
+    (row) => row.status === "Waiting to sign up",
   ).length;
 
   return {
@@ -572,9 +572,9 @@ export function toAdminOverviewFromOrganizations(
         : rows
             .filter(
               (row) =>
-                row.status === "Awaiting signup" ||
+                row.status === "Waiting to sign up" ||
                 row.status === "Needs contract" ||
-                row.status === "Awaiting payment",
+                row.status === "Waiting for payment",
             )
             .slice(0, 5)
             .map((row) => ({
@@ -599,7 +599,7 @@ export function toAdminOverviewFromScreen(
 
   return {
     activeClients: rows.filter((row) => row.status === "Active").length,
-    awaitingClientSignups: rows.filter((row) => row.status === "Awaiting signup")
+    awaitingClientSignups: rows.filter((row) => row.status === "Waiting to sign up")
       .length,
     pendingUpgrades: organizations.reduce(
       (sum, org) => sum + org.pendingUpgradesCount,
@@ -631,9 +631,9 @@ export function toAdminOverviewFromScreen(
         : rows
             .filter(
               (row) =>
-                row.status === "Awaiting signup" ||
+                row.status === "Waiting to sign up" ||
                 row.status === "Needs contract" ||
-                row.status === "Awaiting payment",
+                row.status === "Waiting for payment",
             )
             .slice(0, 5)
             .map((row) => ({

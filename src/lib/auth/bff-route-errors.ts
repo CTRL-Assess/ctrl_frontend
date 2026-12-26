@@ -11,7 +11,7 @@ export class BffAuthError extends Error {
   }
 }
 
-export function handleBffRouteError(error: unknown, fallbackMessage = "Request failed") {
+export function handleBffRouteError(error: unknown, fallbackMessage = "That didn't work") {
   if (error instanceof BffAuthError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }

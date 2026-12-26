@@ -105,22 +105,22 @@ export function assertSeatExportReference(
       Buffer.from(exportReferenceId, "base64url").toString("utf8"),
     ) as typeof parsed;
   } catch {
-    throw new Error("Export reference is invalid");
+    throw new Error("That export reference isn't valid");
   }
   if ((parsed.v !== 1 && parsed.v !== 2) || parsed.o !== organizationId) {
-    throw new Error("Export reference does not match this client");
+    throw new Error("That export reference is for a different client");
   }
   if (parsed.v === 2 && typeof parsed.sig !== "string") {
-    throw new Error("Export reference is invalid");
+    throw new Error("That export reference isn't valid");
   }
   const expected = [...seatNumbers].sort((a, b) => a - b).join(",");
   const actual = [...(parsed.s ?? [])].sort((a, b) => a - b).join(",");
   if (expected !== actual) {
-    throw new Error("Export reference does not match selected seats");
+    throw new Error("That export reference is for different seats");
   }
   const issuedAt = Number(parsed.t ?? 0);
   if (!Number.isFinite(issuedAt) || Date.now() - issuedAt > 24 * 60 * 60 * 1000) {
-    throw new Error("Export reference has expired; export seats again");
+    throw new Error("That export reference has expired. Export the seats again");
   }
 }
 
@@ -303,7 +303,7 @@ export async function downgradeAdminSeat(input: {
   } else if (membership) {
     await tenancy.releaseSeatMembership(input.organizationId, membership.id);
   } else {
-    throw new Error("Hiring manager seat was not found");
+    throw new Error("We couldn't find that seat");
   }
 
   const newSeatCount = Math.max(1, workspace.seatSummary.limit - 1);

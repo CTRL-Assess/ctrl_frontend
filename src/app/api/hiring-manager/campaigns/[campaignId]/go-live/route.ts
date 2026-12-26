@@ -24,7 +24,7 @@ export async function POST(
     });
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         { status: 429, headers: { "retry-after": String(limiter.retryAfterSeconds) } },
       );
     }
@@ -40,6 +40,6 @@ export async function POST(
     });
     return NextResponse.json({ data: { live: true } });
   } catch (error) {
-    return handleBffRouteError(error, "Campaign could not go live");
+    return handleBffRouteError(error, "We couldn't put the campaign live");
   }
 }

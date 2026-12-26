@@ -205,35 +205,35 @@ function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscr
       id: "single-screen",
       label: "One monitor only",
       detail: extraScreens
-        ? "More than one monitor is connected. Disconnect or switch off the others; this check updates by itself."
+        ? "More than one monitor is connected. Disconnect or switch off the others. This check updates by itself."
         : screensDetectable
           ? "One monitor detected"
-          : "This browser can't detect extra monitors. Use one monitor only; Chrome or Edge can check this for you.",
+          : "This browser can't check for extra monitors. Use one monitor only. Chrome or Edge can check this for you.",
       ready: !extraScreens,
       icon: Monitor,
     },
     {
       id: "fullscreen",
-      label: "Fullscreen lockdown",
+      label: "Fullscreen",
       detail: !enforceFullscreen
         ? "Not enforced in this preview"
         : fullscreenAvailable
           ? "Your browser can run the assessment in fullscreen"
-          : "This browser cannot go fullscreen. Use an up-to-date Chrome, Edge, Firefox or Safari.",
+          : "This browser can't go fullscreen. Use an up-to-date version of Chrome, Edge, Firefox or Safari.",
       ready: !enforceFullscreen || fullscreenAvailable,
       icon: Maximize2,
     },
     {
       id: "network",
-      label: "Network",
-      detail: online ? "Connection available" : "No network connection",
+      label: "Internet",
+      detail: online ? "You're connected" : "You're not connected",
       ready: online,
       icon: Network,
     },
     ...(needsAudio
       ? [{
           id: "audio",
-          label: "Audio output",
+          label: "Sound",
           detail: audioReady ? soundCheck.confirmed : "Play a short test tone and check you can hear it",
           ready: audioReady,
           icon: Headphones,
@@ -252,9 +252,9 @@ function useReadinessChecks(active: boolean, needsAudio: boolean, enforceFullscr
 
 const LOCKDOWN_RULES = [
   "The assessment fills your screen from now until you submit. Leaving fullscreen pauses it.",
-  "Phones and tablets are not supported. Stay on this desktop or laptop, using one monitor.",
-  "Monitoring starts only when the assessed section opens. Instructions and practice are not monitored.",
-  "Once the assessed section opens, switching tabs or windows, leaving fullscreen, copying and pasting are recorded.",
+  "Stay on this desktop or laptop, and use one monitor. You can't use a phone or tablet.",
+  "Monitoring starts only when the assessed section opens. We don't monitor the instructions or practice.",
+  "Once it opens, we record it if you switch tabs or windows, leave fullscreen, copy or paste.",
 ];
 
 /**
@@ -293,7 +293,7 @@ export function ReadinessChecksDialog({
     setError(null);
     try {
       if (enforceFullscreen && !(await requestAssessmentFullscreen())) {
-        setError("Fullscreen was blocked. Allow fullscreen for this site, then select Start assessment again.");
+        setError("Your browser blocked fullscreen. Allow it for this site, then choose Start assessment again.");
         return;
       }
       await onReady();
@@ -308,15 +308,16 @@ export function ReadinessChecksDialog({
         <AlertDialogHeader>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
-            Readiness checks
+            Checks before you start
           </p>
           <AlertDialogTitle>{assessmentTitle}</AlertDialogTitle>
           <AlertDialogDescription>
-            This assessment runs on a desktop or laptop, locked to fullscreen. Check everything below is ready before you start.
+            You take this assessment on a desktop or laptop, in fullscreen. Make sure everything
+            below is ready before you start.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <ul className="divide-y divide-border rounded-md border border-border" aria-label="Readiness checks">
+        <ul className="divide-y divide-border rounded-md border border-border" aria-label="Checks before you start">
           {checks.map(({ id, label, detail, ready, icon: Icon, action }) => (
             <li key={id} className="flex items-start gap-3 p-3">
               <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -371,10 +372,10 @@ function DesktopOnlyScreen() {
         <MonitorX className="mx-auto h-10 w-10 text-destructive" aria-hidden="true" />
         <h1 className="mt-4 text-xl font-semibold">Desktop or laptop only</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Assessments can&apos;t be taken on a phone, a tablet or a small screen. Open this link on a desktop or laptop with a
-          monitor of at least {MIN_ASSESSMENT_SCREEN.width} × {MIN_ASSESSMENT_SCREEN.height} and a physical keyboard.
+          You can&apos;t take an assessment on a phone, a tablet or a small screen. Open this link
+          on a desktop or laptop with a monitor of at least {MIN_ASSESSMENT_SCREEN.width} × {MIN_ASSESSMENT_SCREEN.height} and a physical keyboard.
         </p>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">No assessed attempt has started.</p>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">Your assessment hasn&apos;t started.</p>
         <Button asChild variant="outline" className="mt-5 min-h-11">
           <a href="/candidate-dashboard">Back to dashboard</a>
         </Button>
@@ -479,7 +480,8 @@ export function AssessmentLockdown({
             <MonitorX className="mx-auto h-8 w-8 text-destructive" aria-hidden="true" />
             <h2 id="lockdown-screens-title" className="mt-4 text-xl font-semibold">Use one monitor only</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Another monitor was connected. Disconnect or switch it off to carry on; this screen clears by itself. You&apos;re still in preparation, so nothing has been recorded.
+              Another monitor was connected. Disconnect it or switch it off to carry on, and this
+              message will go away. You haven&apos;t started yet, so nothing has been recorded.
             </p>
           </section>
         </div>
@@ -493,9 +495,10 @@ export function AssessmentLockdown({
         >
           <section className="max-w-md rounded-lg border border-border bg-card p-6 text-center">
             <Maximize2 className="mx-auto h-8 w-8 text-primary" aria-hidden="true" />
-            <h2 id="lockdown-return-title" className="mt-4 text-xl font-semibold">Return to fullscreen</h2>
+            <h2 id="lockdown-return-title" className="mt-4 text-xl font-semibold">Go back to fullscreen</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              The assessment stays in fullscreen from start to finish. You&apos;re still in preparation, so nothing has been recorded.
+              The assessment stays in fullscreen from start to finish. You haven&apos;t started yet,
+              so nothing has been recorded.
             </p>
             <Button
               type="button"
@@ -504,7 +507,7 @@ export function AssessmentLockdown({
               onClick={() => void requestAssessmentFullscreen()}
             >
               <Maximize2 className="h-4 w-4" aria-hidden="true" />
-              Return to fullscreen
+              Go back to fullscreen
             </Button>
           </section>
         </div>

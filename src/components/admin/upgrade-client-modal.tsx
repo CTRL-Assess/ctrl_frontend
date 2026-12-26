@@ -46,9 +46,9 @@ export function UpgradeClientModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>Upgrade Client</DialogTitle>
+          <DialogTitle>Upgrade client</DialogTitle>
           <DialogDescription>
-            Prepare an upgrade request for {clientName}. Entitlements should activate after approval or payment.
+            Set up an upgrade for {clientName}. It should start once it&apos;s approved or paid for.
           </DialogDescription>
         </DialogHeader>
 
@@ -62,7 +62,7 @@ export function UpgradeClientModal({
               <SelectContent>
                 <SelectItem value="seats">Hiring manager seats</SelectItem>
                 <SelectItem value="assessments">Assessment access</SelectItem>
-                <SelectItem value="allowance">Candidate/session allowance</SelectItem>
+                <SelectItem value="allowance">Number of candidates or sessions</SelectItem>
                 <SelectItem value="other">Other</SelectItem>
               </SelectContent>
             </Select>
@@ -100,8 +100,8 @@ export function UpgradeClientModal({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="after-payment">After payment</SelectItem>
-                  <SelectItem value="on-approval">On client approval</SelectItem>
-                  <SelectItem value="immediate">Immediately, admin override</SelectItem>
+                  <SelectItem value="on-approval">When the client approves</SelectItem>
+                  <SelectItem value="immediate">Straight away</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -115,8 +115,8 @@ export function UpgradeClientModal({
                 <SelectContent>
                   <SelectItem value="payment-link">Payment link</SelectItem>
                   <SelectItem value="invoice">Invoice</SelectItem>
-                  <SelectItem value="manual">Manual/offline</SelectItem>
-                  <SelectItem value="comped">Comped/free</SelectItem>
+                  <SelectItem value="manual">Paid another way</SelectItem>
+                  <SelectItem value="comped">Free of charge</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -128,7 +128,7 @@ export function UpgradeClientModal({
             Save draft
           </Button>
           <Button onClick={() => onOpenChange(false)}>
-            Send for client approval
+            Ask the client to approve
           </Button>
         </DialogFooter>
       </DialogContent>

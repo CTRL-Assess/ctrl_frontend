@@ -72,7 +72,7 @@ async function open(page: Page, options: { failFirstSend?: boolean } = {}) {
     if (route.request().method() === "GET") return route.fulfill({ json: { data: TEMPLATE } });
     if (failNext) {
       failNext = false;
-      return route.fulfill({ status: 503, json: { error: "The emails could not be sent" } });
+      return route.fulfill({ status: 503, json: { error: "We couldn't send the emails" } });
     }
     const message = route.request().postDataJSON() as Sent;
     sent.push(message);
@@ -133,7 +133,7 @@ test("one candidate can be emailed from their own card, and a failed send can be
   await expect(panel(page).getByRole("checkbox", { name: /Casey Morgan/ })).toBeChecked();
   await panel(page).getByLabel("Subject").fill("My own subject");
   await panel(page).getByRole("button", { name: "Email 1 person" }).click();
-  await expect(panel(page).getByRole("alert")).toHaveText("The emails could not be sent");
+  await expect(panel(page).getByRole("alert")).toHaveText("We couldn't send the emails");
   await expect(panel(page).getByLabel("Subject")).toHaveValue("My own subject");
 
   await panel(page).getByRole("button", { name: "Email 1 person" }).click();

@@ -129,7 +129,7 @@ export function AssessmentRecoveryDialog({
       onOpenChange(false);
       onRecovered?.();
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Recovery failed");
+      setSubmitError(error instanceof Error ? error.message : "We couldn't recover the assessment");
     } finally {
       setSubmitting(false);
     }
@@ -141,10 +141,10 @@ export function AssessmentRecoveryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn(portalDialogShellClass, "max-w-lg")}>
         <DialogHeader>
-          <DialogTitle>Recover assessment</DialogTitle>
+          <DialogTitle>Recover the assessment</DialogTitle>
           <DialogDescription>
-            Unlock the candidate to resume from snapshot or restart from the beginning with a fresh
-            random question set.
+            Let the candidate carry on from their saved work, or start again with a new random set
+            of questions.
           </DialogDescription>
         </DialogHeader>
 
@@ -160,7 +160,7 @@ export function AssessmentRecoveryDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="recovery-action">Recovery action</Label>
+              <Label htmlFor="recovery-action">What should happen</Label>
               <Select
                 value={action}
                 onValueChange={(value) => setAction(value as AssessmentRecoveryMode)}
@@ -170,33 +170,32 @@ export function AssessmentRecoveryDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="resume" disabled={isTimed}>
-                    Resume from snapshot
+                    Carry on from saved work
                   </SelectItem>
                   <SelectItem value="restart">
-                    Restart from beginning (new random question set)
+                    Start again with new random questions
                   </SelectItem>
                 </SelectContent>
               </Select>
               {isTimed ? (
                 <p className="text-xs text-muted-foreground">
-                  Timed assessments cannot resume mid-run. Restart issues a new random question set
-                  using the selected version.
+                  Candidates can&apos;t carry on part-way through a timed assessment. Starting again
+                  gives them new random questions from the version you choose.
                 </p>
               ) : null}
             </div>
 
             {action === "restart" ? (
               <div className="space-y-2">
-                <Label htmlFor="content-version">Question set version</Label>
+                <Label htmlFor="content-version">Version of the questions</Label>
                 {singleVersionRestart ? (
                   <p className={cn(portalPanelNestedClass, "px-3 py-2 text-sm text-foreground")}>
-                    {versionOptions[0].title} ({versionOptions[0].version}) — a new random set from
-                    this bank will be generated.
+                    {versionOptions[0].title} ({versionOptions[0].version}). They&apos;ll get a new random set from this version.
                   </p>
                 ) : (
                   <Select value={contentVersion} onValueChange={setContentVersion}>
                     <SelectTrigger id="content-version" className={portalInputClass}>
-                      <SelectValue placeholder="Select version" />
+                      <SelectValue placeholder="Choose a version" />
                     </SelectTrigger>
                     <SelectContent>
                       {versionOptions.map((option) => (
@@ -214,7 +213,7 @@ export function AssessmentRecoveryDialog({
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-muted-foreground">
                 <div className="mb-1 flex items-center gap-2 font-medium text-amber-700 dark:text-amber-300">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Snapshot preview
+                  What was saved
                 </div>
                 <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all">
                   {JSON.stringify(attempt.snapshot, null, 2)}
@@ -239,7 +238,7 @@ export function AssessmentRecoveryDialog({
             ) : (
               <>
                 <RotateCcw className="mr-2 h-4 w-4" />
-                Confirm recovery
+                Recover
               </>
             )}
           </Button>

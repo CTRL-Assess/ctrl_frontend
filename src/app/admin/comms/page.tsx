@@ -207,7 +207,7 @@ export default function AdminCommsPage() {
           if (!cancelled) {
             setRecipientCount(null);
             setExceedsBatchLimit(false);
-            setPreviewError("Select a client organisation to preview recipients.");
+            setPreviewError("Choose a client to see who will get this.");
           }
           return;
         }
@@ -215,7 +215,7 @@ export default function AdminCommsPage() {
           if (!cancelled) {
             setRecipientCount(null);
             setExceedsBatchLimit(false);
-            setPreviewError("Enter an email address to preview recipients.");
+            setPreviewError("Enter an email address to see who will get this.");
           }
           return;
         }
@@ -223,7 +223,7 @@ export default function AdminCommsPage() {
           if (!cancelled) {
             setRecipientCount(null);
             setExceedsBatchLimit(false);
-            setPreviewError("Select at least one contract tier.");
+            setPreviewError("Choose at least one contract type.");
           }
           return;
         }
@@ -235,7 +235,7 @@ export default function AdminCommsPage() {
         });
         const result = await response.json();
         if (!response.ok) {
-          throw new Error(result.error ?? "Recipient preview could not be resolved");
+          throw new Error(result.error ?? "We couldn't work out who will get this");
         }
 
         if (!cancelled) {
@@ -251,7 +251,7 @@ export default function AdminCommsPage() {
           setExceedsBatchLimit(false);
           setPersonalizedPreview(false);
           setSamplePreview(null);
-          setPreviewError(err instanceof Error ? err.message : "Recipient preview could not be resolved");
+          setPreviewError(err instanceof Error ? err.message : "We couldn't work out who will get this");
         }
       } finally {
         if (!cancelled) {
@@ -301,22 +301,22 @@ export default function AdminCommsPage() {
       });
 
       if (payload.audience === "client" && !payload.clientDocumentId) {
-        throw new Error("Select a client organisation");
+        throw new Error("Choose a client");
       }
       if (payload.audience === "user" && !payload.email) {
         throw new Error("Enter an email address");
       }
       if (payload.audience === "clients" && !payload.contractTiers?.length) {
-        throw new Error("Select at least one contract tier");
+        throw new Error("Choose at least one contract type");
       }
       if (!payload.subject.trim() && templateKey === "custom") {
-        throw new Error("Subject is required");
+        throw new Error("Add a subject");
       }
       if (!payload.body.trim() && templateKey === "custom") {
-        throw new Error("Body is required");
+        throw new Error("Write a message");
       }
       if (exceedsBatchLimit) {
-        throw new Error("Recipient count exceeds the batch limit. Narrow your audience and try again.");
+        throw new Error("That's too many people for one email. Choose a smaller group and try again.");
       }
 
       const response = await fetch("/api/admin/comms/send", {
@@ -326,20 +326,20 @@ export default function AdminCommsPage() {
       });
       const result = await response.json();
       if (!response.ok) {
-        throw new Error(result.error ?? "Broadcast could not be sent");
+        throw new Error(result.error ?? "We couldn't send the email");
       }
 
       const sentCount = result.data?.sentCount ?? 0;
       const failedCount = result.data?.failedCount ?? 0;
       toast({
-        title: failedCount > 0 ? "Broadcast partially sent" : "Broadcast sent",
+        title: failedCount > 0 ? "Some emails weren't sent" : "Email sent",
         description:
           failedCount > 0
-            ? `${sentCount} delivered, ${failedCount} failed.`
-            : `Delivered to ${sentCount} recipient${sentCount === 1 ? "" : "s"}.`,
+            ? `${sentCount} sent, ${failedCount} failed.`
+            : `Sent to ${sentCount} ${sentCount === 1 ? "person" : "people"}.`,
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Broadcast could not be sent";
+      const message = err instanceof Error ? err.message : "We couldn't send the email";
       setError(message);
     } finally {
       setSending(false);
@@ -349,12 +349,12 @@ export default function AdminCommsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Operational email"
-        description="Send platform announcements to selected users. The account sending is never included in list audiences. Use Single email to message a specific address."
+        title="Email users"
+        description="Send an announcement to a group of users. You won't get a copy yourself. To email one person, choose Single email."
         action={
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Mail className="h-4 w-4" />
-            Batch limit 500 recipients
+            Up to 500 people at a time
           </div>
         }
       />
@@ -363,17 +363,17 @@ export default function AdminCommsPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <AdminPanel>
-          <AdminSectionHeader title="Compose" description="Choose audience, template, and message content." />
+          <AdminSectionHeader title="Write your email" description="Choose who it's for, then write it or start from a template." />
 
           <div className="grid gap-5">
             <div className="grid gap-2">
-              <Label className={portalLabelClass}>Audience</Label>
+              <Label className={portalLabelClass}>Who it&apos;s for</Label>
               <Select
                 value={audienceMode}
                 onValueChange={(value) => setAudienceMode(value as AdminBroadcastAudienceMode)}
               >
                 <SelectTrigger className={portalInputClass}>
-                  <SelectValue placeholder="Select audience" />
+                  <SelectValue placeholder="Choose who it's for" />
                 </SelectTrigger>
                 <SelectContent>
                   {ADMIN_BROADCAST_AUDIENCE_OPTIONS.map((option) => {
@@ -398,7 +398,7 @@ export default function AdminCommsPage() {
 
             {audienceMode === "clients" ? (
               <div className="grid gap-2">
-                <Label className={portalLabelClass}>Contract tiers</Label>
+                <Label className={portalLabelClass}>Contract types</Label>
                 <div className="grid gap-2 rounded-lg border border-border/60 bg-muted/20 p-3">
                   {ADMIN_BROADCAST_CONTRACT_TIER_OPTIONS.map((option) => (
                     <label
@@ -423,7 +423,8 @@ export default function AdminCommsPage() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Targets client contact users on current contracts in the selected tiers (includes unpaid drafts).
+                  Goes to client contacts with a current contract of these types, including
+                  contracts they haven&apos;t paid for yet.
                 </p>
               </div>
             ) : null}
@@ -433,7 +434,7 @@ export default function AdminCommsPage() {
                 <Label className={portalLabelClass}>Client organisation</Label>
                 <Select value={clientDocumentId} onValueChange={setClientDocumentId}>
                   <SelectTrigger className={portalInputClass}>
-                    <SelectValue placeholder="Select client" />
+                    <SelectValue placeholder="Choose a client" />
                   </SelectTrigger>
                   <SelectContent>
                     {clients.map((client) => (
@@ -468,22 +469,22 @@ export default function AdminCommsPage() {
               <div className="flex items-center gap-2 text-sm text-foreground">
                 <Users className="h-4 w-4 text-muted-foreground" />
                 {previewLoading ? (
-                  <span className="text-muted-foreground">Counting recipients…</span>
+                  <span className="text-muted-foreground">Counting people…</span>
                 ) : recipientCount !== null ? (
                   <span>
-                    <span className="font-semibold">{recipientCount}</span> recipient
-                    {recipientCount === 1 ? "" : "s"} will receive this email
-                    {personalizedPreview ? " (each with a personalized end date and renewal price)" : ""}
+                    <span className="font-semibold">{recipientCount}</span>{" "}
+                    {recipientCount === 1 ? "person" : "people"} will get this email
+                    {personalizedPreview ? ", with their own end date and renewal price" : ""}
                   </span>
                 ) : (
-                  <span className="text-muted-foreground">Recipient count unavailable</span>
+                  <span className="text-muted-foreground">We can&apos;t tell how many people will get this</span>
                 )}
               </div>
               {previewError ? (
                 <p className="mt-1 text-xs text-destructive">{previewError}</p>
               ) : exceedsBatchLimit ? (
                 <p className="mt-1 text-xs text-destructive">
-                  Recipient count exceeds the 500-recipient batch limit. Narrow your audience.
+                  You can email up to 500 people at once. Choose a smaller group.
                 </p>
               ) : null}
             </div>
@@ -492,7 +493,7 @@ export default function AdminCommsPage() {
               <Label className={portalLabelClass}>Template</Label>
               <Select value={templateKey} onValueChange={(value) => applyTemplate(value as AdminBroadcastTemplateKey)}>
                 <SelectTrigger className={portalInputClass}>
-                  <SelectValue placeholder="Select template" />
+                  <SelectValue placeholder="Choose a template" />
                 </SelectTrigger>
                 <SelectContent>
                   {ADMIN_BROADCAST_TEMPLATE_OPTIONS.map((option) => (
@@ -504,8 +505,8 @@ export default function AdminCommsPage() {
               </Select>
               {templateKey === "renewal-price-increase" ? (
                 <p className="text-xs text-muted-foreground">
-                  Keep {"{endDate}"} and {"{renewalPrice}"} placeholders in the template — each recipient
-                  receives their active contract end date and current catalogue renewal price for their tier.
+                  Keep {"{endDate}"} and {"{renewalPrice}"} in the message. Each person sees
+                  their own contract end date and the current renewal price for their contract.
                 </p>
               ) : null}
             </div>
@@ -526,7 +527,7 @@ export default function AdminCommsPage() {
 
             <div className="grid gap-2">
               <Label htmlFor="comms-body" className={portalLabelClass}>
-                Body
+                Message
               </Label>
               <Textarea
                 id="comms-body"
@@ -534,7 +535,7 @@ export default function AdminCommsPage() {
                 className={cn(portalInputClass, "min-h-[220px]")}
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
-                placeholder="Write the operational message..."
+                placeholder="Write your message…"
               />
             </div>
 
@@ -550,17 +551,17 @@ export default function AdminCommsPage() {
                 }
               >
                 {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                Send broadcast
+                Send email
               </Button>
             </div>
           </div>
         </AdminPanel>
 
         <AdminPanel>
-          <AdminSectionHeader title="Preview" description="Approximate rendering of the message body." />
+          <AdminSectionHeader title="Preview" description="Roughly how the email will look." />
           {samplePreview ? (
             <div className="mb-4 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
-              <p className="mb-1 font-medium text-foreground">Sample recipient merge</p>
+              <p className="mb-1 font-medium text-foreground">Example for one person</p>
               <p>{samplePreview.clientName} · {samplePreview.recipientEmail}</p>
               <p>
                 {"{endDate}"} → {samplePreview.endDate} · {"{renewalPrice}"} → {samplePreview.renewalPrice}
@@ -569,11 +570,11 @@ export default function AdminCommsPage() {
           ) : null}
           <div className="rounded-lg border bg-muted/20 p-4">
             <p className="mb-3 text-sm font-semibold text-foreground">
-              {subject.trim() || "Subject preview"}
+              {subject.trim() || "Your subject"}
             </p>
             <div
               className="text-sm text-muted-foreground"
-              dangerouslySetInnerHTML={{ __html: previewBodyHtml(body) || "<p>No body yet.</p>" }}
+              dangerouslySetInnerHTML={{ __html: previewBodyHtml(body) || "<p>Nothing written yet.</p>" }}
             />
           </div>
         </AdminPanel>

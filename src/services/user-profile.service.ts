@@ -61,7 +61,7 @@ export class UserProfileService {
 
         if (!response.ok) {
             throw new Error(
-                typeof body.error === 'string' ? body.error : 'Profile update failed'
+                typeof body.error === 'string' ? body.error : "We couldn't save your profile"
             );
         }
 
@@ -79,7 +79,7 @@ export class UserProfileService {
             throw new Error(
                 typeof body.error === 'string'
                     ? body.error
-                    : 'Could not dismiss equality prompt'
+                    : "We couldn't turn off the reminder"
             );
         }
         return (body.data ?? body) as UserProfileResponse;
@@ -93,7 +93,7 @@ export class UserProfileService {
 
         if (!response.ok) {
             const body = await response.json().catch(() => ({}));
-            throw new Error(typeof body.error === 'string' ? body.error : 'Data export failed');
+            throw new Error(typeof body.error === 'string' ? body.error : "We couldn't export your data");
         }
 
         const blob = await response.blob();
@@ -123,7 +123,7 @@ export class UserProfileService {
         const body = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            throw new Error(typeof body.error === 'string' ? body.error : 'Erasure request failed');
+            throw new Error(typeof body.error === 'string' ? body.error : "We couldn't send your deletion request");
         }
 
         return body as { data: { status: string; message: string } };

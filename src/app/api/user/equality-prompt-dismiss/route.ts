@@ -17,6 +17,6 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json(data);
   } catch (error) {
-    return handleBffRouteError(error, "Equality prompt could not be dismissed");
+    return handleBffRouteError(error, "We couldn't turn off the reminder");
   }
 }

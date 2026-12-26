@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth/next-auth-options";
 import { routeForRole } from "@/lib/auth/role-model";
 
 export const metadata = {
-  title: "Dashboard Redirect",
+  title: "Dashboard",
 };
 
 export default async function DashboardPage() {

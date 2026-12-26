@@ -36,7 +36,7 @@ const plugins: AssessmentReportUiPlugin[] = [
   },
   {
     ...requireCatalog("prioritisation"),
-    headlineMetrics: [{key:"highPriorityAccuracy",label:"High-priority accuracy",suffix:"%"}, {key:"criticalMisprioritisationCount",label:"Critical misprioritisations"}, {key:"rawPoints",label:"Points",maximumKey:"maximumPoints"}],
+    headlineMetrics: [{key:"highPriorityAccuracy",label:"High-priority accuracy",suffix:"%"}, {key:"criticalMisprioritisationCount",label:"Critical ranking mistakes"}, {key:"rawPoints",label:"Points",maximumKey:"maximumPoints"}],
     reportBreakdown: PrioritisationReportBreakdown,
     hasReportBreakdown: hasPrioritisationReportBreakdown,
   },

@@ -30,7 +30,7 @@ function ShellForThisPerson({ children }: { children: React.ReactNode }) {
       navGroups={clientNavGroups(access?.areas ?? [])}
       getBreadcrumbs={getClientBreadcrumbs}
       getActiveLabel={(pathname) => getActiveClientNavItem(pathname)?.label ?? "Client"}
-      accessibilityDescription="Adjust the client portal display."
+      accessibilityDescription="Change how the client portal looks."
       maxWidthClass="max-w-[1600px]"
     >
       <PageForThisPerson>{children}</PageForThisPerson>

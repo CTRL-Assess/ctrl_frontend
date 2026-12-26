@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     requireClientArea(context, "final_candidates");
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -52,6 +52,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Shared candidates could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the candidates");
   }
 }

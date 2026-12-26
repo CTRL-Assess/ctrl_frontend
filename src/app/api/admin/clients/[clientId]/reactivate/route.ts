@@ -25,6 +25,6 @@ export async function POST(_request: NextRequest, context: RouteContext) {
     void invalidateAdminPlatformServerCache();
     return NextResponse.json({ data: organization });
   } catch (error) {
-    return handleBffRouteError(error, "Client could not be reactivated");
+    return handleBffRouteError(error, "We couldn't reactivate the client");
   }
 }

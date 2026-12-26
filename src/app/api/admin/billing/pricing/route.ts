@@ -25,7 +25,7 @@ export async function GET() {
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : "Pricing could not be loaded",
+          error instanceof Error ? error.message : "We couldn't load the prices",
       },
       { status: 500 },
     );
@@ -41,7 +41,7 @@ export async function PUT() {
   return NextResponse.json(
     {
       error:
-        "Catalogue prices are published by the SQL seeder, not this page. Active contracts keep their locked rate.",
+        "You can't change prices on this page. A developer updates them with the SQL price seeder. Active contracts keep their locked price.",
     },
     { status: 501 },
   );

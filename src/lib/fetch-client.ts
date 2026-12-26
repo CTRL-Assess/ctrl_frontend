@@ -125,13 +125,13 @@ export const fetchClient = async (
                 ? error.name === 'TimeoutError' || error.name === 'AbortError'
                     ? 'Request timeout'
                     : error.message
-                : 'Request failed';
+                : "That didn't work";
 
         console.error(
             `💥 [${typeof window === 'undefined' ? 'SERVER' : 'CLIENT'}] Fetch error:`,
             message
         );
-        throw new Error(message || 'Request failed');
+        throw new Error(message || "That didn't work");
     }
 };
 

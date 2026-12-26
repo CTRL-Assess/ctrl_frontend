@@ -69,7 +69,7 @@ export function useHiringManagerPortal() {
       setError(
         loadError instanceof Error
           ? loadError.message
-          : "Overview could not be loaded"
+          : "We couldn't load the overview"
       );
     } finally {
       setLoading(false);

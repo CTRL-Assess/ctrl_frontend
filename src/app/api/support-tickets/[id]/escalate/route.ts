@@ -22,6 +22,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
     return NextResponse.json({ data: ticket });
   } catch (error) {
-    return handleBffRouteError(error, "Ticket could not be escalated");
+    return handleBffRouteError(error, "We couldn't escalate the ticket");
   }
 }

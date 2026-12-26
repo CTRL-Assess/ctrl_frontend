@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     });
     if (!rateLimit.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please try again later." },
+        { error: "Too many requests. Try again later." },
         {
           status: 429,
           headers: { "Retry-After": String(rateLimit.retryAfterSeconds ?? 60) },
@@ -52,6 +52,6 @@ export async function POST(request: NextRequest) {
     const checkout = await billing.openCheckout(billingRequestId);
     return NextResponse.json({ data: checkout });
   } catch (error) {
-    return handleBffRouteError(error, "Billing checkout could not be started");
+    return handleBffRouteError(error, "We couldn't open the payment page");
   }
 }

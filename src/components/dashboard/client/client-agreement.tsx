@@ -50,7 +50,7 @@ export function ClientAgreementContent() {
       setError(null);
     } catch (problem) {
       setError(
-        (problem instanceof Error && problem.message) || "Your agreement could not be loaded.",
+        (problem instanceof Error && problem.message) || "We couldn't load your agreement.",
       );
     }
   }, []);
@@ -177,7 +177,7 @@ function AcceptAgreement({
       await onAccepted();
     } catch (problem) {
       setError(
-        (problem instanceof Error && problem.message) || "The agreement could not be accepted.",
+        (problem instanceof Error && problem.message) || "We couldn't accept the agreement.",
       );
       setBusy(false);
     }

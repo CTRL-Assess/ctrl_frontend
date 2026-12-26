@@ -61,11 +61,11 @@ function EmailConfirmedContent() {
               )}
               <div className="space-y-2">
                 <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-                  {hasError ? "Email could not be confirmed" : "Email confirmed"}
+                  {hasError ? "We couldn't confirm your email" : "Email confirmed"}
                 </h1>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {hasError
-                    ? "The confirmation link may have expired or already been used. Sign in or register again if needed."
+                    ? "The link may have expired or already been used. Try signing in, or register again if you need to."
                     : "Your email address is verified. You can now sign in to CTRL Assessments."}
                 </p>
               </div>

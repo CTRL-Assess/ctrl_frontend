@@ -69,7 +69,7 @@ function AuditLogEntry({ log }: { log: AuditLogRow }) {
 
       <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs">
         <div className="flex min-w-0 gap-1.5">
-          <dt className="font-semibold text-muted-foreground">Actor</dt>
+          <dt className="font-semibold text-muted-foreground">Who</dt>
           <dd className="break-words text-foreground">{log.actor}</dd>
         </div>
         <div className="flex min-w-0 gap-1.5">
@@ -130,7 +130,7 @@ export default function AuditLogsPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Audit log"
-        description="Platform activity, ordered newest first. Filter the record without losing your place in the ledger."
+        description="Everything that's happened on the platform, newest first."
         notice={error ? <AdminAlert>{error}</AdminAlert> : null}
       />
 
@@ -143,9 +143,9 @@ export default function AuditLogsPage() {
                 <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Filter the record</h2>
+                <h2 className="text-sm font-semibold text-foreground">Find something</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  Controls stay available while the activity ledger scrolls.
+                  Search the log, or choose one type of event.
                 </p>
               </div>
             </div>
@@ -161,7 +161,7 @@ export default function AuditLogsPage() {
                 />
                 <Input
                   id="audit-search"
-                  placeholder="Actor, client, event…"
+                  placeholder="Name, client or event…"
                   className="pl-9"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
@@ -192,7 +192,7 @@ export default function AuditLogsPage() {
               <p className="text-xs text-muted-foreground" aria-live="polite">
                 {loading
                   ? "Loading entries…"
-                  : `${filteredLogs.length} of ${logs.length} entries shown`}
+                  : `Showing ${filteredLogs.length} of ${logs.length} entries`}
               </p>
               <Button
                 type="button"
@@ -202,7 +202,7 @@ export default function AuditLogsPage() {
                 onClick={exportLogs}
               >
                 <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                Export filtered CSV
+                Download these as CSV
               </Button>
             </div>
           </div>
@@ -221,9 +221,9 @@ export default function AuditLogsPage() {
         ) : filteredLogs.length === 0 ? (
           <AdminPanel className="py-12 text-center">
             <History className="mx-auto h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium text-foreground">No matching activity</p>
+            <p className="mt-3 text-sm font-medium text-foreground">Nothing matches</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Change the event type or clear the search term.
+              Try another type of event, or clear your search.
             </p>
           </AdminPanel>
         ) : (

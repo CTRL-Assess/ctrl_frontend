@@ -117,17 +117,17 @@ const DELIVERY_MODES: readonly {
   {
     id: "in_person",
     label: "In-person",
-    description: "Candidates attend a site and start with a session access code.",
+    description: "Candidates come to a site and start with an access code.",
   },
   {
     id: "remote",
     label: "Remote",
-    description: "Candidates join from anywhere using an emailed invite.",
+    description: "Candidates join from anywhere, using an emailed invite.",
   },
   {
     id: "hybrid",
     label: "Hybrid",
-    description: "Run on-site and remote sessions under one campaign.",
+    description: "Have on-site and remote sessions in the same campaign.",
   },
 ];
 
@@ -329,12 +329,12 @@ export function HiringManagerCampaignBuilder({
     () => [
       {
         id: "assessments",
-        label: "Select at least one assessment",
+        label: "Choose at least one assessment",
         met: hasLoadedAssessments,
       },
       {
         id: "weights",
-        label: "Balance the weighting to 100%",
+        label: "Make the weights add up to 100%",
         met: selectedAssessments.length > 0 && assessmentWeightTotal === 100,
       },
     ],
@@ -520,7 +520,7 @@ export function HiringManagerCampaignBuilder({
       );
       const body = (await response.json().catch(() => ({}))) as CreateCampaignResponse;
       if (!response.ok) {
-        throw new Error(body.error || "The assessments could not be saved.");
+        throw new Error(body.error || "We couldn't save the assessments.");
       }
     }
     return `/hiring-manager-dashboard/campaigns/${campaign.campaignId}`;
@@ -540,13 +540,13 @@ export function HiringManagerCampaignBuilder({
     });
     const body = (await response.json().catch(() => ({}))) as CreateCampaignResponse;
     if (!response.ok) {
-      throw new Error(body.error || "Campaign could not be created.");
+      throw new Error(body.error || "We couldn't create the campaign.");
     }
 
     const campaign = body.data?.campaign;
     const campaignId = campaign?.documentId ?? campaign?.id;
     if (!campaign || !campaignId) {
-      throw new Error("Campaign was created but its workspace could not be identified.");
+      throw new Error("The campaign was created, but we couldn't open it. Find it in Campaigns.");
     }
     return (
       `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignId)}` +
@@ -570,7 +570,7 @@ export function HiringManagerCampaignBuilder({
       router.push(destination);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "The campaign could not be saved."
+        error instanceof Error ? error.message : "We couldn't save the campaign."
       );
     } finally {
       setSaving(null);
@@ -586,7 +586,7 @@ export function HiringManagerCampaignBuilder({
         <CardHeader className="border-b border-border p-5">
           <CardTitle className="text-base font-bold text-foreground">Campaign details</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Used in candidate invites and session planning.
+            Candidates see some of this in their invites.
           </p>
         </CardHeader>
         <CardContent className="grid gap-4 p-5 md:grid-cols-2">
@@ -647,7 +647,7 @@ export function HiringManagerCampaignBuilder({
               ))}
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
-              Sets the default capacity for each session you add later.
+              New sessions will start with this many places.
             </p>
           </div>
           <div className="space-y-2">
@@ -735,8 +735,7 @@ export function HiringManagerCampaignBuilder({
             </p>
           ) : !allowRemoteDelivery || !allowHybridDelivery ? (
             <p className={cn(portalAlertInfoClass, "text-xs leading-5")}>
-              Remote and hybrid delivery need to be switched on for your organisation by a CTRL
-              administrator.
+              Ask CTRL to switch on remote and hybrid delivery for your organisation.
             </p>
           ) : null}
 
@@ -744,7 +743,7 @@ export function HiringManagerCampaignBuilder({
             <p className={portalLabelClass}>Candidate verification</p>
             <p className="mt-1.5 text-sm leading-relaxed text-foreground">
               {bypassesEmailConfirmation(draft.deliveryMode)
-                ? "Skipped. On-site candidates are identity-checked in the room and start straight from the session access code."
+                ? "Not needed. We check who on-site candidates are in the room, and they start with the access code."
                 : "Required. Candidates confirm their email address before they can start an assessment."}
             </p>
           </div>
@@ -764,8 +763,8 @@ export function HiringManagerCampaignBuilder({
                 className={cn(portalInputClass, "h-10")}
               />
               <p className="text-xs leading-5 text-muted-foreground">
-                Required for on-site delivery. Pre-fills the room field when you
-                create in-person sessions.
+                On-site campaigns need this. We&apos;ll fill it in for you when you add in-person
+                sessions.
               </p>
             </div>
           ) : null}
@@ -824,10 +823,10 @@ export function HiringManagerCampaignBuilder({
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <CardTitle className="text-base font-bold text-foreground">
-                Assessment stack
+                Assessments
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                Pick the assessments candidates will take, then tune each one in place.
+                Choose the assessments candidates will take, then set up each one.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -844,7 +843,7 @@ export function HiringManagerCampaignBuilder({
                   }}
                   className="h-8 px-3 text-xs"
                 >
-                  Distribute equally
+                  Share equally
                 </Button>
               ) : null}
             </div>
@@ -853,8 +852,8 @@ export function HiringManagerCampaignBuilder({
         <CardContent className="space-y-3 p-5">
           {assessments.length === 0 ? (
             <div className={portalEmptyPanelClass}>
-              No assessments are available on your plan yet. Refresh the page, and contact your
-              CTRL administrator if this keeps happening.
+              Your plan doesn&apos;t have any assessments yet. Refresh the page, and contact CTRL if
+              this keeps happening.
             </div>
           ) : (
             assessments.map((assessment) => {
@@ -940,7 +939,7 @@ export function HiringManagerCampaignBuilder({
                                 the internal timer mode is not useful to a hiring manager. */}
                             {mode === "stage_owned" ? null : (
                               <span className={cn(portalBadgeClass, "px-2 py-0.5 border-primary/30 text-primary font-medium")}>
-                                {mode === "display_only" ? "Display Only" : "Enforced Timer"}
+                                {mode === "display_only" ? "Shown only" : "Time limit"}
                               </span>
                             )}
                           </>
@@ -998,7 +997,7 @@ export function HiringManagerCampaignBuilder({
                                 aria-pressed={isLocked}
                                 title={
                                   isLocked
-                                    ? "Weight locked — other assessments absorb changes"
+                                    ? "Locked. Changes go to the other assessments"
                                     : "Lock this weight"
                                 }
                               >
@@ -1008,7 +1007,7 @@ export function HiringManagerCampaignBuilder({
                                   <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
                                 )}
                                 <span className="sr-only">
-                                  {isLocked ? "Unlock weighting" : "Lock weighting"}
+                                  {isLocked ? "Unlock weight" : "Lock weight"}
                                 </span>
                               </Button>
                             ) : null}
@@ -1020,7 +1019,7 @@ export function HiringManagerCampaignBuilder({
                             htmlFor={`threshold-${assessment.slug}`}
                             className={portalLabelClass}
                           >
-                            Assessment pass rate
+                            Pass mark
                           </Label>
                           <div className="flex items-center gap-2">
                             <Input
@@ -1052,7 +1051,7 @@ export function HiringManagerCampaignBuilder({
                         </div>
 
                         <div className="space-y-2">
-                          <Label className={portalLabelClass}>Select module</Label>
+                          <Label className={portalLabelClass}>Choose assessment</Label>
                           <Select
                             value={selectedVersion}
                             onValueChange={(value) =>
@@ -1148,13 +1147,13 @@ export function HiringManagerCampaignBuilder({
           {
             id: "details",
             label: "Campaign details",
-            description: "Role, dates, delivery",
+            description: "Role, dates and delivery",
             complete: detailsComplete,
           },
           {
             id: "stack",
             label: "Assessments",
-            description: "Stack and weighting",
+            description: "Assessments and weights",
             complete: stackComplete,
           },
         ]}
@@ -1171,7 +1170,7 @@ export function HiringManagerCampaignBuilder({
           <Card className={portalHeroPanelClass}>
             <CardHeader className="border-b border-border p-5">
               <CardTitle className="text-base font-bold text-foreground">
-                Campaign review
+                Your campaign
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 p-5">
@@ -1221,7 +1220,7 @@ export function HiringManagerCampaignBuilder({
 
               <div className={cn(portalSelectableCardGroupClass, "space-y-3")}>
                 <div className="flex items-center justify-between gap-3">
-                  <p className={portalLabelClass}>Selected stack</p>
+                  <p className={portalLabelClass}>Selected assessments</p>
                   <span
                     className={cn(
                       "text-sm font-semibold tabular-nums",
@@ -1235,7 +1234,7 @@ export function HiringManagerCampaignBuilder({
                 </div>
                 {selectedAssessments.length === 0 ? (
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    Nothing selected yet. Choose assessments to build the stack.
+                    You haven&apos;t chosen any assessments yet.
                   </p>
                 ) : (
                   <ol className="space-y-1.5">
@@ -1261,7 +1260,7 @@ export function HiringManagerCampaignBuilder({
                 )}
                 {selectedAssessments.length > 0 && assessmentWeightTotal !== 100 ? (
                   <p className="text-xs leading-5 text-destructive">
-                    Weighting must total 100%.
+                    The weights must add up to 100%.
                   </p>
                 ) : null}
               </div>

@@ -28,7 +28,7 @@ export async function POST(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         { status: 429, headers: { "retry-after": String(limiter.retryAfterSeconds) } }
       );
     }
@@ -39,13 +39,13 @@ export async function POST(
       const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
 
       if (reason.length < 3) {
-        return NextResponse.json({ error: "Removal reason is required" }, { status: 400 });
+        return NextResponse.json({ error: "Say why you're removing them" }, { status: 400 });
       }
 
       const current = await recruitment.getAssignment(candidateSessionId);
       if (current.assignment.sessionId !== sessionId) {
         return NextResponse.json(
-          { error: "Candidate assignment is not linked to this session" },
+          { error: "This candidate isn't in this session" },
           { status: 409 },
         );
       }
@@ -78,12 +78,12 @@ export async function POST(
           error:
             error instanceof Error
               ? error.message
-              : "Candidate could not be removed",
+              : "We couldn't remove the candidate",
         },
         { status: 500 }
       );
     }
   } catch (error) {
-    return handleBffRouteError(error, "Candidate could not be removed");
+    return handleBffRouteError(error, "We couldn't remove the candidate");
   }
 }

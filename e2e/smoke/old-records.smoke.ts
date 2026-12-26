@@ -100,13 +100,13 @@ test("someone is told if a colleague changed it first, and sees what they set", 
 });
 
 test("what they typed is kept if it can't be saved", async ({ context, page, baseURL }) => {
-  await signIn(context, baseURL!, ctrl({ setting: null, due: null }, () => 0, () => ({ status: 500, body: { error: "The change could not be saved" } })));
+  await signIn(context, baseURL!, ctrl({ setting: null, due: null }, () => 0, () => ({ status: 500, body: { error: "We couldn't save the change" } })));
   await page.goto(PATH);
   await page.getByLabel("Months to keep records").fill("18");
   await page.getByLabel("Why this long?").fill("Agreed with clients");
   await page.getByRole("button", { name: "Turn on" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Turn on" }).click();
-  await expect(page.getByText("The change could not be saved")).toBeVisible();
+  await expect(page.getByText("We couldn't save the change")).toBeVisible();
   await expect(page.getByLabel("Months to keep records")).toHaveValue("18");
   await expect(page.getByLabel("Why this long?")).toHaveValue("Agreed with clients");
 });

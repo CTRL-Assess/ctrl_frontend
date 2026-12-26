@@ -31,7 +31,7 @@ export async function requireFirebaseRecruitmentSession(
     load: () => auth.domainApi.getUserContext(auth.firebaseSessionCookie),
   });
   if (context.accountStatus !== "active") {
-    throw new Error("Account is not active");
+    throw new Error("This account isn't active");
   }
   return {
     ...auth,
@@ -123,7 +123,7 @@ export function toHiringManagerCampaign(
           ? "Ready to go live"
           : "Choose assessments"
         : sessionCount > 0
-          ? `${sessionCount} Session${sessionCount === 1 ? "" : "s"} created`
+          ? `${sessionCount} session${sessionCount === 1 ? "" : "s"} created`
           : "Create a session",
   };
 }
@@ -163,7 +163,7 @@ export function toHiringManagerSession(
     // projection cannot show 0 seats (which disables Add) or under-count.
     candidateCount: Math.max(activeAssignments.length, session.claimedCapacity),
     candidateLimit: session.capacity,
-    accessMode: "Session Code",
+    accessMode: "Access code",
     // Codes are write-only and never returned by the domain API.
     accessValue: "Configured securely",
     pendingInvites: activeAssignments

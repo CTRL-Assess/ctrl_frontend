@@ -3,7 +3,7 @@ import { PortalSupportPage } from "@/components/dashboard/portal/portal-support-
 export default function HiringManagerSupportPage() {
   return (
     <PortalSupportPage
-      description="Raise and track support tickets for sessions, campaigns, assessments, and access requests."
+      description="Get help with sessions, campaigns, assessments or access, and follow up your tickets."
       subject="Hiring manager support request"
     />
   );

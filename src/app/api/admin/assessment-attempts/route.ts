@@ -13,6 +13,6 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Failed to load attempts");
+    return handleBffRouteError(error, "We couldn't load the attempts");
   }
 }

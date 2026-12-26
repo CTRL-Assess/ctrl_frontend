@@ -36,7 +36,7 @@ export async function GET() {
       { headers: { "cache-control": "no-store" } },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Your roles could not be loaded");
+    return handleBffRouteError(error, "We couldn't load your roles");
   }
 }
 
@@ -68,6 +68,6 @@ export async function POST(request: Request) {
     await attachFirebaseSessionProjection(response, userContext);
     return response;
   } catch (error) {
-    return handleBffRouteError(error, "Your role could not be switched");
+    return handleBffRouteError(error, "We couldn't switch your role");
   }
 }

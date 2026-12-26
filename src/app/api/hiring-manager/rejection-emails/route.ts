@@ -23,7 +23,7 @@ export async function GET() {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    return handleBffRouteError(error, "The message could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the message");
   }
 }
 
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     });
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many emails sent. Please retry shortly." },
+        { error: "You've sent too many emails. Try again shortly." },
         {
           status: 429,
           headers: { "retry-after": String(limiter.retryAfterSeconds) },
@@ -60,6 +60,6 @@ export async function POST(request: NextRequest) {
       data: await recruitment.sendRejectionEmails(input.data),
     });
   } catch (error) {
-    return handleBffRouteError(error, "The emails could not be sent");
+    return handleBffRouteError(error, "We couldn't send the emails");
   }
 }

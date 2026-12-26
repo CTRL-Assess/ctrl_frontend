@@ -24,13 +24,13 @@ export async function POST(
 
     const { codeId } = await routeContext.params;
     if (!codeId) {
-      return NextResponse.json({ error: "Access code is required" }, { status: 400 });
+      return NextResponse.json({ error: "Enter the access code" }, { status: 400 });
     }
 
     const { context, tenancy } = await requireFirebaseTenancySession("client");
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -51,7 +51,7 @@ export async function POST(
         : undefined);
 
     if (!seat) {
-      return NextResponse.json({ error: "Access code seat not found" }, { status: 404 });
+      return NextResponse.json({ error: "We couldn't find the seat for that access code" }, { status: 404 });
     }
 
     if (!email) {
@@ -99,6 +99,6 @@ export async function POST(
       { status: 201 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Access code could not be refreshed");
+    return handleBffRouteError(error, "We couldn't refresh the access code");
   }
 }

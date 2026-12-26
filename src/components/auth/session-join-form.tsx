@@ -43,7 +43,7 @@ function joinErrorMessage(error: unknown): string {
       error.code,
     )
   ) {
-    return "Email or password is incorrect. Use the details you created for this assessment.";
+    return "That email or password isn't right. Use the ones you created for this assessment.";
   }
   return friendlyAuthError(error, "We couldn't join you to this session. Try again in a moment.");
 }
@@ -119,7 +119,7 @@ export function SessionJoinForm({
         return;
       }
       if (password !== passwordConfirmation) {
-        setError("Passwords do not match.");
+        setError("The passwords don't match.");
         setSubmitStatus("invalid");
         return;
       }
@@ -181,8 +181,8 @@ export function SessionJoinForm({
           <p className="flex items-start gap-2">
             <KeyRound className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Sign in with the email and password you created for this session to continue
-              to your assessment. The same details work later if you get signed out.
+              Sign in with the email and password you created for this session. You can use them
+              again if you get signed out.
             </span>
           </p>
         </div>
@@ -285,7 +285,7 @@ export function SessionJoinForm({
           className={codeClass}
         />
         <p className={cn("text-xs leading-5", muted)}>
-          Works for remote and in-person sessions. Codes expire 24 hours after they are issued.
+          Codes work for remote and in-person sessions, and last 24 hours.
         </p>
       </div>
 
@@ -349,8 +349,8 @@ export function SessionJoinForm({
           </button>
         </div>
         <p className={cn("text-xs leading-5", muted)}>
-          At least 12 characters. Remember it: you will need it again if you get
-          signed out during the assessment.
+          Use at least 12 characters. You&apos;ll need it again if you get signed out during the
+          assessment.
         </p>
       </div>
 

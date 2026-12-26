@@ -42,7 +42,7 @@ export const UserSchema = z.object({
     id: z.union([z.number(), z.string()]),
     documentId: z.string().optional(),
     username: z.string(),
-    email: z.string().email('Invalid email format'),
+    email: z.string().email('Enter a valid email address'),
     provider: z.string().optional(),
     password: z.string().optional(), // Should be private/excluded in responses
     resetPasswordToken: z.string().optional(), // Private field
@@ -52,8 +52,8 @@ export const UserSchema = z.object({
     role: z.union([RoleSchema, z.number(), z.null()]).optional().nullable(),
 
     // Personal information (required in schema)
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
+    firstName: z.string().min(1, 'Enter your first name'),
+    lastName: z.string().min(1, 'Enter your last name'),
     organization: z.string().optional().nullable(),
     phone: z.string().optional().nullable(),
 
@@ -93,29 +93,29 @@ export const PublicUserSchema = UserSchema.omit({
 });
 
 export const LoginUserDataSchema = z.object({
-    identifier: z.string().min(1, 'Email or username is required'), // email or username
-    password: z.string().min(1, 'Password is required'),
+    identifier: z.string().min(1, 'Enter your email or username'), // email or username
+    password: z.string().min(1, 'Enter your password'),
 });
 
 // Additional validation schemas for specific use cases
 export const UserRegistrationSchema = z.object({
-    username: z.string().min(3, 'Username must be at least 3 characters'),
-    email: z.string().email('Invalid email format'),
+    username: z.string().min(3, 'Your username needs at least 3 characters'),
+    email: z.string().email('Enter a valid email address'),
     password: z.string()
-        .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
-        .max(PASSWORD_MAX_LENGTH, `Password must be no more than ${PASSWORD_MAX_LENGTH} characters`),
+        .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+        .max(PASSWORD_MAX_LENGTH, `Use no more than ${PASSWORD_MAX_LENGTH} characters`),
     confirmPassword: z.string().optional(),
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
+    firstName: z.string().min(1, 'Enter your first name'),
+    lastName: z.string().min(1, 'Enter your last name'),
     organization: z.string().optional(),
     phone: z.string().optional(),
     role: z.number().optional(),
     equalityMonitoring: EqualityMonitoringStateSchema.optional(),
     agreeToTerms: z.boolean().refine(val => val === true, {
-        message: 'You must agree to the terms and conditions',
+        message: 'Agree to the terms and conditions to carry on',
     }),
     agreeToDataPrivacyPolicy: z.boolean().refine(val => val === true, {
-        message: 'You must acknowledge the Candidate Privacy Notice',
+        message: "Confirm you've read the Candidate Privacy Notice",
     }),
     agreeToMarketing: z.boolean().optional().default(false),
 }).refine((data) => {
@@ -124,15 +124,15 @@ export const UserRegistrationSchema = z.object({
     }
     return true;
 }, {
-    message: "Passwords don't match",
+    message: "The passwords don't match",
     path: ["confirmPassword"],
 });
 
 export const UserUpdateSchema = z.object({
-    username: z.string().min(3, 'Username must be at least 3 characters').optional(),
-    email: z.string().email('Invalid email format').optional(),
-    firstName: z.string().min(1, 'First name is required').optional(),
-    lastName: z.string().min(1, 'Last name is required').optional(),
+    username: z.string().min(3, 'Your username needs at least 3 characters').optional(),
+    email: z.string().email('Enter a valid email address').optional(),
+    firstName: z.string().min(1, 'Enter your first name').optional(),
+    lastName: z.string().min(1, 'Enter your last name').optional(),
     organization: z.string().optional(),
     phone: z.string().optional(),
     equalityMonitoring: z.union([EqualityMonitoringStateSchema, z.any()]).optional(),
@@ -145,13 +145,13 @@ export const UserUpdateSchema = z.object({
 
 // Create user data schema (for admin creation)
 export const CreateUserDataSchema = z.object({
-    username: z.string().min(3, 'Username must be at least 3 characters'),
-    email: z.string().email('Invalid email format'),
+    username: z.string().min(3, 'Your username needs at least 3 characters'),
+    email: z.string().email('Enter a valid email address'),
     password: z.string()
-        .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
-        .max(PASSWORD_MAX_LENGTH, `Password must be no more than ${PASSWORD_MAX_LENGTH} characters`),
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
+        .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+        .max(PASSWORD_MAX_LENGTH, `Use no more than ${PASSWORD_MAX_LENGTH} characters`),
+    firstName: z.string().min(1, 'Enter your first name'),
+    lastName: z.string().min(1, 'Enter your last name'),
     organization: z.string().optional(),
     phone: z.string().optional(),
     role: z.number().optional(),

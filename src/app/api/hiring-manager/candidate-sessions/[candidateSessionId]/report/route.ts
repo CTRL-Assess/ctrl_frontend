@@ -107,6 +107,6 @@ export async function GET(
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Candidate report could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the candidate's report");
   }
 }

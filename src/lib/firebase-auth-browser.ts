@@ -71,7 +71,7 @@ export async function exchangeFirebaseIdTokenForSession(
     csrfResponse,
   );
   if (!csrfResponse.ok || !csrfBody.csrfToken) {
-    throw new Error(csrfBody.error ?? "Unable to initialize secure sign-in");
+    throw new Error(csrfBody.error ?? "We couldn't start sign-in");
   }
 
   const exchangeResponse = await fetchImpl("/api/auth/firebase/session", {
@@ -93,7 +93,7 @@ export async function exchangeFirebaseIdTokenForSession(
     error?: string;
   }>(exchangeResponse);
   if (!exchangeResponse.ok || !exchangeBody.data) {
-    throw new Error(exchangeBody.error ?? "Unable to establish your secure session");
+    throw new Error(exchangeBody.error ?? "We couldn't sign you in");
   }
 
   return exchangeBody.data;
@@ -224,7 +224,7 @@ export async function loginWithFirebase(
         (hint) => hint.factorId === TotpMultiFactorGenerator.FACTOR_ID,
       );
       if (!totpHint) {
-        throw new Error("This account requires an unsupported second factor");
+        throw new Error("This account uses a type of two-factor authentication we don't support");
       }
       pendingTotpResolver = resolver;
       return { requiresTotp: true };
@@ -295,7 +295,7 @@ export async function registerCandidateSessionJoin(input: {
   if (!provisionResponse.ok) {
     const body = await readJson<{ error?: string }>(provisionResponse);
     clearPendingSessionJoin();
-    throw new Error(body.error ?? "Your account could not be created.");
+    throw new Error(body.error ?? "We couldn't create your account.");
   }
 
   const credential = await signInPasswordOrInPersonBypass({
@@ -377,7 +377,7 @@ export async function claimSessionAccessCodeWithCookie(input: {
     error?: string;
   }>(response);
   if (!response.ok || !body.data?.redirectPath) {
-    throw new Error(body.error ?? "Could not join this assessment session");
+    throw new Error(body.error ?? "We couldn't join you to this session");
   }
 
   clearPendingSessionJoin();
@@ -389,14 +389,14 @@ export async function completeFirebaseTotpLogin(
 ): Promise<FirebaseLoginResult> {
   const resolver = pendingTotpResolver;
   if (!resolver) {
-    throw new Error("Your sign-in verification has expired. Please sign in again.");
+    throw new Error("You took too long to sign in. Sign in again.");
   }
   const totpHint = resolver.hints.find(
     (hint) => hint.factorId === TotpMultiFactorGenerator.FACTOR_ID,
   );
   if (!totpHint) {
     pendingTotpResolver = null;
-    throw new Error("No authenticator-app factor is available");
+    throw new Error("This account has no authenticator app set up");
   }
 
   const assertion = TotpMultiFactorGenerator.assertionForSignIn(

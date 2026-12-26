@@ -18,7 +18,7 @@ export default function PortalRouteError({
   return (
     <div className="space-y-4 p-1">
       <PortalAlert tone="error">
-        {error.message || "This page could not be loaded. Try again."}
+        {error.message || "We couldn't load this page. Try again."}
       </PortalAlert>
       <Button type="button" variant="outline" onClick={reset}>
         Retry

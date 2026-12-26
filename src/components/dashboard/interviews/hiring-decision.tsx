@@ -86,7 +86,7 @@ export function HiringDecision({
       setReason("");
       onDecided(saved.hmDecision);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "The decision could not be saved.");
+      setError(problem instanceof Error ? problem.message : "We couldn't save your decision.");
     } finally {
       setSubmitting(null);
       onChange();
@@ -165,7 +165,7 @@ export function HiringDecision({
       ) : canDecide ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 text-sm text-muted-foreground sm:max-w-md">
-            {warning ?? (outcome ? "The assessments and interview are done. Record your decision." : interviews ? "All assessments complete. Send them to interview, or decide now." : "All assessments complete — record your decision.")}
+            {warning ?? (outcome ? "The assessments and interview are done. Record your decision." : interviews ? "All assessments complete. Send them to interview, or decide now." : "All assessments complete. Record your decision.")}
           </p>
           <div className="flex flex-wrap gap-2">
             {reject}

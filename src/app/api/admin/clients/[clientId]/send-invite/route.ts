@@ -20,7 +20,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
-        { error: "A valid email address is required" },
+        { error: "Enter a valid email address" },
         { status: 400 },
       );
     }
@@ -53,6 +53,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
       { status: 201 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Client invite could not be sent");
+    return handleBffRouteError(error, "We couldn't send the client invite");
   }
 }

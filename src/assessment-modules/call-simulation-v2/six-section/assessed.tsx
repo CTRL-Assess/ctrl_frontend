@@ -43,7 +43,7 @@ function SkipBriefing({ advance }: { advance: () => Promise<void> }) {
     return (
       <section aria-labelledby="open-call-title" className="rounded-xl border border-border bg-card p-6">
         <h2 id="open-call-title" className="text-lg font-semibold">{CALL_COPY[1].title}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">The call could not open. Check your connection, then try again.</p>
+        <p className="mt-2 text-sm text-muted-foreground">We couldn&apos;t open the call. Check your connection, then try again.</p>
         <Button type="button" className="mt-4 min-h-11 px-6" onClick={() => void move()}>Try again</Button>
       </section>
     );
@@ -121,7 +121,7 @@ export function SixSectionAssessed({
         stageIndex > calls.length || (stageIndex >= 1 && state.logs[stageIndex - 1]?.status === "playing")
       }
       footerNote={(stageIndex) =>
-        stageIndex >= 1 && stageIndex <= calls.length ? "Next becomes available when the recording ends." : null
+        stageIndex >= 1 && stageIndex <= calls.length ? "You can choose Next when the recording ends." : null
       }
       renderReceipt={(receipt) => (
         <section aria-labelledby="complete-title" className="rounded-xl border border-primary/20 bg-primary/5 p-8 text-center">
@@ -140,7 +140,7 @@ export function SixSectionAssessed({
             </div>
           </dl>
           <Button className="mt-7 rounded-sm" onClick={() => { window.location.href = "/candidate-dashboard"; }}>
-            Return to candidate portal
+            Back to candidate portal
           </Button>
         </section>
       )}
@@ -185,7 +185,7 @@ export function SixSectionAssessed({
           return (
             <section className="rounded-xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Submission</p>
-              <h1 className="mt-2 text-2xl font-semibold">Both calls are recorded</h1>
+              <h1 className="mt-2 text-2xl font-semibold">You&apos;ve finished both calls</h1>
               <ul className="mt-5 space-y-3">
                 {calls.map((call, index) => (
                   <li key={call.id} className="flex items-center gap-3 rounded-md border border-border bg-card px-4 py-3 text-sm">
@@ -197,7 +197,7 @@ export function SixSectionAssessed({
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-sm text-muted-foreground">Your logs are marked after submission. No result is shown here.</p>
+              <p className="mt-4 text-sm text-muted-foreground">We mark your logs after you submit them. You won&apos;t see a result here.</p>
             </section>
           );
         }

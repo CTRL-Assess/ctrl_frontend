@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     payload.idToken.length > 16_384
   ) {
     const response = NextResponse.json(
-      { error: "Sign-in could not be verified. Please sign in again." },
+      { error: "We couldn't confirm your sign-in. Sign in again." },
       { status: 400 },
     );
     clearFirebaseCsrfCookie(response);
@@ -192,7 +192,7 @@ export async function POST(request: Request) {
               : 401
         : 503;
     const response = NextResponse.json(
-      { error: "Your session could not be started. Please sign in again." },
+      { error: "We couldn't start your session. Sign in again." },
       {
         status: upstreamStatus,
         headers: { "cache-control": "no-store" },

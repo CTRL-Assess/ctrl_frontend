@@ -84,11 +84,11 @@ export function normalizePortalError(message: string, allowEmpty = false) {
   }
 
   if (/not found/i.test(trimmed)) {
-    return "This information is not available yet.";
+    return "This isn't available yet.";
   }
 
   if (/too many requests|429/i.test(trimmed)) {
-    return "Too many requests. Please wait a moment and try again.";
+    return "Too many requests. Wait a moment and try again.";
   }
 
   return trimmed;
@@ -125,7 +125,7 @@ async function readPortalResponse<T>(
         ? ` Try again in about ${retryAfterSeconds} second${retryAfterSeconds === 1 ? "" : "s"}.`
         : "";
       throw new Error(
-        (record.error || "Too many requests. Please wait and try again.") + suffix,
+        (record.error || "Too many requests. Wait a moment and try again.") + suffix,
       );
     }
     throw new Error(record.error || `Request failed (${response.status})`);
@@ -200,7 +200,7 @@ export async function fetchPortalJson<T>(options: PortalFetchOptions<T>): Promis
     })
     .catch((error) => {
       const message = normalizePortalError(
-        error instanceof Error ? error.message : "Request could not be completed",
+        error instanceof Error ? error.message : "That didn't work. Try again",
         allowEmpty
       );
 

@@ -20,6 +20,6 @@ export async function DELETE(
       data: await tenancy.revokeInvitation(context.organizationId!, invitationId),
     });
   } catch (error) {
-    return handleBffRouteError(error, "The invitation could not be cancelled");
+    return handleBffRouteError(error, "We couldn't cancel the invitation");
   }
 }

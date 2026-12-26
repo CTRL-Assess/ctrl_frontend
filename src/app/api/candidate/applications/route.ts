@@ -43,6 +43,6 @@ export async function POST(request: NextRequest) {
     void invalidateCandidateWorkspaceServerCache(actor.firebaseUid);
     return NextResponse.json({ data }, { status: 200 });
   } catch (error) {
-    return handleBffRouteError(error, "Could not link access code");
+    return handleBffRouteError(error, "We couldn't link that access code");
   }
 }

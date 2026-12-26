@@ -4,5 +4,5 @@ import { passToBackend } from "@/lib/interviews/bff";
 export const DELETE = passToBackend<{ questionId: string }>({
   role: "hiring_manager",
   path: ({ questionId }) => ["own-interview-questions", questionId],
-  failure: "The question could not be deleted",
+  failure: "We couldn't delete the question",
 });

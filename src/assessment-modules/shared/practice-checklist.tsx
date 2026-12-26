@@ -11,7 +11,7 @@ export function PracticeChecklist({ items }: { items: ReadonlyArray<{ label: str
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="practice-checklist-title" className="text-sm font-semibold">
-          {allDone ? "Practice goals done: you're ready for the assessed section" : "Try these in practice"}
+          {allDone ? "You've done everything here, so you're ready for the assessed section" : "Try these in practice"}
         </h2>
         <span className="text-xs font-medium tabular-nums text-muted-foreground" aria-live="polite">
           {doneCount} of {items.length} done

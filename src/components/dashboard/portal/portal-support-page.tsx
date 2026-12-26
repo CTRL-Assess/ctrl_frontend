@@ -26,7 +26,7 @@ export function PortalSupportPage({
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
       <HiringManagerPageHeader
-        eyebrow="Support Desk"
+        eyebrow="Help"
         title="Support"
         description={description}
         icon={LifeBuoy}
@@ -37,14 +37,14 @@ export function PortalSupportPage({
         showContactBadge={false}
         labels={{
           sectionEyebrow: "Your tickets",
-          sectionTitle: "Support ticket history",
+          sectionTitle: "Your tickets",
           sectionDescriptionOpen: (count) =>
-            `${count} open ticket${count !== 1 ? "s" : ""} — select a row for the full thread.`,
+            `${count} open ticket${count !== 1 ? "s" : ""}. Choose one to read it.`,
           sectionDescriptionEmpty:
-            "All support tickets and CTRL messages in one place.",
+            "Your support tickets and messages to CTRL.",
           emptyTitle: "No support tickets yet",
           emptyDescription:
-            "Create a ticket for platform issues or send a message to CTRL Support. Updates and replies appear here.",
+            "Raise a ticket or message CTRL Support. Replies show here.",
           historyLabel: "Tickets",
         }}
         headerActions={

@@ -161,6 +161,6 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     trace.failure(error);
-    return handleBffRouteError(error, "Failed to record integrity event");
+    return handleBffRouteError(error, "We couldn't record that event");
   }
 }

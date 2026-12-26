@@ -70,7 +70,7 @@ const CONTRACT_STATUS_OPTIONS: Array<{ value: ContractStatus; label: string }> =
 const FEATURES = [
   { key: "deliveryRemote", label: "Remote delivery", group: "Delivery" },
   { key: "deliveryHybrid", label: "Hybrid delivery", group: "Delivery" },
-  { key: "assessmentRecovery", label: "Assessment recovery audit", group: "Recovery" },
+  { key: "assessmentRecovery", label: "Record of recovered assessments", group: "Recovery" },
   { key: "interviews", label: "Interviews with assessors", group: "No charge for now" },
 ] as const;
 
@@ -106,7 +106,7 @@ function initialSeatCount(client: EntitlementClient) {
 
 function seatSummary(client: EntitlementClient) {
   if (!client.activeContract) {
-    return `${client.seatsUsed} active / no allocation`;
+    return `${client.seatsUsed} in use, no contract`;
   }
   return `${client.seatsUsed}/${client.seatsAllowed}`;
 }
@@ -212,9 +212,9 @@ export default function UpgradeRequestsPage() {
     const currentSeats = selectedClient.activeContract?.seatCount ?? selectedClient.seatsAllowed;
 
     if (!selectedClient.activeContract && Number.isFinite(nextSeats)) {
-      changes.push(`Create active contract with ${nextSeats} HM seats`);
+      changes.push(`Create an active contract with ${nextSeats} seats`);
     } else if (Number.isFinite(nextSeats) && nextSeats !== currentSeats) {
-      changes.push(`HM seats: ${currentSeats} -> ${nextSeats}`);
+      changes.push(`Seats: ${currentSeats} to ${nextSeats}`);
     }
 
     for (const feature of FEATURES) {
@@ -229,7 +229,7 @@ export default function UpgradeRequestsPage() {
     }
 
     if ((selectedDraft.notes ?? "") !== (selectedClient.activeContract?.notes ?? "")) {
-      changes.push("Update entitlement notes");
+      changes.push("Change the review note");
     }
 
     const currentStatus = normalizeContractStatus(selectedClient.activeContract?.status);
@@ -294,7 +294,7 @@ export default function UpgradeRequestsPage() {
         seatCount: initialSeatCount(client),
         status: normalizeContractStatus(current[client.id]?.status),
         notes: current[client.id]?.notes ||
-          `Generated from current client setup: ${client.seatsUsed} active HM occupant${client.seatsUsed === 1 ? "" : "s"}.`,
+          `Started from the ${client.seatsUsed} seat${client.seatsUsed === 1 ? "" : "s"} in use.`,
       },
     }));
   };
@@ -304,11 +304,11 @@ export default function UpgradeRequestsPage() {
 
     const seatCount = Number(selectedDraft.seatCount);
     if (!Number.isInteger(seatCount) || seatCount < 1) {
-      setActionError("Seat count must be at least 1");
+      setActionError("Add at least 1 seat");
       return;
     }
     if (seatCount < selectedClient.seatsUsed) {
-      setActionError(`Seat count cannot be lower than ${selectedClient.seatsUsed} active HM occupants`);
+      setActionError(`You can't go below ${selectedClient.seatsUsed} seats, because they're in use`);
       return;
     }
 
@@ -330,13 +330,13 @@ export default function UpgradeRequestsPage() {
         }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || "Entitlements could not be updated");
-      setSavedMessage(`${selectedClient.name} entitlements approved`);
+      if (!response.ok) throw new Error(body.error || "We couldn't update the entitlements");
+      setSavedMessage(`Changes approved for ${selectedClient.name}`);
       invalidateAdminResource("admin:overview");
       invalidateAdminResource("admin:clients");
       await refetchEntitlements();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Entitlements could not be updated");
+      setActionError(err instanceof Error ? err.message : "We couldn't update the entitlements");
     } finally {
       setSavingId(null);
     }
@@ -346,7 +346,7 @@ export default function UpgradeRequestsPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Entitlements"
-        description="Adjust hiring-manager seats and feature entitlements for each client."
+        description="Change a client's seats and features."
         action={
           <Button asChild variant="outline" className="rounded-lg gap-2">
             <Link href="/admin/clients">
@@ -368,7 +368,7 @@ export default function UpgradeRequestsPage() {
         <AdminPanel padding={false} className="overflow-hidden">
           <div className="border-b border-border/50 bg-muted/20 p-4">
             <h2 className="text-base font-bold font-display text-foreground">Clients</h2>
-            <p className="text-xs text-muted-foreground">Select a client to stage changes.</p>
+            <p className="text-xs text-muted-foreground">Choose a client to change.</p>
           </div>
           <div className="space-y-4 p-4">
             <div className="relative">
@@ -414,7 +414,7 @@ export default function UpgradeRequestsPage() {
 
         {!selectedClient || !selectedDraft ? (
           <AdminPanel className="flex items-center justify-center p-12">
-            <p className="text-sm text-muted-foreground">Select a client to review entitlements.</p>
+            <p className="text-sm text-muted-foreground">Choose a client to see their entitlements.</p>
           </AdminPanel>
         ) : (
           <div className="space-y-4">
@@ -428,7 +428,7 @@ export default function UpgradeRequestsPage() {
                   <Badge variant="outline" className={cn("rounded-lg px-2 py-0.5 font-semibold", portalToneBadge(selectedClient.status))}>{selectedClient.status}</Badge>
                 </div>
                 <div className="grid gap-3 grid-cols-3 pt-1">
-                  <MiniStat label="Current HM seats" value={seatSummary(selectedClient)} />
+                  <MiniStat label="Seats now" value={seatSummary(selectedClient)} />
                   <MiniStat
                     label="Active features"
                     value={includedFeatures.length + activeFeatures.length}
@@ -437,14 +437,16 @@ export default function UpgradeRequestsPage() {
                 </div>
                 {selectedTier === "founder" ? (
                   <p className="pt-1 text-xs text-muted-foreground/90">
-                    Founder loyalty: 33% off paid seats, delivery add-ons, and premium assessments, including later upgrades.
+                    Founder contract: 33% off extra seats, delivery add-ons and premium assessments,
+                    now and later.
                   </p>
                 ) : null}
                 {!selectedClient.activeContract && (
                   <div className={cn(portalAlertInfoClass, "mt-2 p-4 text-xs")}>
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <p className="text-muted-foreground/90 leading-relaxed">
-                        No active contract is attached. Generate a draft allocation from the current active HM seats.
+                        This client has no active contract. You can start from the seats
+                        they&apos;re using now.
                       </p>
                       <Button
                         type="button"
@@ -453,7 +455,7 @@ export default function UpgradeRequestsPage() {
                         onClick={() => stageCurrentSetup(selectedClient)}
                         className="rounded-lg text-xs font-semibold shrink-0"
                       >
-                        Use current setup
+                        Start from current seats
                       </Button>
                     </div>
                   </div>
@@ -462,7 +464,7 @@ export default function UpgradeRequestsPage() {
               <div className="space-y-6 p-6">
                 <div className="grid gap-4 lg:grid-cols-[200px_220px_minmax(0,1fr)]">
                   <div className="space-y-2">
-                    <Label htmlFor="hmSeatCount" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">HM seats</Label>
+                    <Label htmlFor="hmSeatCount" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Seats</Label>
                     <div className="relative">
                       <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
@@ -475,7 +477,7 @@ export default function UpgradeRequestsPage() {
                       />
                     </div>
                     <p className="text-[10px] text-muted-foreground/80">
-                      Cannot go below {selectedClient.seatsUsed} active occupants.
+                      You can&apos;t go below {selectedClient.seatsUsed} seats, because they&apos;re in use.
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -497,7 +499,7 @@ export default function UpgradeRequestsPage() {
                       </SelectContent>
                     </Select>
                     <p className="text-[10px] text-muted-foreground/80">
-                      {selectedClient.activeContract ? "Updates the selected contract record." : "Available after a contract exists."}
+                      {selectedClient.activeContract ? "Changes this client's contract." : "You can change this once there's a contract."}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -506,7 +508,7 @@ export default function UpgradeRequestsPage() {
                       id="entitlementNotes"
                       value={selectedDraft.notes}
                       onChange={(event) => updateNotesDraft(selectedClient.id, event.target.value)}
-                      placeholder="Approval reference, payment note, or commercial context"
+                      placeholder="Why you're changing this, such as an approval or payment reference"
                       className="rounded-xl border-border/70 focus-visible:ring-primary"
                     />
                   </div>
@@ -516,8 +518,8 @@ export default function UpgradeRequestsPage() {
                   <div className="space-y-5">
                     <FeatureList
                       title="Included with contract"
-                      description={`${selectedPlan} includes these delivery modes. Core assessments follow the live catalogue automatically.`}
-                      empty="This contract does not include optional delivery modes."
+                      description={`${selectedPlan} includes these delivery modes. New core assessments are added automatically.`}
+                      empty="This contract doesn't include any optional delivery modes."
                       features={includedFeatures}
                       locked
                     />
@@ -526,17 +528,17 @@ export default function UpgradeRequestsPage() {
                   <div className="space-y-5">
                     <FeatureList
                       title="Available add-ons"
-                      description="Paid upgrades that are not part of this contract."
-                      empty="No optional add-ons left to activate."
+                      description="Paid extras this contract doesn't include."
+                      empty="There are no more add-ons to activate."
                       features={availableFeatures}
                       actionLabel="Activate"
                       actionIcon="plus"
                       onAction={(featureKey) => setFeatureState(selectedClient.id, featureKey, true)}
                     />
                     <FeatureList
-                      title="Purchased add-ons"
-                      description="Optional features unlocked for this client."
-                      empty="No optional add-ons are active."
+                      title="Add-ons they have"
+                      description="Extra features this client can use."
+                      empty="This client has no add-ons."
                       features={activeFeatures}
                       actionLabel="Remove"
                       actionIcon="minus"
@@ -551,8 +553,8 @@ export default function UpgradeRequestsPage() {
               <div className="border-b border-border/40 bg-muted/20 p-6">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-bold font-display text-foreground">Final review</h2>
-                    <p className="text-xs text-muted-foreground">Approve staged entitlement overrides.</p>
+                    <h2 className="text-base font-bold font-display text-foreground">Before you submit</h2>
+                    <p className="text-xs text-muted-foreground">Nothing changes until you approve.</p>
                   </div>
                   <Badge variant="outline" className={cn("rounded-lg px-2.5 py-0.5 font-semibold", portalBadgeClass)}>{pendingChanges.length} change{pendingChanges.length === 1 ? "" : "s"}</Badge>
                 </div>
@@ -560,7 +562,7 @@ export default function UpgradeRequestsPage() {
               <div className="space-y-4 p-6">
                 {pendingChanges.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-border/60 bg-muted/10 p-5 text-center text-xs text-muted-foreground/75">
-                    No staged changes yet.
+                    No changes yet.
                   </p>
                 ) : (
                   <div className="space-y-2.5">
@@ -650,7 +652,8 @@ function CoreAssessmentList() {
       <div className="border-b border-border/40 bg-muted/20 p-4">
         <h2 className="text-sm font-bold text-foreground">Core assessments</h2>
         <p className="mt-1 text-xs text-muted-foreground/80">
-          Every live contract receives every core assessment as it is released. Premium add-ons stay paid.
+          Every live contract gets each core assessment as it&apos;s released. Premium assessments
+          cost extra.
         </p>
       </div>
       <div className="space-y-2 p-4">

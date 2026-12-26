@@ -31,6 +31,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     void invalidateAdminPlatformServerCache();
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Seat downgrade failed");
+    return handleBffRouteError(error, "We couldn't remove the seat");
   }
 }

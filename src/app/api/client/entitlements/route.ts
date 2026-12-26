@@ -16,7 +16,7 @@ export async function GET(request: Request) {
       await requireFirebaseTenancySession("client");
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -44,6 +44,6 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Entitlements could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the entitlements");
   }
 }

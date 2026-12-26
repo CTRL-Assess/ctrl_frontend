@@ -66,7 +66,7 @@ export async function loadClientBillingState(input: LoadClientBillingStateInput)
     reason: billing.commercial?.reason ?? null,
     userMessage: commerciallyOperational
       ? ""
-      : "Your organisation contract is not active. Renew to restore access.",
+      : "Your organisation's contract isn't active. Renew it to get back in.",
   };
 
   const inclusions = contractTierInclusions(billing.tier);

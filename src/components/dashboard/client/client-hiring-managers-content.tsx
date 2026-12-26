@@ -111,7 +111,7 @@ export function ClientHiringManagersContent() {
       else setLastInviteAcceptUrl(result.inviteAcceptUrl);
     } catch (problem) {
       setInviteError(
-        problem instanceof Error ? problem.message : "Invite could not be sent",
+        problem instanceof Error ? problem.message : "We couldn't send the invite",
       );
     }
   };
@@ -143,7 +143,7 @@ export function ClientHiringManagersContent() {
 
           {isFirstLoad && (
             <PortalSkeletonRegion
-              label="Loading hiring-manager seats…"
+              label="Loading hiring manager seats…"
               className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
             >
               <SeatCardSkeleton />
@@ -155,8 +155,8 @@ export function ClientHiringManagersContent() {
           {!isFirstLoad && seatSlots.length === 0 && (
             <PortalEmptyState
               icon={Users}
-              title="No seats configured"
-              description="No hiring-manager seats are available on this contract."
+              title="No seats yet"
+              description="Your contract doesn't include any hiring manager seats."
             />
           )}
 

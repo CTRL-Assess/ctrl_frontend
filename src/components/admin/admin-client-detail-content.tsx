@@ -171,7 +171,7 @@ export function AdminClientDetailContent() {
         }
       );
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || "Seat could not be downgraded");
+      if (!response.ok) throw new Error(body.error || "We couldn't remove the seat");
 
       invalidateAdminResource(`admin:client:${client.id}`);
       invalidateAdminResource("admin:clients");
@@ -180,7 +180,7 @@ export function AdminClientDetailContent() {
       await refetchClient();
       setDowngradeSeatInfo(null);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Seat could not be downgraded");
+      setActionError(err instanceof Error ? err.message : "We couldn't remove the seat");
     } finally {
       setDowngradingSeat(false);
     }
@@ -200,7 +200,7 @@ export function AdminClientDetailContent() {
         }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || "Client access code could not be generated");
+      if (!response.ok) throw new Error(body.error || "We couldn't create the client's access code");
       setGeneratedCode({
         code: body.data?.inviteAcceptUrl ?? body.data?.code ?? "",
         expiresAt: body.data?.expiresAt ?? "",
@@ -209,7 +209,7 @@ export function AdminClientDetailContent() {
         client
           ? {
             ...client,
-            status: client.status === "Active" ? client.status : "Awaiting signup",
+            status: client.status === "Active" ? client.status : "Waiting to sign up",
             clientInviteStatus: "available",
             clientInviteExpiresAt: body.data?.expiresAt ?? null,
             canGenerateClientCode: false,
@@ -220,7 +220,7 @@ export function AdminClientDetailContent() {
       invalidateAdminResource("admin:overview");
       invalidateAdminResource("admin:upgrades");
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Client access code could not be generated");
+      setActionError(err instanceof Error ? err.message : "We couldn't create the client's access code");
     } finally {
       setGeneratingCode(false);
     }
@@ -238,12 +238,12 @@ export function AdminClientDetailContent() {
       );
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(body.error || "Activation invoice could not be sent");
+        throw new Error(body.error || "We couldn't send the activation invoice");
       }
-      setActivationNotice("Activation invoice sent to the client contact email on file.");
+      setActivationNotice("We've sent the activation invoice to the client's contact email.");
       invalidateAdminResource("admin:upgrades");
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Activation invoice could not be sent");
+      setActionError(err instanceof Error ? err.message : "We couldn't send the activation invoice");
     } finally {
       setSendingActivation(false);
     }
@@ -261,7 +261,7 @@ export function AdminClientDetailContent() {
       );
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(body.error || "Client could not be reactivated");
+        throw new Error(body.error || "We couldn't reactivate the client");
       }
 
       let invoiceSent = false;
@@ -272,13 +272,13 @@ export function AdminClientDetailContent() {
         );
         const invoiceBody = await invoiceResponse.json().catch(() => ({}));
         if (!invoiceResponse.ok) {
-          throw new Error(invoiceBody.error || "Activation invoice could not be sent");
+          throw new Error(invoiceBody.error || "We couldn't send the activation invoice");
         }
         invoiceSent = true;
       } catch (invoiceError) {
         setActionError(
-          `Client reactivated, but activation invoice could not be sent: ${
-            invoiceError instanceof Error ? invoiceError.message : "Unknown invoice error"
+          `Client reactivated, but we couldn't send the activation invoice: ${
+            invoiceError instanceof Error ? invoiceError.message : "we don't know why"
           }`
         );
       }
@@ -290,10 +290,10 @@ export function AdminClientDetailContent() {
       await refetchClient();
 
       if (invoiceSent) {
-        setActivationNotice("Client reactivated and activation invoice sent to the primary contact.");
+        setActivationNotice("Client reactivated. We've sent the activation invoice to the main contact.");
       }
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Client could not be reactivated");
+      setActionError(err instanceof Error ? err.message : "We couldn't reactivate the client");
     } finally {
       setReactivatingClient(false);
     }
@@ -310,13 +310,13 @@ export function AdminClientDetailContent() {
         body: JSON.stringify({ confirmName: confirmName.trim() }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || "Client could not be deleted");
+      if (!response.ok) throw new Error(body.error || "We couldn't delete the client");
       invalidateAdminResource("admin:clients");
       invalidateAdminResource("admin:overview");
       invalidateAdminResource("admin:upgrades");
       router.push("/admin/clients");
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Client could not be deleted");
+      setActionError(err instanceof Error ? err.message : "We couldn't delete the client");
       setDeleting(false);
       setDeleteOpen(false);
     }
@@ -337,7 +337,7 @@ export function AdminClientDetailContent() {
         }
       );
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || "Client invite could not be sent");
+      if (!response.ok) throw new Error(body.error || "We couldn't send the client invite");
       setInviteNotice(`Invite sent to ${inviteEmail.trim().toLowerCase()}`);
       mutateClient(
         client
@@ -351,7 +351,7 @@ export function AdminClientDetailContent() {
       );
       invalidateAdminResource("admin:clients");
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Client invite could not be sent");
+      setActionError(err instanceof Error ? err.message : "We couldn't send the client invite");
     } finally {
       setSendingInvite(false);
     }
@@ -390,7 +390,7 @@ export function AdminClientDetailContent() {
           </Link>
         </Button>
         <div className="rounded-md border border-border/60 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-          {loadError || "This client could not be found."}
+          {loadError || "We couldn't find this client."}
         </div>
       </div>
     );
@@ -406,11 +406,10 @@ export function AdminClientDetailContent() {
             <AdminAlert>{error}</AdminAlert>
           ) : generatedCode ? (
             <AdminAlert tone="info">
-              <p className="font-semibold">Client access code generated</p>
+              <p className="font-semibold">Client access code</p>
               <p className="mt-2 break-all font-mono text-base font-bold">{generatedCode.code}</p>
               <p className="mt-1 text-xs opacity-80">
-                Expires {generatedCode.expiresAt ? new Date(generatedCode.expiresAt).toLocaleString("en-GB") : "soon"}.
-                This code is shown once.
+                Expires {generatedCode.expiresAt ? new Date(generatedCode.expiresAt).toLocaleString("en-GB") : "soon"}. Copy it now, because we won&apos;t show it again.
               </p>
             </AdminAlert>
           ) : inviteNotice ? (
@@ -446,18 +445,19 @@ export function AdminClientDetailContent() {
               <AlertDialogTrigger asChild>
                 <Button variant="outline" className="h-9 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive">
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete Client
+                  Delete client
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete {client.name}?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This permanently deletes the client, contract, and unused access codes. Clients with users or campaigns attached cannot be deleted.
+                    This deletes the client, their contract and any unused access codes for good.
+                    You can&apos;t delete a client that has users or campaigns.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <div className="space-y-2">
-                  <Label htmlFor="confirmClientName">Type the client name to confirm</Label>
+                  <Label htmlFor="confirmClientName">Type the client&apos;s name to confirm</Label>
                   <Input
                     id="confirmClientName"
                     value={confirmName}
@@ -482,21 +482,22 @@ export function AdminClientDetailContent() {
             <AlertDialog open={Boolean(downgradeSeatInfo)} onOpenChange={(open) => !open && setDowngradeSeatInfo(null)}>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Downgrade Seat Capacity?</AlertDialogTitle>
+                  <AlertDialogTitle>Remove this seat?</AlertDialogTitle>
                   <AlertDialogDescription className="space-y-2 text-sm leading-relaxed text-muted-foreground">
                     <p>
-                      Warning: all campaigns, candidate sessions, attempts, and results associated with this seat
-                      (<strong className="text-foreground">{downgradeSeatInfo?.name}</strong>) will be deleted.
+                      This deletes every campaign, session, attempt and result on this seat
+                      (<strong className="text-foreground">{downgradeSeatInfo?.name}</strong>).
                     </p>
                     <p className="font-semibold text-warning">
-                      Export the affected candidates, campaigns, sessions, and scoring details before confirming.
-                      This data will be permanently removed.
+                      Export the candidates, campaigns, sessions and scores first. You can&apos;t
+                      get them back.
                     </p>
                     <p className="font-semibold text-warning">
-                      Important: Candidate user accounts themselves will NOT be deleted, as they may be registered in other campaigns.
+                      Candidates&apos; own accounts aren&apos;t deleted, because they may be on
+                      other campaigns.
                     </p>
                     <p>
-                      This action will decrease the client's total contract seat count by 1. This change cannot be undone.
+                      The client&apos;s contract will have one seat fewer. You can&apos;t undo this.
                     </p>
                   </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -509,7 +510,7 @@ export function AdminClientDetailContent() {
                     disabled={downgradingSeat}
                   >
                     {downgradingSeat && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Confirm Downgrade
+                    Remove seat
                   </Button>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -534,63 +535,63 @@ export function AdminClientDetailContent() {
         <TabsContent value="summary" className="mt-6 space-y-6">
           <div className="grid gap-4 md:grid-cols-3">
             <AdminStatTile
-              label="Contract state"
+              label="Contract"
               value={client.billingStatus}
-              detail="Derived from the active contract"
+              detail="From the active contract"
             />
             <AdminStatTile
               label="Hiring manager seats"
               value={`${client.seatsUsed} / ${client.seatsAllowed}`}
-              detail="Active HM occupants against reusable seats"
+              detail="In use, out of the total"
             />
             <AdminStatTile
               label="Contract end"
               value={formatDate(client.activeContract?.endDate)}
-              detail="Stored on the active contract"
+              detail="From the active contract"
             />
           </div>
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <AdminPanel>
               <AdminSectionHeader
-                title="Onboarding path"
-                description="What has to be true before the client can run their own workspace."
+                title="Getting started"
+                description="What needs to happen before the client can use CTRL."
               />
               <div className="mt-4 grid gap-3 md:grid-cols-3">
                 <FlowStep
                   complete={Boolean(client.activeContract)}
                   title="Contract"
-                  detail={client.activeContract ? `${client.activeContract.seatCount} HM seats` : "Create a contract"}
+                  detail={client.activeContract ? `${client.activeContract.seatCount} seats` : "Create a contract"}
                 />
                 <FlowStep
                   complete={client.clientInviteStatus === "available" || client.hasClientContact}
                   title="Client invite"
-                  detail={client.hasClientContact ? "Used" : client.clientInviteStatus === "available" ? "Pending signup" : "No active invite"}
+                  detail={client.hasClientContact ? "Used" : client.clientInviteStatus === "available" ? "Hasn't signed up yet" : "No invite"}
                 />
                 <FlowStep
                   complete={client.hasClientContact}
                   title="Client contact"
-                  detail={client.hasClientContact ? "Active user linked" : "Waiting for registration"}
+                  detail={client.hasClientContact ? "Has an account" : "Hasn't registered yet"}
                 />
               </div>
             </AdminPanel>
 
             <AdminPanel>
               <AdminSectionHeader
-                title="Seat ownership"
-                description="Admin controls capacity. The client controls who occupies each HM seat."
+                title="Seats"
+                description="You decide how many seats the client has. They decide who uses them."
               />
               <div className="mt-4 space-y-3">
                 <div className={cn(portalPanelClass, "flex items-center justify-between p-3")}>
-                  <span className={portalLabelClass}>Occupied seats</span>
+                  <span className={portalLabelClass}>In use</span>
                   <span className="text-sm font-bold text-foreground">{client.seatsUsed}</span>
                 </div>
                 <div className={cn(portalPanelClass, "flex items-center justify-between p-3")}>
-                  <span className={portalLabelClass}>Reusable capacity</span>
+                  <span className={portalLabelClass}>Total seats</span>
                   <span className="text-sm font-bold text-foreground">{client.seatsAllowed}</span>
                 </div>
                 <div className={cn(portalPanelClass, "flex items-center justify-between p-3")}>
-                  <span className={portalLabelClass}>Available seats</span>
+                  <span className={portalLabelClass}>Free seats</span>
                   <span className="text-sm font-bold text-foreground">{Math.max(0, client.seatsAllowed - client.seatsUsed)}</span>
                 </div>
               </div>
@@ -600,11 +601,11 @@ export function AdminClientDetailContent() {
           <AdminPanel>
             <AdminSectionHeader
               title="Client details"
-              description="Live organisation, contact, and workflow data."
+              description="Who they are and how to reach them."
             />
             <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <Detail label="Legal name" value={client.legalName} />
-              <Detail label="Primary contact" value={client.primaryContactName} />
+              <Detail label="Main contact" value={client.primaryContactName} />
               <Detail label="Address" value={client.address} />
               <Detail label="Time zone" value={client.timeZone} />
               <Detail label="Onboarding" value={client.onboardingCompleted ? "Completed" : "Not completed"} />
@@ -618,7 +619,7 @@ export function AdminClientDetailContent() {
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <AdminSectionHeader
                 title="Contract"
-                description="Seat allocation and contract dates. Term dates are set when activation payment is received."
+                description="Seats and dates. The dates are set when the client pays to activate."
               />
               <div className="flex flex-wrap gap-2 shrink-0">
                 {canReactivateClient ? (
@@ -638,7 +639,7 @@ export function AdminClientDetailContent() {
                     ) : (
                       <>
                         <RotateCcw className="mr-2 h-4 w-4" />
-                        Reactivate Client
+                        Reactivate client
                       </>
                     )}
                   </Button>
@@ -729,10 +730,10 @@ export function AdminClientDetailContent() {
           <div className="space-y-4">
             <SimpleList
               title="Client contacts"
-              description="Client-side account contacts. Admin only issues or replaces the client signup invite."
-              empty="No client contacts are attached to this client."
+              description="The client's own contacts. You can send or replace their sign-up invite."
+              empty="This client has no contacts."
               rows={client.users
-                .filter((user) => user.roles.includes("Client Contact"))
+                .filter((user) => user.roles.includes("Client contact"))
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,
@@ -741,11 +742,11 @@ export function AdminClientDetailContent() {
                 }))}
             />
             <SimpleList
-              title="Hiring-manager seat occupants"
-              description="Current HM occupants are controlled by the client and count against contract capacity."
-              empty="No active hiring-manager occupants are attached to this client."
+              title="Hiring managers"
+              description="The client chooses who these are. Each one uses a seat."
+              empty="This client has no active hiring managers."
               rows={client.users
-                .filter((user) => user.roles.includes("Hiring Manager") && user.status !== "Disabled")
+                .filter((user) => user.roles.includes("Hiring manager") && user.status !== "Disabled")
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,
@@ -764,14 +765,14 @@ export function AdminClientDetailContent() {
                     })
                   }
                 >
-                  Downgrade seat
+                  Remove seat
                 </Button>
               )}
             />
             <SimpleList
               title="Assessors"
               description="People who interview candidates. Hiring managers invite them to a campaign, and they don't take a seat."
-              empty="No assessors are attached to this client."
+              empty="This client has no assessors."
               rows={client.users
                 .filter((user) => user.roles.includes("Assessor"))
                 .map((user) => ({
@@ -782,11 +783,11 @@ export function AdminClientDetailContent() {
                 }))}
             />
             <SimpleList
-              title="Previous hiring-manager records"
-              description="Disabled HM users are retained as history and no longer occupy a seat."
-              empty="No previous hiring-manager records are attached to this client."
+              title="Previous hiring managers"
+              description="We keep a record of these people. They don't use a seat any more."
+              empty="This client has no previous hiring managers."
               rows={client.users
-                .filter((user) => user.roles.includes("Hiring Manager") && user.status === "Disabled")
+                .filter((user) => user.roles.includes("Hiring manager") && user.status === "Disabled")
                 .map((user) => ({
                   id: user.id,
                   primary: user.name,
@@ -800,8 +801,8 @@ export function AdminClientDetailContent() {
         <TabsContent value="campaigns" className="mt-6">
           <SimpleList
             title="Campaigns"
-            description="Campaigns currently associated with this client."
-            empty="No campaigns are attached to this client."
+            description="This client's campaigns."
+            empty="This client has no campaigns."
             rows={client.campaigns.map((campaign) => ({
               id: campaign.id,
               primary: campaign.title,
@@ -813,9 +814,9 @@ export function AdminClientDetailContent() {
 
         <TabsContent value="access" className="mt-6">
           <SimpleList
-            title="Access Codes"
-            description="Existing access code records. Plain codes are only shown when generated."
-            empty="No access codes are attached to this client."
+            title="Access codes"
+            description="Codes made for this client. We only show the code itself when it's created."
+            empty="This client has no access codes."
             rows={client.accessCodes.map((code) => ({
               id: code.id,
               primary: code.targetRole,
@@ -832,11 +833,11 @@ export function AdminClientDetailContent() {
                     onClick={() =>
                       setDowngradeSeatInfo({
                         accessCodeDocumentId: row.id,
-                        name: `Unused Seat Invite (${row.id.substring(0, 8)})`,
+                        name: `Unused seat invite (${row.id.substring(0, 8)})`,
                       })
                     }
                   >
-                    Downgrade seat
+                    Remove seat
                   </Button>
                 );
               }
@@ -871,7 +872,7 @@ function ClientInviteAction({
     return (
       <Badge variant="outline" className={cn("h-10 gap-2 px-3", portalBadgeClass)}>
         <CheckCircle2 className="h-4 w-4" />
-        Client contact active
+        Client contact has an account
       </Badge>
     );
   }
@@ -914,7 +915,7 @@ function ClientInviteAction({
           ) : (
             <KeyRound className="mr-2 h-4 w-4" />
           )}
-          Generate code only
+          Just create a code
         </Button>
       )}
     </div>

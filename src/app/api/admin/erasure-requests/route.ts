@@ -13,6 +13,6 @@ export async function GET() {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Erasure queue could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the deletion requests");
   }
 }

@@ -38,33 +38,33 @@ export function HiringManagerCommandWorkspace({
   totalCandidateCount,
   pendingReviewCount,
   avgIntegrityScore = 98,
-  title = "Hiring Command Workspace",
-  description = "Manage structured campaigns, active assessment sessions, and candidate decision reviews in one unified workspace.",
+  title = "Hiring overview",
+  description = "Your campaigns, sessions and candidates.",
   children,
 }: CommandWorkspaceProps) {
   const stats = useMemo(
     () => [
       {
-        label: "Active Campaigns",
+        label: "Active campaigns",
         value: activeCampaignCount,
         href: "/hiring-manager-dashboard/campaigns",
         icon: FolderKanban,
       },
       {
-        label: "Total Candidates",
+        label: "Candidates",
         value: totalCandidateCount,
         href: "/hiring-manager-dashboard/candidates",
         icon: Users,
       },
       {
-        label: "Pending Reviews",
+        label: "Waiting for review",
         value: pendingReviewCount,
         href: "/hiring-manager-dashboard/candidates?status=completed",
         icon: Clock,
         highlight: pendingReviewCount > 0,
       },
       {
-        label: "Avg. Integrity",
+        label: "Average integrity",
         value: `${Math.round(avgIntegrityScore)}%`,
         icon: ShieldCheck,
       },
@@ -80,7 +80,7 @@ export function HiringManagerCommandWorkspace({
             <div className="space-y-1.5 max-w-2xl">
               <div className="flex items-center gap-2">
                 <span className={cn(portalBadgeClass, "px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase border-primary/30 text-primary")}>
-                  Active Workspace
+                  Hiring
                 </span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl text-balance">
@@ -99,7 +99,7 @@ export function HiringManagerCommandWorkspace({
               >
                 <Link href="/hiring-manager-dashboard/campaigns/create">
                   <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-                  New Campaign
+                  New campaign
                 </Link>
               </Button>
             </div>

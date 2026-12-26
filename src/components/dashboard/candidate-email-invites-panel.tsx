@@ -62,10 +62,10 @@ function printOfflineSheets(material: OfflineSheetMaterial) {
   const cardsHtml = Array.from({ length: material.copyCount }, (_, index) => `
       <div class="card">
         <div class="logo">CTRL ASSESSMENT PLATFORM</div>
-        <div class="title">Candidate Access Slip</div>
+        <div class="title">Candidate access slip</div>
         <div class="slip-number">Slip ${index + 1} of ${material.copyCount}</div>
         <div class="field">
-          <span class="label">Session code:</span>
+          <span class="label">Access code:</span>
           <span class="value">${accessCode}</span>
         </div>
         <div class="field">
@@ -74,7 +74,7 @@ function printOfflineSheets(material: OfflineSheetMaterial) {
         </div>
         <div class="instructions">
           1. Open <strong>/join</strong> (or the join link above).<br>
-          2. Enter the session code to create your account and start.
+          2. Enter the access code to create your account and start.
         </div>
       </div>
     `).join("");
@@ -82,7 +82,7 @@ function printOfflineSheets(material: OfflineSheetMaterial) {
   printWindow.document.write(`
       <html>
         <head>
-          <title>CTRL - Print Access Slips</title>
+          <title>CTRL - Print access slips</title>
           <style>
             body {
               font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -232,17 +232,17 @@ export function CandidateEmailInvitesPanel({
     if (!canQueueMore) {
       setInviteError(
         disabled
-          ? disabledReason || "Invites are disabled for this session."
+          ? disabledReason || "You can't send invites for this session."
           : remainingSeats === 0
-            ? "Session is full — no seats left to invite."
-            : "Invite batch limit reached."
+            ? "This session is full, so you can't invite anyone else."
+            : "You can't add any more to this batch. Send these invites first."
       );
       return;
     }
 
     const parsed = parseInviteEmails(raw);
     if (parsed.length === 0) {
-      setInviteError("Enter a valid email address (for example name@company.com).");
+      setInviteError("Enter an email address, such as name@company.com.");
       return;
     }
 
@@ -280,15 +280,15 @@ export function CandidateEmailInvitesPanel({
       );
       const sentCount = result.sent.length;
       const failedCount = result.failed.length;
-      const verb = result.queued ? "Queued" : "Processed";
+      const verb = result.queued ? "Added" : "Sent";
       const deliveryNote = result.queued
-        ? " Email delivery is asynchronous — check the candidate inbox (and spam) shortly."
+        ? " They can take a few minutes to arrive. Ask candidates to check their spam folder."
         : "";
       if (sentCount === 0) {
         setInviteError(
           failedCount > 0
             ? result.failed.join(" · ")
-            : "Candidate invites could not be queued."
+            : "We couldn't send the invites."
         );
         return;
       }
@@ -301,7 +301,7 @@ export function CandidateEmailInvitesPanel({
       await onInvitesSent?.();
     } catch (error) {
       setInviteError(
-        error instanceof Error ? error.message : "Candidate invites could not be sent."
+        error instanceof Error ? error.message : "We couldn't send the invites."
       );
     } finally {
       setIsSendingInvites(false);
@@ -329,12 +329,12 @@ export function CandidateEmailInvitesPanel({
         delete resendUnlockTimeoutsRef.current[invite.id];
       }, RESEND_BUTTON_LOCK_MS);
       setInviteFeedback(
-        `Invite re-queued for ${invite.email}. Delivery is asynchronous while SMTP is operator-gated.`
+        `We're sending ${invite.email} another invite. It can take a few minutes to arrive.`
       );
       await onInvitesSent?.();
     } catch (error) {
       setInviteError(
-        error instanceof Error ? error.message : "Candidate invite could not be resent."
+        error instanceof Error ? error.message : "We couldn't resend the invite."
       );
     } finally {
       setResendingInviteId(null);
@@ -356,12 +356,12 @@ export function CandidateEmailInvitesPanel({
       };
       setOfflineMaterial(prepared);
       setInviteFeedback(
-        `Prepared ${offlineCount} printable slip${offlineCount === 1 ? "" : "s"} with this session's access code.`
+        `${offlineCount} slip${offlineCount === 1 ? " is" : "s are"} ready to print.`
       );
     } catch (error) {
       setOfflineMaterial(null);
       setInviteError(
-        error instanceof Error ? error.message : "Offline slips could not be prepared."
+        error instanceof Error ? error.message : "We couldn't make the slips."
       );
     } finally {
       setIsPreparingOffline(false);
@@ -387,7 +387,7 @@ export function CandidateEmailInvitesPanel({
             )}
           >
             <Mail className="h-3.5 w-3.5" />
-            Email Invites
+            Email invites
           </button>
           <button
             type="button"
@@ -404,7 +404,7 @@ export function CandidateEmailInvitesPanel({
             )}
           >
             <FileText className="h-3.5 w-3.5" />
-            Offline Code Sheets
+            Printed slips
           </button>
         </div>
       ) : null}
@@ -417,12 +417,12 @@ export function CandidateEmailInvitesPanel({
               Candidate email invites
             </h3>
             <p className="text-xs text-muted-foreground">
-              Invite candidates directly to this session ({deliveryMode.toLowerCase()} delivery).
+              Email candidates an invite to this {deliveryMode.toLowerCase()} session.
               {remainingSeats > 0
-                ? ` ${remainingSeats} seat${remainingSeats === 1 ? "" : "s"} remaining.`
-                : " Session is full."}
+                ? ` There ${remainingSeats === 1 ? "is 1 place" : `are ${remainingSeats} places`} left.`
+                : "This session is full."}
               {deliveryMode === "Remote"
-                ? " Share the session access code above for candidates without an invite email."
+                ? "Give the access code above to anyone who doesn't have an invite email."
                 : null}
             </p>
             {disabledReason ? (
@@ -472,7 +472,7 @@ export function CandidateEmailInvitesPanel({
           </div>
 
           {inviteEmails.length > 0 ? (
-            <ul className="flex flex-wrap gap-2" aria-label="Queued invite emails">
+            <ul className="flex flex-wrap gap-2" aria-label="Emails to invite">
               {inviteEmails.map((email) => (
                 <li key={email}>
                   <Badge
@@ -484,7 +484,7 @@ export function CandidateEmailInvitesPanel({
                       type="button"
                       onClick={() => removeQueuedInvite(email)}
                       className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
-                      aria-label={`Remove ${email} from invite queue`}
+                      aria-label={`Remove ${email} from the list`}
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                       Remove
@@ -495,7 +495,7 @@ export function CandidateEmailInvitesPanel({
             </ul>
           ) : (
             <p className="text-xs italic text-muted-foreground">
-              Paste multiple emails separated by commas or new lines, then Add.
+              To add several, separate them with commas or new lines.
             </p>
           )}
 
@@ -526,12 +526,11 @@ export function CandidateEmailInvitesPanel({
           <div className="space-y-1">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <FileText className="h-4 w-4 text-primary" />
-              Offline Access Slips
+              Printed access slips
             </h3>
             <p className="text-xs text-muted-foreground">
-              Print handout slips with this session's shared access code and /join link.
-              Every slip uses the same code — candidates enter it on /join (ideal for
-              in-person rooms without email invites).
+              Print slips to hand out in the room. Each one has the join link and this
+              session&apos;s access code, which is the same for everyone.
             </p>
           </div>
 
@@ -565,7 +564,7 @@ export function CandidateEmailInvitesPanel({
               ) : (
                 <Plus className="mr-1.5 h-4 w-4" />
               )}
-              {isPreparingOffline ? "Preparing…" : "Prepare slips"}
+              {isPreparingOffline ? "Making…" : "Make slips"}
             </Button>
           </div>
 
@@ -599,8 +598,8 @@ export function CandidateEmailInvitesPanel({
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                All copies share one session code. Capacity is enforced when candidates
-                claim the code on /join — printing N slips does not reserve N seats.
+                Every slip has the same access code. Printing a slip doesn&apos;t save a place.
+                Candidates take a place when they enter the code.
               </p>
             </div>
           ) : null}

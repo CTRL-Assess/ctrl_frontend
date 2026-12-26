@@ -4,7 +4,7 @@ import { passToBackend } from "@/lib/interviews/bff";
 const handler = passToBackend<{ campaignId: string }>({
   role: "hiring_manager",
   path: ({ campaignId }) => ["campaigns", campaignId, "interview-questions"],
-  failure: "The interview questions could not be loaded",
+  failure: "We couldn't load the interview questions",
 });
 
 export { handler as GET, handler as PUT };

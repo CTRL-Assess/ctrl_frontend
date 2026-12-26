@@ -93,11 +93,11 @@ export function PortalEqualityNudge() {
       role="status"
     >
       <p className="text-sm leading-relaxed">
-        Optional equality monitoring helps us check fairness. You can complete it
-        now or skip — skipping does not count as survey completion.
+        Equality monitoring helps us check that we&apos;re being fair. It&apos;s optional. You can
+        answer now, or skip it and come back later.
       </p>
       <Button asChild size="sm" variant="outline" className="shrink-0 border-warning/50">
-        <Link href="/auth/equality-monitoring?optional=true">Complete survey</Link>
+        <Link href="/auth/equality-monitoring?optional=true">Answer now</Link>
       </Button>
     </div>
   );

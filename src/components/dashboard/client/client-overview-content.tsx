@@ -90,18 +90,18 @@ export function ClientOverviewContent() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(body.error ?? "Checkout could not be opened");
+        throw new Error(body.error ?? "We couldn't open the payment page");
       }
       if (body.data?.fulfilled || body.data?.billingStatus === "paid") {
         window.location.href = "/client-dashboard/billing/";
         return;
       }
       if (!body.data?.checkoutUrl) {
-        throw new Error("Checkout link is unavailable. Contact CTRL support if this persists.");
+        throw new Error("We couldn't find the payment page. Contact CTRL Support if this keeps happening.");
       }
       window.location.href = body.data.checkoutUrl as string;
     } catch (err) {
-      setPayError(err instanceof Error ? err.message : "Checkout could not be opened");
+      setPayError(err instanceof Error ? err.message : "We couldn't open the payment page");
     } finally {
       setPayingRequestId(null);
       setPendingPayment(null);
@@ -122,11 +122,11 @@ export function ClientOverviewContent() {
             <ClientErrorBanner tone="warning">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p>
-                  Your contract is ready — payment is required to activate it
+                  Your contract is ready. Pay to activate it
                   {activationInvoice.amountDuePence
                     ? ` (${formatMoney(activationInvoice.amountDuePence, activationInvoice.currency ?? "gbp")})`
                     : ""}
-                  . Pay now to start your one-year term and unlock the platform.
+                  . Your one-year term starts when you pay, and the platform opens.
                 </p>
                 <Button
                   size="sm"
@@ -153,7 +153,7 @@ export function ClientOverviewContent() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p>
                   {entitlements?.lockState?.userMessage ??
-                    "Your organisation contract is inactive or payment is pending. Complete billing to restore full access."}
+                    "Your contract isn't active, or a payment is due. Go to Billing to get full access again."}
                   {canPay ? null : " Someone with Billing access needs to do this."}
                 </p>
                 {canPay ? (

@@ -36,7 +36,7 @@ export async function POST(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         {
           status: 429,
           headers: {
@@ -92,6 +92,6 @@ export async function POST(
       },
     });
   } catch (error) {
-    return handleBffRouteError(error, "Decision could not be recorded");
+    return handleBffRouteError(error, "We couldn't save your decision");
   }
 }

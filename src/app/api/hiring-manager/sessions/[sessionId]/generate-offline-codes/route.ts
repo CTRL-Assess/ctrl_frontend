@@ -19,11 +19,11 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          "Offline candidate codes have been retired. Invite named candidates or use the session access code.",
+          "We've stopped using offline codes. Invite candidates by email or use the session access code.",
       },
       { status: 410 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Offline codes could not be generated");
+    return handleBffRouteError(error, "We couldn't create the offline codes");
   }
 }

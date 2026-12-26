@@ -28,7 +28,7 @@ export async function GET(
     });
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         {
           status: 429,
           headers: { "retry-after": String(limiter.retryAfterSeconds) },
@@ -46,6 +46,6 @@ export async function GET(
       },
     });
   } catch (error) {
-    return handleBffRouteError(error, "Session join material could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the join details");
   }
 }

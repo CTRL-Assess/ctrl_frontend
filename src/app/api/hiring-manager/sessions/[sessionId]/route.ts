@@ -29,7 +29,7 @@ export async function DELETE(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         {
           status: 429,
           headers: {
@@ -57,11 +57,11 @@ export async function DELETE(
       return NextResponse.json({ data: { deleted: true } });
     } catch (error) {
       return NextResponse.json(
-        { error: error instanceof Error ? error.message : "Session could not be deleted" },
+        { error: error instanceof Error ? error.message : "We couldn't delete the session" },
         { status: 400 }
       );
     }
   } catch (error) {
-    return handleBffRouteError(error, "Session could not be deleted");
+    return handleBffRouteError(error, "We couldn't delete the session");
   }
 }

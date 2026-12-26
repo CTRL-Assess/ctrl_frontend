@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   }
   const displayName = parseDisplayName(body?.displayName);
   if (!displayName) {
-    return NextResponse.json({ error: "A valid display name is required" }, { status: 400 });
+    return NextResponse.json({ error: "Enter your name" }, { status: 400 });
   }
 
   try {
@@ -52,6 +52,6 @@ export async function POST(request: Request) {
     await attachFirebaseSessionProjection(response, userContext);
     return response;
   } catch (error) {
-    return handleBffRouteError(error, "Administrator bootstrap failed");
+    return handleBffRouteError(error, "We couldn't set up the administrator");
   }
 }

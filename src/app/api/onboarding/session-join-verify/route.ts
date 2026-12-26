@@ -11,9 +11,9 @@ import { rejectCrossOriginRequest } from "@/lib/security/origin-guard";
 
 const MAX_BODY_BYTES = 12_000;
 const GENERIC_ERROR =
-  "We couldn't confirm your account. Check the session code and try again.";
+  "We couldn't confirm your account. Check the access code and try again.";
 const INACTIVE_CODE_ERROR =
-  "This session code isn't valid or has expired. Ask your hiring team for the current code.";
+  "This access code isn't valid or has expired. Ask your hiring team for the current one.";
 
 /**
  * Confirms a signed-in candidate's email for a session-code join. The session

@@ -54,7 +54,7 @@ function requireCurrentFirebaseUser(): User {
   const user = getFirebaseBrowserAuth().currentUser;
   if (!user) {
     throw new Error(
-      "Confirm your password below to manage your authenticator.",
+      "Confirm your password below to change your authenticator.",
     );
   }
   return user;
@@ -116,7 +116,7 @@ export async function unlockAuthenticatorManagement(input: {
       );
       if (!totpHint) {
         throw new AuthenticatorUnlockError(
-          "Authenticator challenge is unavailable for this account.",
+          "You can't use an authenticator code with this account.",
           "generic",
         );
       }
@@ -133,14 +133,14 @@ export async function unlockAuthenticatorManagement(input: {
         error.code === "auth/invalid-email")
     ) {
       throw new AuthenticatorUnlockError(
-        "Email or password is incorrect.",
+        "That email or password isn't right.",
         "invalid_credentials",
       );
     } else {
       throw error instanceof Error
         ? error
         : new AuthenticatorUnlockError(
-            "Could not confirm your identity. Try again.",
+            "We couldn't confirm it's you. Try again.",
             "generic",
           );
     }
@@ -155,7 +155,7 @@ export async function beginFirebaseTotpEnrollment(input?: {
 }): Promise<FirebaseTotpEnrollment> {
   const user = requireCurrentFirebaseUser();
   if (currentTotpFactor(user)) {
-    throw new Error("An authenticator is already enrolled");
+    throw new Error("This account already has an authenticator");
   }
   const session = await multiFactor(user).getSession();
   pendingTotpSecret = await TotpMultiFactorGenerator.generateSecret(session);
@@ -176,7 +176,7 @@ export async function completeFirebaseTotpEnrollment(
   const user = requireCurrentFirebaseUser();
   const secret = pendingTotpSecret;
   if (!secret) {
-    throw new Error("Authenticator setup has expired. Start again.");
+    throw new Error("Setup took too long. Start again.");
   }
   const assertion = TotpMultiFactorGenerator.assertionForEnrollment(
     secret,
@@ -199,7 +199,7 @@ export async function updateFirebaseAccountPassword(
 ): Promise<void> {
   const password = newPassword.trim();
   if (password.length < 8) {
-    throw new Error("Use a password with at least 8 characters");
+    throw new Error("Use at least 8 characters");
   }
   await updatePassword(requireCurrentFirebaseUser(), password);
 }

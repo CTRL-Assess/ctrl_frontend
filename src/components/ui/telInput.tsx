@@ -23,11 +23,11 @@ const IntlTelInput = dynamic(() => import("intl-tel-input/reactWithUtils"), {
 
 // Error messages mapping
 const errorMap = [
-  "Invalid number",
-  "Invalid country code", 
+  "That number isn't valid",
+  "That country code isn't valid", 
   "Too short",
   "Too long",
-  "Invalid number",
+  "That number isn't valid",
 ];
 
 export interface TelInputProps {
@@ -200,7 +200,7 @@ const TelInput = forwardRef<TelInputRef, TelInputProps>(({
         </div>
         {required && !number && (
           <p className="text-sm text-muted-foreground">
-            This field is required
+            Fill this in
           </p>
         )}
       </div>
@@ -274,7 +274,7 @@ const TelInput = forwardRef<TelInputRef, TelInputProps>(({
       {/* Required indicator */}
       {required && !number && (
         <p className="text-sm text-muted-foreground">
-          This field is required
+          Fill this in
         </p>
       )}
     </div>

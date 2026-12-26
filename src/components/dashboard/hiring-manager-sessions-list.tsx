@@ -211,41 +211,41 @@ export function HiringManagerSessionsList() {
     const candidateLimit = Number.parseInt(draft.candidateLimit, 10);
 
     if (!draft.campaignDocumentId) {
-      setCreateError("Select a campaign first.");
+      setCreateError("Choose a campaign first.");
       return;
     }
     if (!draft.name.trim()) {
-      setCreateError("Session name is required.");
+      setCreateError("Name the session.");
       return;
     }
     if (!Number.isInteger(candidateLimit) || candidateLimit < 1) {
-      setCreateError("Candidate limit must be at least 1.");
+      setCreateError("Allow at least 1 candidate.");
       return;
     }
 
     if (locationType === "In-person" && !draft.location.trim()) {
-      setCreateError("Physical location is required for In-person sessions.");
+      setCreateError("Add a location for an in-person session.");
       return;
     }
 
     if (!draftDate) {
-      setDateError("Start date is required");
+      setDateError("Choose a start date");
       return;
     }
     if (!draftTime) {
-      setTimeError("Start time is required");
+      setTimeError("Choose a start time");
       return;
     }
 
     const combinedDateTime = new Date(`${draftDate}T${draftTime}`);
     if (combinedDateTime.getTime() < Date.now()) {
-      setDateError("Start date cannot be in the past");
+      setDateError("Choose a start date in the future");
       return;
     }
 
     setIsCreating(true);
     try {
-      const finalLocation = draft.location.trim() || (locationType === "Remote" ? "Remote Session" : "In-Person");
+      const finalLocation = draft.location.trim() || (locationType === "Remote" ? "Remote session" : "In-person");
 
       const created = await HiringManagerPortalClientService.createSession({
         campaignDocumentId: draft.campaignDocumentId,
@@ -259,7 +259,7 @@ export function HiringManagerSessionsList() {
 
       if (created) {
         setCreatedSession(created);
-        setCreatedMessage(`Session created successfully. Code: ${created.accessValue}`);
+        setCreatedMessage(`Session created. Access code: ${created.accessValue}`);
       } else {
         setCreatedMessage("Session created.");
       }
@@ -279,7 +279,7 @@ export function HiringManagerSessionsList() {
       setCreateError(
         createSessionError instanceof Error
           ? createSessionError.message
-          : "Session could not be created."
+          : "We couldn't create the session."
       );
     } finally {
       setIsCreating(false);
@@ -288,7 +288,7 @@ export function HiringManagerSessionsList() {
 
   const deleteSession = async (sessionId: string, sessionName: string) => {
     const confirmed = window.confirm(
-      `Delete "${sessionName}"? This cannot be undone. Only empty sessions can be deleted.`
+      `Delete "${sessionName}"? You can't undo this. You can only delete a session that nobody has joined.`
     );
     if (!confirmed) return;
 
@@ -301,7 +301,7 @@ export function HiringManagerSessionsList() {
       setCreateError(
         deleteError instanceof Error
           ? deleteError.message
-          : "Session could not be deleted."
+          : "We couldn't delete the session."
       );
     } finally {
       setDeletingSessionId(null);
@@ -361,7 +361,7 @@ export function HiringManagerSessionsList() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-foreground">Active Sessions</h2>
+            <h2 className="text-lg font-bold text-foreground">Sessions</h2>
             <Badge variant="secondary" className="rounded-full border-none bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
               {sessions.length}
             </Badge>
@@ -409,13 +409,13 @@ export function HiringManagerSessionsList() {
                 <KeyRound className="h-4 w-4" />
               </div>
               <SheetTitle className="text-left text-base font-bold text-foreground">
-                {createdSession ? "Session Created" : "Create Assessment Session"}
+                {createdSession ? "Session created" : "Create a session"}
               </SheetTitle>
             </div>
             <SheetDescription className="mt-1.5 text-left text-xs leading-relaxed text-muted-foreground">
               {createdSession
-                ? "Your new assessment session is active. Candidates can now join using the code below."
-                : "Generate a unique access code for a campaign session. Multiple candidates can join the same session up to the limit you set."}
+                ? "Your session is ready. Candidates can join with this code."
+                : "Get an access code for a session. Candidates all use the same code, up to the limit you set."}
             </SheetDescription>
           </SheetHeader>
 
@@ -428,19 +428,20 @@ export function HiringManagerSessionsList() {
                 </div>
                 <h3 className="text-sm font-bold text-foreground">{getHmSessionDisplayName(createdSession)}</h3>
                 <p className="mt-1 max-w-[240px] text-[11px] text-muted-foreground">
-                  Share the access code below so candidates can join this session.
+                  Give candidates this access code so they can join.
                 </p>
               </div>
 
               <div className={cn(portalPanelNestedClass, "p-[18px] text-center")}>
                 <p className={portalLabelClass}>
-                  Access Code
+                  Access code
                 </p>
                 <p className="mt-2 break-all rounded-lg border border-border/60 bg-muted/30 px-4 py-2.5 font-mono text-2xl font-bold tracking-widest text-foreground">
                   {createdSession.accessValue}
                 </p>
                 <p className="mt-2 text-[11px] text-muted-foreground">
-                  Candidates can enter this code on /join if they did not receive an invite email. You can reveal it again later from the session list.
+                  Candidates can enter this on /join if they didn&apos;t get an invite email. You
+                  can see it again in the session list.
                 </p>
 
                 <div className="mt-4 grid gap-2">
@@ -457,7 +458,7 @@ export function HiringManagerSessionsList() {
                     {copiedSessionId === `${createdSession.id}:code` ? (
                       <>
                         <Check className="mr-1.5 h-3.5 w-3.5 animate-in zoom-in-50 duration-200" />
-                        <span>Copied!</span>
+                        <span>Copied</span>
                       </>
                     ) : (
                       <>
@@ -482,7 +483,7 @@ export function HiringManagerSessionsList() {
                           setCopiedSessionId(`${createdSession.id}:join`);
                           setTimeout(() => setCopiedSessionId(null), 2000);
                         } catch {
-                          setCreateError("Join link could not be copied");
+                          setCreateError("We couldn't copy the join link");
                         }
                       })();
                     }}
@@ -496,7 +497,7 @@ export function HiringManagerSessionsList() {
                     ) : (
                       <>
                         <Copy className="mr-1.5 h-3.5 w-3.5" />
-                        Copy invite / join link
+                        Copy join link
                       </>
                     )}
                   </Button>
@@ -505,16 +506,16 @@ export function HiringManagerSessionsList() {
 
               <div className={cn(portalPanelNestedClass, "space-y-2.5 p-4 text-xs")}>
                 <div className="flex justify-between border-b border-border/60 py-1">
-                  <span className="font-medium text-muted-foreground">Session Name</span>
+                  <span className="font-medium text-muted-foreground">Session name</span>
                   <span className="max-w-[200px] truncate font-bold text-foreground">{createdSession.campaign}</span>
                 </div>
                 <div className="flex justify-between border-b border-border/60 py-1">
-                  <span className="font-medium text-muted-foreground">Candidate Limit</span>
+                  <span className="font-medium text-muted-foreground">Number of candidates</span>
                   <span className="font-bold text-foreground">{createdSession.candidateLimit}</span>
                 </div>
                 {createdSession.date && (
                   <div className="flex justify-between border-b border-border/60 py-1">
-                    <span className="font-medium text-muted-foreground">Starts At</span>
+                    <span className="font-medium text-muted-foreground">Starts</span>
                     <span className="font-bold text-foreground">{createdSession.date}</span>
                   </div>
                 )}
@@ -552,7 +553,7 @@ export function HiringManagerSessionsList() {
                     disabled={campaigns.length === 0}
                   >
                     <SelectTrigger className={cn(portalInputClass, "h-10 text-foreground")}>
-	                      <SelectValue placeholder={campaigns.length === 0 ? "No approved campaigns available" : "Select a campaign…"} />
+	                      <SelectValue placeholder={campaigns.length === 0 ? "No live campaigns" : "Choose a campaign…"} />
                     </SelectTrigger>
                     <SelectContent>
                       {campaigns.map((campaign) => (
@@ -571,7 +572,7 @@ export function HiringManagerSessionsList() {
                       <div>
                         <div className="flex items-center gap-1">
                           <Sparkles className="h-3 w-3 text-primary" />
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Campaign Preview</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Campaign</span>
                         </div>
                         <h4 className="mt-1 text-sm font-bold leading-tight text-foreground">{selectedCampaign.name}</h4>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">{selectedCampaign.role}</p>
@@ -606,7 +607,7 @@ export function HiringManagerSessionsList() {
                 {/* Session Name */}
                 <div className="space-y-2">
                   <Label htmlFor="sessionName" className={portalLabelClass}>
-                    Session Name
+                    Session name
                   </Label>
                   <Input
                     id="sessionName"
@@ -623,7 +624,7 @@ export function HiringManagerSessionsList() {
                 <div className="space-y-2.5">
                   <Label className={cn(portalLabelClass, "flex items-center gap-1.5")}>
                     <Users className="h-4 w-4 text-primary" />
-                    Candidate Limit
+                    Number of candidates
                   </Label>
                   <div className="flex items-center gap-3">
                     <Button
@@ -672,7 +673,7 @@ export function HiringManagerSessionsList() {
                 <div className="space-y-2">
                   <Label className={cn(portalLabelClass, "flex items-center gap-1.5")}>
                     <CalendarClock className="h-4 w-4 text-primary" />
-                    Start Date & Time
+                    Start date and time
                   </Label>
                   <OptionalDateTimeFields
                     dateId="sessionDate"
@@ -697,7 +698,7 @@ export function HiringManagerSessionsList() {
                 {selectedCampaign?.deliveryMode === "Hybrid" && (
                   <div className="space-y-2">
                     <Label className={portalLabelClass}>
-                      Session Delivery Mode
+                      Delivery
                     </Label>
                     <div className={cn(portalInputClass, "flex rounded-lg p-1")}>
                       <button
@@ -722,7 +723,7 @@ export function HiringManagerSessionsList() {
                             : "text-muted-foreground hover:text-foreground"
                         )}
                       >
-                        In-Person
+                        In-person
                       </button>
                     </div>
                   </div>
@@ -732,7 +733,7 @@ export function HiringManagerSessionsList() {
                 <div className="space-y-2">
                   <Label htmlFor="sessionLocation" className={cn(portalLabelClass, "flex items-center gap-1.5")}>
                     <MapPin className="h-4 w-4 text-primary" />
-                    {locationType === "Remote" ? "Session Video Link (Zoom, Teams)" : "Physical Location / Room"}
+                    {locationType === "Remote" ? "Video link (Zoom or Teams)" : "Location or room"}
                   </Label>
                   <Input
                     id="sessionLocation"
@@ -742,14 +743,14 @@ export function HiringManagerSessionsList() {
                     }
                     placeholder={
                       locationType === "Remote"
-                        ? "e.g. https://zoom.us/j/... (Optional)"
-                        : "e.g. Room 4B, London HQ (Required)"
+                        ? "e.g. https://zoom.us/j/... (optional)"
+                        : "e.g. Room 4B, London office"
                     }
                     className={cn(portalInputClass, "h-10 text-foreground placeholder:text-muted-foreground")}
                   />
                   {locationType === "Remote" && (
                     <p className="text-[10px] text-muted-foreground">
-                      If left blank, this will default to "Remote Session".
+                      If you leave this blank, we&apos;ll call it &quot;Remote session&quot;.
                     </p>
                   )}
                 </div>
@@ -759,8 +760,8 @@ export function HiringManagerSessionsList() {
                   <div className="space-y-2">
                     <Label htmlFor="sessionAddress" className={cn(portalLabelClass, "flex items-center gap-1.5")}>
                       <Building className="h-4 w-4 text-primary" />
-                      Session Address
-                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal normal-case tracking-normal text-muted-foreground">Optional for now</span>
+                      Address
+                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal normal-case tracking-normal text-muted-foreground">Optional</span>
                     </Label>
                     <Input
                       id="sessionAddress"
@@ -797,7 +798,7 @@ export function HiringManagerSessionsList() {
                     disabled={isCreating || campaigns.length === 0}
                     className={cn(portalPrimaryButtonClass, "h-10 flex-1 disabled:cursor-not-allowed disabled:opacity-50")}
                   >
-	                    {isCreating ? "Creating…" : "Create Session"}
+	                    {isCreating ? "Creating…" : "Create session"}
                   </Button>
                 </div>
               </div>
@@ -854,8 +855,8 @@ export function HiringManagerSessionsList() {
         {filteredSessions.length === 0 ? (
           <PortalEmptyState
             icon={Inbox}
-            title="No sessions in this view"
-            description="Switch tabs or create a session when the campaign is approved."
+            title="No sessions here"
+            description="Try another tab, or create a session once a campaign is live."
           />
         ) : (
           filteredSessions.map((session) => (

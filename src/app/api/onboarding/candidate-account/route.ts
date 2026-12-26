@@ -15,7 +15,7 @@ import { getPasswordPolicyIssue } from "@/lib/security/password-policy";
 
 const MAX_BODY_BYTES = 5_000;
 const GENERIC_ACTIVATION_ERROR =
-  "Account could not be activated. Check the invitation link and try again.";
+  "We couldn't activate your account. Check the invitation link and try again.";
 
 export async function POST(request: Request) {
   const forbidden = rejectCrossOriginRequest(request);

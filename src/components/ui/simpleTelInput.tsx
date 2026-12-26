@@ -71,7 +71,7 @@ const SimpleTelInput = forwardRef<SimpleTelInputRef, SimpleTelInputProps>(({
       
       {required && !inputValue && (
         <p className="text-sm text-muted-foreground">
-          This field is required
+          Fill this in
         </p>
       )}
     </div>

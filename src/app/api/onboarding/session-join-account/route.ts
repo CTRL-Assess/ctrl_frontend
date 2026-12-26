@@ -16,9 +16,9 @@ import { getPasswordPolicyIssue } from "@/lib/security/password-policy";
 
 const MAX_BODY_BYTES = 5_000;
 const GENERIC_JOIN_ERROR =
-  "Your account could not be created. Check the session code and try again.";
+  "We couldn't create your account. Check the access code and try again.";
 const INACTIVE_CODE_ERROR =
-  "This session code isn't valid or has expired. Ask your hiring team for the current code.";
+  "This access code isn't valid or has expired. Ask your hiring team for the current one.";
 
 /**
  * Creates the candidate's Firebase account for a session-code join. Public

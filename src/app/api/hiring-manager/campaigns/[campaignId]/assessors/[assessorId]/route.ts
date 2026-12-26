@@ -19,6 +19,6 @@ export async function DELETE(
       data: await recruitment.removeCampaignAssessor(campaignId, assessorId),
     });
   } catch (error) {
-    return handleBffRouteError(error, "They could not be removed");
+    return handleBffRouteError(error, "We couldn't remove them");
   }
 }

@@ -32,12 +32,12 @@ export function PlatformCatalogueSyncPanel() {
       } | null;
 
       if (!response.ok) {
-        throw new Error(body?.error ?? "Platform catalogue sync failed");
+        throw new Error(body?.error ?? "We couldn't update the catalogue");
       }
 
       setResult(body?.data ?? null);
     } catch (syncError) {
-      setError(syncError instanceof Error ? syncError.message : "Platform catalogue sync failed");
+      setError(syncError instanceof Error ? syncError.message : "We couldn't update the catalogue");
     } finally {
       setLoading(false);
     }
@@ -46,8 +46,8 @@ export function PlatformCatalogueSyncPanel() {
   return (
     <div className="space-y-4 rounded-xl border border-border/60 bg-card p-5">
       <AdminPageHeader
-        title="Platform catalogue sync"
-        description="Re-seed assessment catalogue and content banks from repo JSON. Clears portal catalogue caches on success."
+        title="Update the assessment catalogue"
+        description="Reload the assessments and their content from the code. This also clears the saved copies in each portal."
         action={
           <Button onClick={() => void runSync()} disabled={loading} size="sm">
             {loading ? (
@@ -55,7 +55,7 @@ export function PlatformCatalogueSyncPanel() {
             ) : (
               <Database className="mr-2 h-4 w-4" />
             )}
-            Sync from repo
+            Update from the code
           </Button>
         }
       />
@@ -66,9 +66,9 @@ export function PlatformCatalogueSyncPanel() {
 
       {result ? (
         <div className="rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-sm text-foreground">
-          <p className="font-medium">Catalogue synced successfully</p>
+          <p className="font-medium">Catalogue updated</p>
           {typeof result.synced === "number" ? (
-            <p className="mt-1 text-muted-foreground">{result.synced} catalogue rows updated.</p>
+            <p className="mt-1 text-muted-foreground">{result.synced} rows updated.</p>
           ) : null}
           {result.message ? (
             <p className="mt-1 text-muted-foreground">{result.message}</p>

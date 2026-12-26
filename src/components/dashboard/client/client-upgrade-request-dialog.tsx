@@ -32,13 +32,13 @@ const REQUEST_COPY: Record<
   { title: string; description: string; icon: typeof Users }
 > = {
   seat_increase: {
-    title: "Increase hiring manager seats",
-    description: "Request additional reusable hiring manager seats on your contract.",
+    title: "Add hiring manager seats",
+    description: "Ask for more hiring manager seats. You can give a seat to someone else later.",
     icon: Users,
   },
   new_assessment: {
-    title: "Add new assessment",
-    description: "Request an add-on assessment beyond the core SJA, TA, PJA, and SCA platform.",
+    title: "Add an assessment",
+    description: "Ask for an assessment that isn't one of the four you already have (SJA, TA, PJA and SCA).",
     icon: BookOpenCheck,
   },
 };
@@ -99,11 +99,11 @@ export function ClientUpgradeRequestDialog({
       if (requestType === "seat_increase") {
         const seats = Number(requestedSeats);
         if (!Number.isInteger(seats) || seats < 1) {
-          setFieldError("Enter a valid seat count.");
+          setFieldError("Enter a number of seats.");
           return;
         }
         if (seats <= (currentSeats ?? 0)) {
-          setFieldError(`Requested seats must be higher than your current ${currentSeats} seats.`);
+          setFieldError(`Enter more than the ${currentSeats} seats you have now.`);
           return;
         }
         await onSubmit({
@@ -115,11 +115,11 @@ export function ClientUpgradeRequestDialog({
 
       if (requestType === "new_assessment") {
         if (requestableAssessments.length === 0) {
-          setFieldError("No add-on assessments are available to request.");
+          setFieldError("There are no extra assessments to ask for.");
           return;
         }
         if (!selectedRequestAssessment) {
-          setFieldError("Choose an assessment to request.");
+          setFieldError("Choose an assessment.");
           return;
         }
         await onSubmit({
@@ -131,7 +131,7 @@ export function ClientUpgradeRequestDialog({
 
       onOpenChange(false);
     } catch (error) {
-      setFieldError(error instanceof Error ? error.message : "Request could not be submitted");
+      setFieldError(error instanceof Error ? error.message : "We couldn't send your request");
     }
   };
 
@@ -157,14 +157,14 @@ export function ClientUpgradeRequestDialog({
             <>
               <div className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-sm">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Current allocation
+                  Seats you have now
                 </p>
                 <p className="mt-1 font-semibold text-foreground">
-                  {currentSeats} contracted seats on your active plan
+                  {currentSeats} seats in your contract
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="requested-seats">Requested total seats</Label>
+                <Label htmlFor="requested-seats">Total seats you want</Label>
                 <Input
                   id="requested-seats"
                   type="number"
@@ -181,16 +181,15 @@ export function ClientUpgradeRequestDialog({
             <>
               <div className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-sm">
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  SJA, TA, PJA, and SCA are already included on every client platform. This request
-                  is for add-on assessments only.
+                  You already have SJA, TA, PJA and SCA. Use this to ask for an extra assessment.
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label>Add-on assessment</Label>
+                <Label>Extra assessment</Label>
                 <Select value={assessmentSlug} onValueChange={setAssessmentSlug}>
                   <SelectTrigger className="rounded-xl">
-                    <SelectValue placeholder="Select assessment" />
+                    <SelectValue placeholder="Choose an assessment" />
                   </SelectTrigger>
                   <SelectContent>
                     {requestableAssessments.map((assessment) => (
@@ -211,8 +210,7 @@ export function ClientUpgradeRequestDialog({
 
           {requestType === "new_assessment" && requestableAssessments.length === 0 ? (
             <p className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-              All available add-on assessments are already on your account, or none are listed in
-              the catalogue yet.
+              There are no extra assessments to add. You may already have them all.
             </p>
           ) : null}
 
@@ -233,12 +231,12 @@ export function ClientUpgradeRequestDialog({
             {submitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-                Submitting request…
+                Sending…
               </>
             ) : (
               <>
                 <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                Submit upgrade request
+                Send request
               </>
             )}
           </Button>

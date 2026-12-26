@@ -79,7 +79,7 @@ async function signIn(context: BrowserContext, baseURL: string, setup: Setup) {
       },
     };
     if (path === "/client/access" && setup.accessFails?.()) {
-      return route.fulfill({ status: 503, json: { error: "Your access could not be loaded" } });
+      return route.fulfill({ status: 503, json: { error: "We couldn't load your access" } });
     }
     return route.fulfill({ json: answers[path] ?? { data: [] } });
   });
@@ -146,7 +146,7 @@ test("access that can't be loaded can be tried again", async ({ context, page, b
   let fails = true;
   await signIn(context, baseURL!, { areas: ["team"], accessFails: () => fails });
   await page.goto("/client-dashboard/team");
-  await expect(page.getByText("Your access could not be loaded")).toBeVisible();
+  await expect(page.getByText("We couldn't load your access")).toBeVisible();
   fails = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Team" })).toBeVisible();

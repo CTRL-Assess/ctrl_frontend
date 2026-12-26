@@ -10,6 +10,6 @@ export async function GET() {
     const tickets = await support.listMine();
     return NextResponse.json({ data: tickets });
   } catch (error) {
-    return handleBffRouteError(error, "Tickets could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the tickets");
   }
 }

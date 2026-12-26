@@ -20,18 +20,18 @@ function validatePayload(body: unknown):
   const seatCount = Number(value.contract?.seatCount);
   const tier = value.contract?.tier ?? "professional";
 
-  if (!value.name?.trim()) return { valid: false, error: "Client name is required" };
+  if (!value.name?.trim()) return { valid: false, error: "Enter the client's name" };
   if (
     value.primaryContactEmail &&
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.primaryContactEmail)
   ) {
-    return { valid: false, error: "Primary contact email is invalid" };
+    return { valid: false, error: "Enter a valid email address for the primary contact" };
   }
   if (!["essential", "professional", "founder"].includes(tier)) {
-    return { valid: false, error: "Contract tier is invalid" };
+    return { valid: false, error: "Choose a contract type" };
   }
   if (!Number.isInteger(seatCount) || seatCount < 1) {
-    return { valid: false, error: "Hiring manager seats must be at least 1" };
+    return { valid: false, error: "Add at least 1 hiring manager seat" };
   }
 
   return {
@@ -111,6 +111,6 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Client could not be created");
+    return handleBffRouteError(error, "We couldn't create the client");
   }
 }

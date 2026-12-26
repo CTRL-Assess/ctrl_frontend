@@ -16,6 +16,6 @@ export async function GET() {
     };
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Your access could not be loaded");
+    return handleBffRouteError(error, "We couldn't load your access");
   }
 }

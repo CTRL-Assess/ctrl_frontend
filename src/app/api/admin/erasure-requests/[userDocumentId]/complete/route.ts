@@ -31,6 +31,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Erasure could not be completed");
+    return handleBffRouteError(error, "We couldn't complete the deletion");
   }
 }

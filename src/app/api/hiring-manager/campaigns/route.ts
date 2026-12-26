@@ -24,23 +24,23 @@ function validateCreatePayload(
   }
 
   const data = body as Partial<HiringManagerCampaignCreateInput>;
-  if (!data.name?.trim()) return { valid: false, error: "Campaign name is required" };
-  if (!data.jobRole?.trim()) return { valid: false, error: "Role title is required" };
-  if (!data.startDate) return { valid: false, error: "Start date is required" };
+  if (!data.name?.trim()) return { valid: false, error: "Enter a campaign name" };
+  if (!data.jobRole?.trim()) return { valid: false, error: "Enter a role title" };
+  if (!data.startDate) return { valid: false, error: "Choose a start date" };
   // End date is optional. When one is given it must be a real date after the
   // start; otherwise the campaign runs until it is closed manually.
   if (data.endDate) {
     const start = new Date(data.startDate).getTime();
     const end = new Date(data.endDate).getTime();
     if (Number.isNaN(end)) {
-      return { valid: false, error: "End date is not a valid date" };
+      return { valid: false, error: "Enter a valid end date" };
     }
     if (!Number.isNaN(start) && end <= start) {
-      return { valid: false, error: "End date must be after the start date" };
+      return { valid: false, error: "The end date must be after the start date" };
     }
   }
   if (!["in_person", "remote", "hybrid"].includes(data.assessmentMode ?? "")) {
-    return { valid: false, error: "Delivery mode is invalid" };
+    return { valid: false, error: "Choose how the campaign is delivered" };
   }
   // ck_campaigns_in_person_location: on-site delivery needs a venue.
   if (
@@ -49,7 +49,7 @@ function validateCreatePayload(
   ) {
     return {
       valid: false,
-      error: "A site or location is required for in-person and hybrid campaigns",
+      error: "Enter a site or location for in-person and hybrid campaigns",
     };
   }
   if (
@@ -57,7 +57,7 @@ function validateCreatePayload(
     !Number.isInteger(data.vacancyCount) ||
     data.vacancyCount < 1
   ) {
-    return { valid: false, error: "Expected candidates must be at least 1" };
+    return { valid: false, error: "Expect at least 1 candidate" };
   }
   if (!Array.isArray(data.assessmentDocumentIds)) {
     return { valid: false, error: "Assessments must be a list" };
@@ -65,7 +65,7 @@ function validateCreatePayload(
   if (data.assessmentDocumentIds.length === 0) {
     // A draft can be saved before its assessments are chosen.
     return data.goLive
-      ? { valid: false, error: "Select at least one assessment" }
+      ? { valid: false, error: "Choose at least one assessment" }
       : { valid: true, data: data as HiringManagerCampaignCreateInput };
   }
   if (
@@ -79,13 +79,13 @@ function validateCreatePayload(
     | undefined;
   const weights = assessmentSettings?.weights;
   if (!weights || typeof weights !== "object" || Array.isArray(weights)) {
-    return { valid: false, error: "Assessment weights are required" };
+    return { valid: false, error: "Give each assessment a weight" };
   }
   const weightValues = Object.values(weights);
   if (weightValues.length !== data.assessmentDocumentIds.length) {
     return {
       valid: false,
-      error: "Each selected assessment must have a weighting",
+      error: "Give every assessment you chose a weight",
     };
   }
   const weightTotal = weightValues.reduce<number>((total, value) => {
@@ -96,7 +96,7 @@ function validateCreatePayload(
     return {
       valid: false,
       error:
-        "Assessment weights must equal 100% overall. Update the weights before creating the campaign.",
+        "The assessment weights must add up to 100%. Change them before you create the campaign.",
     };
   }
 
@@ -115,7 +115,7 @@ async function enforceRateLimit(request: NextRequest, action: "get" | "post") {
   if (limiter.allowed) return null;
 
   return NextResponse.json(
-    { error: "Too many requests. Please retry shortly." },
+    { error: "Too many requests. Try again shortly." },
     {
       status: 429,
       headers: {
@@ -149,7 +149,7 @@ export async function GET(request: NextRequest) {
     const { context, recruitment } =
       await requireFirebaseRecruitmentSession("hiring_manager");
     if (!context.organizationId) {
-      return NextResponse.json({ error: "Organisation membership is required" }, { status: 403 });
+      return NextResponse.json({ error: "You need to belong to an organisation to do this" }, { status: 403 });
     }
 
     const limited = await enforceRateLimit(request, "get");
@@ -162,7 +162,7 @@ export async function GET(request: NextRequest) {
         .map((campaign) => toHiringManagerCampaign(campaign)),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Campaigns could not be loaded");
+    return handleBffRouteError(error, "We couldn't load your campaigns");
   }
 }
 
@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
       await requireFirebaseRecruitmentSession("hiring_manager");
     if (!context.organizationId || !context.seatId) {
       return NextResponse.json(
-        { error: "An active organisation seat is required" },
+        { error: "You need an active seat to do this" },
         { status: 403 },
       );
     }
@@ -299,6 +299,6 @@ export async function POST(request: NextRequest) {
       { status: result.alreadyCreated ? 200 : 201 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Campaign could not be created");
+    return handleBffRouteError(error, "We couldn't create the campaign");
   }
 }

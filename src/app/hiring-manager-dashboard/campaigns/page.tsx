@@ -6,9 +6,9 @@ export default function HiringManagerCampaignsPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <HiringManagerPageHeader
-        eyebrow="Campaign workspace"
+        eyebrow="Hiring manager"
         title="Campaigns"
-        description="Manage campaign setup, delivery mode, candidate completion, and report readiness."
+        description="Set up campaigns, add sessions and see how candidates are getting on."
         icon={<FolderKanban className="h-5 w-5" aria-hidden="true" />}
       />
 

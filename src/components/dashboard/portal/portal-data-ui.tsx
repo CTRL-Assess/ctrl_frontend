@@ -110,11 +110,11 @@ const priorityIcon = {
 } as const;
 
 export function PortalWorkQueue({
-  title = "Decision trail",
+  title = "Activity",
   description,
   items,
   emptyTitle = "Nothing needs attention",
-  emptyDescription = "New decisions and exceptions will appear here.",
+  emptyDescription = "Anything that needs you will show here.",
 }: Readonly<{
   title?: string;
   description: string;

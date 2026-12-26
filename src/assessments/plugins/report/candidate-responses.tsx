@@ -28,26 +28,26 @@ export function CandidateResponses({ assignmentId, result, onResultChanged, evid
     const request = new AbortController(); controller.current = request;
     try {
       const response = await fetch(evidenceUrl(assignmentId, result), {cache: "no-store", signal: request.signal});
-      if (!response.ok) throw new Error("Candidate responses could not be loaded. Please retry.");
+      if (!response.ok) throw new Error("We couldn't load the candidate's answers. Try again.");
       const body = await response.json();
       const evidence = reportEvidenceSchema.parse(body.data);
       if (request.signal.aborted) return;
       const metrics = result.metrics ?? {};
       if (evidence.campaignAssessmentId !== result.campaignAssessmentId || evidence.attemptId !== metrics.attemptId || evidence.resultId !== metrics.resultId || evidence.revision !== metrics.revision || evidence.releaseHash !== metrics.releaseHash || evidence.releaseId !== metrics.releaseId) {
-        onResultChanged(); throw new Error("This result has changed. The report is refreshing; reopen the responses once it has updated.");
+        onResultChanged(); throw new Error("This result has changed and the report is updating. Open the answers again in a moment.");
       }
       setData(evidence);
-    } catch (error) { if (!request.signal.aborted) setError(error instanceof Error ? error.message : "Candidate responses are unavailable."); }
+    } catch (error) { if (!request.signal.aborted) setError(error instanceof Error ? error.message : "The candidate's answers aren't available."); }
     finally { if (!request.signal.aborted) setLoading(false); }
   }
-  return <section className="space-y-4 border-t border-border pt-4" aria-label="Candidate responses">
+  return <section className="space-y-4 border-t border-border pt-4" aria-label="Candidate's answers">
     <Button variant="outline" className="min-h-11" aria-expanded={open} onClick={() => open ? setOpen(false) : data ? setOpen(true) : void load()}>
-      {open ? "Hide candidate responses" : "View candidate responses"}
+      {open ? "Hide the candidate's answers" : "See the candidate's answers"}
     </Button>
     {open && <div className="space-y-5">
-      {loading && <p role="status" className="text-sm text-muted-foreground">Loading candidate responses…</p>}
+      {loading && <p role="status" className="text-sm text-muted-foreground">Loading the candidate&apos;s answers…</p>}
       {error && <div role="alert" className="space-y-2 text-sm"><p>{error}</p><Button variant="outline" onClick={() => void load()}>Retry</Button></div>}
-      {data && data.availability !== "available" && <p className="text-sm text-muted-foreground">{data.availability === "pending" ? "Responses will be available after marking completes." : "Detailed evidence unavailable for this result."}</p>}
+      {data && data.availability !== "available" && <p className="text-sm text-muted-foreground">{data.availability === "pending" ? "You can see the answers once marking has finished." : "This result has no detailed evidence."}</p>}
       {data?.sections.map(section => <section key={section.id} className="space-y-3">
         <h4 className="font-semibold">{section.title}</h4>
         {section.context && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{section.context}</p>}
@@ -56,7 +56,7 @@ export function CandidateResponses({ assignmentId, result, onResultChanged, evid
             <dt className="text-sm font-medium">{row.label}</dt>
             <dd className="min-w-0 space-y-2 text-sm">
               {row.context && <p className="text-muted-foreground">{row.context}</p>}
-              <p className="whitespace-pre-wrap break-words">{row.response || "No response recorded"}</p>
+              <p className="whitespace-pre-wrap break-words">{row.response || "No answer"}</p>
               {row.score !== null && <p className="font-medium tabular-nums">Awarded: {row.score}{row.maximum !== null ? ` / ${row.maximum}` : ""}</p>}
             </dd>
           </div>)}

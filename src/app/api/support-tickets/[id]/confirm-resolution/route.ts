@@ -23,6 +23,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
     return NextResponse.json({ data: ticket });
   } catch (error) {
-    return handleBffRouteError(error, "Resolution confirmation failed");
+    return handleBffRouteError(error, "We couldn't confirm that this is fixed");
   }
 }

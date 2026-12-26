@@ -146,7 +146,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             className
           )}
           disabled={disabled}
-          placeholder="Loading..."
+          placeholder="Loading…"
           {...props}
         />
       )

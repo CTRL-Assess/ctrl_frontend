@@ -44,11 +44,11 @@ export default function InviteAdminPage() {
         const response = await fetch("/api/admin/team/roles", { cache: "no-store" });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(payload.error ?? "Roles could not be loaded");
+          throw new Error(payload.error ?? "We couldn't load the roles");
         }
         setRoles(Array.isArray(payload.data) ? payload.data : []);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Roles could not be loaded");
+        setError(err instanceof Error ? err.message : "We couldn't load the roles");
       } finally {
         setLoadingRoles(false);
       }
@@ -83,7 +83,7 @@ export default function InviteAdminPage() {
     setSuccess(null);
 
     if (!form.isSuperAdmin && form.roleTypes.length === 0) {
-      setError("Select at least one role or enable full super admin access.");
+      setError("Choose at least one role, or turn on full super admin.");
       setSubmitting(false);
       return;
     }
@@ -102,13 +102,13 @@ export default function InviteAdminPage() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(payload.error ?? "Admin user could not be created");
+        throw new Error(payload.error ?? "We couldn't create the admin user");
       }
 
       setSuccess(
         payload.data?.alreadyQueued
-          ? `An invite is already on its way to ${payload.data?.email ?? form.email}.`
-          : `Invite sent to ${payload.data?.email ?? form.email}. They can accept it on CTRL — same as a client invitation.`,
+          ? `We've already sent an invite to ${payload.data?.email ?? form.email}.`
+          : `Invite sent to ${payload.data?.email ?? form.email}. They accept it from the link in the email.`,
       );
       setForm({
         firstName: "",
@@ -118,7 +118,7 @@ export default function InviteAdminPage() {
         roleTypes: [],
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Admin user could not be created");
+      setError(err instanceof Error ? err.message : "We couldn't create the admin user");
     } finally {
       setSubmitting(false);
     }
@@ -128,7 +128,7 @@ export default function InviteAdminPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Invite admin"
-        description="Send an Accept Invitation email and assign one or more scoped admin roles."
+        description="Email someone an invitation and choose what they can do."
         action={
           <Button variant="outline" asChild>
             <Link href="/admin/users">
@@ -148,8 +148,8 @@ export default function InviteAdminPage() {
 
       <AdminPanel>
         <AdminSectionHeader
-          title="New admin account"
-          description="Super admins can combine Support, Operations, and Billing. The invitee opens Accept invitation on ctrl-assess.co.uk and chooses a password."
+          title="Who you're inviting"
+          description="You can give someone more than one of Support, Operations and Billing. They open the link in the email and choose a password."
         />
 
         <form onSubmit={handleSubmit} className="mt-6 grid gap-5 md:grid-cols-2">
@@ -183,7 +183,7 @@ export default function InviteAdminPage() {
           </div>
 
           <div className="space-y-3 md:col-span-2">
-            <Label className={portalLabelClass}>Portal access</Label>
+            <Label className={portalLabelClass}>What they can do</Label>
             <div className="space-y-2 rounded-xl border border-border/60 p-4">
               {roleOptions.map((role) => (
                 <label
@@ -215,7 +215,8 @@ export default function InviteAdminPage() {
                 <span>
                   <span className="font-medium text-foreground">Full super admin</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
-                    Full portal access including invite admins, audit log, and security settings.
+                    Can do everything, including inviting admins, and opening the audit log and
+                    security settings.
                   </span>
                 </span>
               </label>
@@ -225,7 +226,7 @@ export default function InviteAdminPage() {
           <div className="md:col-span-2">
             <Button type="submit" disabled={submitting || loadingRoles} className="gap-2">
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-              Send invite email
+              Send invite
             </Button>
           </div>
         </form>

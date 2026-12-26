@@ -76,7 +76,7 @@ export function useAdminResource<T>(
         return next;
       } catch (err) {
         const message = normalizePortalError(
-          err instanceof Error ? err.message : "Request could not be completed",
+          err instanceof Error ? err.message : "That didn't work. Try again",
           allowEmpty
         );
         if (mountedRef.current) {

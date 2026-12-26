@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       {
         error:
           passwordIssue ??
-          "A valid invitation, email address and display name are required",
+          "Enter your name and email address, and use the link from your invitation",
       },
       { status: 400 },
     );
@@ -71,6 +71,6 @@ export async function POST(request: Request) {
       { headers: { "cache-control": "no-store" } },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Account activation failed");
+    return handleBffRouteError(error, "We couldn't activate your account");
   }
 }

@@ -16,5 +16,5 @@ export async function GET(request: NextRequest, context: {params: Promise<{candi
       path: `/v1/assessment-runtime/assignments/${encodeURIComponent(candidateSessionId)}/report/assessments/${encodeURIComponent(campaignAssessmentId)}/evidence`, firebaseSessionCookie
     });
     return NextResponse.json({data: reportEvidenceSchema.parse(evidence)}, {headers: {"Cache-Control": "no-store"}});
-  } catch (error) { return handleBffRouteError(error, "Candidate responses could not be loaded"); }
+  } catch (error) { return handleBffRouteError(error, "We couldn't load the candidate's answers"); }
 }

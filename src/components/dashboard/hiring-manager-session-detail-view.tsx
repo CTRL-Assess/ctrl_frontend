@@ -95,9 +95,9 @@ export function HiringManagerSessionDetailView({
       items.push({
         id: "invite",
         title: "Invite candidates to this session",
-        reason: "Use the invite panel below — join codes and email invites live here.",
+        reason: "Send email invites or share the access code below.",
         href: `#session-candidates`,
-        actionLabel: "Scroll to invites",
+        actionLabel: "Go to invites",
         priority: "critical",
       });
     }
@@ -109,7 +109,7 @@ export function HiringManagerSessionDetailView({
           locked.length === 1
             ? `${locked[0].name} is locked`
             : `${locked.length} candidates are locked`,
-        reason: "Unlock so they can resume or continue assessments.",
+        reason: "Unlock them so they can carry on.",
         href: `#session-candidates`,
         actionLabel: "Review",
         priority: "attention",
@@ -121,11 +121,11 @@ export function HiringManagerSessionDetailView({
         id: "progress",
         title:
           incomplete.length === 1
-            ? `${incomplete[0].name} still assessing`
-            : `${incomplete.length} candidates still assessing`,
-        reason: "Monitor progress or open a report when results land.",
+            ? `${incomplete[0].name} still taking their assessments`
+            : `${incomplete.length} candidates still taking their assessments`,
+        reason: "Check their progress, or open a report once it's ready.",
         href: `#session-candidates`,
-        actionLabel: "View roster",
+        actionLabel: "See candidates",
         priority: "routine",
       });
     }
@@ -142,7 +142,7 @@ export function HiringManagerSessionDetailView({
     candidateSessionId: string
   ) => {
     const reason = window.prompt(
-      "Enter the reason for removing this candidate from the session."
+      "Why are you removing this candidate from the session?"
     );
     if (!reason?.trim()) return;
 
@@ -159,7 +159,7 @@ export function HiringManagerSessionDetailView({
       setActionError(
         removeError instanceof Error
           ? removeError.message
-          : "Candidate could not be removed."
+          : "We couldn't remove the candidate."
       );
     } finally {
       setRemovingCandidateId(null);
@@ -168,7 +168,7 @@ export function HiringManagerSessionDetailView({
 
   const deleteSession = async (assessmentSessionId: string) => {
     const confirmed = window.confirm(
-      `Delete this session? This cannot be undone. Only empty sessions can be deleted.`
+      `Delete this session? You can't undo this. You can only delete a session that nobody has joined.`
     );
     if (!confirmed) return;
 
@@ -181,7 +181,7 @@ export function HiringManagerSessionDetailView({
       setActionError(
         deleteError instanceof Error
           ? deleteError.message
-          : "Session could not be deleted."
+          : "We couldn't delete the session."
       );
     } finally {
       setDeletingSessionId(null);
@@ -198,7 +198,7 @@ export function HiringManagerSessionDetailView({
       setActionError(
         unlockError instanceof Error
           ? unlockError.message
-          : "Candidate session could not be unlocked."
+          : "We couldn't unlock the candidate."
       );
     } finally {
       setUnlockingCandidateId(null);
@@ -239,7 +239,7 @@ export function HiringManagerSessionDetailView({
         </Button>
         <PortalErrorState
           title="Session not found"
-          description={error || "This session could not be loaded."}
+          description={error || "We couldn't load this session."}
           onRetry={() => void loadOverview(true)}
         />
       </div>
@@ -256,7 +256,7 @@ export function HiringManagerSessionDetailView({
       </Button>
 
       <PortalEntityHeader
-        eyebrow="Session workspace"
+        eyebrow="Session"
         title={getHmSessionDisplayName(session)}
         description={`${session.campaign} · ${session.date} · ${session.location}`}
         status={
@@ -275,7 +275,7 @@ export function HiringManagerSessionDetailView({
       />
 
       {actionError ? (
-        <PortalErrorState title="Action failed" description={actionError} />
+        <PortalErrorState title="That didn't work" description={actionError} />
       ) : null}
 
 

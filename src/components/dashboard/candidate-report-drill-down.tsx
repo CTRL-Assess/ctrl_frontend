@@ -31,8 +31,8 @@ function IntegritySummary({ result }: { result: ReportResult }) {
     signals ? `${signals.networkDrops} connection drop${signals.networkDrops === 1 ? "" : "s"}` : null,
   ].filter(Boolean);
   return <div className="space-y-2">
-    <p className="text-xs text-muted-foreground">Integrity: {counts.join(" · ")}. Reviewed separately from assessment performance.</p>
-    {signals && signals.flags.length > 0 && <ul aria-label="Integrity flags for review" className="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
+    <p className="text-xs text-muted-foreground">Integrity: {counts.join(" · ")}. Look at this separately from the scores.</p>
+    {signals && signals.flags.length > 0 && <ul aria-label="Integrity flags to check" className="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
       {signals.flags.map((flag) => <li key={flag} className="flex gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />{flag}</li>)}
     </ul>}
   </div>;
@@ -122,7 +122,7 @@ export function CandidateReportDrillDown({ report, onRefresh, evidenceUrl }: {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 id="assessment-detail-title" className="text-lg font-semibold">Assessment detail</h2>
-        <p className="text-xs text-muted-foreground">The evidence behind each score. Not included when the report is printed.</p>
+        <p className="text-xs text-muted-foreground">What&apos;s behind each score. This part isn&apos;t printed.</p>
       </div>
       <div className="flex gap-2">
         <Button variant="ghost" className="min-h-11" onClick={() => setExpanded(new Set(results.map((result) => result.campaignAssessmentId ?? result.id)))}>Expand all</Button>
@@ -159,7 +159,7 @@ export function CandidateReportDrillDown({ report, onRefresh, evidenceUrl }: {
         {open && <div id={`breakdown-${id}`} className="space-y-5 border-t border-border p-4">
           {scored && supported
             ? <AssessmentReportBreakdown slug={result.assessment} result={result} />
-            : <p className="text-sm text-muted-foreground">{scored ? "Detailed evidence unavailable for this report version. The recorded score is shown above." : result.assessmentStatus === "marking-failed" ? "Marking could not be completed. This is a technical issue, not a failed assessment." : result.metrics?.scoringStalled ? "Marking is delayed and will retry. This report will refresh when the result is ready." : `Status: ${reportStatus(result)}. A scoring breakdown will appear when a result is available.`}</p>}
+            : <p className="text-sm text-muted-foreground">{scored ? "This version of the report doesn't have the detailed evidence. The score is shown above." : result.assessmentStatus === "marking-failed" ? "We couldn't finish marking this. It's a technical problem, and the candidate hasn't failed." : result.metrics?.scoringStalled ? "Marking is taking longer than usual. We'll keep trying, and this report will update when the result is ready." : `Status: ${reportStatus(result)}. A scoring breakdown will appear when a result is available.`}</p>}
           <p className="text-xs text-muted-foreground">{result.metrics?.releaseVersion ? `Assessment version ${result.metrics.releaseVersion}. ` : ""}{result.metrics?.revision ? `Result revision ${result.metrics.revision}.` : ""}</p>
           <IntegritySummary result={result} />
           {scored && result.campaignAssessmentId && <CandidateResponses assignmentId={report.sessionId} result={result} onResultChanged={onRefresh} {...(evidenceUrl ? { evidenceUrl } : {})} />}

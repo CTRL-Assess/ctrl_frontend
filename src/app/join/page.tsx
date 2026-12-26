@@ -44,21 +44,21 @@ function JoinContent() {
 
           <div className="mb-8 space-y-2">
             <p className="text-sm font-semibold text-primary">
-              Candidate entry
+              For candidates
             </p>
             <h1 className="text-balance font-display text-3xl font-semibold tracking-tight text-foreground">
               Join your assessment
             </h1>
             <p className="text-pretty text-sm leading-6 text-muted-foreground">
-              Enter the session code from your hiring team. The same code works for remote and
-              in-person sessions, then create a login you can reuse if you get signed out.
+              Enter the access code from your hiring team. It works for remote and in-person
+              sessions. Then create a login, so you can get back in if you&apos;re signed out.
             </p>
             <p
               role="note"
               className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm leading-6 text-muted-foreground"
             >
-              Keep your email and password safe: you&apos;ll use them to sign back in if you get
-              signed out during the assessment.
+              Remember your email and password. You&apos;ll need them if you get signed out during
+              the assessment.
             </p>
           </div>
 

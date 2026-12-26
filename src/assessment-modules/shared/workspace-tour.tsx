@@ -55,7 +55,7 @@ export function WorkspaceTour({
         </div>
         <p className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
           <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
-          Try it: nothing here is saved or marked
+          Try it. Nothing here is saved or marked
         </p>
       </div>
 

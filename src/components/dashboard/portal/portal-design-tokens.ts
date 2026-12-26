@@ -238,6 +238,7 @@ export function portalToneBadge(status?: string) {
   if (
     [
       "awaiting",
+      "waiting",
       "pending",
       "available",
       "draft",

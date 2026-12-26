@@ -113,6 +113,6 @@ export async function GET(request: NextRequest) {
     );
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Candidate workspace could not be loaded");
+    return handleBffRouteError(error, "We couldn't load your assessments");
   }
 }

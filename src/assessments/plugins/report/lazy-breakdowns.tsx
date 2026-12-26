@@ -13,7 +13,7 @@ import type { AssessmentReportBreakdownProps } from "./types";
 
 function BreakdownLoadingPlaceholder() {
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading performance breakdown">
+    <div className="space-y-5" aria-busy="true" aria-label="Loading the breakdown">
       <div className="grid gap-3 sm:grid-cols-3">
         <Skeleton className="h-20" />
         <Skeleton className="h-20" />

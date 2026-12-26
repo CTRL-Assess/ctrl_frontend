@@ -95,7 +95,7 @@ export const AuthLoginForm = memo(function AuthLoginForm({
         setSubmitStatus("idle");
       }
     } catch (err) {
-      setError(friendlyAuthError(err, "Credentials not verified."));
+      setError(friendlyAuthError(err, "We couldn't sign you in. Check your email and password."));
       setSubmitStatus("error");
     }
   };
@@ -107,7 +107,7 @@ export const AuthLoginForm = memo(function AuthLoginForm({
           htmlFor="login-email"
           className="block text-sm font-medium text-foreground"
         >
-          Email Address
+          Email address
         </Label>
         <Input
           id="login-email"
@@ -136,7 +136,7 @@ export const AuthLoginForm = memo(function AuthLoginForm({
             Password
           </Label>
           <Link href="/auth/forgot-password" className={cn("text-xs", authLinkClassName)}>
-            Forgot Password?
+            Forgot password?
           </Link>
         </div>
         <div className="relative">
@@ -179,7 +179,7 @@ export const AuthLoginForm = memo(function AuthLoginForm({
         <AnimatedSubmitButton
           type="submit"
           status={submitStatus}
-          idleText="Sign In"
+          idleText="Sign in"
           errorMessage={submitStatus === "error" ? error : undefined}
           disabled={disabled || submitStatus === "loading" || !isSubmittable}
           panelVariant={panelVariant}

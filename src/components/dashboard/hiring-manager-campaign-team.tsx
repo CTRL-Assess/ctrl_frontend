@@ -50,7 +50,7 @@ export function HiringManagerCampaignTeamPanel({
       setError(
         problem instanceof Error
           ? problem.message
-          : "The people on this campaign could not be loaded.",
+          : "We couldn't load the people on this campaign.",
       );
     }
   }, [campaignId]);
@@ -72,7 +72,7 @@ export function HiringManagerCampaignTeamPanel({
       await load();
     } catch (problem) {
       setError(
-        problem instanceof Error ? problem.message : "Helpers could not be changed.",
+        problem instanceof Error ? problem.message : "We couldn't change the helpers.",
       );
     } finally {
       setBusy(null);

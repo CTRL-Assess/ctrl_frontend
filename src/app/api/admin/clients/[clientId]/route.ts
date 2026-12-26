@@ -48,7 +48,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     if (status === 404) {
       return NextResponse.json({ data: null });
     }
-    return handleBffRouteError(error, "Client could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the client");
   }
 }
 
@@ -77,7 +77,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       confirmName.toLowerCase()
     ) {
       return NextResponse.json(
-        { error: "Organisation name confirmation did not match" },
+        { error: "The name you typed doesn't match the organisation's name" },
         { status: 400 },
       );
     }
@@ -89,7 +89,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     });
     return NextResponse.json({ data: { deleted: true } });
   } catch (error) {
-    return handleBffRouteError(error, "Client could not be deleted");
+    return handleBffRouteError(error, "We couldn't delete the client");
   }
 }
 
@@ -196,6 +196,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       data: toAdminClientDetails(workspace, preferredContract(contracts)),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Client could not be updated");
+    return handleBffRouteError(error, "We couldn't update the client");
   }
 }

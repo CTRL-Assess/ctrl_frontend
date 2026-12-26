@@ -15,7 +15,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     const messages = await support.listMessages(id);
     return NextResponse.json({ data: messages });
   } catch (error) {
-    return handleBffRouteError(error, "Messages could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the messages");
   }
 }
 
@@ -33,6 +33,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
     return NextResponse.json({ data: message }, { status: 201 });
   } catch (error) {
-    return handleBffRouteError(error, "Message could not be sent");
+    return handleBffRouteError(error, "We couldn't send the message");
   }
 }

@@ -164,7 +164,7 @@ export function SixSectionCallRunner({
     const audio = audioRef.current;
     if (!audio || !runUrl) {
       update(closeLog(logRef.current, "interrupted"));
-      setMediaError("The call recording could not be loaded.");
+      setMediaError("We couldn't load the call recording.");
       return;
     }
     const play = () => {
@@ -183,7 +183,7 @@ export function SixSectionCallRunner({
             return;
           }
           update(closeLog(logRef.current, "interrupted"));
-          setMediaError("The call recording could not start.");
+          setMediaError("The call recording didn't start.");
         }
       );
     };
@@ -217,7 +217,7 @@ export function SixSectionCallRunner({
       audio.src = briefingUrl;
       audio.currentTime = 0;
     }
-    void audio.play().then(() => setBriefingPlaying(true)).catch(() => setMediaError("The instructions could not play."));
+    void audio.play().then(() => setBriefingPlaying(true)).catch(() => setMediaError("The instructions didn't play."));
   };
 
   const onEnded = () => {
@@ -236,15 +236,15 @@ export function SixSectionCallRunner({
   const onError = () => {
     if (logRef.current.status === "playing") {
       update(closeLog(logRef.current, "interrupted"));
-      setMediaError("The call recording stopped. Your entries are saved; contact support if this happens again.");
+      setMediaError("The call recording stopped. Your entries are saved. Contact support if this happens again.");
     } else if (logRef.current.status === "countdown") {
       // The recording failed to load: the call cannot start, so it closes
       // rather than waiting on "Get ready" for audio that will never play.
       setCountdown(null);
       update(closeLog(logRef.current, "interrupted"));
-      setMediaError("The call recording could not be loaded.");
+      setMediaError("We couldn't load the call recording.");
     } else {
-      setMediaError("The audio could not be loaded.");
+      setMediaError("We couldn't load the audio.");
     }
   };
 

@@ -15,7 +15,7 @@ export function HiringManagerShell({ children }: { children: React.ReactNode }) 
       navGroups={HM_NAV_GROUPS}
       getBreadcrumbs={getHmBreadcrumbs}
       getActiveLabel={(pathname) => getActiveHmNavItem(pathname)?.label ?? "Hiring manager"}
-      accessibilityDescription="Adjust the hiring manager portal display."
+      accessibilityDescription="Change how the hiring manager portal looks."
       maxWidthClass="max-w-[1600px]"
     >
       {children}

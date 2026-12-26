@@ -189,7 +189,7 @@ function PublishWording({
       );
     } catch (problem) {
       setError(
-        (problem instanceof Error && problem.message) || "The agreement could not be published.",
+        (problem instanceof Error && problem.message) || "We couldn't publish the agreement.",
       );
     } finally {
       setConfirming(false);

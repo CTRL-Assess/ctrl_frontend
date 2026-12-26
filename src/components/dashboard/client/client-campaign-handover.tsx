@@ -57,7 +57,7 @@ export function ReleaseSeatDialog({
       await onRelease(others.find(({ documentId }) => documentId === choice));
       onClose();
     } catch (problem) {
-      setError(problemText(problem, "The seat could not be released."));
+      setError(problemText(problem, "We couldn't release the seat."));
       setBusy(false);
     }
   };
@@ -144,7 +144,7 @@ export function MoveCampaigns({
     try {
       await onMove(newOwner);
     } catch (problem) {
-      setError(problemText(problem, "The campaigns could not be moved."));
+      setError(problemText(problem, "We couldn't move the campaigns."));
     } finally {
       setBusy(false);
     }

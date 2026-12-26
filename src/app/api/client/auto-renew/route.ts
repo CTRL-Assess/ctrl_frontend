@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       await requireFirebaseTenancySession("client");
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -37,6 +37,6 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
-    return handleBffRouteError(error, "Auto-renew could not be updated");
+    return handleBffRouteError(error, "We couldn't change auto-renew");
   }
 }

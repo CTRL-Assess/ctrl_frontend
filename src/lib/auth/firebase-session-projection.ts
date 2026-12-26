@@ -46,7 +46,7 @@ export async function attachFirebaseSessionProjection(
   if (!resolveAppRole(role)) {
     // The backend can add a role before this website has screens for it.
     throw new BffAuthError(
-      "Your role can't be opened on this website yet. Contact CTRL support.",
+      "Your role can't be opened on this website yet. Contact CTRL Support.",
       403,
     );
   }

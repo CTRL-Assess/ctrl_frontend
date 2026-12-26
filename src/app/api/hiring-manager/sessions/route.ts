@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     const { context, recruitment } =
       await requireFirebaseRecruitmentSession("hiring_manager");
     if (!context.organizationId) {
-      return NextResponse.json({ error: "Organisation membership is required" }, { status: 403 });
+      return NextResponse.json({ error: "You need to belong to an organisation to do this" }, { status: 403 });
     }
 
     const session = await getServerSession(authOptions);
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         {
           status: 429,
           headers: {
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       ),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Sessions could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the sessions");
   }
 }
 
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         {
           status: 429,
           headers: {
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
       const campaignWorkspace = await recruitment.getCampaign(campaignDocumentId);
       if (!["approved", "active"].includes(campaignWorkspace.campaign.status)) {
         return NextResponse.json(
-          { error: "Campaign must be approved before sessions can be created." },
+          { error: "The campaign must be live before you can add sessions." },
           { status: 409 }
         );
       }
@@ -200,12 +200,12 @@ export async function POST(request: NextRequest) {
           error:
             error instanceof Error
               ? error.message
-              : "Session could not be created",
+              : "We couldn't create the session",
         },
         { status: 500 }
       );
     }
   } catch (error) {
-    return handleBffRouteError(error, "Sessions could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the sessions");
   }
 }

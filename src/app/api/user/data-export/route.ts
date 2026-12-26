@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     });
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many export requests. Please try again later." },
+        { error: "You've exported your data too many times. Try again later." },
         {
           status: 429,
           headers: {
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    trace.failure(error instanceof Error ? error : new Error("Data export failed"));
-    return handleBffRouteError(error, "Data export failed");
+    trace.failure(error instanceof Error ? error : new Error("We couldn't export your data"));
+    return handleBffRouteError(error, "We couldn't export your data");
   }
 }

@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     });
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many erasure requests. Please contact support." },
+        { error: "You've asked too many times. Contact support." },
         {
           status: 429,
           headers: {
@@ -53,8 +53,8 @@ export async function POST(request: NextRequest) {
     );
   } catch (error: unknown) {
     trace.failure(
-      error instanceof Error ? error : new Error("Erasure request failed"),
+      error instanceof Error ? error : new Error("We couldn't send your deletion request"),
     );
-    return handleBffRouteError(error, "Erasure request failed");
+    return handleBffRouteError(error, "We couldn't send your deletion request");
   }
 }

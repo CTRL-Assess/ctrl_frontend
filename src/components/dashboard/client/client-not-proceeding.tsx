@@ -39,7 +39,7 @@ export function NotProceedingDialog({
       await setHiringStep(candidate, "not_proceeding", reason);
       onClose();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "That could not be saved.");
+      setError(problem instanceof Error ? problem.message : "We couldn't save that.");
       setBusy(false);
     }
   };

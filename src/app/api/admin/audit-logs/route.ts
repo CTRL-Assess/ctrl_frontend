@@ -35,7 +35,7 @@ export async function GET(request: Request) {
         error:
           error instanceof Error
             ? error.message
-            : "Audit logs could not be loaded",
+            : "We couldn't load the audit log",
       },
       { status: 500 },
     );

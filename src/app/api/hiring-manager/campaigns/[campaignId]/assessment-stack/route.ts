@@ -36,7 +36,7 @@ export async function PUT(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         { status: 429, headers: { "retry-after": String(limiter.retryAfterSeconds) } }
       );
     }
@@ -53,7 +53,7 @@ export async function PUT(
         : [];
 
       if (assessmentDocumentIds.length === 0) {
-        return NextResponse.json({ error: "At least one assessment is required" }, { status: 400 });
+        return NextResponse.json({ error: "Choose at least one assessment" }, { status: 400 });
       }
 
       const assessmentSettings =
@@ -81,7 +81,7 @@ export async function PUT(
             candidate.slug === selectedId,
         );
         if (!item) {
-          throw new Error(`Assessment "${selectedId}" is not an active assessment release`);
+          throw new Error(`You can't use the assessment "${selectedId}" at the moment`);
         }
         const selectedVersion = readAssessmentSettingVersion(
           assessmentSettings as Record<string, unknown> | undefined,
@@ -128,12 +128,12 @@ export async function PUT(
           error:
             error instanceof Error
               ? error.message
-              : "Assessment stack could not be updated",
+              : "We couldn't update the assessments",
         },
         { status: 400 }
       );
     }
   } catch (error) {
-    return handleBffRouteError(error, "Assessment stack could not be updated");
+    return handleBffRouteError(error, "We couldn't update the assessments");
   }
 }

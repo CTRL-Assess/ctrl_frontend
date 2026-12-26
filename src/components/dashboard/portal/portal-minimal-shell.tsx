@@ -83,7 +83,7 @@ function PortalMinimalHeader({
           settings={accessibilitySettings}
           updateSettings={updateAccessibilitySettings}
           resetSettings={resetAccessibilitySettings}
-          description="Adjust the portal display."
+          description="Change how the portal looks."
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

@@ -158,7 +158,7 @@ function CandidateCard({
     try {
       await setHiringStep(candidate, to);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "That could not be saved.");
+      setError(problem instanceof Error ? problem.message : "We couldn't save that.");
     } finally {
       setBusy(false);
     }

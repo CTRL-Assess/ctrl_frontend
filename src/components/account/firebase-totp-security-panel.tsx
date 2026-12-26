@@ -53,7 +53,7 @@ export function FirebaseTotpSecurityPanel({
       setError(
         loadError instanceof Error
           ? loadError.message
-          : "Confirm your password to manage authenticator settings.",
+          : "Confirm your password to change your authenticator settings.",
       );
     }
   }, []);
@@ -83,7 +83,7 @@ export function FirebaseTotpSecurityPanel({
         setError(
           unlockError instanceof Error
             ? unlockError.message
-            : "Could not confirm your identity",
+            : "We couldn't confirm it's you",
         );
       }
     } finally {
@@ -100,7 +100,7 @@ export function FirebaseTotpSecurityPanel({
       }));
     } catch (setupError) {
       const message =
-        setupError instanceof Error ? setupError.message : "Setup could not start";
+        setupError instanceof Error ? setupError.message : "We couldn't start setup";
       if (/confirm your password/i.test(message)) {
         setNeedsUnlock(true);
       }
@@ -120,7 +120,7 @@ export function FirebaseTotpSecurityPanel({
       setError(
         setupError instanceof Error
           ? setupError.message
-          : "Code could not be verified",
+          : "That code didn't work",
       );
       setBusy(false);
     }
@@ -136,7 +136,7 @@ export function FirebaseTotpSecurityPanel({
       const message =
         disableError instanceof Error
           ? disableError.message
-          : "Authenticator could not be removed";
+          : "We couldn't remove your authenticator";
       if (/confirm your password/i.test(message)) {
         setNeedsUnlock(true);
       }
@@ -154,8 +154,8 @@ export function FirebaseTotpSecurityPanel({
           Two-factor authentication
         </CardTitle>
         <CardDescription>
-          Protect sign-in with an authenticator app. If you lose the enrolled
-          device, ask an administrator for account recovery.
+          Use an authenticator app when you sign in. If you lose the device it&apos;s on, ask an
+          administrator to help you get back in.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5 p-6 sm:p-8">
@@ -168,9 +168,8 @@ export function FirebaseTotpSecurityPanel({
         {needsUnlock ? (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Confirm your account password to set up or change your
-              authenticator. This stays on this page — you do not need to leave
-              Profile.
+              Confirm your password to set up or change your authenticator. You can do it all on
+              this page.
             </p>
             <div className="max-w-sm space-y-2">
               <Label htmlFor="security-unlock-email">Email</Label>
@@ -228,7 +227,7 @@ export function FirebaseTotpSecurityPanel({
         ) : status?.totpEnabled ? (
           <div className="space-y-4">
             <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm">
-              Authenticator protection is enabled.
+              Two-factor authentication is on.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button
@@ -251,11 +250,11 @@ export function FirebaseTotpSecurityPanel({
         ) : enrollment ? (
           <div className="space-y-5">
             <p className="text-sm text-muted-foreground">
-              Add this key or setup link to your authenticator app, then enter
-              its current six-digit code.
+              Add this key or link to your authenticator app, then enter the six-digit code it
+              shows.
             </p>
             <div className="space-y-2">
-              <Label>Manual setup key</Label>
+              <Label>Setup key</Label>
               <div className="flex gap-2">
                 <Input
                   readOnly
@@ -283,7 +282,7 @@ export function FirebaseTotpSecurityPanel({
             </div>
             <div className="max-w-sm space-y-2">
               <Label htmlFor="firebase-totp-confirm-code">
-                Six-digit verification code
+                Six-digit code
               </Label>
               <Input
                 id="firebase-totp-confirm-code"
