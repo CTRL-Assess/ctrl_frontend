@@ -86,6 +86,7 @@ function TimeRow({
 }) {
   const [chosen, setChosen] = useState<Chosen | undefined>(undefined);
   const [notFree, setNotFree] = useState<string[] | null>(null);
+  const [removing, setRemoving] = useState(false);
   const people = time.assessors;
   const label = `${formatInterviewDay(time.startsAt)}, ${formatTimeRange(time.startsAt, time.endsAt)}`;
   const put = async (anyway: boolean) => {
@@ -110,13 +111,26 @@ function TimeRow({
             </p>
           ) : null}
         </div>
-        {chosen === undefined ? (
+        {chosen === undefined && !removing ? (
           <div className="flex gap-2">
             <Button type="button" variant="outline" className={touch} disabled={busy} aria-label={`Change who interviews on ${label}`} onClick={() => setChosen(people && people.map(({ id }) => id))}>Change</Button>
-            <Button type="button" variant="ghost" className={touch} disabled={busy} aria-label={`Remove ${label}`} onClick={remove}>Remove</Button>
+            <Button type="button" variant="ghost" className={touch} disabled={busy} aria-label={`Remove ${label}`} onClick={() => setRemoving(true)}>Remove</Button>
           </div>
         ) : null}
       </div>
+      {removing ? (
+        <div className="space-y-3 rounded-md border border-border bg-muted/30 p-4">
+          <p>
+            Remove this time? Candidates can&apos;t book it any more.
+            {time.booked > 0 ? " Interviews already booked in it still go ahead." : ""}
+            {people && people.length > 0 ? ` ${nameList(people)} ${people.length === 1 ? "is" : "are"} told.` : ""}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" className={touch} disabled={busy} onClick={() => { setRemoving(false); remove(); }}>Remove this time</Button>
+            <Button type="button" variant="ghost" className={touch} disabled={busy} onClick={() => setRemoving(false)}>Cancel</Button>
+          </div>
+        </div>
+      ) : null}
       {chosen !== undefined ? (
         <div className="space-y-4 rounded-md border border-border bg-muted/30 p-4">
           <WhoFields assessors={assessors} chosen={chosen} onChange={(next) => { setChosen(next); setNotFree(null); }} />

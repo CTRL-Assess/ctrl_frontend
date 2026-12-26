@@ -130,6 +130,7 @@ export function HiringManagerCampaignDetailView({
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isGoingLive, setIsGoingLive] = useState(false);
+  const [isGoLiveDialogOpen, setIsGoLiveDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isCreateSessionOpen, setIsCreateSessionOpen] = useState(false);
@@ -380,7 +381,7 @@ export function HiringManagerCampaignDetailView({
   const goLiveButton = (
     <Button
       type="button"
-      onClick={() => void goLive()}
+      onClick={() => setIsGoLiveDialogOpen(true)}
       disabled={isGoingLive || campaign.assessmentStack.length === 0}
       className={cn(portalPrimaryButtonClass, "h-11")}
     >
@@ -885,6 +886,23 @@ export function HiringManagerCampaignDetailView({
         resultsDialog={selectedReport}
         onClose={() => setSelectedReport(null)}
       />
+
+      {/* Going live can't be undone, and it fixes how the campaign is run. */}
+      <AlertDialog open={isGoLiveDialogOpen} onOpenChange={setIsGoLiveDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Go live with {campaign.name}?</AlertDialogTitle>
+            <AlertDialogDescription className="leading-6">
+              You can then add sessions and invite candidates. It can&apos;t go back to being a draft, and its
+              delivery mode and campaign type can&apos;t be changed after this.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Not yet</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void goLive()}>Go live</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent>
