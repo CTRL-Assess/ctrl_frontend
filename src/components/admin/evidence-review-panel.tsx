@@ -41,18 +41,18 @@ type EvidenceReview = {
 };
 
 const REASONS: Record<string, string> = {
-  ai_low_confidence_review: "Model confidence below 0.75",
-  needs_review: "Model judged the answer ambiguous",
-  awaiting_ai_evidence: "No model evidence returned",
-  evidence_missing: "No model evidence returned",
-  evidence_ungrounded: "Model quoted text the candidate did not write",
-  evidence_stale_entry: "Model judged a different answer",
-  evidence_minimum_unmet: "Model accepted without the minimum facts",
-  evidence_context_invented: "Model inferred a fact from the field label",
-  evidence_inconsistent: "Model evidence was inconsistent",
-  evidence_facts_incomplete: "Model did not assess every fact",
-  evidence_fact_invalid: "Model fact evidence was invalid",
-  evidence_shape_invalid: "Model evidence was malformed",
+  ai_low_confidence_review: "AI less than 75% confident",
+  needs_review: "AI found the answer unclear",
+  awaiting_ai_evidence: "AI gave no evidence",
+  evidence_missing: "AI gave no evidence",
+  evidence_ungrounded: "AI quoted something the candidate didn't write",
+  evidence_stale_entry: "AI looked at the wrong answer",
+  evidence_minimum_unmet: "AI accepted it without enough facts",
+  evidence_context_invented: "AI took a fact from the field's label",
+  evidence_inconsistent: "AI evidence didn't add up",
+  evidence_facts_incomplete: "AI missed some facts",
+  evidence_fact_invalid: "AI evidence for a fact wasn't valid",
+  evidence_shape_invalid: "AI evidence couldn't be read",
 };
 
 const callLabel = (scenarioId: string) =>
@@ -73,7 +73,7 @@ export function EvidenceReviewPanel() {
   const decide = useCallback(
     async (review: EvidenceReview, decision: "accept" | "reject") => {
       const verb = decision === "accept" ? "Accept" : "Reject";
-      if (!window.confirm(`${verb} "${review.label}"? The attempt is re-scored and a new result revision is published.`)) {
+      if (!window.confirm(`${verb} "${review.label}"? We'll mark the attempt again and publish the new result.`)) {
         return;
       }
       setDecidingId(review.id);
@@ -86,20 +86,20 @@ export function EvidenceReviewPanel() {
         });
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(typeof body.error === "string" ? body.error : "Decision failed");
+          throw new Error(typeof body.error === "string" ? body.error : "We couldn't save your decision");
         }
         toast({
           title: decision === "accept" ? "Answer accepted" : "Answer rejected",
           description: body?.data?.rescoreQueued
-            ? "Re-scoring queued. The report updates once it completes."
-            : "Recorded. A re-score already queued for this attempt will include it.",
+            ? "We're marking the attempt again. The report updates when that's done."
+            : "Saved. This attempt is already waiting to be marked again, and that will include your decision.",
         });
         invalidateAdminResource("admin:evidence-reviews");
         await refetch();
       } catch (decideError) {
         toast({
-          title: "Could not record decision",
-          description: decideError instanceof Error ? decideError.message : "Please try again.",
+          title: "We couldn't save your decision",
+          description: decideError instanceof Error ? decideError.message : "Try again.",
           variant: "destructive",
         });
       } finally {
@@ -112,8 +112,8 @@ export function EvidenceReviewPanel() {
   return (
     <div className="space-y-4">
       <AdminPageHeader
-        title="Written answers awaiting review"
-        description="Call simulation free text the model could not decide. Judge the answer against the policy; the model never awards marks."
+        title="Written answers to review"
+        description="The AI couldn't decide on these call simulation answers. Check each one against the marking policy. The AI never awards marks."
         action={
           <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "motion-safe:animate-spin" : ""}`} />
@@ -125,12 +125,12 @@ export function EvidenceReviewPanel() {
       {error ? <AdminAlert tone="error">{error}</AdminAlert> : null}
 
       {loading ? (
-        <AdminInlineLoading message="Loading reviews…" />
+        <AdminInlineLoading message="Loading answers…" />
       ) : rows.length === 0 ? (
         <AdminEmptyState
           icon={ClipboardCheck}
-          title="Nothing awaiting review"
-          description="Uncertain written answers from scored call simulations appear here."
+          title="Nothing to review"
+          description="When the AI isn't sure about a written answer, it shows here."
         />
       ) : (
         <ul className="space-y-4">
@@ -164,9 +164,9 @@ export function EvidenceReviewPanel() {
                 {review.modelEvidence ? (
                   <div className="text-sm">
                     <p className="font-semibold">
-                      Model judgement: {review.modelEvidence.disposition.replace("_", " ")}{" "}
+                      What the AI thought: {review.modelEvidence.disposition.replace("_", " ")}{" "}
                       <span className="font-normal text-muted-foreground">
-                        (confidence {review.modelEvidence.confidence.toFixed(2)})
+                        ({Math.round(review.modelEvidence.confidence * 100)}% confident)
                       </span>
                     </p>
                     {review.modelEvidence.reason ? (
@@ -178,18 +178,18 @@ export function EvidenceReviewPanel() {
                           <span className="font-mono">{fact.fact}</span>:{" "}
                           <span className="font-semibold">{fact.status}</span>
                           {fact.quotes.length ? (
-                            <span className="text-muted-foreground"> — “{fact.quotes.join("”, “")}”</span>
+                            <span className="text-muted-foreground">: “{fact.quotes.join("”, “")}”</span>
                           ) : null}
                         </li>
                       ))}
                     </ul>
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">No usable model evidence for this answer.</p>
+                  <p className="text-sm text-muted-foreground">The AI has no evidence for this answer.</p>
                 )}
 
                 <label className="block text-sm font-semibold">
-                  Reason for decision <span className="font-normal text-muted-foreground">(optional)</span>
+                  Reason for your decision <span className="font-normal text-muted-foreground">(optional)</span>
                   <Textarea
                     className="mt-1"
                     maxLength={1_000}

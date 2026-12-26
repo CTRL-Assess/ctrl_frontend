@@ -17,6 +17,6 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Force abandon failed");
+    return handleBffRouteError(error, "We couldn't abandon this attempt");
   }
 }

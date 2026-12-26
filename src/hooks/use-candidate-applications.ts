@@ -95,7 +95,7 @@ export function useCandidateApplications(): UseCandidateApplicationsResult {
         setError(
           err instanceof Error
             ? err.message
-            : "We could not load your assessments. Please refresh or try again shortly."
+            : "We couldn't load your assessments. Refresh the page, or try again shortly."
         );
       }
     } finally {

@@ -116,7 +116,7 @@ export function HiringManagerCampaignEditView({
       } catch (loadError) {
         if (!cancelled) {
           setError(
-            loadError instanceof Error ? loadError.message : "Campaign could not be loaded."
+            loadError instanceof Error ? loadError.message : "We couldn't load the campaign."
           );
         }
       } finally {
@@ -147,7 +147,7 @@ export function HiringManagerCampaignEditView({
   if (isLoading) {
     return (
       <div className={cn(portalPanelNestedClass, "p-6 text-sm text-muted-foreground")}>
-        Loading campaign...
+        Loading campaign…
       </div>
     );
   }
@@ -162,7 +162,7 @@ export function HiringManagerCampaignEditView({
           </Link>
         </Button>
         <div className={cn(portalAlertErrorClass, "p-4 text-sm")}>
-          {error || "Campaign could not be loaded."}
+          {error || "We couldn't load the campaign."}
         </div>
       </div>
     );
@@ -187,7 +187,7 @@ export function HiringManagerCampaignEditView({
   return (
     <div className="max-w-7xl space-y-6">
       <HiringManagerPageHeader
-        eyebrow="Campaign editing"
+        eyebrow="Edit campaign"
         title={`Edit ${campaign.name}`}
         description="Change the name, role, dates and location at any time. Assessments and weights lock when the first candidate starts."
         icon={Pencil}

@@ -167,20 +167,20 @@ export function CandidateComparisonView({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        {comparison.campaignNames.join(" · ")} · {columns} candidates. Compare candidates only when their assessment
-        stack, weights and score versions match; rows where they do not are flagged.
+        {comparison.campaignNames.join(" · ")} · {columns} candidates. Only compare candidates who took the same assessments, with the same weights and scoring versions. We&apos;ve marked the rows where they differ.
       </p>
 
       {!comparison.sameCampaign && (
         <p role="alert" className="flex gap-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-          These candidates are from different campaigns. Their scores are not comparable.
+          These candidates are from different campaigns, so you can&apos;t compare their scores.
         </p>
       )}
       {comparison.sameCampaign && hasLikeForLikeIssue && (
         <p role="status" className="flex gap-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-          Some rows are not like-for-like. Read the flagged rows before relying on them.
+          Some rows don&apos;t compare like with like. Check the marked rows before you rely on
+          them.
         </p>
       )}
 
@@ -302,8 +302,9 @@ export function CandidateComparisonView({
         </table>
       </div>
       <p className="text-xs text-muted-foreground">
-        “Best” marks the strongest value in a row when candidates differ. Areas to explore are follow-up points from the
-        assessment insights, not automatic fails. Always read the full reports before a decision.
+        &ldquo;Best&rdquo; marks the strongest result in a row when candidates differ. Areas to
+        explore are points to follow up. They don&apos;t mean a candidate has failed. Read the full
+        reports before you decide.
       </p>
     </div>
   );

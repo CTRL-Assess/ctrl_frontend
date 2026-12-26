@@ -92,20 +92,20 @@ function getAssessmentItemsForApplication(application: CandidateApplicationView)
       icon: matchedItem?.icon ?? ClipboardCheck,
       title: assessment.name ?? matchedItem?.title ?? "Assessment",
       description: isUnavailable
-        ? "Temporarily unavailable. Your hiring team has been notified; please contact them if you need immediate help."
+        ? "This isn't available at the moment. We've told your hiring team. Contact them if you need help now."
         : isAbandoned
-        ? "This assessment was interrupted. Open it to restart a fresh attempt if your session is still open."
+        ? "This assessment was interrupted. If your session is still open, open it to start again."
         : isLocked
-        ? "Waiting for assessor to unlock your session."
+        ? "Waiting for the assessor to unlock your session."
         : assessment.status === "not_open"
           ? `Opens${formatDateTime(assessment.availableFrom) ? ` at ${formatDateTime(assessment.availableFrom)}` : " soon"}.`
           : isSubmitted
             ? canRetake
-              ? "Marked. You can take it again; your newest result replaces the previous one."
+              ? "This has been marked. You can take it again, and your new result will replace the old one."
               : isComplete
-              ? "Submitted and scored. No further action needed."
-              : "Submitted — scoring in progress."
-          : matchedItem?.description ?? "Complete this assigned assessment.",
+              ? "Submitted and marked. There's nothing else to do."
+              : "Submitted. We're marking it now."
+          : matchedItem?.description ?? "You've been asked to take this assessment.",
       duration: matchedItem?.duration,
       href: `${getAssessmentPagePath(resolvedSlug)}?candidateSessionDocumentId=${encodeURIComponent(application.key)}`,
       slug: resolvedSlug,
@@ -158,15 +158,15 @@ function SoftLockTimer({ sessionStartsAt }: { sessionStartsAt?: string | null })
   }, [sessionStartsAt]);
 
   if (!sessionStartsAt) {
-    return <>Waiting for your assessor to unlock this session.</>;
+    return <>Waiting for the assessor to unlock this session.</>;
   }
 
   if (timeLeft === "past" || new Date(sessionStartsAt).getTime() <= Date.now()) {
     return (
       <>
-        Scheduled start was{" "}
-        <span className="font-semibold">{formatDateTime(sessionStartsAt)}</span> —
-        waiting for assessor unlock.
+        This was due to start at{" "}
+        <span className="font-semibold">{formatDateTime(sessionStartsAt)}</span>.
+        We&apos;re waiting for the assessor to unlock it.
       </>
     );
   }
@@ -332,7 +332,7 @@ function AssessmentListItem({
                   <div className="inline-flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-sm font-semibold text-foreground">
                     <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
                     {item.isScoring
-                      ? "Submitted — scoring…"
+                      ? "Submitted, being marked…"
                       : item.completedAt
                         ? `Submitted ${formatDate(item.completedAt)}`
                         : "Submitted"}
@@ -344,17 +344,17 @@ function AssessmentListItem({
               ) : isUnavailable ? (
                 <div role="alert" className="inline-flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-semibold text-destructive">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Contact your hiring team before starting
+                  Contact your hiring team before you start
                 </div>
               ) : isAbandoned ? (
                 <div className="inline-flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-xs font-semibold text-foreground">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Waiting for unlock — contact your hiring team
+                  This is locked. Contact your hiring team
                 </div>
               ) : isLocked ? (
                 <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs font-semibold text-muted-foreground">
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  Assessor unlock required
+                  The assessor needs to unlock this
                 </div>
               ) : hasFutureStart ? (
                 <div className="space-y-2">
@@ -366,7 +366,7 @@ function AssessmentListItem({
                   </p>
                 </div>
               ) : (
-                <StartAssessmentButton href={item.href} slug={item.slug} title={item.title} label="Start Assessment" />
+                <StartAssessmentButton href={item.href} slug={item.slug} title={item.title} label="Start assessment" />
               )}
             </div>
           </div>
@@ -406,7 +406,7 @@ function SessionModeMetaChip({ application }: { application: CandidateApplicatio
         </button>
         <LocationMapDialog
           address={
-            application.location === "Location to be confirmed"
+            application.location === "Location not confirmed yet"
               ? ""
               : application.location
           }
@@ -447,7 +447,7 @@ function DetailSubtitle({ application }: { application: CandidateApplicationView
           </button>
           <LocationMapDialog
             address={
-              application.location === "Location to be confirmed"
+              application.location === "Location not confirmed yet"
                 ? ""
                 : application.location
             }
@@ -573,7 +573,7 @@ export function CandidateDashboardContent() {
     event.preventDefault();
     const code = sanitiseAccessCode(accessCodeInput);
     if (!code) {
-      setJoinError("Please enter an Access Code.");
+      setJoinError("Enter your access code.");
       return;
     }
     setIsJoinSubmitting(true);
@@ -584,13 +584,13 @@ export function CandidateDashboardContent() {
       await refresh({ force: true });
       const joinedKey = joined ? getApplicationKey(joined) : "";
       if (joinedKey) updateSelection(joinedKey);
-      setJoinSuccess("Session linked successfully.");
+      setJoinSuccess("Session added.");
       setAccessCodeInput("");
     } catch (err) {
       setJoinError(
         err instanceof Error
           ? err.message
-          : "Invalid Access Code. Please check and try again."
+          : "That access code didn't work. Check it and try again."
       );
     } finally {
       setIsJoinSubmitting(false);
@@ -624,18 +624,18 @@ export function CandidateDashboardContent() {
     return (
       <div className="mx-auto max-w-3xl space-y-6">
         <CandidatePageHeader
-          eyebrow="My Assessments"
-          title="Assessment workspace"
-          description="Link a session, then work through each assigned task in order."
+          eyebrow="My assessments"
+          title="Your sessions"
+          description="Add your session, then take each assessment in order."
           icon={Briefcase}
         />
         <CandidateEmptyState
           icon={Link2}
-          title="No sessions linked yet"
-          description="Enter the Access Code from your hiring manager to connect your assessment session."
+          title="No sessions yet"
+          description="Enter the access code from your hiring manager to add your session."
           action={
             <CandidateLinkSessionPanel
-              compactTitle="Link your first session"
+              compactTitle="Add your first session"
               value={accessCodeInput}
               onChange={(value) => setAccessCodeInput(sanitiseAccessCode(value))}
               onSubmit={(event) => void handleJoinWithAccessCode(event)}
@@ -662,9 +662,9 @@ export function CandidateDashboardContent() {
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <div className={selectedApplicationKey ? "hidden lg:block" : "block"}>
         <CandidatePageHeader
-          eyebrow="My Assessments"
-          title="Assessment workspace"
-          description="Select a session to view details, track progress, and start your assigned tasks."
+          eyebrow="My assessments"
+          title="Your sessions"
+          description="Choose a session to see its details and start your assessments."
           icon={Briefcase}
           action={
             <Button
@@ -698,9 +698,9 @@ export function CandidateDashboardContent() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent align="end">
-                  <SelectItem value="attention">Action required</SelectItem>
+                  <SelectItem value="attention">To do</SelectItem>
                   <SelectItem value="due_closest">Due date</SelectItem>
-                  <SelectItem value="newest">Recently linked</SelectItem>
+                  <SelectItem value="newest">Recently added</SelectItem>
                   <SelectItem value="name_az">A–Z</SelectItem>
                 </SelectContent>
               </Select>
@@ -727,7 +727,7 @@ export function CandidateDashboardContent() {
           </CandidatePanel>
 
           <CandidateLinkSessionPanel
-            compactTitle="Link another session"
+            compactTitle="Add another session"
             value={accessCodeInput}
             onChange={(value) => setAccessCodeInput(sanitiseAccessCode(value))}
             onSubmit={(event) => void handleJoinWithAccessCode(event)}
@@ -770,7 +770,7 @@ export function CandidateDashboardContent() {
 
                   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     {currentApplication.linkedAt ? (
-                      <CandidateMetaChip icon={Link2} label="Linked" value={formatDate(currentApplication.linkedAt)} />
+                      <CandidateMetaChip icon={Link2} label="Added" value={formatDate(currentApplication.linkedAt)} />
                     ) : null}
                     {currentApplication.assessmentSessionName ? (
                       <CandidateMetaChip icon={ClipboardList} label="Session" value={currentApplication.assessmentSessionName} />
@@ -786,7 +786,7 @@ export function CandidateDashboardContent() {
               <div className="custom-scrollbar space-y-6 overflow-y-auto p-5 sm:p-6">
                 {outcome ? (
                   <CandidateStatusBanner status={currentApplication.status} title={outcome.title}>
-                    {currentApplication.status === "Soft Locked" ? (
+                    {currentApplication.status === "Locked" ? (
                       <SoftLockTimer sessionStartsAt={currentApplication.sessionStartsAt} />
                     ) : currentApplication.status === "Completed" && currentApplication.completedAt ? (
                       <>
@@ -801,11 +801,11 @@ export function CandidateDashboardContent() {
 
                 <div className="space-y-3">
                   <div className="space-y-1">
-                    <CandidateEyebrow>Assessment journey</CandidateEyebrow>
-                    <h3 className="font-display text-lg font-semibold">Your assigned tasks</h3>
+                    <CandidateEyebrow>Assessments</CandidateEyebrow>
+                    <h3 className="font-display text-lg font-semibold">What you need to do</h3>
                     <p className="text-sm text-muted-foreground">
-                      Complete all assigned assessments. Select &ldquo;What to expect&rdquo; for
-                      duration and setup guidance before you start.
+                      Take every assessment on this list. Choose &ldquo;What to expect&rdquo; to see
+                      how long each one takes and what you need.
                     </p>
                   </div>
 
@@ -825,7 +825,7 @@ export function CandidateDashboardContent() {
                     <CandidateEmptyState
                       icon={ListChecks}
                       title="No assessments assigned"
-                      description="This session doesn't have any tasks yet. Contact your hiring manager if this looks wrong."
+                      description="This session doesn't have any assessments yet. Contact your hiring manager if that looks wrong."
                     />
                   )}
                 </div>
@@ -844,13 +844,12 @@ export function CandidateDashboardContent() {
                           Questions about this session?
                         </h3>
                         <p className="max-w-md text-sm text-muted-foreground">
-                          Message your hiring team — your session details are attached
-                          automatically.
+                          Message your hiring team. We&apos;ll include your session details.
                         </p>
                       </div>
                     </div>
                     <ContactFormDialog
-                      recipient="Hiring Manager"
+                      recipient="Hiring manager"
                       defaultSubject={`Query: ${currentApplication.campaign}`}
                       sessionContext={sessionContext}
                       triggerVariant="outline"
@@ -868,8 +867,8 @@ export function CandidateDashboardContent() {
             <CandidatePanel className="flex min-h-[320px] items-center justify-center p-6">
               <CandidateEmptyState
                 icon={Briefcase}
-                title="Select a session"
-                description="Choose a linked session from the list to view your assessment journey."
+                title="Choose a session"
+                description="Choose a session from the list to see its assessments."
               />
             </CandidatePanel>
           )}

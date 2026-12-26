@@ -118,8 +118,8 @@ export function CallSimulationReportBreakdown({
   return (
     <div className="space-y-5">
       <div className="border-l-4 border-primary bg-muted p-4 text-sm leading-6 text-foreground">
-        This report contains evidence from a high-fidelity operational simulation.
-        It is not a validated psychometric instrument or an automated hiring decision.
+        These results come from a realistic call simulation. It isn&apos;t a validated psychometric
+        test, and it doesn&apos;t make the hiring decision for you.
       </div>
 
       <StandardHeader metrics={metrics} pendingReview={awaitingReview} />
@@ -128,7 +128,7 @@ export function CallSimulationReportBreakdown({
       {scenarios.length > 1 ? (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-border/50 pb-3 dark:border-white/10">
           <span className="mr-2 text-xs font-semibold text-muted-foreground">
-            Select call
+            Choose a call
           </span>
           {scenarios.map((scenario, index) => {
             const isSelected = active?.scenarioId === scenario.scenarioId;
@@ -149,14 +149,14 @@ export function CallSimulationReportBreakdown({
 
       <div className="grid gap-3 sm:grid-cols-3">
         <BreakdownStatTile
-          label="Scoring outcome"
+          label="Result"
           value={
             passed === null
               ? "Unavailable"
               : passed
                 ? "STANDARD MET"
                 : awaitingReview
-                  ? "AWAITING REVIEW"
+                  ? "WAITING FOR REVIEW"
                   : "STANDARD NOT MET"
           }
           valueClassName={cn(
@@ -165,7 +165,7 @@ export function CallSimulationReportBreakdown({
           )}
         />
         <BreakdownStatTile
-          label="Answers awaiting review"
+          label="Answers waiting for review"
           value={pendingCount}
           valueClassName={cn("text-lg", pendingCount > 0 ? portalResultWarnClass : undefined)}
         />
@@ -178,7 +178,7 @@ export function CallSimulationReportBreakdown({
 
       <ScoringTable title="All assessed calls" columns={["Call", "Marks", "Maximum"]} rows={scenarios.map((scenario,index) => [`Call ${index + 1}`, scenario.points, scenario.maximum])} />
       {orderedSections.length ? (
-        <BreakdownSection title="Section performance breakdown">
+        <BreakdownSection title="Scores by section">
           <div className="grid gap-4 sm:grid-cols-2">
             {orderedSections.map((section) => {
               const entry = active!.sections![section]!;
@@ -205,7 +205,7 @@ export function CallSimulationReportBreakdown({
           <span className={timingBandClass("amber")}>{bands.amber} delayed</span>
           {" · "}
           <span className={timingBandClass("red")}>{bands.red} late</span>
-          {" — 100%, 80% and 60% of the timing marks for details captured within 6 s, 10 s and later than each was spoken."}
+          {". Details recorded within 6 seconds of being spoken get 100% of the timing marks. Within 10 seconds they get 80%, and after that 60%."}
         </p>
       </BreakdownSection>
 
@@ -246,7 +246,7 @@ export function CallSimulationReportBreakdown({
                               portalResultWarnClass,
                             )}
                           >
-                            Awaiting review
+                            Waiting for review
                           </span>
                         ) : null}
                       </div>
@@ -291,10 +291,10 @@ export function CallSimulationReportBreakdown({
 
       <CriticalGates flags={asFlags(metrics.criticalFlags)} />
 
-      <BreakdownSection title="Integrity events — separate from performance scoring">
+      <BreakdownSection title="Integrity events">
         <p className="text-sm text-muted-foreground">
-          {result.integrityEventCount ?? "Unavailable"} monitored event(s) recorded. Integrity
-          events are reviewed separately and do not alter the performance score.
+          Events recorded: {result.integrityEventCount ?? "not available"}. Look at these separately. They
+          don&apos;t change the score.
         </p>
       </BreakdownSection>
     </div>

@@ -183,16 +183,16 @@ export function useAuth() {
             if (!response.ok) {
                 if (response.status === 429) {
                     throw new Error(
-                        body.error ?? 'Too many login attempts. Please try again later.'
+                        body.error ?? "You've tried to sign in too many times. Try again later."
                     );
                 }
                 if (response.status === 503) {
                     throw new Error(
                         body.error ??
-                            'Authentication service is unavailable. Please try again shortly.'
+                            "Sign-in isn't working at the moment. Try again shortly."
                     );
                 }
-                throw new Error(body.error ?? 'Authentication failed: wrong user or password');
+                throw new Error(body.error ?? "That email or password isn't right.");
             }
 
             if (body.data?.requiresTotp) {
@@ -232,7 +232,7 @@ export function useAuth() {
                     setStatus('authenticated');
                     window.location.assign(routeForRole(freshSession.user.role));
                 } else {
-                    throw new Error('Authentication failed: wrong user or password');
+                    throw new Error("That email or password isn't right.");
                 }
             }
 
@@ -245,7 +245,7 @@ export function useAuth() {
                 (error.name === 'TimeoutError' || error.name === 'AbortError')
             ) {
                 throw new Error(
-                    'Login timed out. Check your connection and try again.'
+                    'Sign-in took too long. Check your connection and try again.'
                 );
             }
             throw error;
@@ -258,7 +258,7 @@ export function useAuth() {
             if (useFirebaseAuthentication) {
                 const result = await completeFirebaseTotpLogin(code);
                 if (result.requiresTotp) {
-                    throw new Error('Additional verification is required');
+                    throw new Error("You need to confirm it's you");
                 }
                 if (result.session.provisioningRequired) {
                     setStatus('unauthenticated');
@@ -289,7 +289,7 @@ export function useAuth() {
                 return { success: true };
             }
 
-            throw new Error('Authenticator verification is only available through Firebase sign-in');
+            throw new Error("You can't use an authenticator code here");
         } catch (error) {
             setStatus('unauthenticated');
             throw error;
@@ -300,7 +300,7 @@ export function useAuth() {
         try {
             if (useFirebaseAuthentication) {
                 throw new Error(
-                    'Public registration is closed. Create an account from a verified invitation.'
+                    'You need an invitation to create an account.'
                 );
             }
 
@@ -363,7 +363,7 @@ export function useAuth() {
     const updateProfile = async (updateData: Partial<IUser>) => {
         try {
             if (!user?.id && !session?.user?.id) {
-                throw new Error('User not authenticated');
+                throw new Error("You're not signed in");
             }
 
             const updatedProfile = await UserProfileService.updateProfile(updateData);

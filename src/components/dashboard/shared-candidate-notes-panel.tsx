@@ -55,11 +55,11 @@ export function SharedCandidateNotesPanel({
         error?: string;
       };
       if (!response.ok) {
-        throw new Error(body.error || "Notes could not be loaded");
+        throw new Error(body.error || "We couldn't load the notes");
       }
       setNotes(Array.isArray(body.data) ? body.data : []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Notes could not be loaded");
+      setError(err instanceof Error ? err.message : "We couldn't load the notes");
       setNotes([]);
     } finally {
       setLoading(false);
@@ -88,14 +88,14 @@ export function SharedCandidateNotesPanel({
         error?: string;
       };
       if (!response.ok) {
-        throw new Error(body.error || "Note could not be saved");
+        throw new Error(body.error || "We couldn't save the note");
       }
       setContent("");
       if (body.data) setNotes((current) => [...current, body.data as SharedCandidateNote]);
       else await loadNotes();
       setSuccess("Note added.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Note could not be saved");
+      setError(err instanceof Error ? err.message : "We couldn't save the note");
     } finally {
       setSaving(false);
     }
@@ -110,11 +110,11 @@ export function SharedCandidateNotesPanel({
       });
       if (!response.ok && response.status !== 204) {
         const body = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error || "Note could not be deleted");
+        throw new Error(body.error || "We couldn't delete the note");
       }
       setNotes((current) => current.filter((note) => note.documentId !== noteDocumentId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Note could not be deleted");
+      setError(err instanceof Error ? err.message : "We couldn't delete the note");
     } finally {
       setDeletingId(null);
     }
@@ -124,7 +124,7 @@ export function SharedCandidateNotesPanel({
     <div className={cn("space-y-3 rounded-md border border-border bg-background p-4", className)}>
       <div className="flex items-center gap-2">
         <MessageSquarePlus className="h-4 w-4 text-primary" aria-hidden="true" />
-        <p className="text-sm font-semibold text-foreground">Collaboration notes</p>
+        <p className="text-sm font-semibold text-foreground">Notes</p>
       </div>
       <p className="text-xs text-muted-foreground">
         Hiring managers and recruitment can both read these.
@@ -181,7 +181,7 @@ export function SharedCandidateNotesPanel({
 
       <div className="space-y-2">
         <label htmlFor={noteInputId} className="text-xs font-semibold text-foreground">
-          Add a collaboration note
+          Add a note
         </label>
         <Textarea
           id={noteInputId}

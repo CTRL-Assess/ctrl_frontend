@@ -44,18 +44,18 @@ export default function CookieBanner() {
         <div className="flex items-start gap-3 p-4 sm:gap-4 sm:p-5">
           <Cookie className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold">Necessary storage only</h2>
+            <h2 className="text-base font-semibold">Only the cookies we need</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              CTRL uses cookies and local storage for secure sign-in, assessment continuity,
-              accessibility preferences and fraud prevention. We do not currently use analytics
-              or advertising cookies.
+              We use cookies and local storage to sign you in securely, keep your assessment
+              running, remember your accessibility settings and prevent fraud. We don&apos;t
+              currently use analytics or advertising cookies.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" onClick={dismissNotice}>
                 Continue
               </Button>
               <Button asChild type="button" size="sm" variant="outline">
-                <Link href="/cookie-policy">Read storage policy</Link>
+                <Link href="/cookie-policy">Read the cookie policy</Link>
               </Button>
             </div>
           </div>

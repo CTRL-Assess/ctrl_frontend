@@ -89,7 +89,7 @@ export function SessionAccessShare({
       const message =
         loadError instanceof Error
           ? loadError.message
-          : "Session access details could not be loaded.";
+          : "We couldn't load the access code.";
       setError(message);
       throw loadError;
     } finally {
@@ -269,8 +269,8 @@ export function SessionAccessShare({
           <p className="text-xs leading-5 text-muted-foreground">
             Candidates enter this on{" "}
             <span className="font-medium text-foreground">/join</span> to create
-            their account — including when no invite email was sent. Revealed
-            codes hide again after 10 seconds.
+            their account. They don&apos;t need an invite email. We hide the code
+            again after 10 seconds.
           </p>
           <div className="flex flex-wrap gap-2">{codeActions}</div>
           {error ? (

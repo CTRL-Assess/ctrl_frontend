@@ -29,7 +29,7 @@ const normalizePath = (pathname: string) =>
 
 export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
   {
-    label: "Workspace",
+    label: "Main",
     items: [
       {
         href: "/client-dashboard",
@@ -59,7 +59,7 @@ export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
     ],
   },
   {
-    label: "Account & records",
+    label: "Account and records",
     items: [
       {
         href: "/client-dashboard/activity",

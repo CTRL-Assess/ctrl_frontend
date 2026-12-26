@@ -214,7 +214,7 @@ export function AdminBillingContent() {
       });
       setExpiring(expiringContracts);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Billing data could not be loaded");
+      setError(err instanceof Error ? err.message : "We couldn't load the billing details");
     } finally {
       setLoading(false);
     }
@@ -250,16 +250,16 @@ export function AdminBillingContent() {
         { method: "POST" }
       );
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Renewal invoice could not be sent");
+      if (!response.ok) throw new Error(body.error ?? "We couldn't send the renewal invoice");
       setMessage(
         body.data?.newEndDate
-          ? `Renewal invoice sent — extends to ${body.data.newEndDate} after payment.`
-          : "Renewal invoice sent to client."
+          ? `Renewal invoice sent. The contract runs to ${body.data.newEndDate} once they pay.`
+          : "Renewal invoice sent to the client."
       );
       invalidatePortalCache("admin:billing:expiring-contracts");
       await load(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Renewal invoice could not be sent");
+      setError(err instanceof Error ? err.message : "We couldn't send the renewal invoice");
     } finally {
       setRenewingId(null);
     }
@@ -275,12 +275,12 @@ export function AdminBillingContent() {
         { method: "POST" }
       );
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Renewal payment link could not be resent");
-      setMessage("Renewal payment link regenerated — client can use Pay now again.");
+      if (!response.ok) throw new Error(body.error ?? "We couldn't resend the renewal payment link");
+      setMessage("New renewal payment link created. The client can use Pay now again.");
       invalidatePortalCache("admin:billing:expiring-contracts");
       await load(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Renewal payment link could not be resent");
+      setError(err instanceof Error ? err.message : "We couldn't resend the renewal payment link");
     } finally {
       setResendingRenewalId(null);
     }
@@ -294,8 +294,8 @@ export function AdminBillingContent() {
   return (
     <div className="space-y-8 pb-6">
       <AdminPageHeader
-        title="Pricing & invoices"
-        description="Published catalogue rates for new deals. Changes ship through the SQL seeder, not this page. Active contracts keep their locked annual rate. Send renewal invoices and manage upgrade checkout links via Stripe."
+        title="Prices and invoices"
+        description="Prices for new contracts, and renewals to invoice. You can't change prices here. Active contracts keep the yearly price they were agreed at."
         notice={
           error ? (
             <AdminAlert>{error}</AdminAlert>
@@ -312,13 +312,13 @@ export function AdminBillingContent() {
             pricing.contractTypePrices.professional.basePlatformYearlyPence,
             pricing.currency
           )}
-          detail="Default annual contract charge"
+          detail="The usual price for a year"
           icon={CalendarClock}
         />
         <AdminStatTile
-          label="Contracts expiring (90d)"
+          label="Contracts ending in 90 days"
           value={String(expiring.length)}
-          detail={urgentRenewals.length > 0 ? `${urgentRenewals.length} within 30 days` : "No urgent renewals"}
+          detail={urgentRenewals.length > 0 ? `${urgentRenewals.length} within 30 days` : "None within 30 days"}
           icon={TrendingUp}
         />
       </div>
@@ -329,7 +329,7 @@ export function AdminBillingContent() {
             Pricing
           </TabsTrigger>
           <TabsTrigger value="renewals" className="rounded-lg px-4">
-            Contract renewals
+            Renewals
           </TabsTrigger>
         </TabsList>
 
@@ -341,8 +341,8 @@ export function AdminBillingContent() {
               </span>
               <AdminSectionHeader
                 className="flex-1 sm:items-start"
-                title="Contract pricing"
-                description="Catalogue rates for new activations and unlocked renewals. Once a client pays, their contract locks the annual platform fee (Founder: 3 years; Essential/Professional: current term). Mid-term catalogue increases do not change that locked plan."
+                title="Contract prices"
+                description="Prices for new contracts, and renewals that aren't locked to an earlier price. Once a client pays, their yearly price is locked: for 3 years on Founder, and until the contract ends on Essential and Professional. Price rises don't affect it before then."
               />
             </div>
             <div className="grid gap-4 xl:grid-cols-2">
@@ -355,7 +355,7 @@ export function AdminBillingContent() {
                   >
                     <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
                       <div className="space-y-2">
-                        <Label className={portalLabelClass}>Contract label</Label>
+                        <Label className={portalLabelClass}>Contract name</Label>
                         <Input
                           value={tierPricing.label}
                           onChange={(event) => updateContractPrice(tier, "label", event.target.value)}
@@ -390,7 +390,7 @@ export function AdminBillingContent() {
                           compact
                         />
                         <p className="text-[11px] text-muted-foreground pl-1">
-                          Equivalent monthly fee: {formatMoney(Math.round(tierPricing.basePlatformYearlyPence / 12), pricing.currency)}/month
+                          Same as {formatMoney(Math.round(tierPricing.basePlatformYearlyPence / 12), pricing.currency)} a month
                         </p>
                       </div>
                     </div>
@@ -424,12 +424,12 @@ export function AdminBillingContent() {
 
           <AdminPanel className="space-y-5">
             <AdminSectionHeader
-              title="Founder availability"
-              description="Controls public Founder visibility and the upgrade discount applied to all Founder contracts."
+              title="Founder contracts"
+              description="When Founder stops showing on the website, and the discount Founder clients get on upgrades."
             />
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label className={portalLabelClass}>Offer expiry date</Label>
+                <Label className={portalLabelClass}>Offer ends on</Label>
                 <Input
                   type="date"
                   value={pricing.founderOfferExpiresAt || ""}
@@ -443,7 +443,7 @@ export function AdminBillingContent() {
                 />
               </div>
               <div className="space-y-2">
-                <Label className={portalLabelClass}>Default founder discount %</Label>
+                <Label className={portalLabelClass}>Founder discount (%)</Label>
                 <Input
                   type="number"
                   min={0}
@@ -468,13 +468,13 @@ export function AdminBillingContent() {
               </span>
               <AdminSectionHeader
                 className="flex-1 sm:items-start"
-                title="Standard upgrade pricing"
-                description="Global prices for upgrades. Seats added after activation are billed monthly on the contract subscription; assessments and delivery features are one-off. Changes apply to new purchases only. Contract licence remains annual, paid monthly."
+                title="Upgrade prices"
+                description="What clients pay for extras. Extra seats are added to the monthly bill. Assessments and delivery features are paid for once. Price changes only affect new purchases. The contract itself is for a year, paid monthly."
               />
             </div>
             <div className="grid gap-5 md:grid-cols-2">
               <PoundField
-                label="Extra HM seat (per month)"
+                label="Extra hiring manager seat (a month)"
                 pence={pricing.seatMonthlyPence}
                 onChangePence={(value) =>
                   setPricing((current) => ({ ...current, seatMonthlyPence: value }))
@@ -482,7 +482,7 @@ export function AdminBillingContent() {
                 icon={Users}
               />
               <PoundField
-                label="Add-on assessment (one-off unlock)"
+                label="Add-on assessment (one-off)"
                 pence={pricing.assessmentAddonPence}
                 onChangePence={(value) =>
                   setPricing((current) => ({ ...current, assessmentAddonPence: value }))
@@ -493,8 +493,8 @@ export function AdminBillingContent() {
 
           <AdminPanel className="space-y-5">
             <AdminSectionHeader
-              title="Optional feature add-ons"
-              description="One-off unlock fees for premium delivery and scoring features."
+              title="Optional features"
+              description="One-off prices for premium delivery and scoring features."
             />
             <div className="grid gap-4 md:grid-cols-2">
               {CLIENT_PLATFORM_FEATURES.map((feature) => (
@@ -515,15 +515,16 @@ export function AdminBillingContent() {
           </AdminPanel>
 
           <p className="text-sm text-muted-foreground">
-            Catalogue is read-only here. To change a published rate, run the SQL price seeder.
+            You can&apos;t change prices on this page. A developer updates them with the SQL price
+            seeder.
           </p>
         </TabsContent>
 
         <TabsContent value="renewals" className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              Active contracts ending within the next 90 days. Send a renewal invoice to extend by one
-              year from the current end date.
+              Active contracts that end in the next 90 days. Send a renewal invoice to add a year
+              from the current end date.
             </p>
             <Button variant="outline" size="sm" className="rounded-xl gap-2" onClick={() => void load(true)}>
               <RefreshCw className="h-4 w-4" />
@@ -536,8 +537,8 @@ export function AdminBillingContent() {
           ) : expiring.length === 0 ? (
             <PortalEmptyState
               icon={CalendarClock}
-              title="No upcoming renewals"
-              description="No contracts are expiring in the next 90 days."
+              title="No renewals due"
+              description="No contracts end in the next 90 days."
             />
           ) : (
             expiring.map((row) => (
@@ -666,7 +667,7 @@ function PoundField({
         />
       </div>
       {!compact && pence > 0 ? (
-        <p className="text-xs text-muted-foreground">Stored as {formatMoney(pence)}</p>
+        <p className="text-xs text-muted-foreground">Saved as {formatMoney(pence)}</p>
       ) : null}
     </div>
   );

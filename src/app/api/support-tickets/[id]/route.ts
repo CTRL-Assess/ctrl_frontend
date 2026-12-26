@@ -15,7 +15,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     const ticket = await support.getTicket(id);
     return NextResponse.json({ data: ticket });
   } catch (error) {
-    return handleBffRouteError(error, "Ticket could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the ticket");
   }
 }
 
@@ -35,6 +35,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     });
     return NextResponse.json({ data: ticket });
   } catch (error) {
-    return handleBffRouteError(error, "Ticket could not be updated");
+    return handleBffRouteError(error, "We couldn't update the ticket");
   }
 }

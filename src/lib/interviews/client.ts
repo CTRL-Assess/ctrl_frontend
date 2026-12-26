@@ -31,7 +31,7 @@ export async function interviewRequest<T>(
   const answer = (await response.json().catch(() => ({}))) as { data?: T; error?: string };
   if (!response.ok) {
     throw new InterviewRequestError(
-      answer.error ?? "Something went wrong. Please try again.",
+      answer.error ?? "Something went wrong. Try again.",
       response.status,
     );
   }

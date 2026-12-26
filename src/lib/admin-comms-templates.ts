@@ -120,13 +120,13 @@ export const ADMIN_BROADCAST_AUDIENCE_OPTIONS: Array<{
   },
   {
     value: "clients",
-    label: "Client contacts by tier",
-    description: "Client contacts on current contracts in the selected tiers (includes unpaid drafts).",
+    label: "Client contacts by contract type",
+    description: "Client contacts on current contracts of the types you choose, including unpaid drafts.",
   },
   {
     value: "client",
-    label: "By client organisation",
-    description: "Users linked to one client org.",
+    label: "One client",
+    description: "Everyone at one client.",
   },
   {
     value: "user",

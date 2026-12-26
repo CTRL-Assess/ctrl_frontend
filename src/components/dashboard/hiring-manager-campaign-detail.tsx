@@ -154,7 +154,7 @@ export function HiringManagerCampaignDetailView({
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "Campaign could not be loaded."
+            : "We couldn't load the campaign."
         );
       } finally {
         if (force) {
@@ -241,8 +241,8 @@ export function HiringManagerCampaignDetailView({
     if (isLiveCampaign(campaign) && campaign.assessmentSessions.length === 0) {
       items.push({
         id: "create-first-session",
-        title: "Create the first delivery session",
-        reason: "Candidates cannot join until a session exists with access details.",
+        title: "Create the first session",
+        reason: "Candidates can't join until there's a session.",
         href: `${tabHref("sessions")}&create=1`,
         actionLabel: "Create session",
         priority: "critical",
@@ -259,9 +259,9 @@ export function HiringManagerCampaignDetailView({
         id: "incomplete-candidates",
         title:
           incomplete.length === 1
-            ? `${incomplete[0].name} still in progress`
-            : `${incomplete.length} candidates still in progress`,
-        reason: "Open a session workspace to invite, unlock, or review reports.",
+            ? `${incomplete[0].name} still going`
+            : `${incomplete.length} candidates still going`,
+        reason: "Open a session to invite or unlock candidates, or read their reports.",
         href: tabHref("candidates"),
         actionLabel: "Review",
         priority: "routine",
@@ -310,7 +310,7 @@ export function HiringManagerCampaignDetailView({
       setError(
         goLiveError instanceof Error
           ? goLiveError.message
-          : "Campaign could not go live."
+          : "We couldn't put the campaign live."
       );
     } finally {
       setIsGoingLive(false);
@@ -329,7 +329,7 @@ export function HiringManagerCampaignDetailView({
       setError(
         deleteError instanceof Error
           ? deleteError.message
-          : "Campaign could not be deleted."
+          : "We couldn't delete the campaign."
       );
     } finally {
       setIsDeleting(false);
@@ -347,7 +347,7 @@ export function HiringManagerCampaignDetailView({
       setError(
         unlockError instanceof Error
           ? unlockError.message
-          : "Candidate session could not be unlocked."
+          : "We couldn't unlock the candidate."
       );
     } finally {
       setUnlockingCandidateId(null);
@@ -368,7 +368,7 @@ export function HiringManagerCampaignDetailView({
           </Link>
         </Button>
         <div className={cn(portalAlertErrorClass, "text-sm")}>
-          {error || "Campaign could not be loaded."}
+          {error || "We couldn't load the campaign."}
         </div>
       </div>
     );
@@ -492,7 +492,7 @@ export function HiringManagerCampaignDetailView({
 
       <div className="sticky top-16 z-10 -mx-1 bg-background px-1">
         <PortalDetailTabs
-          label="Campaign workspace"
+          label="Campaign"
           activeId={activeTab}
           tabs={[
             { id: "overview", label: "Overview", href: tabHref("overview") },
@@ -522,13 +522,13 @@ export function HiringManagerCampaignDetailView({
         <div className="space-y-4">
           <PortalWorkQueue
             title="What to do next"
-            description="The single next actions that move this campaign forward."
+            description="The next things to do on this campaign."
             items={workItems}
-            emptyTitle={isDraft ? "Ready to go live" : "Campaign is on track"}
+            emptyTitle={isDraft ? "Ready to go live" : "Nothing to do right now"}
             emptyDescription={
               isDraft
                 ? "Go live when you want to add sessions and invite candidates."
-                : "Create sessions, invite candidates, or wait for completions — nothing needs you right now."
+                : "You can add sessions or invite more candidates."
             }
           />
 
@@ -536,7 +536,7 @@ export function HiringManagerCampaignDetailView({
             <PortalStatTile
               label="Sessions"
               value={campaign.sessions}
-              detail="delivery windows"
+              detail="in this campaign"
             />
             <PortalStatTile
               label="Candidates"
@@ -544,20 +544,20 @@ export function HiringManagerCampaignDetailView({
               detail={`of ${campaign.expectedCandidates ?? campaign.candidateCount} expected${deletedCandidates > 0 ? `, ${deletedCandidates} since deleted` : ""}`}
             />
             <PortalStatTile
-              label="Session capacity"
+              label="Places"
               value={campaignCandidateCapacity}
-              detail="places configured"
+              detail="across all sessions"
             />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
             <PortalPanel padding={false} className="overflow-hidden">
               <div className={cn("border-b p-4", portalPanelBorderClass)}>
-                <PortalSectionHeader title="Operational summary" />
+                <PortalSectionHeader title="Campaign summary" />
               </div>
               <div className="grid gap-4 p-4 sm:grid-cols-2">
                 <div className={cn(portalPanelNestedClass, "p-4")}>
-                  <p className={portalLabelClass}>Next milestone</p>
+                  <p className={portalLabelClass}>What&apos;s next</p>
                   <p className="mt-2 text-sm font-semibold text-foreground">
                     {campaign.nextMilestone}
                   </p>
@@ -577,7 +577,7 @@ export function HiringManagerCampaignDetailView({
 
             <PortalPanel padding={false} className="overflow-hidden">
               <div className={cn("border-b p-4", portalPanelBorderClass)}>
-                <PortalSectionHeader title="Campaign timeline" />
+                <PortalSectionHeader title="Dates" />
               </div>
               <div className="divide-y divide-border p-4 text-sm">
                 <div className="flex items-center justify-between gap-4 pb-3">
@@ -607,9 +607,9 @@ export function HiringManagerCampaignDetailView({
         <div className="space-y-4">
           <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Campaign sessions</h2>
+              <h2 className="text-lg font-semibold text-foreground">Sessions</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Open a session to invite candidates, copy join links, and review progress.
+                Open a session to invite candidates, copy the join link and see progress.
               </p>
             </div>
             {canCreateSession ? (
@@ -631,7 +631,7 @@ export function HiringManagerCampaignDetailView({
               title="No sessions yet"
               description={
                 canCreateSession
-                  ? "Create the first session — delivery format and capacity carry into the form."
+                  ? "Create the first session. We'll fill in the delivery and number of places for you."
                   : isDraft
                     ? "You can add sessions once this campaign is live."
                     : "This campaign had no sessions."
@@ -708,9 +708,9 @@ export function HiringManagerCampaignDetailView({
         <div className="mt-0 space-y-4">
           <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Campaign candidates</h2>
+              <h2 className="text-lg font-semibold text-foreground">Candidates</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Candidate progress and results for this campaign only.
+                Progress and results for this campaign.
                 {deletedCandidates > 0
                   ? ` ${deletedCandidates} older record${deletedCandidates === 1 ? " has" : "s have"} been deleted.`
                   : ""}
@@ -731,7 +731,7 @@ export function HiringManagerCampaignDetailView({
                 description={
                   deletedCandidates > 0
                     ? "Everyone who joined has been deleted, because their records were old enough."
-                    : "Invite candidates from a session workspace once delivery windows exist."
+                    : "Create a session, then invite candidates from it."
                 }
                 icon={Users}
               />
@@ -824,15 +824,15 @@ export function HiringManagerCampaignDetailView({
       {activeTab === "assessments" ? (
         <div className="space-y-4">
           <div className="border-b border-border pb-4">
-            <h2 className="text-lg font-semibold text-foreground">Assessment stack</h2>
+            <h2 className="text-lg font-semibold text-foreground">Assessments</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              The assessments, release versions, and campaign-level configuration used for this campaign.
+              The assessments in this campaign, and the version of each one.
             </p>
           </div>
 
           {campaign.assessmentStack.length === 0 ? (
             <PortalEmptyState
-              title="No assessments linked"
+              title="No assessments yet"
               description="Choose them by editing the campaign."
               icon={ClipboardList}
             />
@@ -855,7 +855,7 @@ export function HiringManagerCampaignDetailView({
                           {assessment}
                         </h3>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                          {version?.detail || "Campaign scoring configuration applied"}
+                          {version?.detail || "Uses this campaign's scoring settings"}
                         </p>
                       </div>
                     </div>
@@ -865,7 +865,7 @@ export function HiringManagerCampaignDetailView({
                         "w-fit shrink-0 px-2.5 py-1 text-xs font-semibold"
                       )}
                     >
-                      {version?.label ?? "Current release"}
+                      {version?.label ?? "Current version"}
                     </Badge>
                   </PortalPanel>
                 );

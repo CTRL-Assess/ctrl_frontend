@@ -11,12 +11,12 @@ import { portalBadgeClass } from "@/components/dashboard/portal/portal-design-to
  */
 
 export type CandidateApplicationStatus =
-  | "Awaiting Assessment"
-  | "In Progress"
+  | "Not started"
+  | "In progress"
   | "Completed"
   | "Progressed"
   | "Unsuccessful"
-  | "Soft Locked";
+  | "Locked";
 
 /** Normalised, display-ready view of a candidate session. */
 export type CandidateApplicationView = {
@@ -51,7 +51,7 @@ export function mapPortalStatus(
   switch (application.portalStatus ?? application.sessionStatus) {
     case "in_progress":
     case "active":
-      return "In Progress";
+      return "In progress";
     case "completed":
       return "Completed";
     case "progressed":
@@ -60,13 +60,13 @@ export function mapPortalStatus(
       return "Unsuccessful";
     case "soft_locked":
     case "locked":
-      return "Soft Locked";
+      return "Locked";
     case "contract_locked":
-      return "Soft Locked";
+      return "Locked";
     case "awaiting_assessment":
     case "pending":
     default:
-      return "Awaiting Assessment";
+      return "Not started";
   }
 }
 
@@ -79,14 +79,14 @@ export function formatMode(value?: string | null) {
     case "in_person":
       return "In-person";
     default:
-      return "Mode to be confirmed";
+      return "Not confirmed yet";
   }
 }
 
 export function formatDate(value?: string | null) {
-  if (!value) return "Date to be confirmed";
+  if (!value) return "Date not confirmed yet";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date to be confirmed";
+  if (Number.isNaN(date.getTime())) return "Date not confirmed yet";
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
@@ -134,7 +134,7 @@ export function mapApplication(
     code:
       application.candidateCode ??
       application.documentId ??
-      "Access Code linked",
+      "Access code added",
     campaign: application.campaign?.name ?? "Assessment",
     role: application.campaign?.jobRole ?? "Candidate assessment",
     status: mapPortalStatus(application),
@@ -143,7 +143,7 @@ export function mapApplication(
     location:
       application.campaign?.location ??
       application.mode ??
-      "Location to be confirmed",
+      "Location not confirmed yet",
     completedCount: completed,
     totalCount: total,
     completionPercent,
@@ -165,9 +165,9 @@ export function mapApplication(
 /** Statuses that still require candidate action / are in flight. */
 export function isActiveStatus(status: CandidateApplicationStatus) {
   return (
-    status === "Awaiting Assessment" ||
-    status === "In Progress" ||
-    status === "Soft Locked"
+    status === "Not started" ||
+    status === "In progress" ||
+    status === "Locked"
   );
 }
 
@@ -183,12 +183,12 @@ const statusAccent: Record<
   CandidateApplicationStatus,
   "primary" | "success" | "warning" | "muted"
 > = {
-  "Awaiting Assessment": "warning",
-  "In Progress": "primary",
+  "Not started": "warning",
+  "In progress": "primary",
   Completed: "success",
   Progressed: "success",
   Unsuccessful: "muted",
-  "Soft Locked": "muted",
+  "Locked": "muted",
 };
 
 export function statusCardAccent(status: CandidateApplicationStatus) {
@@ -204,9 +204,9 @@ export type AssessmentSortOption =
   | "name_az";
 
 const statusSortRank: Record<CandidateApplicationStatus, number> = {
-  "In Progress": 0,
-  "Awaiting Assessment": 1,
-  "Soft Locked": 2,
+  "In progress": 0,
+  "Not started": 1,
+  "Locked": 2,
   Completed: 3,
   Progressed: 4,
   Unsuccessful: 5,
@@ -225,10 +225,10 @@ export function getAttentionRank(application: CandidateApplicationView) {
   );
 
   if (hasAvailableAssessment) return 0;
-  if (application.status === "In Progress") return 1;
+  if (application.status === "In progress") return 1;
   if (application.assessments.some((a) => a.status === "not_open")) return 2;
   if (
-    application.status === "Soft Locked" ||
+    application.status === "Locked" ||
     application.assessments.some((a) => a.status === "locked")
   )
     return 3;
@@ -284,33 +284,33 @@ export function getOutcomeGuidance(status: CandidateApplicationStatus): {
   switch (status) {
     case "Progressed":
       return {
-        title: "You’ve progressed",
-        body: "Your hiring team has reviewed your submission and moved you forward in the process. They’ll contact you directly about next steps.",
+        title: "You're through to the next stage",
+        body: "The hiring team has reviewed your assessments and wants to take you further. They'll contact you about what happens next.",
       };
     case "Unsuccessful":
       return {
-        title: "Process complete",
-        body: "Your submission has been reviewed. The hiring team will reach out if there are any updates regarding your application.",
+        title: "Finished",
+        body: "The hiring team has reviewed your assessments. They'll contact you if there's any news about your application.",
       };
     case "Completed":
       return {
         title: "All assessments submitted",
-        body: "Your responses are with the hiring team for review. You don’t need to take further action unless they contact you.",
+        body: "The hiring team has your answers. You don't need to do anything unless they contact you.",
       };
-    case "Soft Locked":
+    case "Locked":
       return {
-        title: "Waiting for assessor unlock",
-        body: "This session is locked until your assessor releases it. If you’re in the room, let them know — they can unlock it instantly.",
+        title: "Waiting for the assessor",
+        body: "This session is locked until the assessor unlocks it. If you're in the room, tell them you're ready.",
       };
-    case "In Progress":
+    case "In progress":
       return {
         title: "In progress",
-        body: "You have assessments to complete. Work through each task below and submit when ready.",
+        body: "You still have assessments to finish. Take each one below and submit it.",
       };
     default:
       return {
         title: "Ready when you are",
-        body: "Your assigned assessments are listed below. Start the first available task when you’re ready.",
+        body: "Your assessments are below. Start the first one when you're ready.",
       };
   }
 }

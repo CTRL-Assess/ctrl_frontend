@@ -22,37 +22,37 @@ export const candidateGuidanceItems: Array<{
 }> = [
   {
     title: "How does my access code work?",
-    body: "Your assessments are linked using your unique access code. The code is single-use and connects you to the correct campaign, so there's nothing to configure on your end.",
+    body: "Enter your access code and your assessments are added to your account. You only need to enter it once, and there's nothing else to set up.",
     icon: KeyRound,
   },
   {
     title: "What if my session is locked?",
-    body: "In-person sessions may be soft-locked until an assessor unlocks them for you. If your assessment won't start, let the assessor in the room know — they can release it instantly.",
+    body: "An in-person session can stay locked until an assessor unlocks it for you. If your assessment won't start, tell the assessor in the room. They can unlock it straight away.",
     icon: Lock,
   },
   {
-    title: "Remote vs in-person setup",
-    body: "Remote assessments run entirely in your browser on a stable internet connection — no install required. In-person sessions are taken on a supervised device and may need an assessor to unlock them before you begin.",
+    title: "What do I need for a remote or in-person session?",
+    body: "You take remote assessments in your browser. You need a stable internet connection, and there's nothing to install. You take in-person assessments on a supervised device, and an assessor may need to unlock them before you start.",
     icon: MonitorSmartphone,
   },
   {
-    title: "I lost my access code",
-    body: "Access codes are single-use and tied to your campaign. If you've misplaced yours or it has already been used, raise a support request below and the team can reissue one for you.",
+    title: "What if I've lost my access code?",
+    body: "If you've lost your code, or it won't work, raise a support request on this page. The team can give you a new one.",
     icon: RefreshCw,
   },
   {
-    title: "Something broke mid-assessment",
-    body: "If the page freezes or you're disconnected, don't refresh repeatedly. Raise a support request describing what happened — your progress is saved securely and support can help you resume.",
+    title: "What if something goes wrong during an assessment?",
+    body: "If the page freezes or you lose your connection, don't keep refreshing. Raise a support request and tell us what happened. Your progress is saved securely, and support can help you carry on.",
     icon: LifeBuoy,
   },
   {
-    title: "How are my responses reviewed?",
-    body: "Your responses are submitted securely and reviewed internally by the hiring team after completion. You don't need to do anything further once an assessment is submitted.",
+    title: "Who sees my answers?",
+    body: "Your answers are sent securely, and the hiring team reviews them after you finish. Once you've submitted an assessment, there's nothing else to do.",
     icon: ShieldCheck,
   },
   {
     title: "Who can I talk to about the role?",
-    body: "For questions about the interview process, role criteria, or your application status, open your session in My Assessments and use Message hiring team — your session details are attached automatically.",
+    body: "If you have a question about interviews, the role or your application, open your session in My assessments and choose Message hiring team. We'll include your session details.",
     icon: Headphones,
   },
 ];

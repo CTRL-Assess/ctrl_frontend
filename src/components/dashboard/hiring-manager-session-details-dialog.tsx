@@ -193,7 +193,7 @@ export function HiringManagerSessionDetailsDialog({
         onOpenChange={(nextOpen) => {
           if (!nextOpen) handleClose();
         }}
-        title={session ? getHmSessionDisplayName(session) : "Session workspace"}
+        title={session ? getHmSessionDisplayName(session) : "Session"}
         header={null}
         width="xl"
         contentClassName="[&>button]:hidden"
@@ -269,7 +269,7 @@ function HiringManagerSessionWorkspace({
       <div className="relative z-10 shrink-0 px-6 pb-5 pt-6">
         <PortalDetailHeader
           layout={layout}
-          eyebrow="Session workspace"
+          eyebrow="Session"
           title={sessionDisplayName}
           icon={CalendarClock}
           badges={
@@ -312,7 +312,7 @@ function HiringManagerSessionWorkspace({
             </p>
           }
           onClose={onClose}
-          closeLabel="Close session workspace"
+          closeLabel="Close session details"
           actions={
             <>
               {session.candidateCount === 0 && onDeleteSession ? (
@@ -372,8 +372,8 @@ function HiringManagerSessionWorkspace({
                         Close session
                       </Button>
                       <p id={closeRequirementId} className="text-xs leading-snug text-muted-foreground">
-                        Available after all candidates complete their assessments. {incompleteCandidateCount}{" "}
-                        {incompleteCandidateCount === 1 ? "candidate remains" : "candidates remain"}.
+                        You can close it once everyone has finished. {incompleteCandidateCount}{" "}
+                        {incompleteCandidateCount === 1 ? "candidate still to go" : "candidates still to go"}.
                       </p>
                     </div>
                   );
@@ -430,14 +430,14 @@ function HiringManagerSessionWorkspace({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className={portalStatTileClass}>
                   <div className="flex items-start justify-between gap-3">
-                    <p className={portalLabelClass}>Occupancy</p>
+                    <p className={portalLabelClass}>Places taken</p>
                     <span className={portalIconWrapClass} aria-hidden="true">
                       <Users className="h-4 w-4" />
                     </span>
                   </div>
                   <div className="mt-2 flex items-baseline justify-between">
                     <span className="font-display text-2xl font-bold text-foreground tabular-nums">{session.candidateCount}</span>
-                    <span className="text-xs font-medium text-muted-foreground">/ {session.candidateLimit} seats</span>
+                    <span className="text-xs font-medium text-muted-foreground">/ {session.candidateLimit} places</span>
                   </div>
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted/40">
                     <div
@@ -449,7 +449,7 @@ function HiringManagerSessionWorkspace({
 
                 <div className={portalStatTileClass}>
                   <div className="flex items-start justify-between gap-3">
-                    <p className={portalLabelClass}>Delivery type</p>
+                    <p className={portalLabelClass}>Delivery</p>
                     <span className={portalIconWrapClass} aria-hidden="true">
                       {session.location.toLowerCase().includes("zoom") || session.location.toLowerCase().includes("remote") || session.location.toLowerCase().includes("http")
                         ? <Globe className="h-4 w-4" />
@@ -458,7 +458,7 @@ function HiringManagerSessionWorkspace({
                   </div>
                   <p className="mt-2 text-sm font-semibold text-foreground">
                     {session.location.toLowerCase().includes("zoom") || session.location.toLowerCase().includes("remote") || session.location.toLowerCase().includes("http")
-                      ? "Virtual"
+                      ? "Remote"
                       : "In-person"}
                   </p>
                   <p className="mt-1 break-words text-[0.8125rem] leading-relaxed text-muted-foreground">{session.location}</p>
@@ -477,7 +477,7 @@ function HiringManagerSessionWorkspace({
                 }
                 disabledReason={
                   session.status === "Closed" || session.status === "Cancelled"
-                    ? "This session is no longer accepting invites."
+                    ? "This session has ended, so you can't invite anyone."
                     : undefined
                 }
                 onInvitesSent={onInvitesSent}
@@ -607,7 +607,7 @@ function HiringManagerSessionWorkspace({
                                   </Badge>
                                 </div>
                                 <p className="mt-0.5 break-all text-xs font-medium text-muted-foreground">
-                                  {candidate.email || "No email provided"}
+                                  {candidate.email || "No email address"}
                                 </p>
                               </div>
                             </div>
@@ -669,7 +669,7 @@ function HiringManagerSessionWorkspace({
                                 type="button"
                                 onClick={() => toggleCandidateExpand(candidate.id)}
                                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                aria-label={isExpanded ? "Collapse candidate details" : "Expand candidate details"}
+                                aria-label={isExpanded ? "Hide candidate details" : "Show candidate details"}
                               >
                                 {isExpanded ? (
                                   <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -691,12 +691,12 @@ function HiringManagerSessionWorkspace({
                                 </span>
                                 <div className="min-w-0">
                                   <p className="text-sm font-semibold text-foreground">
-                                    In-person release required
+                                    Waiting in the room
                                   </p>
                                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
                                     {isUnlockWindowOpen
-                                      ? "The candidate is waiting at the assessment gate. Confirm they are present, then unlock their assessments."
-                                      : "The candidate is ready, but the release control becomes available when the session starts."}
+                                      ? "The candidate is ready to start. Check that they're in the room, then unlock their assessments."
+                                      : "The candidate is ready. You can unlock them when the session starts."}
                                   </p>
                                 </div>
                               </div>
@@ -763,11 +763,11 @@ function HiringManagerSessionWorkspace({
                                     <div key={idx} className="flex flex-1 flex-col items-center gap-0.5">
                                       <span className="w-full truncate text-center text-sm font-semibold tabular-nums text-foreground">
                                         {isAbandoned
-                                          ? "Abd."
+                                          ? "Abandoned"
                                           : isCompleted
                                             ? `${scoreVal}%`
                                             : isSubmitted
-                                              ? "Sub."
+                                              ? "Submitted"
                                               : "—"}
                                       </span>
                                       <span className="w-full truncate text-center text-xs font-medium leading-tight text-muted-foreground">

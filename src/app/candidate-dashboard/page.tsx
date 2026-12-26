@@ -7,7 +7,7 @@ import { InterviewNotice } from "@/components/dashboard/candidate/interviews/int
 import { CandidatePortalProvider } from "@/context/candidate-portal-provider";
 
 export const metadata = {
-  title: "My Assessments",
+  title: "My assessments",
 };
 
 export default function CandidateDashboardOverviewPage() {

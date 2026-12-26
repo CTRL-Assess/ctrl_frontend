@@ -38,13 +38,13 @@ function TypingExploration({ passage }: { passage: Passage }) {
   const [state, setState] = useState<TestState>(() => emptyTest(true));
   return (
     <WorkspaceTour
-      title="Get to know the typing workspace"
-      description="Step through the tips, and try typing as you go. There's no timer here and nothing is saved."
+      title="Get to know the typing screen"
+      description="Go through the tips and try typing. There's no timer here, and nothing is saved."
       steps={[
         { target: "passage", title: "Type over the passage", text: "Click the passage and start typing. Your text goes straight over the words, and the highlighted letter shows where you are. Try it now." },
         { target: "passage", title: "Green and red feedback", text: "Each correct letter turns green with a green underline. A mistake turns the letter red and keeps the word you should have typed. Use Backspace to fix it." },
         { target: "passage", title: "Three lines at a time", text: "Only three lines of the passage show at once, and they move up as you type, so you never need to scroll." },
-        { target: "counts", title: "Entered and mismatches", text: "These counters show how many characters you've entered and how many don't match the passage." },
+        { target: "counts", title: "Entered and mistakes", text: "These counters show how many characters you've entered and how many don't match the passage." },
         { target: "progress", title: "Time and progress", text: "In practice and the assessed passages, the clock starts with your first key and each passage lasts 90 seconds. Keep typing until time runs out." },
       ]}
     >
@@ -166,9 +166,10 @@ function TimedTypingWorkspace({
   if (!state.armed) return (
     <section className="border border-border bg-card p-6 sm:p-8">
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{durationSeconds}-second practice</p>
-      <h1 className="mt-2 text-2xl font-semibold">Learn the typing workspace</h1>
+      <h1 className="mt-2 text-2xl font-semibold">Get used to the typing screen</h1>
       <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
-        Type directly through the passage in one continuous field. The caret marks your position, completed text settles into the foreground and errors are marked inline. Practice results do not affect your assessment.
+        Type over the passage. The cursor shows where you are, and mistakes are marked as you go.
+        Practice doesn&apos;t affect your result.
       </p>
       <Button type="button" className="mt-5 min-h-11 rounded-sm" onClick={() => onChange({ ...state, armed: true })}>
         <Keyboard className="h-4 w-4" aria-hidden="true" /> Start practice
@@ -181,12 +182,12 @@ function TimedTypingWorkspace({
     return (
       <section className="border border-border bg-card p-6 sm:p-8" aria-live="polite">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Practice complete</p>
-        <h1 className="mt-2 text-2xl font-semibold">Your practice feedback</h1>
+        <h1 className="mt-2 text-2xl font-semibold">How you did</h1>
         <dl className="mt-5 grid grid-cols-2 divide-x divide-border border-y border-border py-4">
-          <div className="px-4 first:pl-0"><dt className="text-xs text-muted-foreground">Approximate speed</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{metrics.wpm} WPM</dd></div>
+          <div className="px-4 first:pl-0"><dt className="text-xs text-muted-foreground">Speed, roughly</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{metrics.wpm} WPM</dd></div>
           <div className="px-4"><dt className="text-xs text-muted-foreground">Character accuracy</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{metrics.accuracy}%</dd></div>
         </dl>
-        <p className="mt-4 text-sm leading-6 text-muted-foreground">Use this feedback to settle into a steady, accurate pace. These figures are not included in your assessed result.</p>
+        <p className="mt-4 text-sm leading-6 text-muted-foreground">Use this to find a steady, accurate pace. It doesn&apos;t count towards your result.</p>
         <Button type="button" variant="outline" className="mt-5 min-h-11 rounded-sm" onClick={() => { completedOnce.current = false; onChange(emptyTest(false)); }}>
           <RotateCcw className="h-4 w-4" aria-hidden="true" /> Repeat practice
         </Button>
@@ -199,7 +200,7 @@ function TimedTypingWorkspace({
       <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
         <div>
           <h1 id={`${passage.id}-title`} className="text-lg font-semibold">{passage.title}</h1>
-          <p className="text-sm capitalize text-muted-foreground">{practice ? "Unscored practice" : `${passage.level} passage`}</p>
+          <p className={`text-sm text-muted-foreground${practice ? "" : " capitalize"}`}>{practice ? "Practice, not scored" : `${passage.level} passage`}</p>
         </div>
         {untimed ? (
           <p data-tour="timer" className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">No timer in this walkthrough</p>
@@ -227,9 +228,9 @@ function TimedTypingWorkspace({
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <label htmlFor={`${passage.id}-entry`} className="sr-only">Typing response</label>
+            <label htmlFor={`${passage.id}-entry`} className="sr-only">Your typing</label>
             <p id={`${passage.id}-instructions`} className="text-sm leading-6 text-muted-foreground">
-              Type over the passage. Backspace corrects your latest entry.
+              Type over the passage. Use Backspace to fix a mistake.
             </p>
           </div>
           <div data-tour="counts" className="flex gap-4 text-xs text-muted-foreground" aria-hidden="true">
@@ -238,7 +239,7 @@ function TimedTypingWorkspace({
           </div>
         </div>
 
-        <p id={`${passage.id}-source`} className="sr-only">Target passage: {passage.sourceText}</p>
+        <p id={`${passage.id}-source`} className="sr-only">Passage to type: {passage.sourceText}</p>
         <div
           data-tour="passage"
           className="cursor-text border border-border bg-background px-5 py-4 font-mono text-base leading-8 focus-within:border-primary sm:px-6 sm:text-lg sm:leading-9"
@@ -341,9 +342,9 @@ function CountdownBreak({ seconds, nextLabel, onComplete }: { seconds: number; n
   return (
     <section className="border border-border bg-card p-8 text-center">
       <p className="sr-only" role="status">
-        Controlled transition. {nextLabel} opens in {seconds} seconds.
+        Short break. {nextLabel} opens in {seconds} seconds.
       </p>
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Controlled transition</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Short break</p>
       <p
         className="mt-4 font-mono text-5xl font-semibold tabular-nums"
         aria-label={`${remaining} seconds remaining`}
@@ -351,7 +352,7 @@ function CountdownBreak({ seconds, nextLabel, onComplete }: { seconds: number; n
         {remaining}
       </p>
       <h1 className="mt-4 text-xl font-semibold">{nextLabel} opens automatically</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Rest your hands and remain on this assessment page.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Rest your hands, and stay on this page.</p>
     </section>
   );
 }
@@ -372,13 +373,13 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
             (passage) => !state.tests[passage.id]?.complete,
           );
           if (incomplete) {
-            return "Complete all three typing tests before submitting.";
+            return "Finish all three typing tests before you submit.";
           }
         }
         return null;
       }}
       canManuallyAdvance={(stage) => stage === 0}
-      continueLabel={() => "Focus typing field"}
+      continueLabel={() => "Go to the typing box"}
       buildSubmission={(state) => ({
         tests: passages.map((passage) => ({
           passageId: passage.id,
@@ -425,9 +426,9 @@ function TypingStages({
   if (stageIndex === 0) {
     return (
       <section className="border border-border bg-card p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Monitoring active</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">This section is monitored</p>
         <h1 className="mt-2 text-2xl font-semibold">Three timed typing tests</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">Each test lasts {durationSeconds} seconds and starts with your first keystroke. A {breakSeconds}-second transition follows tests one and two. Continue typing until the test closes automatically.</p>
+        <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">Each test lasts {durationSeconds} seconds and starts with your first key. A {breakSeconds}-second break follows tests one and two. Keep typing until the test closes.</p>
       </section>
     );
   }
@@ -458,8 +459,8 @@ function TypingStages({
   }
   return (
     <section className="border border-border bg-card p-6 sm:p-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Final review</p>
-      <h1 className="mt-2 text-2xl font-semibold">Submit typing performance</h1>
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Before you submit</p>
+      <h1 className="mt-2 text-2xl font-semibold">Submit your typing</h1>
       <div className="mt-5 grid gap-px bg-border sm:grid-cols-3">
         {passages.map((passage, index) => (
           <div key={passage.id} className="bg-card p-4">
@@ -471,7 +472,7 @@ function TypingStages({
           </div>
         ))}
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">Speed, accuracy and stability are calculated after submission. No immediate score is shown.</p>
+      <p className="mt-4 text-sm text-muted-foreground">We work out your speed, accuracy and stability after you submit. You won&apos;t see a score straight away.</p>
     </section>
   );
 }
@@ -491,7 +492,7 @@ export function TypingModulePage({ candidateSessionDocumentId, slug }: { candida
           <div className="space-y-3">
             <PracticeChecklist
               items={[
-                { label: "Start typing: the clock starts with your first key", done: test.startedAt !== null },
+                { label: "Start typing. The clock starts with your first key", done: test.startedAt !== null },
                 { label: "Fix a mistake with Backspace", done: test.events.some((event) => event.type === "delete") },
                 { label: "Keep going until the time runs out", done: test.complete },
               ]}

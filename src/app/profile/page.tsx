@@ -216,14 +216,14 @@ export default function ProfilePage() {
 
       setHasUnsavedChanges(false);
       toast({
-        title: "Profile Updated",
-        description: "Your profile information has been saved successfully.",
+        title: "Profile saved",
+        description: "Your changes have been saved.",
       });
     } catch (error: any) {
       toast({
-        title: "Update Failed",
+        title: "Not saved",
         description:
-          error.message || "There was an error updating your profile.",
+          error.message || "We couldn't save your profile. Try again.",
         variant: "destructive",
       });
     } finally {
@@ -238,7 +238,7 @@ export default function ProfilePage() {
       setIsLoading(true);
 
       if (!user) {
-        throw new Error("User not authenticated");
+        throw new Error("You're not signed in");
       }
 
       await updateProfile({
@@ -249,16 +249,16 @@ export default function ProfilePage() {
       });
 
       toast({
-        title: "Equality Monitoring Updated",
+        title: "Equality monitoring saved",
         description:
-          "Your equality and diversity information has been updated.",
+          "Your answers have been saved.",
       });
     } catch (error: any) {
       toast({
-        title: "Update Failed",
+        title: "Not saved",
         description:
           error.message ||
-          "There was an error updating your equality monitoring data.",
+          "We couldn't save your answers. Try again.",
         variant: "destructive",
       });
     } finally {
@@ -271,15 +271,15 @@ export default function ProfilePage() {
       const updated = await UserProfileService.dismissEqualityPrompt();
       setUserProfile(updated as unknown as IUser);
       toast({
-        title: "Prompt dismissed",
+        title: "Reminder turned off",
         description:
-          "We will not ask again. You can still complete equality monitoring from your profile later.",
+          "We won't ask again. You can still fill in equality monitoring from your profile.",
       });
     } catch (error: unknown) {
       toast({
-        title: "Could not dismiss prompt",
+        title: "We couldn't turn off the reminder",
         description:
-          error instanceof Error ? error.message : "Please try again.",
+          error instanceof Error ? error.message : "Try again.",
         variant: "destructive",
       });
     }
@@ -291,13 +291,13 @@ export default function ProfilePage() {
       await UserProfileService.downloadDataExport();
       toast({
         title: "Export ready",
-        description: "Your data export has been downloaded.",
+        description: "Your data has been downloaded.",
       });
     } catch (error: unknown) {
       toast({
         title: "Export failed",
         description:
-          error instanceof Error ? error.message : "We could not export your data.",
+          error instanceof Error ? error.message : "We couldn't export your data.",
         variant: "destructive",
       });
     } finally {
@@ -313,7 +313,7 @@ export default function ProfilePage() {
         title:
           result.data.status === "completed"
             ? "Account closed"
-            : "Erasure request received",
+            : "Deletion request received",
         description: result.data.message,
       });
       if (result.data.status === "completed") {
@@ -321,9 +321,9 @@ export default function ProfilePage() {
       }
     } catch (error: unknown) {
       toast({
-        title: "Request failed",
+        title: "That didn't work",
         description:
-          error instanceof Error ? error.message : "We could not process your request.",
+          error instanceof Error ? error.message : "We couldn't process your request.",
         variant: "destructive",
       });
     } finally {
@@ -343,7 +343,7 @@ export default function ProfilePage() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <p className="text-muted-foreground">Redirecting to login...</p>
+          <p className="text-muted-foreground">Taking you to sign in…</p>
         </div>
       </div>
     );
@@ -352,8 +352,8 @@ export default function ProfilePage() {
   return (
     <PortalMinimalShell
       homeHref={returnPath}
-      title="Profile Settings"
-      subtitle="Manage your account information and privacy settings"
+      title="Profile"
+      subtitle="Your details, privacy and security"
       maxWidthClass="max-w-4xl"
     >
       <div className="space-y-6 py-4">
@@ -363,26 +363,26 @@ export default function ProfilePage() {
             className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors py-1 focus-visible:outline-none focus-visible:underline"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to {userIsAdmin ? "Control Panel" : "Dashboard"}
+            Back to {userIsAdmin ? "admin" : "dashboard"}
           </Link>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className={profileTabsListClassName}>
             <TabsTrigger value="profile" className={profileTabTriggerClass}>
-              Profile Information
+              Your details
             </TabsTrigger>
             {canUseEqualityMonitoring ? (
               <TabsTrigger value="equality" className={profileTabTriggerClass}>
-                Equality Monitoring
+                Equality monitoring
               </TabsTrigger>
             ) : null}
             <TabsTrigger value="privacy" className={profileTabTriggerClass}>
-              Privacy Settings
+              Privacy
             </TabsTrigger>
             {showPortalSecurity ? (
               <TabsTrigger value="security" className={profileTabTriggerClass}>
-                Account Security
+                Security
               </TabsTrigger>
             ) : null}
           </TabsList>
@@ -393,17 +393,16 @@ export default function ProfilePage() {
               <CardHeader className="border-b border-border/40 bg-muted/20 rounded-t-2xl">
                 <CardTitle className="flex items-center gap-2.5 text-xl font-bold font-display">
                   <User className="h-5 w-5 text-primary" />
-                  Personal Information
+                  About you
                 </CardTitle>
                 <CardDescription className="text-muted-foreground/90">
-                  Update your basic profile information. Changes to your email
-                  address may require verification.
+                  Change your name or phone number.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6 p-6 sm:p-8">
                 <div className="grid gap-5 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="firstName" className="text-sm font-semibold">First Name *</Label>
+                    <Label htmlFor="firstName" className="text-sm font-semibold">First name *</Label>
                     <Input
                       id="firstName"
                       value={profileData.firstName}
@@ -416,7 +415,7 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="lastName" className="text-sm font-semibold">Last Name *</Label>
+                    <Label htmlFor="lastName" className="text-sm font-semibold">Last name *</Label>
                     <Input
                       id="lastName"
                       value={profileData.lastName}
@@ -430,7 +429,7 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-semibold">Email Address</Label>
+                  <Label htmlFor="email" className="text-sm font-semibold">Email address</Label>
                   <Input
                     id="email"
                     type="email"
@@ -454,17 +453,17 @@ export default function ProfilePage() {
                       readOnly
                       disabled
                       aria-describedby="organization-authority"
-                      placeholder="No organisation membership"
+                      placeholder="Not part of an organisation"
                       className="pl-10 rounded-xl bg-muted/35 text-muted-foreground"
                     />
                   </div>
                   <p id="organization-authority" className="text-xs text-muted-foreground">
-                    Organisation is assigned from your account membership and cannot be changed here.
+                    This is set by your account, so you can&apos;t change it here.
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-sm font-semibold">Phone Number (Optional)</Label>
+                  <Label htmlFor="phone" className="text-sm font-semibold">Phone number (optional)</Label>
                   <TelInput
                     id="phone"
                     name="phone"
@@ -485,9 +484,9 @@ export default function ProfilePage() {
                 <div className="space-y-4 rounded-xl border border-border/60 bg-muted/30 p-5">
                   <div className="flex items-center justify-between border-b border-border/40 pb-3">
                     <div>
-                      <h3 className="font-bold text-foreground">Account Status</h3>
+                      <h3 className="font-bold text-foreground">Account</h3>
                       <p className="text-xs text-muted-foreground">
-                        Your current account privileges
+                        Your role on CTRL
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -535,7 +534,7 @@ export default function ProfilePage() {
                     ) : (
                       <Save className="h-4 w-4" />
                     )}
-                    Save Changes
+                    Save changes
                   </Button>
 
                   {hasUnsavedChanges && (
@@ -571,11 +570,10 @@ export default function ProfilePage() {
               <CardHeader className="border-b border-border/40 bg-muted/20">
                 <CardTitle className="flex items-center gap-2.5 text-xl font-bold font-display">
                   <Heart className="h-5 w-5 text-primary" />
-                  Equality and Diversity Monitoring
+                  Equality and diversity monitoring
                 </CardTitle>
                 <CardDescription className="text-muted-foreground/90">
-                  Update your equality monitoring information. This data helps
-                  us ensure our services are accessible and fair to everyone.
+                  Your answers help us make sure CTRL is accessible and fair to everyone.
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-6 sm:p-8">
@@ -596,16 +594,16 @@ export default function ProfilePage() {
               <CardHeader className="border-b border-border/40 bg-muted/20">
                 <CardTitle className="flex items-center gap-2.5 text-xl font-bold font-display">
                   <Shield className="h-5 w-5 text-primary" />
-                  Privacy Settings
+                  Privacy
                 </CardTitle>
                 <CardDescription className="text-muted-foreground/90">
-                  Manage your privacy preferences and data handling consent.
+                  See and change your privacy choices.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6 p-6 sm:p-8">
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-5">
                   <h3 className="font-bold text-foreground mb-3">
-                    Current Privacy Preferences
+                    Your privacy choices
                   </h3>
                   <div className="space-y-2.5 text-sm text-muted-foreground">
                     <p className="flex items-center gap-2">
@@ -615,12 +613,12 @@ export default function ProfilePage() {
                       Privacy notice{" "}
                       {userProfile?.privacyConsent || userProfile?.agreeToDataPrivacyPolicy
                         ? "acknowledged"
-                        : "acknowledgement not recorded"}
+                        : "no record that you've read it"}
                     </p>
                     <p className="text-xs">
-                      Core assessment processing is governed by the recruiting organisation&apos;s
-                      lawful basis and its processor agreement with CTRL; it is not presented as
-                      candidate consent.
+                      The recruiting organisation is responsible for having a lawful basis to use
+                      your assessment data, under its data processing agreement with CTRL. This
+                      doesn&apos;t rely on your consent.
                     </p>
                     <p className="flex items-center gap-2">
                       <span className="text-primary font-bold">•</span> Marketing communications:{" "}
@@ -634,13 +632,13 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="space-y-4">
-                  <h3 className="font-bold text-base">Data Management</h3>
+                  <h3 className="font-bold text-base">Your data</h3>
                   <div className="space-y-3.5">
                     <div className="flex items-center justify-between p-4 border border-border/60 rounded-xl bg-muted/10 hover:bg-muted/20 transition-colors">
                       <div className="mr-4">
-                        <p className="font-semibold text-sm">Download My Data</p>
+                        <p className="font-semibold text-sm">Download my data</p>
                         <p className="text-xs text-muted-foreground">
-                          Get a copy of the account data available through the platform
+                          Get a copy of your account data from the platform
                         </p>
                       </div>
                       <Button
@@ -651,15 +649,16 @@ export default function ProfilePage() {
                         disabled={isExporting}
                       >
                         <Download className="mr-2 h-4 w-4" />
-                        {isExporting ? "Preparing…" : "Request Export"}
+                        {isExporting ? "Making…" : "Download"}
                       </Button>
                     </div>
 
                     <div className="flex items-center justify-between p-4 border border-border/60 rounded-xl bg-destructive/5 hover:bg-destructive/10 transition-colors border-destructive/20">
                       <div className="mr-4">
-                        <p className="font-semibold text-sm text-destructive">Delete My Account</p>
+                        <p className="font-semibold text-sm text-destructive">Delete my account</p>
                         <p className="text-xs text-muted-foreground">
-                          Ask us and your recruiting organisation to erase eligible personal data
+                          Ask us and the recruiting organisation to delete the personal data that
+                          can be deleted
                         </p>
                       </div>
                       <AlertDialog>
@@ -671,17 +670,18 @@ export default function ProfilePage() {
                             disabled={isErasing}
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
-                            {isErasing ? "Processing…" : "Delete Account"}
+                            {isErasing ? "Processing…" : "Delete account"}
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Request account deletion?</AlertDialogTitle>
+                            <AlertDialogTitle>Ask to delete your account?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This will close your account and remove personal identifiers where
-                              possible. Assessment records may be retained in pseudonymised form
-                              where your recruiting organisation has a lawful basis. Organisation
-                              admin accounts are reviewed manually within 30 days.
+                              This closes your account and removes the details that identify you,
+                              where possible. If the recruiting organisation has a lawful basis, it
+                              may keep assessment records in a form that doesn&apos;t directly
+                              identify you. If you&apos;re an admin for an organisation, someone
+                              reviews your request within 30 days.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
@@ -690,7 +690,7 @@ export default function ProfilePage() {
                               className="bg-destructive hover:bg-destructive/90"
                               onClick={() => void handleErasureRequest()}
                             >
-                              Confirm deletion request
+                              Yes, delete my account
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
@@ -701,24 +701,24 @@ export default function ProfilePage() {
 
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-5">
                   <h4 className="font-bold text-sm text-foreground mb-3">
-                    Important Information
+                    How long we keep things
                   </h4>
                   <ul className="text-xs text-muted-foreground space-y-2">
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      <span>Assessment retention is set by the recruiting organisation&apos;s documented schedule.</span>
+                      <span>The recruiting organisation&apos;s retention schedule sets how long assessment records are kept.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      <span>Identifiable equality-monitoring responses are removed after 12 months.</span>
+                      <span>Equality monitoring answers that could identify you are removed after 12 months.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      <span>You can change marketing preferences and ask the privacy team about optional equality data.</span>
+                      <span>You can change your marketing choice, and ask the privacy team about your equality monitoring answers.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-primary mt-0.5">•</span>
-                      <span>Data deletion requests are processed within 30 days.</span>
+                      <span>We deal with deletion requests within 30 days.</span>
                     </li>
                   </ul>
                 </div>

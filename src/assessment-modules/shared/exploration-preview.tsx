@@ -19,10 +19,10 @@ export function ExplorationPreview({ title, description, sections }: {
     <div>
       <h3 className="text-lg font-semibold">{title}</h3>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
-      <p className="mt-2 text-xs text-muted-foreground">Walkthrough only · no timer, score or saved responses</p>
+      <p className="mt-2 text-xs text-muted-foreground">Walkthrough only. Nothing is timed, scored or saved</p>
     </div>
     {active ? <div className="grid gap-5 lg:grid-cols-[minmax(180px,240px)_minmax(0,1fr)]">
-      <nav aria-label="Workspace sections" className="flex flex-wrap gap-2 lg:flex-col">
+      <nav aria-label="Sections of the screen" className="flex flex-wrap gap-2 lg:flex-col">
         {sections.map((section, index) => <Button
           key={`${index}-${section.title}`}
           type="button"
@@ -46,6 +46,6 @@ export function ExplorationPreview({ title, description, sections }: {
       </section>
       {sections.filter((_, index) => index !== selected).slice(0, 2).map((section) => <ExplorationInactiveCard key={section.title} title={section.title} />)}
       </div>
-    </div> : <p className="text-sm text-muted-foreground">The workspace walkthrough is unavailable.</p>}
+    </div> : <p className="text-sm text-muted-foreground">The walkthrough isn&apos;t available.</p>}
   </div>;
 }

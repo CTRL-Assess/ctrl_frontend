@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       await requireFirebaseRecruitmentSession("hiring_manager");
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -92,6 +92,6 @@ export async function GET(request: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Overview could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the overview");
   }
 }

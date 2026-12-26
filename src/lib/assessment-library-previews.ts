@@ -43,7 +43,7 @@ export const ASSESSMENT_LIBRARY_PREVIEWS: Readonly<
   },
   prioritisation: {
     overview:
-      "Candidates rank competing incidents by urgency, seriousness, vulnerability, immediacy and potential risk.",
+      "Candidates rank incidents by urgency, seriousness, vulnerability, immediacy and possible risk.",
     samples: [
       "Sample queue A — six concurrent incidents including: fight with possible head injury; child crying alone at a bus stop; caller locked out of vehicle; lost wallet; parking dispute; theft from shed overnight. Rank 1 (highest priority) to 6.",
       "Sample queue B — risk and vulnerability mix including: elderly resident fallen indoors; historic online fraud; ongoing neighbour dispute; missing person report; noisy party; shop alarm sounding. Rank 1 to 6.",
@@ -51,7 +51,7 @@ export const ASSESSMENT_LIBRARY_PREVIEWS: Readonly<
   },
   typing: {
     overview:
-      "Candidates type operational passages under timed rounds. Speed, accuracy and stability are scored.",
+      "Candidates type passages against the clock. They're scored on speed, accuracy and stability.",
     samples: [
       "Typing excerpt: “A caller reports a disturbance outside a takeaway on Market Street. Two males are arguing near the entrance and one has pushed the other into a metal shutter… No weapon has been seen, but the argument is getting louder.”",
     ],
@@ -63,7 +63,7 @@ export const ASSESSMENT_LIBRARY_PREVIEWS: Readonly<
       "Practice call excerpt (~10s): the opening of the unscored practice call candidates hear before the two assessed calls.",
     ],
     audioPreview: {
-      label: "Practice call preview — first 10 seconds",
+      label: "The first 10 seconds of the practice call",
       src: "/assets/assessment-previews/call-sim-practice-10s.mp3",
       startSeconds: 0,
       durationSeconds: 10,
@@ -77,7 +77,7 @@ export const ASSESSMENT_LIBRARY_PREVIEW_BY_VERSION: Readonly<
 > = {
   "call-simulation@2.0.0": {
     overview:
-      "Practice call plus two assessed calls. Candidates record each call live in a six-section incident log, then have one minute to review it before it locks.",
+      "One practice call and two assessed calls. Candidates fill in a six-section incident log as they listen, then have one minute to check it before it locks.",
   },
 };
 

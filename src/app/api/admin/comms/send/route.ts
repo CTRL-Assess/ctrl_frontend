@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   if (!rateLimit.allowed) {
     return NextResponse.json(
-      { error: "Too many broadcast requests. Please try again later." },
+      { error: "You've sent too many emails. Try again later." },
       { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds ?? 60) } }
     );
   }
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "audience is required" }, { status: 400 });
   }
   if (containsHtmlMarkup(rawBody.subject) || containsHtmlMarkup(rawBody.body)) {
-    return NextResponse.json({ error: "Broadcast content must be plain text" }, { status: 400 });
+    return NextResponse.json({ error: "The message must be plain text" }, { status: 400 });
   }
 
   const subject = sanitisePlainText(rawBody.subject, { maxLength: 200 });
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Broadcast could not be sent" },
+      { error: error instanceof Error ? error.message : "We couldn't send the email" },
       { status: 500 }
     );
   }

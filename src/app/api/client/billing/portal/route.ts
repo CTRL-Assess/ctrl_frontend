@@ -18,6 +18,6 @@ export async function POST(request: Request) {
     const portal = await billing.openPortal();
     return NextResponse.json({ data: portal });
   } catch (error) {
-    return handleBffRouteError(error, "Stripe billing portal could not be loaded");
+    return handleBffRouteError(error, "We couldn't open the Stripe portal");
   }
 }

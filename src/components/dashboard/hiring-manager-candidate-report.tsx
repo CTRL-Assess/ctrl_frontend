@@ -83,7 +83,7 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
       try {
         const data = await HiringManagerPortalClientService.getCandidateReport(assignmentId);
         if (!disposed) { current.current = data; setReport(data); setError(null); }
-      } catch (err) { if (!disposed) setError(err instanceof Error ? err.message : "Candidate report could not be loaded."); }
+      } catch (err) { if (!disposed) setError(err instanceof Error ? err.message : "We couldn't load the candidate's report."); }
       finally { inFlight = false; if (!disposed) setLoading(false); }
     }
     reload.current = () => void load();

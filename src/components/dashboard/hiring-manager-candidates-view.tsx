@@ -192,9 +192,9 @@ function progressLabel(progress: CandidateRow["progress"]) {
 }
 
 function hmDecisionLabel(decision: CandidateRow["hmDecision"]) {
-  if (decision === "approved") return "Moved forward by hiring manager";
-  if (decision === "rejected") return "Rejected by hiring manager";
-  return "HM decision pending";
+  if (decision === "approved") return "Passed on by the hiring manager";
+  if (decision === "rejected") return "Rejected by the hiring manager";
+  return "Waiting for the hiring manager";
 }
 
 /** It's up to the hiring manager now, not the candidate or the assessors. */
@@ -340,9 +340,9 @@ export function HiringManagerCandidatesView() {
   return (
     <div className="max-w-7xl space-y-6">
       <HiringManagerPageHeader
-        eyebrow="Candidate workspace"
+        eyebrow="Candidates"
         title="Candidates"
-        description="All joined candidates across active campaigns, with assessment progress and report access."
+        description="Everyone who has joined your active campaigns, with their progress and reports."
         icon={Users}
       />
 
@@ -352,15 +352,15 @@ export function HiringManagerCandidatesView() {
       {/* Stats Summary Widget Row */}
       <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
         <PortalStatTile
-          label="Total Candidates"
+          label="Candidates"
           value={stats.total}
-          detail="registered applicants"
+          detail="in your campaigns"
           icon={Users}
         />
         <PortalStatTile
-          label="Awaiting HM decision"
+          label="Waiting for your decision"
           value={stats.awaitingDecision}
-          detail={interviewsOn ? "to interview, pass on or reject" : "completed assessments to review"}
+          detail={interviewsOn ? "to interview, pass on or reject" : "with all assessments finished"}
           icon={UserRoundCheck}
         />
         <PortalStatTile
@@ -477,7 +477,7 @@ export function HiringManagerCandidatesView() {
           {(campaignFilter !== "all" || sessionFilter !== "all" || progressFilter !== "all" || outcomeFilter !== "all" || interviewFilter !== "all" || searchQuery !== "") && (
             <div className="flex items-center justify-between border-t border-border/60 pt-3">
               <p className="text-xs text-muted-foreground">
-                Found {filteredCandidates.length} matches of {candidates.length} total candidates
+                Showing {filteredCandidates.length} of {candidates.length} candidates
               </p>
               <Button
                 variant="ghost"
@@ -485,7 +485,7 @@ export function HiringManagerCandidatesView() {
                 onClick={resetFilters}
                 className="h-8 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
-                Reset Filters
+                Clear filters
               </Button>
             </div>
           )}
@@ -494,7 +494,7 @@ export function HiringManagerCandidatesView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs leading-5 text-muted-foreground">
           {lastRefreshAt
-            ? `Last refresh: ${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(lastRefreshAt))}`
+            ? `Updated at ${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(lastRefreshAt))}`
             : "Not refreshed yet"}
         </p>
         <HmRefreshButton onClick={() => void handleRefresh()} loading={isRefreshing} />
@@ -514,8 +514,8 @@ export function HiringManagerCandidatesView() {
             title={candidates.length === 0 ? "No candidates yet" : "No matches"}
             description={
               candidates.length === 0
-                ? "Candidates appear here after they join a campaign session."
-                : "Adjust filters or clear the search term to see more results."
+                ? "Candidates show here once they join a session."
+                : "Change the filters or clear your search."
             }
           />
         ) : (
@@ -548,7 +548,7 @@ export function HiringManagerCandidatesView() {
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5 break-all font-medium">
-                        {candidate.email || "Email not available"}
+                        {candidate.email || "No email address"}
                       </p>
                       <p className={cn(portalLabelClass, "mt-1 text-[10px]")}>
                         {candidate.campaignName} · {candidate.sessionName}
@@ -581,7 +581,7 @@ export function HiringManagerCandidatesView() {
                   </div>
                 </div>
 
-                <ol className={cn("grid gap-2 border-t border-border pt-4", interviewsOn ? "sm:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3")} aria-label="Candidate decision journey">
+                <ol className={cn("grid gap-2 border-t border-border pt-4", interviewsOn ? "sm:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3")} aria-label="Where this candidate is">
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assessment</p><p className="mt-0.5 text-sm font-medium text-foreground">{progressLabel(candidate.progress)}</p></div>
@@ -596,7 +596,7 @@ export function HiringManagerCandidatesView() {
                   ) : null}
                   <li className="flex min-w-0 items-start gap-3 rounded-md bg-muted/40 p-3">
                     {candidate.hmDecision === "rejected" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <UserRoundCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">HM decision</p><p className="mt-0.5 text-sm font-medium text-foreground">{hmDecisionLabel(candidate.hmDecision)}</p>
+                    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Hiring manager</p><p className="mt-0.5 text-sm font-medium text-foreground">{hmDecisionLabel(candidate.hmDecision)}</p>
                       {candidate.hmDecision === "rejected" && (
                         <RejectionEmailStatus email={candidate.rejectionEmail} onSend={() => setEmailing([candidate.id])} />
                       )}
@@ -673,9 +673,9 @@ export function HiringManagerCandidatesView() {
                   {/* Segmented per-assessment scores bar — shown second */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="font-medium">Assessment performance breakdown</span>
+                      <span className="font-medium">Scores by assessment</span>
                       <span className="font-semibold text-foreground tabular-nums">
-                        Hover segments for detailed scores
+                        Point to a bar to see its score
                       </span>
                     </div>
                     <div className="h-3 w-full flex gap-1.5 overflow-visible">
@@ -711,7 +711,7 @@ export function HiringManagerCandidatesView() {
                               );
                               metricsContent = (
                                 <span>
-                                  {wpm} WPM · {Math.round(accuracy)}% Acc
+                                  {wpm} WPM · {Math.round(accuracy)}% accuracy
                                 </span>
                               );
                             } else if (key === "prioritisation" && matchedResult.metrics) {
@@ -754,7 +754,7 @@ export function HiringManagerCandidatesView() {
                                 <p className="mb-1 text-sm font-semibold text-foreground">{stackName}</p>
                                 {isAbandoned ? (
                                   <p className="text-xs italic text-warning">
-                                    Abandoned — contact the candidate to find out what happened.
+                                    Abandoned. Contact the candidate to find out what happened.
                                   </p>
                                 ) : isCompleted && matchedResult ? (
                                   <div className="space-y-1">
@@ -769,7 +769,7 @@ export function HiringManagerCandidatesView() {
                                     )}
                                   </div>
                                 ) : (
-                                  <p className="text-xs italic text-warning">Awaiting completion (Pending)</p>
+                                  <p className="text-xs italic text-warning">Not finished yet</p>
                                 )}
                               </div>
                             </div>
@@ -809,7 +809,7 @@ export function HiringManagerCandidatesView() {
               <span className="font-normal text-muted-foreground"> · up to {MAX_COMPARE} from one campaign</span>
             </p>
             <p id="hm-compare-reason" aria-live="polite" className="text-xs text-muted-foreground">
-              {compareBlocker ?? "Ready to compare side by side."}
+              {compareBlocker ?? "Ready to compare."}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">

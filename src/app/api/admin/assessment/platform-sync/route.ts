@@ -32,7 +32,7 @@ export async function POST() {
         error:
           error instanceof Error
             ? error.message
-            : "Platform catalogue sync failed",
+            : "We couldn't sync the catalogue",
       },
       { status: 500 },
     );

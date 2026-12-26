@@ -81,11 +81,11 @@ export function AssessmentAbandonedActions({
       <div className="flex flex-wrap gap-2">
         {canRecover ? (
           <span className="inline-flex min-h-9 items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 text-xs font-semibold text-foreground">
-            <RefreshCcw className="h-3.5 w-3.5" aria-hidden="true" /> Candidate can restart with fresh incidents
+            <RefreshCcw className="h-3.5 w-3.5" aria-hidden="true" /> The candidate can start again with new incidents
           </span>
         ) : null}
         <CreateTicketDialog
-          triggerLabel="Escalate to support"
+          triggerLabel="Ask support for help"
           defaultSubject={ticket.subject}
           defaultDescription={ticket.description}
           defaultCategory={ticket.category}
@@ -93,7 +93,7 @@ export function AssessmentAbandonedActions({
         >
           <Button size="sm" variant="outline">
             <Headset className="mr-2 h-3.5 w-3.5" />
-            Escalate
+            Ask support
           </Button>
         </CreateTicketDialog>
       </div>

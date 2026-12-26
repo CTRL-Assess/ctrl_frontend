@@ -130,8 +130,8 @@ export function AssessmentOverallScoreCell({
             className="rounded-lg text-left transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label={
               overallScore !== null
-                ? `Overall score ${overallScore}% — view assessment breakdown`
-                : `Assessment progress ${submittedCount} of ${breakdown.length} submitted — view assessment breakdown`
+                ? `Overall score ${overallScore}%. See the breakdown`
+                : `Assessment progress ${submittedCount} of ${breakdown.length} submitted. See the breakdown`
             }
           >
             {cell}
@@ -145,7 +145,7 @@ export function AssessmentOverallScoreCell({
                 <span className="min-w-0 break-words font-medium text-foreground">{row.name}</span>
                 <span className="flex shrink-0 items-center gap-2 tabular-nums text-muted-foreground">
                   <span className={portalBadgeClass}>{statusLabel(row.status)}</span>
-                  <span>{row.weight}% wt</span>
+                  <span>{row.weight}% weight</span>
                   <span className="font-semibold text-foreground">
                     {row.score === null ? "—" : `${row.score}%`}
                   </span>

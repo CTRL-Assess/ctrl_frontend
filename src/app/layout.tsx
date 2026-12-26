@@ -44,7 +44,7 @@ const atkinsonHyperlegible = localFont({
 
 export const metadata: Metadata = {
   title: { default: "CTRL Assessment", template: "%s | CTRL Assessment" },
-  description: "Structured assessment delivery and review for organisational hiring teams.",
+  description: "Run assessments and review the results with your hiring team.",
 };
 
 // A nonce-based CSP requires request-time rendering so Next.js can apply the

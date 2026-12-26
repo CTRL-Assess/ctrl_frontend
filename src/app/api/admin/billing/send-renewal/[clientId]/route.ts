@@ -121,7 +121,7 @@ export async function POST(
     const contract = renewable?.contract;
     if (!contract?.documentId || !contract.endDate) {
       return NextResponse.json(
-        { error: "No active or lapsed contract found for this client" },
+        { error: "This client has no active or lapsed contract" },
         { status: 400 },
       );
     }
@@ -132,7 +132,7 @@ export async function POST(
       return NextResponse.json(
         {
           error:
-            "Annual platform price is not configured. Set it in Admin → Billing → Pricing.",
+            "There's no yearly price set for this contract. Add it in Prices and invoices.",
         },
         { status: 400 },
       );
@@ -164,7 +164,7 @@ export async function POST(
     const billingRequestDocumentId = created.id;
     if (!billingRequestDocumentId) {
       return NextResponse.json(
-        { error: "Renewal billing request could not be created" },
+        { error: "We couldn't create the renewal request" },
         { status: 500 },
       );
     }
@@ -183,7 +183,7 @@ export async function POST(
     });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Renewal invoice could not be created" },
+      { error: error instanceof Error ? error.message : "We couldn't create the renewal invoice" },
       { status: 500 },
     );
   }

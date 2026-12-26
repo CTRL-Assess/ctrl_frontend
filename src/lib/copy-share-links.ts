@@ -1,7 +1,7 @@
 "use client";
 
 export const COPY_FAILED_MESSAGE =
-  "Couldn't copy automatically. Select the code or link and copy it manually.";
+  "We couldn't copy that. Select the code or link and copy it yourself.";
 
 function copyWithSelection(value: string): boolean {
   const textarea = document.createElement("textarea");
@@ -63,7 +63,7 @@ export async function fetchSessionAccessMaterial(
     error?: string;
   };
   if (!response.ok || !body.data?.accessCode || !body.data?.joinUrl) {
-    throw new Error(body.error || "Session access details could not be loaded");
+    throw new Error(body.error || "We couldn't load the access code");
   }
   return {
     accessCode: body.data.accessCode,
@@ -92,7 +92,7 @@ export async function copySessionAccessCode(sessionId: string): Promise<string> 
 export async function fetchInvitationAcceptLink(invitationId: string): Promise<string> {
   void invitationId;
   throw new Error(
-    "Invitation tokens are one-shot. Copy the accept link shown after you send or resend the invite.",
+    "You can only copy an invite link when you send or resend it. To get a new one, resend the invite.",
   );
 }
 

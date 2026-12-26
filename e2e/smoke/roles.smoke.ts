@@ -61,7 +61,7 @@ async function signIn(context: BrowserContext, { several = true, answer, rolesFa
     if (path === "/user/roles") {
       looked += 1;
       return rolesFail
-        ? route.fulfill({ status: 503, json: { error: "Your roles could not be loaded" } })
+        ? route.fulfill({ status: 503, json: { error: "We couldn't load your roles" } })
         : route.fulfill({ json: { data: { current: NORTH.id, roles: [STAFF, SOUTH, NORTH] } } });
     }
     if (path === "/client/dashboard") return route.fulfill({ json: { data: overview } });
@@ -140,7 +140,7 @@ test("roles that can't be loaded don't block the rest of the menu", async ({ con
   await signIn(context, { rolesFail: true });
   await open(page);
   await openMenu(page);
-  await expect(page.getByRole("menu").getByRole("alert")).toHaveText("Your roles could not be loaded");
+  await expect(page.getByRole("menu").getByRole("alert")).toHaveText("We couldn't load your roles");
   await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
 });
 

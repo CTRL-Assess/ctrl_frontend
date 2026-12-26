@@ -162,7 +162,7 @@ export function AccessibilityDropdown({
   settings,
   updateSettings,
   resetSettings,
-  description = "Adjust display and reading preferences.",
+  description = "Change how the screen looks and reads.",
 }: AccessibilityDropdownProps) {
   return (
     <Popover>
@@ -281,22 +281,22 @@ export function AccessibilityDropdown({
           <div className="space-y-2">
             <SectionLabel>Reading and focus</SectionLabel>
             <PreferenceSwitch
-              label="Hover speech reader"
-              description="Read supported text when the pointer rests over it."
+              label="Read aloud on hover"
+              description="Reads supported text aloud when you rest the pointer on it."
               checked={settings.hoverReader}
               onChange={(hoverReader) => updateSettings({ hoverReader })}
               icon={Volume2}
             />
             <PreferenceSwitch
-              label="Enhanced focus"
-              description="Use stronger outlines for keyboard navigation."
+              label="Stronger focus outlines"
+              description="Easier to see where you are when you use a keyboard."
               checked={settings.enhancedFocus}
               onChange={(enhancedFocus) => updateSettings({ enhancedFocus })}
               icon={Eye}
             />
             <PreferenceSwitch
               label="Underline links"
-              description="Keep text links visually distinct without relying on colour."
+              description="Shows which text is a link without relying on colour."
               checked={settings.underlineLinks}
               onChange={(underlineLinks) => updateSettings({ underlineLinks })}
               icon={Link2}
@@ -307,28 +307,28 @@ export function AccessibilityDropdown({
             <SectionLabel>Colour and motion</SectionLabel>
             <PreferenceSwitch
               label="High contrast"
-              description="Increase text and boundary contrast across portal surfaces."
+              description="Makes text and borders stand out more."
               checked={settings.contrast === "high"}
               onChange={(checked) => updateSettings({ contrast: checked ? "high" : "default" })}
               icon={Contrast}
             />
             <PreferenceSwitch
               label="Reduce colour intensity"
-              description="Lower the saturation of interface colours."
+              description="Makes the colours softer."
               checked={settings.saturation === "reduced"}
               onChange={(checked) => updateSettings({ saturation: checked ? "reduced" : "default" })}
               icon={Palette}
             />
             <PreferenceSwitch
               label="Greyscale"
-              description="Remove colour from the interface."
+              description="Shows everything in shades of grey."
               checked={settings.grayscale}
               onChange={(grayscale) => updateSettings({ grayscale })}
               icon={CircleOff}
             />
             <PreferenceSwitch
               label="Reduced motion"
-              description="Minimise non-essential movement and transitions."
+              description="Cuts out movement you don't need."
               checked={settings.motion === "reduced"}
               onChange={(checked) => updateSettings({ motion: checked ? "reduced" : "full" })}
               icon={Activity}

@@ -4,7 +4,7 @@ import { passToBackend } from "@/lib/interviews/bff";
 const handler = passToBackend<{ campaignId: string; path: string[] }>({
   role: "assessor",
   path: ({ campaignId, path }) => ["assessor", "campaigns", campaignId, ...path],
-  failure: "Your free times could not be loaded",
+  failure: "We couldn't load your free times",
 });
 
 export { handler as DELETE, handler as GET, handler as POST, handler as PUT };

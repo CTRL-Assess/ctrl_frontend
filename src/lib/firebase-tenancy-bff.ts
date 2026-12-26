@@ -24,10 +24,10 @@ export async function requireFirebaseTenancySession(
     load: () => auth.domainApi.getUserContext(auth.firebaseSessionCookie),
   });
   if (context.accountStatus !== "active") {
-    throw new Error("Account is not active");
+    throw new Error("This account isn't active");
   }
   if (!context.organizationId && context.portalRole !== "admin") {
-    throw new Error("Organisation membership is required");
+    throw new Error("You need to belong to an organisation to do this");
   }
   return {
     ...auth,

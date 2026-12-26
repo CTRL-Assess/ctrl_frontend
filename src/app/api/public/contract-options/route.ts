@@ -87,7 +87,7 @@ export async function GET(request: Request) {
 
   if (!rateLimit.allowed) {
     return NextResponse.json(
-      { error: "Too many requests. Please try again later." },
+      { error: "Too many requests. Try again later." },
       { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds ?? 60) } }
     );
   }
@@ -100,7 +100,7 @@ export async function GET(request: Request) {
     const pricing = platformPricingFromFirebasePrices(body?.prices ?? []);
     return NextResponse.json({ data: buildContractOptionsResponse(pricing) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Contract options could not be loaded";
+    const message = error instanceof Error ? error.message : "We couldn't load the contracts";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

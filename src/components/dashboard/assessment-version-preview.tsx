@@ -45,11 +45,11 @@ export function AssessmentVersionPreview({
           Release notes
         </p>
         <p>
-          No preview content for{" "}
+          There&apos;s no preview for{" "}
           <span className="font-medium text-foreground">
             {version?.title ?? `v${version?.version ?? "—"}`}
           </span>{" "}
-          yet. Add snippets in{" "}
+          yet. Add one in{" "}
           <span className="font-mono text-[11px] text-foreground">
             assessment-library-previews.ts
           </span>
@@ -103,7 +103,7 @@ export function AssessmentVersionPreview({
                 src={`${audioPreview.src}#t=${audioPreview.startSeconds},${audioPreview.startSeconds + audioPreview.durationSeconds}`}
                 className="h-8 w-full"
               >
-                Audio preview is not supported by this browser.
+                Your browser can&apos;t play this audio preview.
               </audio>
             </div>
           ) : null}

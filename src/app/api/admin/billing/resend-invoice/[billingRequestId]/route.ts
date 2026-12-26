@@ -29,7 +29,7 @@ export async function POST(
         error:
           error instanceof Error
             ? error.message
-            : "Invoice link could not be resent",
+            : "We couldn't resend the invoice link",
       },
       { status: 500 },
     );

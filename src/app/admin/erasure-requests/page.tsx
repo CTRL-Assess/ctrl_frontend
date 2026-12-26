@@ -41,6 +41,22 @@ type ErasureQueueResponse = {
   data: ErasureQueueItem[];
 };
 
+/** The backend's names for each step, in the order they run, and how we show them. */
+const STEPS: Record<string, string> = {
+  requested: "Requested",
+  holds_checked: "Holds checked",
+  auth_disabled: "Sign-in turned off",
+  memberships_released: "Access removed",
+  domains_pseudonymized: "Personal details replaced",
+  verified: "Checked",
+  fulfilled: "Finished",
+  failed: "Failed",
+};
+
+function stepName(step: string | null | undefined): string | undefined {
+  return step ? (STEPS[step] ?? step.replace(/_/g, " ")) : undefined;
+}
+
 export default function AdminErasureRequestsPage() {
   const [advancingId, setAdvancingId] = useState<string | null>(null);
   const { data: payload, error, loading, refetch } = useAdminResource<ErasureQueueResponse>(
@@ -53,7 +69,7 @@ export default function AdminErasureRequestsPage() {
   const handleAdvance = useCallback(
     async (userDocumentId: string) => {
       const confirmed = window.confirm(
-        "Advance this erasure through the staged orchestrator? This does not one-shot fulfill — it runs or retries the next stages and records evidence.",
+        "Run the next steps of this deletion? This runs or retries them and keeps a record. It may not finish the whole request.",
       );
       if (!confirmed) return;
       setAdvancingId(userDocumentId);
@@ -64,21 +80,21 @@ export default function AdminErasureRequestsPage() {
         );
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(typeof body.error === "string" ? body.error : "Erasure failed");
+          throw new Error(typeof body.error === "string" ? body.error : "Deletion failed");
         }
         toast({
-          title: "Erasure stage advanced",
+          title: "Next step done",
           description:
             body?.data?.message ??
-            `Stage: ${body?.data?.erasureStage ?? "updated"}`,
+            `Step: ${stepName(body?.data?.erasureStage) ?? "updated"}`,
         });
         invalidateAdminResource("admin:erasure-requests");
         await refetch();
       } catch (completeError) {
         toast({
-          title: "Could not advance erasure",
+          title: "We couldn't run the next step",
           description:
-            completeError instanceof Error ? completeError.message : "Please try again.",
+            completeError instanceof Error ? completeError.message : "Try again.",
           variant: "destructive",
         });
       } finally {
@@ -91,8 +107,8 @@ export default function AdminErasureRequestsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Data erasure queue"
-        description="Organisation-linked accounts that requested deletion. Advance stages after manual review — fulfilment requires verified orchestrator evidence."
+        title="Deletion requests"
+        description="People with an organisation's account who asked us to delete their data. Review each request before you run its next step. It's only finished once every step has been checked."
         action={
           <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "motion-safe:animate-spin" : ""}`} />
@@ -104,19 +120,18 @@ export default function AdminErasureRequestsPage() {
       {error ? <AdminAlert tone="error">{error}</AdminAlert> : null}
 
       <p className="text-sm text-muted-foreground">
-        Candidate self-service erasures are processed automatically. Only pending client, hiring
-        manager, and admin requests appear here. Stages: requested → holds_checked → auth_disabled →
-        memberships_released → domains_pseudonymized → verified → fulfilled.
+        Candidates&apos; own requests are dealt with automatically. Only client, hiring manager and admin
+        requests show here. The steps are: {Object.values(STEPS).slice(0, 7).join(", ").toLowerCase()}.
       </p>
 
       <AdminTableShell>
         {loading ? (
-          <AdminInlineLoading message="Loading pending requests…" />
+          <AdminInlineLoading message="Loading requests…" />
         ) : rows.length === 0 ? (
           <AdminEmptyState
             icon={ShieldCheck}
-            title="No pending erasure requests"
-            description="Manual review items appear here when organisation-linked users request deletion."
+            title="No deletion requests"
+            description="When someone with an organisation's account asks to be deleted, you'll see it here."
           />
         ) : (
           <Table>
@@ -126,7 +141,7 @@ export default function AdminErasureRequestsPage() {
                 <TableHead>Role</TableHead>
                 <TableHead>Client</TableHead>
                 <TableHead>Requested</TableHead>
-                <TableHead>Stage</TableHead>
+                <TableHead>Step</TableHead>
                 <TableHead className="text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
@@ -151,7 +166,7 @@ export default function AdminErasureRequestsPage() {
                   </TableCell>
                   <TableCell>
                     <div className="text-sm font-medium">
-                      {row.erasureStage ?? row.erasureStatus}
+                      {stepName(row.erasureStage) ?? stepName(row.erasureStatus)}
                     </div>
                     {row.erasureEvidenceHash ? (
                       <div className="max-w-[10rem] truncate text-xs text-muted-foreground">
@@ -167,10 +182,10 @@ export default function AdminErasureRequestsPage() {
                       onClick={() => void handleAdvance(row.documentId)}
                     >
                       {advancingId === row.documentId
-                        ? "Advancing…"
+                        ? "Running…"
                         : row.erasureStage === "failed"
-                          ? "Retry orchestrator"
-                          : "Advance / retry"}
+                          ? "Try again"
+                          : "Run next step"}
                     </Button>
                   </TableCell>
                 </TableRow>

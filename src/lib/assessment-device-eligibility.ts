@@ -31,7 +31,7 @@ export function assessAssessmentDevice(
       supported: false,
       kind: "mobile",
       detail:
-        "Mobile devices are not supported. Use a desktop or laptop with a physical keyboard.",
+        "You can't use a phone or tablet. Use a desktop or laptop with a physical keyboard.",
     };
   }
 
@@ -42,8 +42,8 @@ export function assessAssessmentDevice(
       signals.maxTouchPoints > 0 ||
       signals.coarsePointer ||
       signals.anyCoarsePointer
-        ? "Desktop or laptop detected; touch input is also available"
-        : "Desktop or laptop with physical keyboard detected",
+        ? "You're on a desktop or laptop with a touchscreen"
+        : "You're on a desktop or laptop with a keyboard",
   };
 }
 
@@ -52,7 +52,7 @@ export function detectAssessmentDevice(): AssessmentDeviceEligibility {
     return {
       supported: false,
       kind: "unknown",
-      detail: "Device compatibility has not been checked yet.",
+      detail: "We haven't checked your device yet.",
     };
   }
 

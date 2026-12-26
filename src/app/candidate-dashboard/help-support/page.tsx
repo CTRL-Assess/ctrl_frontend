@@ -61,7 +61,7 @@ function HelpSupportContent() {
       <CandidatePageHeader
         eyebrow="Support"
         title="Support"
-        description="Raise a support request or browse common questions. Hiring team messages are sent from your linked assessment session."
+        description="Get help with the platform, or read the common questions. To message your hiring team, open your session in My assessments."
         icon={LifeBuoy}
       />
 
@@ -69,7 +69,7 @@ function HelpSupportContent() {
         <CandidateSectionHeader
           eyebrow="Get help"
           title="Platform support"
-          description="Support requests are for platform issues. For role, scheduling, or process questions, open a session in My Assessments and message the hiring team."
+          description="We can help with problems on the platform. If you have a question about the role, dates or hiring process, open your session in My assessments and message the hiring team."
         />
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -82,13 +82,13 @@ function HelpSupportContent() {
               <CandidateEyebrow>Platform support</CandidateEyebrow>
               <h2 className="font-display text-lg font-semibold">Raise a support request</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Login problems, broken pages, assessment errors, or access code
-                issues — our engineering desk will investigate.
+                Tell us if you can&apos;t sign in, a page or assessment isn&apos;t working, or your
+                access code won&apos;t work. We&apos;ll look into it.
               </p>
             </div>
             <ul className="space-y-1.5 text-xs text-muted-foreground">
-              <li>· You&apos;ll receive a ticket reference to track progress</li>
-              <li>· Page context is attached automatically</li>
+              <li>· You get a ticket number, so you can follow it up</li>
+              <li>· We can see which page you were on</li>
             </ul>
             <div className="mt-auto pt-2">
               <CreateTicketDialog
@@ -114,8 +114,8 @@ function HelpSupportContent() {
               <CandidateEyebrow>Equality Act</CandidateEyebrow>
               <h2 className="font-display text-lg font-semibold">Request a reasonable adjustment</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Extra time, alternative formats, or assistive support — we will coordinate with your
-                recruiting organisation.
+                You can ask for extra time, another format or assistive support. We&apos;ll work
+                with the organisation that&apos;s recruiting you.
               </p>
             </div>
             <div className="mt-auto pt-2">
@@ -125,7 +125,7 @@ function HelpSupportContent() {
                 onSuccess={handleTicketCreated}
                 defaultCategory="reasonable_adjustment"
                 defaultSubject="Reasonable adjustment request"
-                defaultDescription="Please describe the adjustment you need for your assessment (for example extra time, screen reader support, or an alternative format)."
+                defaultDescription="Tell us what you need for your assessment, such as extra time, screen reader support or another format."
               >
                 <Button variant="outline" className="h-10 w-full gap-2 rounded-xl font-semibold sm:w-auto">
                   <Accessibility className="h-4 w-4" aria-hidden="true" />

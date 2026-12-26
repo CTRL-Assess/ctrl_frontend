@@ -60,7 +60,7 @@ export async function GET() {
         error:
           error instanceof Error
             ? error.message
-            : "Upgrade requests could not be loaded",
+            : "We couldn't load the upgrade requests",
       },
       { status: 500 },
     );

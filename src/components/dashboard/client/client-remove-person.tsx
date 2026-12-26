@@ -37,7 +37,7 @@ export function RemovePersonDialog({
       await removePerson(person);
       onClose();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "That could not be done.");
+      setError(problem instanceof Error ? problem.message : "We couldn't do that.");
       setBusy(false);
     }
   };

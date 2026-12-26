@@ -29,7 +29,7 @@ async function enforceRateLimit(
   if (limiter.allowed) return null;
 
   return NextResponse.json(
-    { error: "Too many requests. Please retry shortly." },
+    { error: "Too many requests. Try again shortly." },
     { status: 429, headers: { "retry-after": String(limiter.retryAfterSeconds) } }
   );
 }
@@ -65,7 +65,7 @@ export async function GET(
       ),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Campaign could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the campaign");
   }
 }
 
@@ -102,7 +102,7 @@ export async function PATCH(
     });
     return NextResponse.json({ data: { updated: true } });
   } catch (error) {
-    return handleBffRouteError(error, "Campaign could not be updated");
+    return handleBffRouteError(error, "We couldn't update the campaign");
   }
 }
 
@@ -136,6 +136,6 @@ export async function DELETE(
     );
     return NextResponse.json({ data: { deleted: true } });
   } catch (error) {
-    return handleBffRouteError(error, "Campaign could not be deleted");
+    return handleBffRouteError(error, "We couldn't delete the campaign");
   }
 }

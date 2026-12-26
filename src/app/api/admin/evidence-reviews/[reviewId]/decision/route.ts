@@ -26,6 +26,6 @@ export async function POST(
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Evidence decision failed");
+    return handleBffRouteError(error, "We couldn't save your decision");
   }
 }

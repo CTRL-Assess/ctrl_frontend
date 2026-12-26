@@ -4,7 +4,7 @@ import { passToBackend } from "@/lib/interviews/bff";
 const handler = passToBackend<{ candidateSessionId: string; path?: string[] }>({
   role: "hiring_manager",
   path: ({ candidateSessionId, path = [] }) => ["assignments", candidateSessionId, "interviews", ...path],
-  failure: "The interview could not be changed",
+  failure: "We couldn't change the interview",
 });
 
 export { handler as DELETE, handler as POST, handler as PUT };

@@ -101,9 +101,9 @@ export function HiringManagerOverview() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <HiringManagerPageHeader
-        eyebrow="Hiring-manager overview"
+        eyebrow="Hiring manager"
         title="Overview"
-        description="A quick operational view of campaign readiness, live sessions, candidate completion, and items needing review."
+        description="Your campaigns, live sessions and what needs a decision."
         icon={LayoutDashboard}
         notice={error ? <HmErrorBanner>{error}</HmErrorBanner> : undefined}
         action={
@@ -125,7 +125,7 @@ export function HiringManagerOverview() {
           label="Campaigns"
           value={campaigns.length}
           loading={isRefreshing && campaigns.length === 0}
-          detail="Configured campaign workspaces"
+          detail="in total"
           icon={FolderKanban}
         />
         <PortalStatTile
@@ -139,14 +139,14 @@ export function HiringManagerOverview() {
           label="Candidates joined"
           value={metrics.joinedCandidates}
           loading={isRefreshing && campaigns.length === 0}
-          detail={`${metrics.completedCandidates} with submitted results`}
+          detail={`${metrics.completedCandidates} finished`}
           icon={Users}
         />
         <PortalStatTile
           label="Drafts"
           value={metrics.drafts}
           loading={isRefreshing && campaigns.length === 0}
-          detail="Campaigns not live yet"
+          detail="not live yet"
           icon={ClipboardList}
         />
       </div>
@@ -155,7 +155,7 @@ export function HiringManagerOverview() {
         <PortalPanel padding={false} className="overflow-hidden">
           <div className="border-b border-border px-5 py-4">
             <PortalSectionHeader
-              title="Session queue"
+              title="Sessions"
               description={formatPortalLastRefresh(lastRefreshAt)}
             />
           </div>
@@ -200,7 +200,7 @@ export function HiringManagerOverview() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="outline" className={cn(portalBadgeClass, "pointer-events-none gap-1 px-1.5 py-0 text-[10px] font-semibold")}>
                         {isRemote ? <Globe className="h-3 w-3" aria-hidden="true" /> : <Building className="h-3 w-3" aria-hidden="true" />}
-                        {isRemote ? "Remote" : "In-Person"}
+                        {isRemote ? "Remote" : "In-person"}
                       </Badge>
                       {countdown && (
                         <span className={cn(portalBadgeClass, "px-1.5 py-0 text-[10px]")}>
@@ -224,16 +224,16 @@ export function HiringManagerOverview() {
             ) : (
               <PortalEmptyState
                 icon={CheckCircle2}
-                title="No sessions need attention"
-                description="Upcoming and live sessions will appear here when scheduled."
+                title="No sessions coming up"
+                description="Upcoming and live sessions show here."
               />
             )}
           </div>
         </PortalPanel>
 
         <PortalDecisionLedger
-          title="Campaign focus"
-          description="Highest-priority campaigns and the next operational milestone."
+          title="Campaigns to look at"
+          description="Your most pressing campaigns, and what's next for each."
           items={priorityCampaigns.map((campaign) => ({
             id: campaign.id,
             title: campaign.name,
@@ -243,8 +243,8 @@ export function HiringManagerOverview() {
             actionLabel: "Open",
           }))}
           loading={isFirstLoad}
-          emptyTitle="No campaigns created"
-          emptyDescription="Create a campaign when the role and assessment requirements are ready."
+          emptyTitle="No campaigns yet"
+          emptyDescription="Create one when you know the role and the assessments you need."
         />
       </div>
     </div>

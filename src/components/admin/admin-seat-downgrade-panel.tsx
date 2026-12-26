@@ -68,11 +68,11 @@ export function AdminSeatDowngradePanel({
       );
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error((body as { error?: string }).error || "Seat slots could not be loaded");
+        throw new Error((body as { error?: string }).error || "We couldn't load the seats");
       }
       setSlots((body.data ?? []) as SeatSlot[]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Seat slots could not be loaded");
+      setError(err instanceof Error ? err.message : "We couldn't load the seats");
     } finally {
       setLoading(false);
     }
@@ -134,18 +134,18 @@ export function AdminSeatDowngradePanel({
       );
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error((body as { error?: string }).error || "Export email could not be sent");
+        throw new Error((body as { error?: string }).error || "We couldn't send the export email");
       }
       const data = (body as { data?: ExportState }).data;
       if (!data?.exportReferenceId) {
-        throw new Error("Export reference was not returned");
+        throw new Error("We didn't get an export reference back");
       }
       setExportState(data);
       setNotice(
-        `Export emailed to the client contact(s). Reference ${data.exportReferenceId.slice(0, 8)}…`,
+        `We've emailed the export to the client. Reference ${data.exportReferenceId.slice(0, 8)}…`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Export email could not be sent");
+      setError(err instanceof Error ? err.message : "We couldn't send the export email");
     } finally {
       setExporting(false);
     }
@@ -170,16 +170,16 @@ export function AdminSeatDowngradePanel({
       );
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error((body as { error?: string }).error || "Seat deactivation failed");
+        throw new Error((body as { error?: string }).error || "We couldn't remove the seats");
       }
       setConfirmOpen(false);
       setSelectedSeats([]);
       setExportState(null);
-      setNotice("Selected seats were deactivated and contract capacity was updated.");
+      setNotice("The seats have been removed and the contract is up to date.");
       await onCompleted();
       await loadSlots();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Seat deactivation failed");
+      setError(err instanceof Error ? err.message : "We couldn't remove the seats");
     } finally {
       setDeactivating(false);
     }
@@ -192,8 +192,8 @@ export function AdminSeatDowngradePanel({
   return (
     <AdminPanel className="space-y-5">
       <AdminSectionHeader
-        title="Seat downgrade workflow"
-        description="Select seats to remove, export the workbook to the client by email, then deactivate once the export has been sent."
+        title="Remove seats"
+        description="Choose the seats to remove and email the client an export of their data. Then you can remove the seats."
       />
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
@@ -201,7 +201,7 @@ export function AdminSeatDowngradePanel({
 
       <div className="grid gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
         <div className="space-y-2">
-          <Label htmlFor="target-seat-count">New contracted seat count</Label>
+          <Label htmlFor="target-seat-count">New number of seats</Label>
           <Input
             id="target-seat-count"
             type="number"
@@ -216,7 +216,7 @@ export function AdminSeatDowngradePanel({
             className="rounded-xl"
           />
           <p className="text-xs text-muted-foreground">
-            Current allocation: {currentSeatCount}. Contract minimum: {minimumContractedSeats}. Select{" "}
+            They have {currentSeatCount} now, and the contract needs at least {minimumContractedSeats}. Choose{" "}
             {seatsToRemove > 0 ? seatsToRemove : 0} seat{seatsToRemove === 1 ? "" : "s"} to remove.
           </p>
         </div>
@@ -225,7 +225,7 @@ export function AdminSeatDowngradePanel({
           {loading ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading seat slots…
+              Loading seats…
             </p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -250,7 +250,7 @@ export function AdminSeatDowngradePanel({
                       </Badge>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {slot.managerName ?? "No active hiring manager"}
+                      {slot.managerName ?? "Nobody is using this seat"}
                     </p>
                     {slot.managerEmail ? (
                       <p className="truncate text-xs text-muted-foreground">{slot.managerEmail}</p>
@@ -276,7 +276,7 @@ export function AdminSeatDowngradePanel({
           ) : (
             <Download className="h-4 w-4" />
           )}
-          Export &amp; email client
+          Email the export
         </Button>
 
         <Button
@@ -291,30 +291,29 @@ export function AdminSeatDowngradePanel({
           ) : (
             <Trash2 className="h-4 w-4" />
           )}
-          Deactivate selected seats
+          Remove these seats
         </Button>
       </div>
 
       {!exportState ? (
         <p className="text-xs text-muted-foreground">
-          Deactivation stays disabled until the Excel export has been emailed to the client and you
-          receive the admin confirmation.
+          You can remove the seats once the Excel export has been emailed to the client and
+          you&apos;ve had the confirmation.
         </p>
       ) : null}
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Deactivate selected seats?</AlertDialogTitle>
+            <AlertDialogTitle>Remove these seats?</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2 text-sm leading-relaxed">
               <p>
-                Seats {selectedSeats.map((n) => `Seat ${n}`).join(", ")} will be permanently
-                cleaned up: hiring manager access codes removed, manager login details anonymised,
-                and campaigns, sessions, and results attached to those seats deleted.
+                This permanently removes {selectedSeats.map((n) => `Seat ${n}`).join(", ")}. We delete the
+                hiring managers&apos; access codes, anonymise their login details, and delete the
+                campaigns, sessions and results on those seats.
               </p>
               <p className="font-medium text-warning">
-                Candidate user accounts are not deleted. The export workbook was emailed before this
-                step.
+                Candidates keep their accounts. The export has already been emailed.
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -326,7 +325,7 @@ export function AdminSeatDowngradePanel({
               disabled={deactivating}
               onClick={() => void handleDeactivate()}
             >
-              {deactivating ? "Deactivating…" : "Confirm deactivation"}
+              {deactivating ? "Removing…" : "Remove seats"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

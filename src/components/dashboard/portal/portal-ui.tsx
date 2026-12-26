@@ -303,7 +303,7 @@ export type PortalRequirement = Readonly<{
 export function PortalRequirementList({
   title,
   requirements,
-  completeLabel = "Everything needed is in place.",
+  completeLabel = "Everything is ready.",
   className,
 }: {
   title: string;
@@ -364,12 +364,12 @@ export type PortalDecisionLedgerItem = {
 };
 
 export function PortalDecisionLedger({
-  title = "Decision ledger",
+  title = "To do",
   description,
   items,
   loading = false,
-  emptyTitle = "No decisions are waiting",
-  emptyDescription = "There is nothing requiring a response right now.",
+  emptyTitle = "Nothing to do",
+  emptyDescription = "Nothing needs a reply right now.",
 }: {
   title?: string;
   description: string;

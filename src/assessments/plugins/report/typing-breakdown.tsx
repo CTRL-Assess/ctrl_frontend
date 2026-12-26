@@ -156,26 +156,26 @@ export function TypingReportBreakdown({ result }: AssessmentReportBreakdownProps
         />
       </div>
 
-      <ScoringTable title="Score contributions" columns={["Dimension", "Score / 100", "Weight", "Contribution"]} rows={[
+      <ScoringTable title="What made up the score" columns={["Dimension", "Score / 100", "Weight", "Contribution"]} rows={[
         ["Speed", numberOrNull(metrics.speedScore), "40%", numberOrNull(metrics.speedScore) === null ? null : Number((Number(metrics.speedScore) * 0.4).toFixed(1))],
         ["Accuracy", numberOrNull(metrics.accuracyScore), "40%", numberOrNull(metrics.accuracyScore) === null ? null : Number((Number(metrics.accuracyScore) * 0.4).toFixed(1))],
         ["Stability", numberOrNull(metrics.stabilityScore), "20%", numberOrNull(metrics.stabilityScore) === null ? null : Number((Number(metrics.stabilityScore) * 0.2).toFixed(1))]
       ]} />
-      <ScoringTable title="Ten-second window records" columns={["Test", "Window", "WPM", "Error rate %", "Errors"]} rows={windowSeries.flatMap((series,index) => (series.windows ?? []).map((window, windowIndex) => [index + 1, `${windowIndex * 10}–${(windowIndex + 1) * 10}s`, window.wpm, window.errorRate, window.errors]))} />
+      <ScoringTable title="Every ten seconds" columns={["Test", "Window", "WPM", "Error rate %", "Errors"]} rows={windowSeries.flatMap((series,index) => (series.windows ?? []).map((window, windowIndex) => [index + 1, `${windowIndex * 10}–${(windowIndex + 1) * 10}s`, window.wpm, window.errorRate, window.errors]))} />
       <p className="text-sm text-muted-foreground">Uncorrected errors: {numberOrNull(metrics.totalErrors) === null || numberOrNull(metrics.correctedErrors) === null ? "—" : Math.max(0, Number(metrics.totalErrors) - Number(metrics.correctedErrors))}</p>
 
-      <BreakdownSection title="Typing stability — behaviour under sustained demand">
+      <BreakdownSection title="Typing stability over time">
         <div className="grid gap-3 sm:grid-cols-3">
           <BreakdownStatTile
             label="Speed consistency · 40%"
             value={roundOrDash(metrics.speedConsistencyScore)}
           />
           <BreakdownStatTile
-            label="Error distribution · 35%"
+            label="Spread of errors · 35%"
             value={roundOrDash(metrics.errorDistributionScore)}
           />
           <BreakdownStatTile
-            label="Correction behaviour · 25%"
+            label="Corrections · 25%"
             value={roundOrDash(metrics.correctionBehaviourScore)}
           />
         </div>
@@ -191,18 +191,18 @@ export function TypingReportBreakdown({ result }: AssessmentReportBreakdownProps
 
       {runs.length ? (
         <div className="space-y-2.5">
-          <BreakdownSectionTitle>Detailed typing run performance</BreakdownSectionTitle>
+          <BreakdownSectionTitle>Each typing test</BreakdownSectionTitle>
           <BreakdownTableShell>
             <BreakdownTable>
               <BreakdownTableHead>
                 <BreakdownTableHeaderRow>
-                  <BreakdownTableHeaderCell>Run</BreakdownTableHeaderCell>
+                  <BreakdownTableHeaderCell>Test</BreakdownTableHeaderCell>
                   <BreakdownTableHeaderCell align="right">WPM</BreakdownTableHeaderCell>
                   <BreakdownTableHeaderCell align="right">Accuracy</BreakdownTableHeaderCell>
                   <BreakdownTableHeaderCell align="right">Mistakes</BreakdownTableHeaderCell>
                   <BreakdownTableHeaderCell align="right">Stability</BreakdownTableHeaderCell>
                   <BreakdownTableHeaderCell align="right">
-                    Characters (Correct/Total)
+                    Characters (correct/total)
                   </BreakdownTableHeaderCell>
                 </BreakdownTableHeaderRow>
               </BreakdownTableHead>
@@ -210,7 +210,7 @@ export function TypingReportBreakdown({ result }: AssessmentReportBreakdownProps
                 {runs.map((run, index) => (
                   <BreakdownTableRow key={`typing-run-${index}`}>
                     <BreakdownTableCell className="font-semibold">
-                      Run {index + 1}
+                      Test {index + 1}
                     </BreakdownTableCell>
                     <BreakdownTableCell align="right" className="font-bold">
                       {roundOrDash(run.wpm)}

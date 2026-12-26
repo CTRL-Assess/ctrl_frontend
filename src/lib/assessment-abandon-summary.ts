@@ -66,7 +66,7 @@ export function formatAbandonSnapshotSummary(
   }
 
   const timedNote = TIMED_ASSESSMENT_SLUGS.has(canonicalSlug)
-    ? " · restart required"
+    ? " · needs to restart"
     : "";
 
   return `${slugLabel} abandoned${timedNote}${versionSuffix}${recoveryPath}`;
@@ -92,10 +92,10 @@ export function buildAssessmentRecoveryTicket(input: {
     input.contentVersion
   );
 
-  const subject = `Assessment recovery request — ${input.candidateName} · ${assessmentLabel}`;
+  const subject = `Assessment recovery request: ${input.candidateName} · ${assessmentLabel}`;
 
   const description = [
-    "A candidate assessment was abandoned and may need admin recovery.",
+    "A candidate's assessment was abandoned, and an admin may need to recover it.",
     "",
     `Candidate: ${input.candidateName}${input.candidateEmail ? ` (${input.candidateEmail})` : ""}`,
     `Campaign: ${input.campaignName ?? "Unknown"}`,
@@ -105,7 +105,7 @@ export function buildAssessmentRecoveryTicket(input: {
     input.abandonReason ? `Reason: ${input.abandonReason.replace(/_/g, " ")}` : null,
     input.abandonedAt ? `Abandoned at: ${new Date(input.abandonedAt).toLocaleString("en-GB")}` : null,
     "",
-    "Please review the snapshot and unlock the assessment if the request is genuine.",
+    "Check what was saved, and unlock the assessment if the request is genuine.",
   ]
     .filter(Boolean)
     .join("\n");

@@ -31,7 +31,7 @@ function LoginContent() {
   );
   const queryMessage =
     searchParams.get("message") ??
-    (searchParams.get("error") ? "Credentials not verified." : null);
+    (searchParams.get("error") ? "We couldn't sign you in. Check your email and password." : null);
 
   // Legacy deep-links used ?mode=code or ?accessCode= on login — send them to /join.
   useEffect(() => {

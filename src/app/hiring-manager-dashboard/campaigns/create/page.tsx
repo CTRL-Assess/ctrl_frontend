@@ -20,9 +20,9 @@ export default async function CreateHiringManagerCampaignPage() {
   return (
     <div className="max-w-7xl space-y-6">
       <HiringManagerPageHeader
-        eyebrow="Campaign creation"
+        eyebrow="New campaign"
         title="Create campaign"
-        description="Configure the campaign details, choose the assessment stack, and set the weighting before candidates join."
+        description="Add the details, choose the assessments and decide how much each one counts."
         icon={<FolderPlus className="h-5 w-5" aria-hidden="true" />}
         notice={
           error ? (

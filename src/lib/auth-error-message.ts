@@ -10,15 +10,15 @@ export function friendlyAuthError(error: unknown, fallback: string): string {
       case "auth/invalid-credential":
       case "auth/wrong-password":
       case "auth/user-not-found":
-        return "Email or password is incorrect.";
+        return "That email or password isn't right.";
       case "auth/weak-password":
-        return "Choose a stronger password (at least 12 characters).";
+        return "Choose a stronger password with at least 12 characters.";
       case "auth/too-many-requests":
-        return "Too many attempts. Wait a moment and try again.";
+        return "You've tried too many times. Wait a moment, then try again.";
       case "auth/network-request-failed":
         return "We couldn't connect. Check your connection and try again.";
       case "auth/user-disabled":
-        return "This account is disabled. Contact your hiring team or CTRL support.";
+        return "This account is turned off. Contact your hiring team or CTRL Support.";
       default:
         return fallback;
     }

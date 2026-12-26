@@ -44,6 +44,6 @@ export async function POST(
       } satisfies AddedCampaignAssessor,
     });
   } catch (error) {
-    return handleBffRouteError(error, "They could not be added");
+    return handleBffRouteError(error, "We couldn't add them");
   }
 }

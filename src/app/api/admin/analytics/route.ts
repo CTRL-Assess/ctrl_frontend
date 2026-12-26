@@ -84,7 +84,7 @@ export async function GET(request: Request) {
       warning:
         error instanceof Error
           ? error.message
-          : "Revenue analytics could not be fully loaded",
+          : "We couldn't load all the revenue figures",
     });
   }
 }

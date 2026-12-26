@@ -38,7 +38,7 @@ const normalizePath = (pathname: string) =>
 
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
-    label: "Workspace",
+    label: "Main",
     items: [
       {
         href: "/admin",
@@ -56,7 +56,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       {
         href: "/admin/billing",
-        label: "Pricing & invoices",
+        label: "Prices and invoices",
         icon: CreditCard,
         permission: "billing.read",
         isActive: (pathname) =>
@@ -79,7 +79,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
   {
-    label: "More tools",
+    label: "More",
     collapsible: true,
     items: [
       {
@@ -119,14 +119,14 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       {
         href: "/admin/comms",
-        label: "Operational email",
+        label: "Email users",
         icon: Mail,
         permission: "comms.send",
         isActive: (pathname) => pathname.startsWith("/admin/comms"),
       },
       {
         href: "/admin/erasure-requests",
-        label: "Data erasure queue",
+        label: "Deletion requests",
         icon: ShieldOff,
         permission: "privacy.read",
         isActive: (pathname) => pathname.startsWith("/admin/erasure-requests"),
@@ -215,16 +215,16 @@ const SEGMENT_LABELS: Record<string, string> = {
   clients: "Clients",
   create: "Add client",
   agreement: "Client agreement",
-  billing: "Pricing & invoices",
+  billing: "Prices and invoices",
   analytics: "Analytics",
   requests: "Upgrade requests",
   "upgrade-requests": "Entitlements",
   users: "Users",
   invite: "Invite admin",
   "interview-questions": "Interview questions",
-  comms: "Operational email",
+  comms: "Email users",
   tickets: "Support",
-  "erasure-requests": "Data erasure queue",
+  "erasure-requests": "Deletion requests",
   "old-records": "Deleting old records",
   "assessment-recovery": "Assessment recovery",
   settings: "Security",
@@ -254,13 +254,13 @@ export function getAdminBreadcrumbs(pathname: string): AdminBreadcrumb[] {
   }
 
   if (path.startsWith("/admin/billing/requests")) {
-    crumbs.push({ label: "Billing & access", href: "/admin/billing" });
+    crumbs.push({ label: "Billing and access", href: "/admin/billing" });
     crumbs.push({ label: "Upgrade requests" });
     return crumbs;
   }
 
   if (path.startsWith("/admin/analytics")) {
-    crumbs.push({ label: "Billing & access", href: "/admin/billing" });
+    crumbs.push({ label: "Billing and access", href: "/admin/billing" });
     crumbs.push({ label: "Analytics" });
     return crumbs;
   }

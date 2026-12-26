@@ -60,7 +60,7 @@ export default function AdminOverview() {
     <div className="space-y-8">
       <AdminPageHeader
         title="Overview"
-        description="Platform health at a glance — client contracts, seat usage, and items that need your attention."
+        description="Your clients, how many seats they're using and what needs you."
       />
 
       {error ? <AdminAlert>{error}</AdminAlert> : null}
@@ -70,28 +70,28 @@ export default function AdminOverview() {
           label="Active clients"
           value={overview.activeClients}
           loading={loading}
-          detail="Organisations with active platforms"
+          detail="Clients using the platform"
           icon={Building2}
         />
         <AdminStatTile
-          label="Pending upgrades"
+          label="Upgrades to review"
           value={overview.pendingUpgrades}
           loading={loading}
-          detail="Upgrade requests waiting for an answer"
+          detail="Clients waiting for an answer"
           icon={ClipboardCheck}
         />
         <AdminStatTile
-          label="Expiring contracts"
+          label="Contracts ending soon"
           value={overview.contractsExpiringSoon}
           loading={loading}
-          detail="Contracts expiring within 60 days"
+          detail="Ending in the next 60 days"
           icon={Clock}
         />
         <AdminStatTile
-          label="Available codes"
+          label="Unused codes"
           value={overview.availableClientCodes}
           loading={loading}
-          detail="Unused onboarding access codes"
+          detail="Sign-up codes nobody has used"
           icon={KeyRound}
         />
       </div>
@@ -100,8 +100,8 @@ export default function AdminOverview() {
         <AdminPanel padding={false} className="overflow-hidden lg:col-span-4">
           <div className="border-b border-border/40 px-5 py-4">
             <AdminSectionHeader
-              title="Hiring-manager seat capacity"
-              description="Active hiring-manager occupants versus contracted reusable seats."
+              title="Hiring manager seats"
+              description="How many seats each client is using."
             />
           </div>
           <div className="space-y-4 px-5 py-5">
@@ -131,7 +131,7 @@ export default function AdminOverview() {
               <AdminEmptyState
                 icon={Users}
                 title="No seat usage yet"
-                description="Seat occupancy appears here once clients activate hiring managers."
+                description="You'll see this once clients add hiring managers."
               />
             )}
           </div>
@@ -140,8 +140,8 @@ export default function AdminOverview() {
         <AdminPanel padding={false} className="overflow-hidden lg:col-span-3">
           <div className="border-b border-border/40 px-5 py-4">
             <AdminSectionHeader
-              title="Recent client activity"
-              description="Latest client records returned by the platform API."
+              title="Recent clients"
+              description="The clients that changed most recently."
             />
           </div>
           <div className="space-y-4 px-5 py-5">
@@ -165,8 +165,8 @@ export default function AdminOverview() {
             ) : (
               <AdminEmptyState
                 icon={History}
-                title="No recent activity"
-                description="Client movement will appear here as organisations use the platform."
+                title="Nothing recent"
+                description="You'll see clients here as they use the platform."
               />
             )}
           </div>
@@ -174,16 +174,16 @@ export default function AdminOverview() {
       </div>
 
       <PortalDecisionLedger
-        title="Operational decisions"
-        description="Account states that require a CTRL administrator response."
+        title="Needs a decision"
+        description="Accounts that need someone at CTRL to do something."
         items={overview.attentionRequired.map((item, index) => ({
           id: `${item.id || "attention"}-${index}`,
           title: item.title,
           detail: item.detail,
           href: "/admin/organizations",
         }))}
-        emptyTitle="No account issues need attention"
-        emptyDescription="Contracts, access and client records are currently up to date."
+        emptyTitle="Nothing needs you"
+        emptyDescription="Contracts, access and client records are up to date."
       />
     </div>
   );

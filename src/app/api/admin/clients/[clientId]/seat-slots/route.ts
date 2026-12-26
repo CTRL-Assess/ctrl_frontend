@@ -20,6 +20,6 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     );
     return NextResponse.json({ data: slots });
   } catch (error) {
-    return handleBffRouteError(error, "Seat slots could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the seats");
   }
 }

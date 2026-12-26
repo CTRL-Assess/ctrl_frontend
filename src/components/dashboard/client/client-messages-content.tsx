@@ -26,14 +26,14 @@ export function ClientMessagesContent() {
     <div className="relative mx-auto max-w-7xl space-y-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
       <ClientPageHeader
         title="Support"
-        description="Raise a support ticket or message CTRL Support. All messages are tracked so you can follow up."
+        description="Raise a ticket or message CTRL Support. You can follow up anything you've sent."
       />
 
       <section className="space-y-4">
         <PortalSectionHeader
           eyebrow="Get help"
-          title="Choose the right channel"
-          description="Use upgrade requests for seats, delivery methods, or assessment add-ons. Raise a ticket here for platform issues or account questions."
+          title="How to get help"
+          description="For problems or questions about your account, raise a ticket here. To add seats, delivery methods or assessments, go to Billing."
         />
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -46,19 +46,19 @@ export function ClientMessagesContent() {
                 <PortalEyebrow>Support request</PortalEyebrow>
                 <h2 className="font-display text-lg font-semibold">Raise a support ticket</h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Login problems, broken pages, access issues, or platform errors — our support
-                  desk will investigate.
+                  Tell us if you can&apos;t sign in, a page isn&apos;t working or something looks
+                  wrong. We&apos;ll look into it.
                 </p>
               </div>
               <ul className="space-y-1.5 text-xs text-muted-foreground">
-                <li>· You&apos;ll receive a ticket reference to track progress</li>
-                <li>· Page context is attached automatically</li>
+                <li>· You get a ticket number, so you can follow it up</li>
+                <li>· We can see which page you were on</li>
               </ul>
               <div className="mt-auto pt-2">
                 <CreateTicketDialog onSuccess={handleTicketCreated}>
                   <Button className="h-10 w-full gap-2 rounded-xl font-semibold">
                     <Ticket className="h-4 w-4" aria-hidden="true" />
-                    Create support ticket
+                    Create a ticket
                   </Button>
                 </CreateTicketDialog>
               </div>
@@ -74,17 +74,17 @@ export function ClientMessagesContent() {
                 <PortalEyebrow>Account support</PortalEyebrow>
                 <h2 className="font-display text-lg font-semibold">Message CTRL Support</h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Questions about your contract, seats, billing, or account configuration.
+                  Ask about your contract, seats, billing or account.
                 </p>
               </div>
               <ul className="space-y-1.5 text-xs text-muted-foreground">
-                <li>· Delivered as a tracked message (not live chat)</li>
-                <li>· Appears in your ticket history below</li>
+                <li>· This isn&apos;t live chat, but we&apos;ll reply to your message</li>
+                <li>· You&apos;ll find it in your tickets below</li>
               </ul>
               <div className="mt-auto pt-2">
                 <ContactFormDialog
                   recipient="CTRL Support"
-                  defaultSubject="CTRL Client Query"
+                  defaultSubject="Question for CTRL"
                   triggerVariant="outline"
                   onSuccess={handleTicketCreated}
                 >

@@ -44,11 +44,11 @@ export function HiringManagerCandidateComparison({ ids }: { ids: string[] }) {
           if (outcome.status === "fulfilled") reports.push(outcome.value);
           else {
             failed.push(requested[index] ?? "");
-            errors.push(outcome.reason instanceof Error ? outcome.reason.message : "Report could not be loaded.");
+            errors.push(outcome.reason instanceof Error ? outcome.reason.message : "We couldn't load the report.");
           }
         });
         if (reports.length < MIN_COMPARE) {
-          setState({ status: "error", message: errors[0] ?? "The reports could not be loaded." });
+          setState({ status: "error", message: errors[0] ?? "We couldn't load the reports." });
         } else {
           setState({ status: "ready", reports, failed });
         }
@@ -75,9 +75,9 @@ export function HiringManagerCandidateComparison({ ids }: { ids: string[] }) {
         </Link>
       </Button>
       <HiringManagerPageHeader
-        eyebrow="Candidate workspace"
+        eyebrow="Candidates"
         title="Compare candidates"
-        description="Side-by-side scores, standards and follow-up points for candidates on the same campaign."
+        description="Scores, standards and points to follow up, side by side."
         icon={Columns3}
       />
 
@@ -108,7 +108,7 @@ export function HiringManagerCandidateComparison({ ids }: { ids: string[] }) {
           {state.failed.length > 0 && (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive p-4 text-sm">
               <p>
-                {state.failed.length} of {ids.length} reports could not be loaded and are left out.
+                {state.failed.length} of {ids.length} reports couldn&apos;t be loaded, so they aren&apos;t shown.
               </p>
               <Button variant="outline" className="min-h-11" onClick={retry}>
                 Retry

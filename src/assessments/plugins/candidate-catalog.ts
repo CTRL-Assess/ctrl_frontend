@@ -19,7 +19,7 @@ export const CANDIDATE_ASSESSMENT_CATALOG: CandidateAssessmentCatalogItem[] = [
     slug: "call-simulation",
     title: "Simulated call",
     description:
-      "Practice plus two assessed calls — capture caller, system, intelligence and incident information.",
+      "One practice call and two assessed calls. Listen to each call and record the caller, system, intelligence and incident details.",
     href: getAssessmentPagePath("call-simulation"),
     duration: "15–20 minutes",
     icon: Phone,
@@ -27,7 +27,7 @@ export const CANDIDATE_ASSESSMENT_CATALOG: CandidateAssessmentCatalogItem[] = [
   {
     slug: "prioritisation",
     title: "Prioritisation judgement",
-    description: "Rank competing incidents by urgency, seriousness, vulnerability, immediacy and potential risk.",
+    description: "Rank incidents by urgency, seriousness, vulnerability, immediacy and possible risk.",
     href: getAssessmentPagePath("prioritisation"),
     duration: "35–45 minutes",
     icon: ListOrdered,
@@ -43,7 +43,7 @@ export const CANDIDATE_ASSESSMENT_CATALOG: CandidateAssessmentCatalogItem[] = [
   {
     slug: "typing",
     title: "Typing",
-    description: "Measure typing speed, accuracy and stability across three sustained passages.",
+    description: "Type three timed passages. We measure speed, accuracy and stability.",
     href: getAssessmentPagePath("typing"),
     duration: "7–10 minutes",
     icon: Keyboard,

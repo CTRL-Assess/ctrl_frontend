@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     NextResponse.json(
       {
         error:
-          "Public registration is closed. Create an account from a verified invitation.",
+          "You need an invitation to create an account.",
       },
       { status: 410 },
     )

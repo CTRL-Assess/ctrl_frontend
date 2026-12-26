@@ -50,7 +50,7 @@ const UPGRADE_TYPE_LABELS: Record<string, string> = {
   new_assessment: "New assessment",
   assessment_version: "Assessment",
   delivery_feature: "Delivery feature",
-  upgrade_bundle: "Bundled upgrade",
+  upgrade_bundle: "Several changes",
   contract_extension: "Contract renewal",
 };
 
@@ -58,17 +58,17 @@ const STAGES = [
   {
     key: "requested",
     title: "Requested",
-    description: "Submitted by client — ready for you to review and invoice.",
+    description: "The client has asked for this. Review it, then send the invoice.",
   },
   {
     key: "invoice_sent",
     title: "Invoice sent",
-    description: "Stripe checkout link created — awaiting client payment.",
+    description: "The client has a Stripe payment link and hasn't paid yet.",
   },
   {
     key: "paid",
     title: "Paid",
-    description: "Payment received — entitlements applied automatically.",
+    description: "The client has paid, and the changes are on their account.",
   },
 ] as const;
 
@@ -98,7 +98,7 @@ export default function AdminUpgradeRequestsPage() {
       });
       setRequests(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upgrade requests could not be loaded");
+      setError(err instanceof Error ? err.message : "We couldn't load the upgrade requests");
     } finally {
       if (force) setRefreshing(false);
       else setLoading(false);
@@ -158,7 +158,7 @@ export default function AdminUpgradeRequestsPage() {
         method: "POST",
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Invoice could not be sent");
+      if (!response.ok) throw new Error(body.error ?? "We couldn't send the invoice");
 
       setRequests((current) =>
         current.map((request) =>
@@ -172,11 +172,11 @@ export default function AdminUpgradeRequestsPage() {
             : request
         )
       );
-      setMessage("Invoice sent — client can pay from their upgrade requests page.");
+      setMessage("Invoice sent. The client can pay from their Billing page.");
       invalidatePortalCache("admin:billing:upgrade-requests");
       void load(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invoice could not be sent");
+      setError(err instanceof Error ? err.message : "We couldn't send the invoice");
     } finally {
       setSendingId(null);
     }
@@ -193,7 +193,7 @@ export default function AdminUpgradeRequestsPage() {
         { method: "POST" }
       );
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Seat reduction could not be processed");
+      if (!response.ok) throw new Error(body.error ?? "We couldn't process the seat reduction");
 
       setRequests((current) =>
         current.map((request) =>
@@ -202,11 +202,11 @@ export default function AdminUpgradeRequestsPage() {
             : request
         )
       );
-      setMessage("Seat reduction processed — export emailed and contract updated.");
+      setMessage("Seats removed. We've emailed the export and updated the contract.");
       invalidatePortalCache("admin:billing:upgrade-requests");
       void load(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Seat reduction could not be processed");
+      setError(err instanceof Error ? err.message : "We couldn't process the seat reduction");
     } finally {
       setProcessingId(null);
     }
@@ -223,7 +223,7 @@ export default function AdminUpgradeRequestsPage() {
         { method: "POST" }
       );
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Payment link could not be resent");
+      if (!response.ok) throw new Error(body.error ?? "We couldn't resend the payment link");
 
       setRequests((current) =>
         current.map((request) =>
@@ -237,11 +237,11 @@ export default function AdminUpgradeRequestsPage() {
             : request
         )
       );
-      setMessage("Payment link regenerated — client can use Pay now again.");
+      setMessage("New payment link created. The client can use Pay now again.");
       invalidatePortalCache("admin:billing:upgrade-requests");
       void load(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Payment link could not be resent");
+      setError(err instanceof Error ? err.message : "We couldn't resend the payment link");
     } finally {
       setResendingId(null);
     }
@@ -251,7 +251,7 @@ export default function AdminUpgradeRequestsPage() {
     <div className="space-y-8 pb-6">
       <AdminPageHeader
         title="Upgrade requests"
-        description="Client-submitted seat, assessment, and feature upgrades — tracked separately from support tickets."
+        description="Extra seats, assessments and features that clients have asked for. Support tickets are kept separately."
         notice={
           error ? (
             <AdminAlert>{error}</AdminAlert>
@@ -277,19 +277,19 @@ export default function AdminUpgradeRequestsPage() {
         <AdminStatTile
           label="Requested"
           value={grouped.requested.length}
-          detail="Awaiting admin invoice"
+          detail="Waiting for you to invoice"
           icon={TrendingUp}
         />
         <AdminStatTile
           label="Invoice sent"
           value={grouped.invoice_sent.length}
-          detail="Awaiting client payment"
+          detail="Waiting for the client to pay"
           icon={CreditCard}
         />
         <AdminStatTile
           label="Paid"
           value={grouped.paid.length}
-          detail="Fulfilled automatically"
+          detail="Changes made automatically"
           icon={CheckCircle2}
         />
       </div>
@@ -299,8 +299,8 @@ export default function AdminUpgradeRequestsPage() {
       ) : requests.length === 0 ? (
         <PortalEmptyState
           icon={TrendingUp}
-          title="No upgrade requests yet"
-          description="When clients submit upgrade requests from their portal, they will appear here — not in Support tickets."
+          title="No requests yet"
+          description="When a client asks for an upgrade in their portal, it shows here."
         />
       ) : (
         <div className="grid gap-6 xl:grid-cols-3">
@@ -310,7 +310,7 @@ export default function AdminUpgradeRequestsPage() {
               <div className="space-y-3">
                 {grouped[stage.key].length === 0 ? (
                   <AdminPanel className="py-8 text-center text-sm text-muted-foreground">
-                    None in this stage
+                    None at this stage
                   </AdminPanel>
                 ) : (
                   grouped[stage.key].map((request) => (
@@ -345,7 +345,7 @@ export default function AdminUpgradeRequestsPage() {
                           ) : (
                             <TrendingDown className="h-4 w-4" />
                           )}
-                          Process downgrade
+                          Remove the seats
                         </Button>
                       ) : null}
                       {stage.key === "requested" && request.upgradeType !== "seat_decrease" ? (

@@ -83,7 +83,7 @@ export function RejectionEmailPanel({
       );
       onSent();
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : "The emails could not be sent.");
+      setError(sendError instanceof Error ? sendError.message : "We couldn't send the emails.");
     } finally {
       setSending(false);
     }

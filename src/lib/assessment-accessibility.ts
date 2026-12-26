@@ -16,7 +16,7 @@ const TIMER_ANNOUNCEMENT_THRESHOLDS = [
 ] as const;
 
 function accessibleDuration(seconds: number) {
-  if (seconds === 0) return "Time has expired.";
+  if (seconds === 0) return "Time's up.";
   if (seconds < 60) return `${seconds} seconds remaining.`;
 
   const minutes = Math.ceil(seconds / 60);

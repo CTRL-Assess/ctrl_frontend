@@ -34,7 +34,7 @@ const STATUS_LABELS: Record<StatusKey, string> = {
   open: "Open",
   in_progress: "In progress",
   resolved: "Resolved",
-  awaiting_user: "Awaiting your confirmation",
+  awaiting_user: "Waiting for you to confirm",
   closed: "Closed",
 };
 
@@ -116,7 +116,7 @@ export function TicketDetailDialog({
       setMessages(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not load messages"
+        err instanceof Error ? err.message : "We couldn't load the messages"
       );
     } finally {
       setLoadingMessages(false);
@@ -153,7 +153,7 @@ export function TicketDetailDialog({
       await loadMessages();
       onTicketUpdated?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send reply");
+      setError(err instanceof Error ? err.message : "We couldn't send your reply");
     } finally {
       setSending(false);
     }
@@ -173,7 +173,7 @@ export function TicketDetailDialog({
       onTicketUpdated?.();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not confirm resolution"
+        err instanceof Error ? err.message : "We couldn't confirm that this is fixed"
       );
     } finally {
       setConfirming(false);
@@ -195,7 +195,7 @@ export function TicketDetailDialog({
       await loadMessages();
       onTicketUpdated?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reopen ticket");
+      setError(err instanceof Error ? err.message : "We couldn't reopen the ticket");
     } finally {
       setConfirming(false);
     }
@@ -308,18 +308,18 @@ export function TicketDetailDialog({
                 />
                 <div className="min-w-0 space-y-1">
                   <p className="text-sm font-semibold text-foreground">
-                    Is this issue fixed?
+                    Is this fixed?
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Support marked this ticket as resolved. Confirm if everything
-                    looks good, or let us know if you still need help.
+                    Support has marked this as resolved. Tell us if it&apos;s fixed, or if you still
+                    need help.
                   </p>
                 </div>
               </div>
               <Textarea
                 value={reopenNote}
                 onChange={(e) => setReopenNote(e.target.value)}
-                placeholder="Optional: describe what is still wrong…"
+                placeholder="What's still wrong? (optional)"
                 rows={2}
                 className="resize-none text-sm"
               />
@@ -335,7 +335,7 @@ export function TicketDetailDialog({
                   ) : (
                     <CheckCircle2 className="h-3.5 w-3.5" />
                   )}
-                  Confirm fixed
+                  Yes, it&apos;s fixed
                 </Button>
                 <Button
                   size="sm"
@@ -343,7 +343,7 @@ export function TicketDetailDialog({
                   onClick={handleReopen}
                   disabled={confirming}
                 >
-                  Still an issue
+                  No, I still need help
                 </Button>
               </div>
             </div>

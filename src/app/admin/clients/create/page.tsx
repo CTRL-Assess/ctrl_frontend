@@ -43,17 +43,17 @@ const CONTRACT_TIERS: Record<
   essential: {
     label: "Essential",
     minimumSeats: 1,
-    description: "1 HM slot, core assessments, in-person delivery",
+    description: "1 hiring manager seat, core assessments and in-person sessions",
   },
   professional: {
     label: "Professional",
     minimumSeats: 3,
-    description: "3 HM slots, core assessments, in-person, remote and hybrid delivery",
+    description: "3 hiring manager seats, core assessments, and in-person, remote and hybrid sessions",
   },
   founder: {
     label: "Founder",
     minimumSeats: 3,
-    description: "3 HM slots, remote and hybrid delivery included, 33% discount on upgrades",
+    description: "3 hiring manager seats, remote and hybrid sessions, and 33% off upgrades",
   },
 };
 
@@ -102,16 +102,16 @@ export default function CreateClientPage() {
     setCreated(null);
 
     if (!form.name.trim()) {
-      setError("Client organisation name is required.");
+      setError("Enter the client organisation's name.");
       return;
     }
     if (!Number.isInteger(seatCount) || seatCount < 1) {
-      setError("Hiring manager seats must be at least 1.");
+      setError("Add at least 1 hiring manager seat.");
       return;
     }
     const tierMinimumSeats = CONTRACT_TIERS[form.contractTier].minimumSeats;
     if (seatCount < tierMinimumSeats) {
-      setError(`${CONTRACT_TIERS[form.contractTier].label} contracts require at least ${tierMinimumSeats} hiring manager seats.`);
+      setError(`${CONTRACT_TIERS[form.contractTier].label} contracts need at least ${tierMinimumSeats} hiring manager seats.`);
       return;
     }
 
@@ -141,7 +141,7 @@ export default function CreateClientPage() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(body.error || "Client could not be created");
+        throw new Error(body.error || "We couldn't create the client");
       }
 
       setCreated(body.data ?? null);
@@ -170,7 +170,7 @@ export default function CreateClientPage() {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Client could not be created");
+      setError(err instanceof Error ? err.message : "We couldn't create the client");
     } finally {
       setIsSubmitting(false);
     }
@@ -194,11 +194,11 @@ export default function CreateClientPage() {
       );
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(body.error || "Client invite could not be sent");
+        throw new Error(body.error || "We couldn't send the client invite");
       }
       setInviteSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Client invite could not be sent");
+      setError(err instanceof Error ? err.message : "We couldn't send the client invite");
     } finally {
       setSendingInvite(false);
     }
@@ -208,7 +208,7 @@ export default function CreateClientPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Add client"
-        description="Create the organisation, primary contact, pending contract, and optional registration code."
+        description="Add the organisation, its main contact and a contract. You can create a registration code too."
         notice={
           error ? (
             <AdminAlert>{error}</AdminAlert>
@@ -219,16 +219,16 @@ export default function CreateClientPage() {
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="space-y-3 flex-1">
-                  <p className="font-semibold">{created.client?.name ?? "Client"} created successfully.</p>
+                  <p className="font-semibold">{created.client?.name ?? "Client"} has been added.</p>
                   {sendingActivation ? (
                     <p className="text-sm text-muted-foreground">Sending activation invoice…</p>
                   ) : activationSent ? (
                     <p className="text-sm text-muted-foreground">
-                      Activation invoice sent to the client contact email on file.
+                      We&apos;ve sent the activation invoice to the client&apos;s contact email.
                     </p>
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      Send an activation invoice from the client detail page if payment is required.
+                      If they need to pay, send an activation invoice from the client&apos;s page.
                     </p>
                   )}
                   {created.accessCode?.code && (
@@ -240,13 +240,13 @@ export default function CreateClientPage() {
                         {created.accessCode.code}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Expires {new Date(created.accessCode.expiresAt).toLocaleString("en-GB")}. This code is shown once.
+                        Expires {new Date(created.accessCode.expiresAt).toLocaleString("en-GB")}. Copy it now, because we won&apos;t show it again.
                       </p>
                     </div>
                   )}
                   <div className="rounded-lg border border-border/60 bg-background/50 p-3.5 space-y-3">
                     <p className="text-sm text-muted-foreground">
-                      Email the client contact an invitation with their registration access code.
+                      Email the client contact an invitation with their registration code.
                     </p>
                     <div className="space-y-2">
                       <Label htmlFor="inviteEmail" className={portalLabelClass}>Client contact email</Label>
@@ -321,11 +321,11 @@ export default function CreateClientPage() {
           <AdminPanel className="space-y-4">
             <AdminSectionHeader
               title="Organisation"
-              description="Only fields stored on the Client record are included here."
+              description="The client's name and address."
             />
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="clientName" className={portalLabelClass}>Client organisation name</Label>
+                <Label htmlFor="clientName" className={portalLabelClass}>Organisation name</Label>
                 <Input
                   id="clientName"
                   value={form.name}
@@ -398,8 +398,8 @@ export default function CreateClientPage() {
 
           <AdminPanel className="space-y-4">
             <AdminSectionHeader
-              title="Primary Contact"
-              description="The person who receives client registration updates."
+              title="Main contact"
+              description="The person we contact about registration."
             />
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
@@ -438,8 +438,8 @@ export default function CreateClientPage() {
 
           <AdminPanel className="space-y-5">
             <AdminSectionHeader
-              title="Initial Contract"
-              description="Seat count is set now. Contract dates begin only after the client pays the activation invoice."
+              title="First contract"
+              description="Choose the number of seats now. The contract starts when the client pays the activation invoice."
             />
             <div className="space-y-5">
               <div className="space-y-4">
@@ -461,7 +461,7 @@ export default function CreateClientPage() {
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    {CONTRACT_TIERS[form.contractTier].description} (minimum {CONTRACT_TIERS[form.contractTier].minimumSeats} seat{CONTRACT_TIERS[form.contractTier].minimumSeats === 1 ? "" : "s"} included)
+                    {CONTRACT_TIERS[form.contractTier].description}. The minimum is {CONTRACT_TIERS[form.contractTier].minimumSeats} seat{CONTRACT_TIERS[form.contractTier].minimumSeats === 1 ? "" : "s"}.
                   </p>
                 </div>
               </div>
@@ -471,7 +471,7 @@ export default function CreateClientPage() {
                   id="notes"
                   value={form.notes}
                   onChange={(event) => updateField("notes", event.target.value)}
-                  placeholder="Commercial notes, procurement reference, or onboarding context"
+                  placeholder="Anything useful, such as a purchase order number"
                   className={cn(portalInputClass, "min-h-24")}
                 />
               </div>
@@ -482,20 +482,20 @@ export default function CreateClientPage() {
         <AdminPanel className="h-fit space-y-4">
           <AdminSectionHeader
             title="Review"
-            description="Create the client and pending contract."
+            description="Check this, then create the client."
           />
           <div className="space-y-4 text-sm">
             <div className="flex items-center gap-3 font-medium text-foreground">
               <span className={portalIconWrapLgClass}>
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               </span>
-              Client organisation record
+              The client organisation
             </div>
             <div className="flex items-center gap-3 font-medium text-foreground">
               <span className={portalIconWrapLgClass}>
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               </span>
-              Primary contact details
+              Main contact details
             </div>
             <div className="flex items-center gap-3 font-medium text-foreground">
               <span className={portalIconWrapLgClass}>
@@ -511,9 +511,10 @@ export default function CreateClientPage() {
                 className="mt-0.5 rounded-md"
               />
               <span>
-                <span className="block text-xs font-semibold text-foreground">Generate registration code</span>
+                <span className="block text-xs font-semibold text-foreground">Create a registration code</span>
                 <span className="mt-1 block text-[11px] leading-relaxed text-muted-foreground">
-                  The code is returned once after creation so the primary contact can register.
+                  The main contact uses it to register. We only show it once, after you create the
+                  client.
                 </span>
               </span>
             </label>

@@ -21,7 +21,7 @@ const normalizePath = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 
 export const HM_NAV_GROUPS: HmNavGroup[] = [
   {
-    label: "Workspace",
+    label: "Main",
     items: [
       {
         href: "/hiring-manager-dashboard",
@@ -52,7 +52,7 @@ export const HM_NAV_GROUPS: HmNavGroup[] = [
     ],
   },
   {
-    label: "Account & records",
+    label: "Account and records",
     collapsible: true,
     items: [
       {
@@ -123,9 +123,9 @@ export function getHmBreadcrumbs(pathname: string) {
     crumbs.push({
       label:
         section === "sessions"
-          ? "Session detail"
+          ? "Session details"
           : section === "campaigns"
-            ? "Campaign detail"
+            ? "Campaign details"
             : "Candidate report",
     });
     return crumbs;

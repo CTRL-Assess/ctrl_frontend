@@ -26,7 +26,7 @@ export async function POST(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         { status: 429, headers: { "retry-after": String(limiter.retryAfterSeconds) } }
       );
     }
@@ -47,6 +47,6 @@ export async function POST(
     );
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Candidate invitation could not be resent");
+    return handleBffRouteError(error, "We couldn't resend the invitation");
   }
 }

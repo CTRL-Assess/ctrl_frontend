@@ -20,7 +20,7 @@ export async function POST(
       await requireFirebaseTenancySession("client");
     if (!authContext.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -40,6 +40,6 @@ export async function POST(
       ),
     });
   } catch (error) {
-    return handleBffRouteError(error, "The campaigns could not be moved");
+    return handleBffRouteError(error, "We couldn't move the campaigns");
   }
 }

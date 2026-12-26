@@ -13,6 +13,6 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Search failed");
+    return handleBffRouteError(error, "The search didn't work");
   }
 }

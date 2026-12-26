@@ -34,7 +34,7 @@ export async function handleSharedCandidateNotesGet(
     }));
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Notes could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the notes");
   }
 }
 
@@ -87,6 +87,6 @@ export async function handleSharedCandidateNotesPost(
     };
     return NextResponse.json({ data }, { status: 201 });
   } catch (error) {
-    return handleBffRouteError(error, "Note could not be saved");
+    return handleBffRouteError(error, "We couldn't save the note");
   }
 }

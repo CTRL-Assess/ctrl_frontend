@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     return (
       bothRolesResponse(error, isOwner) ??
-      handleBffRouteError(error, "The invitation could not be sent")
+      handleBffRouteError(error, "We couldn't send the invitation")
     );
   }
 }

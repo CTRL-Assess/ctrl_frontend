@@ -28,7 +28,7 @@ export class AuthAPI {
     ): Promise<{ ok: boolean }> {
         try {
             if (password !== passwordConfirmation) {
-                throw new Error('Passwords do not match');
+                throw new Error("The passwords don't match");
             }
             const { confirmFirebasePasswordRecovery } = await import(
                 '@/lib/firebase-totp-browser'

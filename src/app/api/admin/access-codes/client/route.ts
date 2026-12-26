@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "A client contact email is required. Onboarding uses email invitations — send an invite from the client page.",
+            "Add a client contact email. Clients join by email invitation, so send one from the client page.",
         },
         { status: 400 },
       );
@@ -69,6 +69,6 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Client access code could not be generated");
+    return handleBffRouteError(error, "We couldn't create the client's access code");
   }
 }

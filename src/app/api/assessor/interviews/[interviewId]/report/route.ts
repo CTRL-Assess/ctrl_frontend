@@ -31,6 +31,6 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ in
     });
     return NextResponse.json({ data: report }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return handleBffRouteError(error, "The candidate's report could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the candidate's report");
   }
 }

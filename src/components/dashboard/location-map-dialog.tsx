@@ -59,12 +59,12 @@ export function LocationMapDialog({
             </span>
             <div className="space-y-1">
               <DialogTitle className="font-display text-lg font-bold tracking-tight text-foreground">
-                Assessment Location
+                Assessment location
               </DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">
                 {hasAddress
-                  ? "View the venue location and get directions."
-                  : "Venue details haven't been confirmed for this session yet."}
+                  ? "See where to go and get directions."
+                  : "The venue for this session isn't confirmed yet."}
               </DialogDescription>
             </div>
           </div>
@@ -127,7 +127,7 @@ export function LocationMapDialog({
               >
                 <a href={directionsUrl} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  Get Directions
+                  Get directions
                 </a>
               </Button>
             </div>
@@ -142,18 +142,17 @@ export function LocationMapDialog({
             </div>
             <div className="space-y-1 text-center">
               <p className="font-display text-lg font-bold text-foreground">
-                Venue address pending
+                No address yet
               </p>
               <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-                Your hiring manager hasn&apos;t shared the assessment venue yet.
-                Check back closer to your session date, or reach out below if you
-                need to confirm travel plans.
+                Your hiring manager hasn&apos;t added the venue yet. Check again nearer the date, or
+                message them if you need to plan your journey.
               </p>
             </div>
             <ContactFormDialog
-              recipient="Hiring Manager"
-              defaultSubject="Assessment Location Query"
-              triggerLabel="Contact Hiring Manager"
+              recipient="Hiring manager"
+              defaultSubject="Question about the assessment location"
+              triggerLabel="Contact hiring manager"
               triggerVariant="outline"
             />
           </div>

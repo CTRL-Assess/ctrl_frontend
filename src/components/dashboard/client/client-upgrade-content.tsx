@@ -50,13 +50,13 @@ const UPGRADE_TYPE_LABELS: Record<ClientUpgradeRequestType, string> = {
   seat_decrease: "Seat reduction",
   new_assessment: "New assessment",
   delivery_feature: "Delivery feature",
-  upgrade_bundle: "Bundled upgrade",
+  upgrade_bundle: "Several changes",
   contract_extension: "Contract renewal",
   contract_activation: "Contract activation",
 };
 
 const BILLING_STATUS_LABELS: Record<string, string> = {
-  requested: "Awaiting invoice",
+  requested: "Waiting for invoice",
   invoice_sent: "Invoice ready",
   paid: "Paid",
   failed: "Payment failed",
@@ -68,7 +68,7 @@ function billingStatusLabel(request: {
 }) {
   const status = request.billingStatus ?? "requested";
   if (request.upgradeType === "seat_decrease") {
-    if (status === "requested") return "Awaiting processing";
+    if (status === "requested") return "Waiting for CTRL";
     if (status === "paid") return "Processed";
   }
   return BILLING_STATUS_LABELS[status] ?? "Requested";
@@ -228,7 +228,7 @@ export function ClientUpgradeContent() {
           throw new Error(
             typeof body.error === "string"
               ? body.error
-              : "Payment could not be confirmed. If you were charged, refresh billing or contact CTRL support."
+              : "We couldn't confirm your payment. If you were charged, refresh this page or contact CTRL Support."
           );
         }
         const paidRequestId = (
@@ -245,7 +245,7 @@ export function ClientUpgradeContent() {
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : "Payment could not be confirmed"
+            err instanceof Error ? err.message : "We couldn't confirm the payment"
           );
         }
       } finally {
@@ -283,7 +283,7 @@ export function ClientUpgradeContent() {
         throw new Error(
           typeof body.error === "string"
             ? body.error
-            : "Checkout could not be opened"
+            : "We couldn't open the payment page"
         );
       }
       const data = body.data as
@@ -302,13 +302,13 @@ export function ClientUpgradeContent() {
       }
       if (!data?.checkoutUrl) {
         throw new Error(
-          "Checkout link is unavailable. Contact CTRL support if this persists."
+          "We couldn't find the payment page. Contact CTRL Support if this keeps happening."
         );
       }
       window.location.href = data.checkoutUrl;
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Checkout could not be opened"
+        err instanceof Error ? err.message : "We couldn't open the payment page"
       );
     } finally {
       setPayingRequestId(null);
@@ -322,7 +322,7 @@ export function ClientUpgradeContent() {
     <div className="relative mx-auto max-w-6xl space-y-10 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
       <ClientPageHeader
         title="Billing"
-        description="Contract, seat capacity, premium unlocks, and Stripe invoices for this organisation."
+        description="Your contract, seats, assessments and invoices."
         notice={
           confirmingPayment ? (
             <ClientErrorBanner tone="info">
@@ -330,7 +330,7 @@ export function ClientUpgradeContent() {
             </ClientErrorBanner>
           ) : paymentConfirmed ? (
             <ClientErrorBanner tone="info">
-              Payment confirmed. Your entitlements are up to date.
+              Payment received. Your account is up to date.
             </ClientErrorBanner>
           ) : agreementNeeded ? (
             <ClientAgreementNotice why={agreementNeeded} />
@@ -338,14 +338,14 @@ export function ClientUpgradeContent() {
             <ClientErrorBanner tone="warning">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p>
-                  Your contract is ready — payment is required to activate it
+                  Your contract is ready. Pay to activate it
                   {activationInvoice.amountDuePence
                     ? ` (${formatMoney(
                         activationInvoice.amountDuePence,
                         activationInvoice.currency ?? "gbp"
                       )})`
                     : ""}
-                  . Pay now to start your one-year term.
+                  . Your one-year term starts when you pay.
                 </p>
                 <Button
                   size="sm"
@@ -368,19 +368,18 @@ export function ClientUpgradeContent() {
             <ClientErrorBanner tone="warning">
               <p>
                 {entitlements?.lockState?.userMessage ??
-                  "Your organisation contract is inactive or payment is pending. Complete billing to restore full access."}
+                  "Your contract isn't active, or a payment is due. Go to Billing to get full access again."}
               </p>
             </ClientErrorBanner>
           ) : error && !isCommercialLockMessage(error) ? (
             <ClientErrorBanner message={error} />
           ) : entitlementsLoading && !entitlements ? (
             <ClientErrorBanner tone="info">
-              Loading your billing catalogue…
+              Loading billing…
             </ClientErrorBanner>
           ) : !entitlements && !entitlementsLoading ? (
             <ClientErrorBanner tone="error">
-              Billing could not be loaded. Refresh the page or contact CTRL
-              support.
+              We couldn&apos;t load billing. Refresh the page, or contact CTRL Support.
             </ClientErrorBanner>
           ) : null
         }
@@ -423,7 +422,7 @@ export function ClientUpgradeContent() {
                 <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground">
                   {contract?.startDate && contract?.endDate
                     ? `${formatDate(contract.startDate)} – ${formatDate(contract.endDate)}`
-                    : "Pending activation"}
+                    : "Not active yet"}
                 </p>
                 <p className="mt-1.5 text-sm text-muted-foreground">
                   {entitlements?.contractActive ? "Active" : "Inactive"}
@@ -434,8 +433,8 @@ export function ClientUpgradeContent() {
                     : ""}
                   {entitlements?.contract?.daysUntilExpiry != null
                     ? entitlements.contract.daysUntilExpiry <= 30
-                      ? ` · ${entitlements.contract.daysUntilExpiry} days until renewal`
-                      : ` · ${entitlements.contract.daysUntilExpiry} days remaining`
+                      ? ` · ${entitlements.contract.daysUntilExpiry} days until it renews`
+                      : ` · ${entitlements.contract.daysUntilExpiry} days left`
                     : null}
                 </p>
               </div>
@@ -471,8 +470,8 @@ export function ClientUpgradeContent() {
                     Auto-renew
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Email reminder 30 days before term end — you are not charged
-                    until renewal starts.
+                    We&apos;ll email you 30 days before your contract ends. You won&apos;t be
+                    charged until it renews.
                   </p>
                 </div>
                 <Switch
@@ -504,13 +503,13 @@ export function ClientUpgradeContent() {
                 {contract?.seatCount != null &&
                 seats?.limit != null &&
                 contract.seatCount !== seats.limit
-                  ? ` · contract ${contract.seatCount}`
+                  ? ` · ${contract.seatCount} in your contract`
                   : ""}
               </p>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Seats are one-off unlocks. Increase capacity in the change builder
-              below. Stripe portal holds Direct Debit details and invoice PDFs.
+              You can add seats under Changes below. Your Direct Debit details and invoice PDFs are
+              in the Stripe portal.
             </p>
           </div>
         </div>
@@ -522,7 +521,7 @@ export function ClientUpgradeContent() {
           <PortalSectionHeader
             eyebrow="Action needed"
             title="Invoices ready to pay"
-            description="Complete these to unlock the staged entitlements."
+            description="You'll get what you asked for once these are paid."
           />
           <ul className="space-y-2">
             {payableRequests.map((request) => (
@@ -596,8 +595,8 @@ export function ClientUpgradeContent() {
         <section className="space-y-3">
           <PortalSectionHeader
             eyebrow="Changes"
-            title="Stage an upgrade"
-            description="Seats, delivery methods, and premium assessments — one billing request when you submit."
+            title="Add to your plan"
+            description="Choose seats, delivery methods and premium assessments, then send them as one request."
           />
           <PortalPanel>
             <div className="p-5 sm:p-6">
@@ -618,9 +617,9 @@ export function ClientUpgradeContent() {
       <section id="upgrade-request-history" className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <PortalSectionHeader
-            eyebrow="CTRL history"
+            eyebrow="History"
             title="Upgrade requests"
-            description="Request status in CTRL — not the Stripe invoice list. Open Stripe portal for PDFs and Direct Debit."
+            description="What you've asked CTRL for, and where each request is. Your invoices are in the Stripe portal."
           />
         </div>
 
@@ -635,8 +634,8 @@ export function ClientUpgradeContent() {
             {!upgradeRequestsLoading && upgradeRequests.length === 0 ? (
               <PortalEmptyState
                 icon={Receipt}
-                title="No upgrade requests yet"
-                description="Stage seats or premium assessments above to create your first billing request."
+                title="No requests yet"
+                description="Add seats or premium assessments above to make your first request."
               />
             ) : null}
 
@@ -705,7 +704,7 @@ export function ClientUpgradeContent() {
         </PortalPanel>
 
         <p className={cn(portalPanelNestedClass, "px-4 py-3 text-xs text-muted-foreground")}>
-          Need a past invoice PDF or to update bank details? Use{" "}
+          To get an old invoice or change your bank details, go to the{" "}
           <button
             type="button"
             className="font-semibold text-foreground underline-offset-2 hover:underline"

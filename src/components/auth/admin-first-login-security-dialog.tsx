@@ -43,7 +43,7 @@ async function readData<T>(response: Response): Promise<T> {
     error?: string;
   };
   if (!response.ok || !body.data) {
-    throw new Error(body.error ?? "Request failed");
+    throw new Error(body.error ?? "That didn't work");
   }
   return body.data;
 }
@@ -84,7 +84,7 @@ export function AdminFirstLoginSecurityDialog({
     try {
       if (newPassword || confirmPassword) {
         if (newPassword !== confirmPassword) {
-          throw new Error("Passwords do not match");
+          throw new Error("The passwords don't match");
         }
         await updateFirebaseAccountPassword(newPassword);
         setLoginPassword(newPassword);
@@ -92,7 +92,7 @@ export function AdminFirstLoginSecurityDialog({
       setEnrollment(await beginFirebaseTotpEnrollment({ accountName: email }));
       setStep("enrol");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not continue");
+      setError(saveError instanceof Error ? saveError.message : "We couldn't carry on");
     } finally {
       setBusy(false);
     }
@@ -105,7 +105,7 @@ export function AdminFirstLoginSecurityDialog({
       setEnrollment(await beginFirebaseTotpEnrollment({ accountName: email }));
       setStep("enrol");
     } catch (setupError) {
-      setError(setupError instanceof Error ? setupError.message : "Could not start authenticator setup");
+      setError(setupError instanceof Error ? setupError.message : "We couldn't start setting up your authenticator");
     } finally {
       setBusy(false);
     }
@@ -119,7 +119,7 @@ export function AdminFirstLoginSecurityDialog({
       setTotpCode("");
       setStep("verify");
     } catch (enrolError) {
-      setError(enrolError instanceof Error ? enrolError.message : "Code could not be verified");
+      setError(enrolError instanceof Error ? enrolError.message : "That code didn't work");
     } finally {
       setBusy(false);
     }
@@ -130,20 +130,20 @@ export function AdminFirstLoginSecurityDialog({
     setError(null);
     try {
       if (!loginPassword.trim()) {
-        throw new Error("Enter your account password to confirm the authenticator");
+        throw new Error("Enter your password to confirm the authenticator");
       }
       const passwordLogin = await loginWithFirebase(email, loginPassword);
       if (!passwordLogin.requiresTotp) {
-        throw new Error("Authenticator confirmation is required after enrolment");
+        throw new Error("Confirm your authenticator to carry on");
       }
       const verified = await completeFirebaseTotpLogin(totpCode);
       if (verified.requiresTotp) {
-        throw new Error("Additional verification is required");
+        throw new Error("You need to confirm it's you");
       }
       setTotpCode("");
       setStep("profile");
     } catch (verifyError) {
-      setError(verifyError instanceof Error ? verifyError.message : "Could not confirm authenticator");
+      setError(verifyError instanceof Error ? verifyError.message : "We couldn't confirm your authenticator");
     } finally {
       setBusy(false);
     }
@@ -162,7 +162,7 @@ export function AdminFirstLoginSecurityDialog({
       );
       onCompleted?.(result.redirectPath);
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : "Administrator could not be created");
+      setError(createError instanceof Error ? createError.message : "We couldn't create the administrator");
       setBusy(false);
     }
   };
@@ -183,8 +183,8 @@ export function AdminFirstLoginSecurityDialog({
             Secure your administrator account
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            First-time setup stays on this screen: optional password change,
-            authenticator enrolment, confirmation, then administrator creation.
+            You can do it all here: change your password if you want to, set up an authenticator
+            app, then create your administrator account.
           </DialogDescription>
         </DialogHeader>
 
@@ -198,8 +198,8 @@ export function AdminFirstLoginSecurityDialog({
           {step === "password" ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Optionally set a new password now, before authenticator enrolment.
-                You can skip this if the password you already used is the one you want.
+                Set a new password if you want one. If you&apos;re happy with the one you just used,
+                skip this.
               </p>
               <div className="space-y-2">
                 <Label htmlFor="first-login-new-password">New password</Label>
@@ -227,10 +227,10 @@ export function AdminFirstLoginSecurityDialog({
           {step === "enrol" && enrollment ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Add this key to your authenticator app, then enter the current six-digit code.
+                Add this key to your authenticator app, then enter the six-digit code it shows.
               </p>
               <div className="space-y-2">
-                <Label>Manual setup key</Label>
+                <Label>Setup key</Label>
                 <div className="flex gap-2">
                   <Input readOnly value={enrollment.secretKey} className="font-mono text-sm" />
                   <Button
@@ -260,8 +260,8 @@ export function AdminFirstLoginSecurityDialog({
           {step === "verify" ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Sign in once with your password and authenticator code so CTRL can
-                create the administrator with a verified second factor.
+                Sign in once with your password and authenticator code. We need this before we can
+                create your administrator account.
               </p>
               <div className="space-y-2">
                 <Label htmlFor="first-login-current-password">Password</Label>
@@ -289,7 +289,7 @@ export function AdminFirstLoginSecurityDialog({
           {step === "profile" ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Authenticator confirmed. Create the staged administrator profile to finish.
+                Your authenticator works. Create your administrator account to finish.
               </p>
               <div className="space-y-2">
                 <Label htmlFor="first-login-display-name">Your name</Label>

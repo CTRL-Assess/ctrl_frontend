@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json({ data }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return handleBffRouteError(error, "This page could not be loaded");
+    return handleBffRouteError(error, "We couldn't load this page");
   }
 }
 
@@ -38,6 +38,6 @@ export async function PUT(request: NextRequest) {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "The change could not be saved");
+    return handleBffRouteError(error, "We couldn't save the change");
   }
 }

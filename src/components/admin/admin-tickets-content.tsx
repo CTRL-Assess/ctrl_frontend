@@ -83,9 +83,9 @@ const STATUS_OPTIONS = [
 
 const STATUS_LABELS: Record<string, string> = {
   open: "Open",
-  in_progress: "In Progress",
-  awaiting_user: "Awaiting User Confirmation",
-  resolved: "Resolved (→ awaiting user)",
+  in_progress: "In progress",
+  awaiting_user: "Waiting for them to confirm",
+  resolved: "Resolved (they still need to confirm)",
   closed: "Closed",
 };
 const CATEGORY_OPTIONS = [
@@ -164,7 +164,7 @@ function TicketDetailDialog({
       const data = await SupportTicketService.getTicketMessages(ticketId);
       setMessages(data);
     } catch (err) {
-      console.error("Failed to load ticket messages", err);
+      console.error("We couldn't load the messages", err);
     } finally {
       setLoadingMessages(false);
     }
@@ -203,7 +203,7 @@ function TicketDetailDialog({
       onOpenChange(false);
     } catch (err) {
       setSaveError(
-        err instanceof Error ? err.message : "Failed to update ticket"
+        err instanceof Error ? err.message : "We couldn't update the ticket"
       );
     } finally {
       setSaving(false);
@@ -224,7 +224,7 @@ function TicketDetailDialog({
       onUpdated();
     } catch (err) {
       setSaveError(
-        err instanceof Error ? err.message : "Failed to send message"
+        err instanceof Error ? err.message : "We couldn't send the message"
       );
     } finally {
       setSending(false);
@@ -245,7 +245,7 @@ function TicketDetailDialog({
       onUpdated();
     } catch (err) {
       setSaveError(
-        err instanceof Error ? err.message : "Failed to escalate ticket",
+        err instanceof Error ? err.message : "We couldn't escalate the ticket",
       );
     } finally {
       setEscalating(null);
@@ -337,7 +337,7 @@ function TicketDetailDialog({
             </div>
             <div className="space-y-1">
               <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <Calendar className="h-3 w-3" /> Timestamps
+                <Calendar className="h-3 w-3" /> Dates
               </p>
               <p className="text-xs text-muted-foreground">
                 Created: {new Date(ticket.createdAt).toLocaleString()}
@@ -381,7 +381,7 @@ function TicketDetailDialog({
           {metadata && Object.keys(metadata).length > 0 && (
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Metadata
+                More details
               </p>
               <div className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-3">
                 {metadata.pageUrl && (
@@ -413,7 +413,7 @@ function TicketDetailDialog({
             {loadingMessages ? (
               <p className="text-sm text-muted-foreground">Loading messages…</p>
             ) : messages.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No thread messages yet.</p>
+              <p className="text-sm text-muted-foreground">No messages yet.</p>
             ) : (
               <ul className="space-y-2 max-h-48 overflow-y-auto">
                 {messages.map((message) => (
@@ -464,7 +464,7 @@ function TicketDetailDialog({
                     htmlFor="internal-note"
                     className="cursor-pointer text-xs text-muted-foreground"
                   >
-                    Internal note (not visible to submitter)
+                    Internal note (only CTRL sees this)
                   </Label>
                 </div>
                 <Button
@@ -485,13 +485,13 @@ function TicketDetailDialog({
           {/* Admin Actions */}
           <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-primary">
-              Admin actions
+              Update this ticket
             </p>
 
             {ticket.escalatedTo ? (
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Badge variant="outline">
-                  Escalated to {ticket.escalatedTo === "billing" ? "Billing" : "Operations"}
+                  Passed to {ticket.escalatedTo === "billing" ? "Billing" : "Operations"}
                 </Badge>
                 {ticket.escalatedAt ? (
                   <span className="text-xs text-muted-foreground">
@@ -504,13 +504,13 @@ function TicketDetailDialog({
             {canEscalate && canReply ? (
               <div className="space-y-3 rounded-lg border border-dashed border-primary/20 p-3">
                 <p className="text-xs font-semibold text-muted-foreground">
-                  Escalate to another queue
+                  Pass to another team
                 </p>
                 <Textarea
                   value={escalationNote}
                   onChange={(event) => setEscalationNote(event.target.value)}
-                  aria-label="Escalation handoff note"
-                  placeholder="Optional handoff note for ops or billing…"
+                  aria-label="Note for the other team"
+                  placeholder="Anything operations or billing should know (optional)…"
                   rows={2}
                   className="resize-none rounded-lg bg-background focus-visible:ring-primary"
                 />
@@ -524,7 +524,7 @@ function TicketDetailDialog({
                     {escalating === "ops" ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : null}
-                    Escalate to ops
+                    Pass to operations
                   </Button>
                   <Button
                     size="sm"
@@ -535,7 +535,7 @@ function TicketDetailDialog({
                     {escalating === "billing" ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : null}
-                    Escalate to billing
+                    Pass to billing
                   </Button>
                 </div>
               </div>
@@ -562,9 +562,8 @@ function TicketDetailDialog({
               </Select>
               {(status === "awaiting_user" || status === "resolved") && (
                 <p className="text-xs text-muted-foreground">
-                  User must confirm before the ticket closes. Use &quot;Awaiting
-                  User Confirmation&quot; or &quot;Resolved&quot; — both notify
-                  the submitter.
+                  They need to confirm it&apos;s fixed before the ticket closes. We let them know
+                  when you choose &quot;Waiting for them to confirm&quot; or &quot;Resolved&quot;.
                 </p>
               )}
             </div>
@@ -574,13 +573,13 @@ function TicketDetailDialog({
               status === "closed") && (
               <div className="space-y-2">
                 <Label htmlFor="ticket-resolution" className="text-xs font-semibold text-muted-foreground">
-                  Resolution notes
+                  How it was fixed
                 </Label>
                 <Textarea
                   id="ticket-resolution"
                   value={resolution}
                   onChange={(e) => setResolution(e.target.value)}
-                  placeholder="Describe the resolution…"
+                  placeholder="What fixed it?"
                   rows={3}
                   className="resize-none rounded-lg bg-background focus-visible:ring-primary"
                 />
@@ -637,7 +636,7 @@ export function AdminTicketsContent({
       setTickets(ticketsData);
       setStats(statsData);
     } catch (err) {
-      console.error("Failed to fetch tickets", err);
+      console.error("We couldn't load the tickets", err);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -675,10 +674,10 @@ export function AdminTicketsContent({
   const statusTabs = [
     { key: "all", label: "All", count: stats.total },
     { key: "open", label: "Open", count: stats.open },
-    { key: "in_progress", label: "In Progress", count: stats.in_progress },
+    { key: "in_progress", label: "In progress", count: stats.in_progress },
     {
       key: "awaiting_user",
-      label: "Awaiting User",
+      label: "Waiting for them",
       count: stats.awaiting_user ?? 0,
     },
     { key: "resolved", label: "Resolved", count: stats.resolved },
@@ -690,13 +689,13 @@ export function AdminTicketsContent({
       <AdminPageHeader
         title={
           escalationFilter === "billing"
-            ? "Billing escalations"
+            ? "Passed to billing"
             : "Support tickets"
         }
         description={
           escalationFilter === "billing"
-            ? "Tickets escalated to billing for commercial follow-up."
-            : "Review, triage, and resolve user-submitted tickets."
+            ? "Tickets that billing needs to deal with."
+            : "Tickets from everyone who uses CTRL."
         }
         action={
           <Button
@@ -717,8 +716,8 @@ export function AdminTicketsContent({
         {(
           [
             { key: "all", label: "All tickets" },
-            { key: "billing", label: "Billing escalations" },
-            { key: "ops", label: "Ops escalations" },
+            { key: "billing", label: "Passed to billing" },
+            { key: "ops", label: "Passed to operations" },
           ] as const
         ).map((tab) => (
           <Button
@@ -741,7 +740,7 @@ export function AdminTicketsContent({
           icon={AlertCircle}
         />
         <AdminStatTile
-          label="In Progress"
+          label="In progress"
           value={loading ? "—" : stats.in_progress}
           icon={Clock}
         />
@@ -788,7 +787,7 @@ export function AdminTicketsContent({
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search ticket # or subject…"
+            placeholder="Search by number or subject…"
             className="pl-9 rounded-xl border-border/70 focus-visible:ring-primary"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -799,7 +798,7 @@ export function AdminTicketsContent({
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="all">All categories</SelectItem>
             {CATEGORY_OPTIONS.map((c) => (
               <SelectItem key={c} value={c}>
                 {CATEGORY_LABELS[c] || c}
@@ -812,7 +811,7 @@ export function AdminTicketsContent({
             <SelectValue placeholder="Priority" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Priorities</SelectItem>
+            <SelectItem value="all">All priorities</SelectItem>
             {PRIORITY_OPTIONS.map((p) => (
               <SelectItem key={p} value={p}>
                 {p.charAt(0).toUpperCase() + p.slice(1)}
@@ -846,8 +845,8 @@ export function AdminTicketsContent({
             </p>
             <p className="text-xs text-muted-foreground">
               {search || statusFilter !== "all" || categoryFilter !== "all" || priorityFilter !== "all"
-                ? "Try adjusting your filters."
-                : "No support tickets have been submitted yet."}
+                ? "Try changing your filters."
+                : "Nobody has raised a ticket yet."}
             </p>
           </div>
         ) : (

@@ -269,13 +269,13 @@ export function CandidateAccessCodeForm({
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              "Link session"
+              "Add session"
             )}
           </Button>
         </div>
         {!error && !success ? (
           <p id="candidate-access-code-hint" className="text-xs text-muted-foreground">
-            Letters, numbers and hyphens only. Pasting is supported.
+            Letters, numbers and hyphens only. You can paste it.
           </p>
         ) : null}
       </div>
@@ -296,7 +296,7 @@ export function CandidateLinkSessionPanel({
   isSubmitting,
   error,
   success,
-  compactTitle = "Link another session",
+  compactTitle = "Add another session",
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -315,7 +315,7 @@ export function CandidateLinkSessionPanel({
             {compactTitle}
           </h3>
           <p className="text-sm text-muted-foreground">
-            Enter a code from your hiring team to connect an assessment session.
+            Enter the access code from your hiring team.
           </p>
         </div>
         <CandidateAccessCodeForm
@@ -409,7 +409,7 @@ export function CandidateSessionListItem({
       />
       {needsAction ? (
         <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-primary">
-          Action required
+          To do
         </p>
       ) : null}
     </button>

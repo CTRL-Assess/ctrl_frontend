@@ -56,7 +56,7 @@ export function CampaignAssessors({
       await onChange();
     } catch (problem) {
       setError(
-        problem instanceof Error ? problem.message : "Assessors could not be changed.",
+        problem instanceof Error ? problem.message : "We couldn't change the assessors.",
       );
     } finally {
       setBusy(null);

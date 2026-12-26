@@ -34,7 +34,7 @@ export function PreparationTray({
   onNext,
   onJump,
   countLabel = "Step",
-  ariaLabel = "Your place in preparation",
+  ariaLabel = "Where you are in the preparation",
 }: Props) {
   const readOnly = !onBack;
   const hasNext = Boolean(nextLabel && onNext);

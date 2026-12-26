@@ -22,7 +22,7 @@ async function changeHelper(
       data: await recruitment[change](campaignId, membershipId),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Helpers could not be changed");
+    return handleBffRouteError(error, "We couldn't change the helpers");
   }
 }
 

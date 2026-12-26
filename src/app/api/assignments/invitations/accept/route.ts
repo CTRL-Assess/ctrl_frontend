@@ -13,7 +13,7 @@ import { rejectCrossOriginRequest } from "@/lib/security/origin-guard";
 
 const MAX_BODY_BYTES = 4_096;
 const GENERIC_ACCEPTANCE_ERROR =
-  "Invitation could not be accepted. Check the invitation link and try again.";
+  "We couldn't accept this invitation. Check the link and try again.";
 
 export async function POST(request: Request) {
   const forbidden = rejectCrossOriginRequest(request);

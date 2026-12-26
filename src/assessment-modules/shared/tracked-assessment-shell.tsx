@@ -58,9 +58,9 @@ const LOCK_DESCRIPTIONS: Record<Exclude<LockReason, "deadline_auto_submit">, str
   network_limit:
     "Your connection dropped more than twice, so this attempt has been locked.",
   focus_violation:
-    "This attempt was locked because the assessment window lost focus too often or for too long.",
+    "This attempt was locked because you were away from the assessment window too often or for too long.",
   locked:
-    "Your attempt has been locked because of an integrity interruption or the time limit.",
+    "This attempt was locked because it was interrupted or reached its time limit.",
 };
 
 function pageVisibility(): PageVisibility {
@@ -535,7 +535,7 @@ export function TrackedAssessmentShell<TContent, TState>(
     const blur = () =>
       beginLoss(
         "focus_lost",
-        "The assessment paused because focus left the window.",
+        "The assessment paused because its window wasn't active.",
       );
     const focus = () => endLoss("focus_lost");
     const fullscreen = () =>
@@ -543,7 +543,7 @@ export function TrackedAssessmentShell<TContent, TState>(
         ? endLoss("fullscreen_exit")
         : beginLoss(
             "fullscreen_exit",
-            "The assessment paused because fullscreen ended.",
+            "The assessment paused because you left fullscreen.",
           );
     const blockClipboard = (event: ClipboardEvent) => {
       event.preventDefault();
@@ -563,7 +563,7 @@ export function TrackedAssessmentShell<TContent, TState>(
     // One monitor only: a monitor connected during the attempt is recorded
     // and pauses the assessment until it is removed (Chrome, Edge).
     const SCREEN_REASON =
-      "The assessment paused because another monitor is connected. Disconnect or switch it off to resume.";
+      "The assessment paused because another monitor is connected. Disconnect it or switch it off to carry on.";
     const screens = () => {
       if (!hasExtraScreens()) return;
       void recordEvent("screen_extended");
@@ -631,7 +631,7 @@ export function TrackedAssessmentShell<TContent, TState>(
       const message =
         saveError instanceof Error
           ? saveError.message
-          : "Progress could not be saved";
+          : "We couldn't save your progress";
       if (/revision conflict/i.test(message)) {
         try {
           const resumed = await AssessmentRuntimeClient.resume(launch.attemptId);
@@ -647,7 +647,7 @@ export function TrackedAssessmentShell<TContent, TState>(
             setState(resumedProgress.state);
           }
           setError(
-            "Your progress was updated elsewhere. Reloaded the latest version — continue from here.",
+            "Your progress was updated somewhere else. We've loaded the latest version, so carry on from here.",
           );
         } catch {
           setError(message);
@@ -701,7 +701,7 @@ export function TrackedAssessmentShell<TContent, TState>(
         setError(
           submitError instanceof Error
             ? submitError.message
-            : "Submission was not accepted",
+            : "We couldn't submit your answers",
         );
       }
     } finally {
@@ -730,7 +730,7 @@ export function TrackedAssessmentShell<TContent, TState>(
   const resume = useCallback(async () => {
     if (launch.integrity.pauseOnHidden && hasExtraScreens()) {
       setPauseReason(
-        "Another monitor is still connected. Disconnect or switch it off to resume.",
+        "Another monitor is still connected. Disconnect it or switch it off to carry on.",
       );
       return;
     }
@@ -755,7 +755,7 @@ export function TrackedAssessmentShell<TContent, TState>(
       setError(
         restartError instanceof Error
           ? restartError.message
-          : "A fresh attempt could not be created",
+          : "We couldn't start a new attempt",
       );
     } finally {
       setRestarting(false);
@@ -805,7 +805,7 @@ export function TrackedAssessmentShell<TContent, TState>(
   const accessibilityControl = redesigned ? (
     <AssessmentAccessibilityControl settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} variant={accessibilityVariant} />
   ) : (
-    <AccessibilityDropdown settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} description="Adjust the assessment display and reading preferences." />
+    <AccessibilityDropdown settings={accessibilitySettings} updateSettings={updateAccessibilitySettings} resetSettings={resetAccessibilitySettings} description="Change how the assessment looks and reads." />
   );
   return (
     <main className="flex min-h-[100dvh] flex-col bg-background text-foreground">
@@ -824,7 +824,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           </div>
           {showMonitoredLabel ? <span
             className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex"
-            title="This attempt is monitored"
+            title="This assessment is monitored"
           >
             <RadioTower className="h-3.5 w-3.5" aria-hidden="true" /> Monitored
           </span> : null}
@@ -900,11 +900,11 @@ export function TrackedAssessmentShell<TContent, TState>(
                   aria-hidden="true"
                 />
                 <h1 id="auto-submit-title" className="mt-4 text-2xl font-semibold">
-                  Time is up: your answers were submitted
+                  Time&apos;s up. Your answers were submitted
                 </h1>
                 <p className="mx-auto mt-3 max-w-xl leading-7 text-muted-foreground">
-                  The time limit ended, so your last saved answers were submitted
-                  for scoring and review automatically. No result is shown here.
+                  We submitted the last answers you saved, and they&apos;ll be marked. You
+                  won&apos;t see a result here.
                 </p>
                 <Button
                   className="mt-7 rounded-sm"
@@ -912,7 +912,7 @@ export function TrackedAssessmentShell<TContent, TState>(
                     window.location.href = "/candidate-dashboard";
                   }}
                 >
-                  Return to candidate portal
+                  Back to candidate portal
                 </Button>
               </section>
             ) : receipt && renderReceipt ? (
@@ -930,8 +930,7 @@ export function TrackedAssessmentShell<TContent, TState>(
                   Assessment received
                 </h1>
                 <p className="mx-auto mt-3 max-w-xl leading-7 text-muted-foreground ">
-                  Your responses have been submitted for scoring and review. No
-                  result is shown here.
+                  We have your answers and we&apos;ll mark them. You won&apos;t see a result here.
                 </p>
                 <dl className="mx-auto mt-6 grid max-w-xl gap-3 border border-border p-4 text-left text-sm sm:grid-cols-2">
                   <div>
@@ -951,7 +950,7 @@ export function TrackedAssessmentShell<TContent, TState>(
                     window.location.href = "/candidate-dashboard";
                   }}
                 >
-                  Return to candidate portal
+                  Back to candidate portal
                 </Button>
               </section>
             ) : (
@@ -1004,20 +1003,18 @@ export function TrackedAssessmentShell<TContent, TState>(
         title="Assessment paused"
         description={
           <>
-            {pauseReason} Repeated or prolonged interruptions lock the attempt.
-            Fullscreen is restored when the browser and your access technology
-            support it.
+            {pauseReason} If you&apos;re interrupted too often or for too long, the attempt will lock. We&apos;ll go back to fullscreen if your browser and assistive technology allow it.
           </>
         }
-        actionLabel="Resume assessment"
+        actionLabel="Carry on"
         actionIcon={<Maximize2 className="h-4 w-4" aria-hidden="true" />}
         onAction={() => void resume()}
       />
       <IntegrityAlert
         open={locked}
         tone="destructive"
-        title="Attempt interrupted and locked"
-        description={`${LOCK_DESCRIPTIONS[lockReason === "deadline_auto_submit" ? "locked" : lockReason]} You can't continue or restart this attempt yourself: your hiring manager must approve a new attempt. Contact them, or CTRL support using Support tickets in your candidate portal.`}
+        title="This attempt is locked"
+        description={`${LOCK_DESCRIPTIONS[lockReason === "deadline_auto_submit" ? "locked" : lockReason]} You can't carry on or restart it yourself. Your hiring manager has to approve a new attempt. Contact them or CTRL Support, using Support in your candidate portal.`}
         actionLabel="Exit"
         actionIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
         onAction={async () => {

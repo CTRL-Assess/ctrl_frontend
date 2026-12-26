@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     isOwner = context.membershipRole === "client_owner";
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     if (!email) {
       return NextResponse.json(
-        { error: "A valid email address is required" },
+        { error: "Enter a valid email address" },
         { status: 400 },
       );
     }
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
 
     if (!seat) {
       return NextResponse.json(
-        { error: "No available hiring-manager seat for this invitation" },
+        { error: "There's no hiring manager seat free for this invitation" },
         { status: 409 },
       );
     }
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     return (
       bothRolesResponse(error, isOwner) ??
-      handleBffRouteError(error, "Hiring-manager invite could not be sent")
+      handleBffRouteError(error, "We couldn't send the invite")
     );
   }
 }

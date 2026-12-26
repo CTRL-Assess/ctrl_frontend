@@ -82,7 +82,7 @@ export function StandardHeader({
       )}
     >
       <BreakdownStatTile label="Overall score" value={overallScore === null ? "—" : Math.round(overallScore)} suffix="%" />
-      <BreakdownStatTile label="Configured score threshold" value={threshold ?? "—"} suffix="%" />
+      <BreakdownStatTile label="Pass mark" value={threshold ?? "—"} suffix="%" />
       <BreakdownStatTile
         label="Assessment standard"
         value={
@@ -91,7 +91,7 @@ export function StandardHeader({
             : meetsStandard
               ? "MET"
               : pendingReview
-                ? "AWAITING REVIEW"
+                ? "WAITING FOR REVIEW"
                 : "NOT MET"
         }
         valueClassName={
@@ -123,7 +123,7 @@ const SEVERITY_TONE: Record<string, string> = {
 
 export function CriticalGates({ flags }: { flags: CriticalFlag[] }) {
   return (
-    <BreakdownSection title="Critical / risk flags">
+    <BreakdownSection title="Critical and risk flags">
       {flags.length ? (
         <ul className="space-y-2">
           {flags.map((flag, index) => (
@@ -148,7 +148,7 @@ export function CriticalGates({ flags }: { flags: CriticalFlag[] }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">No critical flags recorded.</p>
+        <p className="text-sm text-muted-foreground">No critical flags.</p>
       )}
     </BreakdownSection>
   );

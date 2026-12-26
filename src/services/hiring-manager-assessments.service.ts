@@ -68,9 +68,9 @@ const catalogueMeta: Record<
     iconKey: "call-simulation",
     skills: ["Listening", "Information capture", "Composure"],
     fallbackSummary:
-      "Assess candidate performance during a simulated operational call.",
+      "Candidates listen to simulated calls and record what they hear.",
     whyItMatters:
-      "Shows whether candidates can listen, prioritise, and record essential detail under pressure.",
+      "Shows if candidates can listen, prioritise and record the important details under pressure.",
     videoLabel: "Call simulation preview",
     configType: "assessment-config.call-simulation",
   },
@@ -80,7 +80,7 @@ const catalogueMeta: Record<
     fallbackSummary:
       "Choose the most and least effective response to workplace situations under time pressure.",
     whyItMatters:
-      "Shows how candidates balance empathy, structure and risk when handling distressed or incomplete calls.",
+      "Shows how candidates balance empathy, structure and risk when a caller is distressed or details are missing.",
     videoLabel: "Situational judgement preview",
     configType: "assessment-config.situational-judgement",
   },
@@ -88,9 +88,9 @@ const catalogueMeta: Record<
     iconKey: "default",
     skills: ["Risk awareness", "Urgency", "Decision support"],
     fallbackSummary:
-      "Rank competing incidents by urgency, seriousness, vulnerability, immediacy and potential risk.",
+      "Rank incidents by urgency, seriousness, vulnerability, immediacy and possible risk.",
     whyItMatters:
-      "Shows whether candidates can triage a busy queue without missing high-harm work.",
+      "Shows if candidates can work through a busy queue without missing the most harmful incidents.",
     videoLabel: "Prioritisation judgement preview",
     configType: "assessment-config.prioritisation",
   },
@@ -98,9 +98,9 @@ const catalogueMeta: Record<
     iconKey: "default",
     skills: ["Speed", "Accuracy", "Stability"],
     fallbackSummary:
-      "Measure typing speed, accuracy and stability across timed operational passages.",
+      "Candidates type timed passages. This measures speed, accuracy and stability.",
     whyItMatters:
-      "Shows whether candidates can capture caller detail clearly while the call is live.",
+      "Shows if candidates can type a caller's details clearly during a call.",
     videoLabel: "Typing preview",
     configType: "assessment-config.typing",
   },
@@ -109,9 +109,9 @@ const catalogueMeta: Record<
 const fallbackMeta = {
   iconKey: "default" as const,
   skills: ["Evidence", "Role fit", "Decision support"],
-  fallbackSummary: "Configured assessment module from the CTRL catalogue.",
+  fallbackSummary: "An assessment from CTRL.",
   whyItMatters:
-    "Adds structured evidence to the campaign so hiring teams can compare candidates consistently.",
+    "Helps hiring teams compare candidates in the same way.",
   videoLabel: "Assessment information",
   configType: "assessment-config.unknown",
 };
@@ -179,7 +179,7 @@ function mapCatalogueItem(
     summary: platform?.description ?? meta.fallbackSummary,
     duration: knownSlug
       ? formatEstimatedCompletion(knownSlug)
-      : "Configured release",
+      : "Version in use",
     durationSeconds: defaults?.timeLimitSeconds ?? null,
     skills: meta.skills,
     whyItMatters: meta.whyItMatters,
@@ -200,14 +200,14 @@ function mapCatalogueItem(
 
 function releaseLabel(slug: string, version: string): string {
   if (slug === "call-simulation" && version === "2.0.0") {
-    return `v${version} — practice + two assessed calls`;
+    return `v${version}: one practice call and two assessed calls`;
   }
   return `v${version}`;
 }
 
 function releaseDescription(slug: string, version: string): string | null {
   if (slug === "call-simulation" && version === "2.0.0") {
-    return "Includes one practice call and two assessed calls. Candidates record each call in a six-section incident log, then have one minute to review it.";
+    return "One practice call and two assessed calls. Candidates record each call in a six-section incident log, then have one minute to check it.";
   }
   return null;
 }
@@ -256,7 +256,7 @@ const loadHiringManagerAssessmentsWithVersions = cache(
       return {
         assessments: [],
         error:
-          "No active assessment module release is available. Publish a reviewed release before configuring a campaign.",
+          "There are no assessments to choose from yet.",
       };
     } catch (error) {
       console.error(
@@ -266,7 +266,7 @@ const loadHiringManagerAssessmentsWithVersions = cache(
       return {
         assessments: [],
         error:
-          "Assessment library could not be loaded. Refresh the page or sign in again.",
+          "We couldn't load the assessment library. Refresh the page or sign in again.",
       };
     }
   },

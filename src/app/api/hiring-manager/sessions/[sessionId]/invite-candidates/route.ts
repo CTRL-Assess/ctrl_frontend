@@ -26,7 +26,7 @@ export async function POST(
 
     if (!limiter.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please retry shortly." },
+        { error: "Too many requests. Try again shortly." },
         { status: 429, headers: { "retry-after": String(limiter.retryAfterSeconds) } }
       );
     }
@@ -39,7 +39,7 @@ export async function POST(
         : [];
 
       if (emails.length === 0) {
-        return NextResponse.json({ error: "At least one email is required" }, { status: 400 });
+        return NextResponse.json({ error: "Add at least one email address" }, { status: 400 });
       }
 
       const assessmentSession = await recruitment.getSession(sessionId);
@@ -93,7 +93,7 @@ export async function POST(
                 ": " +
                 (item.reason instanceof Error
                   ? item.reason.message
-                  : "Invitation could not be created"),
+                  : "We couldn't create the invitation"),
             ]
           : [],
       );
@@ -103,7 +103,7 @@ export async function POST(
           {
             error:
               failed[0] ||
-              "Candidate invites could not be queued",
+              "We couldn't send the invites",
             data: { sent: [], failed, queued: false },
           },
           { status: 400 },
@@ -133,12 +133,12 @@ export async function POST(
           error:
             error instanceof Error
               ? error.message
-              : "Candidate invites could not be sent",
+              : "We couldn't send the invites",
         },
         { status: 400 },
       );
     }
   } catch (error) {
-    return handleBffRouteError(error, "Candidates could not be invited");
+    return handleBffRouteError(error, "We couldn't invite the candidates");
   }
 }

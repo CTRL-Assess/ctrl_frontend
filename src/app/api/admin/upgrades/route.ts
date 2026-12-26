@@ -32,7 +32,7 @@ export async function GET() {
       data: toAdminEntitlementRowsFromScreen(screen),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Entitlements could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the entitlements");
   }
 }
 
@@ -125,6 +125,6 @@ export async function PATCH(request: NextRequest) {
     void invalidateClientEntitlementCachesByClientId(clientDocumentId);
     return NextResponse.json({ data: toAdminClientDetails(workspace) });
   } catch (error) {
-    return handleBffRouteError(error, "Entitlements could not be updated");
+    return handleBffRouteError(error, "We couldn't update the entitlements");
   }
 }

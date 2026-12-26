@@ -53,7 +53,7 @@ export async function GET(request: Request) {
         error:
           error instanceof Error
             ? error.message
-            : "Admin overview could not be loaded",
+            : "We couldn't load the overview",
       },
       { status: 500 },
     );

@@ -29,9 +29,9 @@ function invitationAcceptErrorMessage(error: unknown): string {
       error.code,
     )
   ) {
-    return "Sign-in failed for this email. Use the invited email and its existing password.";
+    return "We couldn't sign you in. Use the email address we invited and the password you already have.";
   }
-  return friendlyAuthError(error, "Invitation could not be accepted");
+  return friendlyAuthError(error, "We couldn't accept this invitation");
 }
 
 function buildInvitationCallbackPath(searchParams: URLSearchParams): string {
@@ -62,7 +62,7 @@ async function acceptInvitationWithSession(input: {
     error?: string;
   };
   if (!response.ok || !body.data?.redirectPath) {
-    throw new Error(body.error ?? "Invitation could not be accepted");
+    throw new Error(body.error ?? "We couldn't accept this invitation");
   }
   return body.data.redirectPath;
 }
@@ -128,14 +128,14 @@ function InvitationAcceptanceContent() {
         if (linkedEmail && sessionEmail !== linkedEmail) {
           if (!cancelled) {
             setError(
-              "You are signed in as a different email than this invitation. Sign out, then continue with the invited address.",
+              "You're signed in with a different email address from the one we invited. Sign out, then carry on with the invited address.",
             );
           }
           return;
         }
         if (!cancelled) {
           setBusy(true);
-          setInfo("Signed-in session found. Completing invitation…");
+          setInfo("You're already signed in. Accepting your invitation…");
         }
         acceptInFlight.current = true;
         await completeAfterSignIn(sessionEmail);
@@ -163,10 +163,10 @@ function InvitationAcceptanceContent() {
     setInfo(null);
     try {
       if (!linkIsComplete) {
-        throw new Error("The invitation link is incomplete or invalid.");
+        throw new Error("This invitation link is incomplete or doesn't work.");
       }
       if (!displayName.trim()) {
-        throw new Error("Enter the name that should appear on your account.");
+        throw new Error("Enter the name you want on your account.");
       }
 
       if (mode === "existing") {
@@ -175,7 +175,7 @@ function InvitationAcceptanceContent() {
         });
         if (login.requiresTotp) {
           throw new Error(
-            "This account requires sign-in verification before activation. Complete MFA on the login page, then reopen this invitation link.",
+            "This account needs two-factor authentication before we can activate it. Finish that on the sign-in page, then open this invitation link again.",
           );
         }
         await completeAfterSignIn(email.trim().toLowerCase());
@@ -185,7 +185,7 @@ function InvitationAcceptanceContent() {
       const passwordIssue = getPasswordPolicyIssue(password, email);
       if (passwordIssue) throw new Error(passwordIssue);
       if (password !== passwordConfirmation) {
-        throw new Error("Passwords do not match");
+        throw new Error("The passwords don't match");
       }
 
       const provisioningPath = isCandidateInvitation
@@ -201,14 +201,14 @@ function InvitationAcceptanceContent() {
         error?: string;
       };
       if (!provisioningResponse.ok) {
-        throw new Error(provisioningBody.error ?? "Account could not be activated");
+        throw new Error(provisioningBody.error ?? "We couldn't activate your account");
       }
       if (provisioningBody.data?.requiresExistingSignIn) {
         setMode("existing");
         setPassword("");
         setPasswordConfirmation("");
         setInfo(
-          "An account already exists for this email. Sign in with its existing password to finish accepting the invitation.",
+          "You already have an account with this email. Sign in with your existing password to accept the invitation.",
         );
         setBusy(false);
         acceptInFlight.current = false;
@@ -220,7 +220,7 @@ function InvitationAcceptanceContent() {
       });
       if (login.requiresTotp) {
         throw new Error(
-          "This account requires sign-in verification before activation. Complete MFA, then reopen this invitation link.",
+          "This account needs two-factor authentication before we can activate it. Finish that, then open this invitation link again.",
         );
       }
 
@@ -259,12 +259,12 @@ function InvitationAcceptanceContent() {
           <CardTitle>Accept your invitation</CardTitle>
           <CardDescription>
             {mode === "existing"
-              ? "Sign in with the existing password for this email, then we will attach the invitation."
+              ? "Sign in with the password you already use for this email, and we'll add the invitation to your account."
               : isCandidateInvitation
-                ? "Create your password for the invited email, then activate your candidate assignment."
+                ? "Create a password for the email address we invited, then join as a candidate."
                 : isAdminInvitation
-                  ? "Create your password for the invited email, then activate CTRL Admin."
-                  : "Create your password for the invited email, then join your organisation."}
+                  ? "Create a password for the email address we invited, then open CTRL Admin."
+                  : "Create a password for the email address we invited, then join your organisation."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -272,7 +272,7 @@ function InvitationAcceptanceContent() {
           {info ? <p role="status" className="text-sm text-muted-foreground">{info}</p> : null}
           {!linkIsComplete ? (
             <p role="alert" className="text-sm text-destructive">
-              The invitation link is incomplete or invalid.
+              This invitation link is incomplete or doesn&apos;t work.
             </p>
           ) : null}
           <div className="space-y-2">
@@ -345,11 +345,11 @@ function InvitationAcceptanceContent() {
               }}
             >
               {mode === "existing"
-                ? "Need to create a new password instead?"
+                ? "Need to create a password instead?"
                 : "Already have an account? Sign in to accept"}
             </button>
             <Link href={loginHref} className="text-muted-foreground underline-offset-4 hover:underline">
-              Open login page
+              Go to sign in
             </Link>
           </div>
         </CardContent>

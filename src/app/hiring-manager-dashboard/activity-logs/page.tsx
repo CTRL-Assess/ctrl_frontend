@@ -91,13 +91,13 @@ export default function HiringManagerActivityLogsPage() {
           data?: AuditLogRow[];
           error?: string;
         };
-        if (!response.ok) throw new Error(body.error || "Activity logs could not be loaded");
+        if (!response.ok) throw new Error(body.error || "We couldn't load the activity log");
         if (!cancelled) setLogs(body.data ?? []);
       })
       .catch((loadError) => {
         if (!cancelled) {
           setError(
-            loadError instanceof Error ? loadError.message : "Activity logs could not be loaded"
+            loadError instanceof Error ? loadError.message : "We couldn't load the activity log"
           );
         }
       })
@@ -124,7 +124,7 @@ export default function HiringManagerActivityLogsPage() {
   const exportAuditCsv = () => {
     downloadCsv(
       `hm-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Timestamp", "Actor", "Action", "Resource", "Summary"],
+      ["When", "Who", "Action", "Record", "Summary"],
       filtered.map((log) => [
         ACTIVITY_DATE_FORMAT.format(new Date(log.occurredAt)),
         log.actorDisplayName ?? log.actorUserId,
@@ -138,9 +138,9 @@ export default function HiringManagerActivityLogsPage() {
   return (
     <div className="space-y-6">
       <HiringManagerPageHeader
-        eyebrow="Operational record"
-        title="Activity logs"
-        description="Your campaign activity, candidate lifecycle milestones and relevant client decisions."
+        eyebrow="Records"
+        title="Activity log"
+        description="What's happened with your campaigns and candidates, including decisions by the client."
         icon={ScrollText}
         notice={error ? <HmErrorBanner>{error}</HmErrorBanner> : undefined}
       />
@@ -154,9 +154,9 @@ export default function HiringManagerActivityLogsPage() {
                 <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Filter activity</h2>
+                <h2 className="text-sm font-semibold text-foreground">Find something</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  Search while keeping the audit trail in view.
+                  Search by name, action or campaign.
                 </p>
               </div>
             </div>
@@ -175,7 +175,7 @@ export default function HiringManagerActivityLogsPage() {
                   className="pl-9"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Actor, action or campaign…"
+                  placeholder="Name, action or campaign…"
                 />
               </div>
             </div>
@@ -184,7 +184,7 @@ export default function HiringManagerActivityLogsPage() {
               <p className="text-xs text-muted-foreground" aria-live="polite">
                 {loading
                   ? "Loading activity…"
-                  : `${filtered.length} of ${logs.length} entries shown`}
+                  : `Showing ${filtered.length} of ${logs.length} entries`}
               </p>
               <Button
                 type="button"
@@ -194,7 +194,7 @@ export default function HiringManagerActivityLogsPage() {
                 onClick={exportAuditCsv}
               >
                 <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                Export filtered CSV
+                Download these as CSV
               </Button>
             </div>
           </div>
@@ -205,8 +205,8 @@ export default function HiringManagerActivityLogsPage() {
         ) : filtered.length === 0 ? (
           <PortalPanel className="py-12 text-center">
             <ScrollText className="mx-auto h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium text-foreground">No matching activity</p>
-            <p className="mt-1 text-xs text-muted-foreground">Clear the search term to see all entries.</p>
+            <p className="mt-3 text-sm font-medium text-foreground">Nothing matches</p>
+            <p className="mt-1 text-xs text-muted-foreground">Clear your search to see everything.</p>
           </PortalPanel>
         ) : (
           <ol className={cn(portalPanelClass, "divide-y divide-border overflow-hidden")}>

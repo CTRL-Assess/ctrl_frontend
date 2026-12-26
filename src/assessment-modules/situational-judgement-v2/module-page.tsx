@@ -111,7 +111,7 @@ function BestWorstWorkspace({
   return (
     <section className="border border-border bg-card" aria-labelledby={`${scenario.id}-title`}>
       <div className="border-b border-border px-5 py-5 sm:px-6">
-        {practice ? <p className="text-sm text-muted-foreground">Unscored practice</p> : null}
+        {practice ? <p className="text-sm text-muted-foreground">Practice, not scored</p> : null}
         <h1 id={`${scenario.id}-title`} className="text-xl font-semibold">{scenario.title}</h1>
         <p data-tour="situation" className="mt-3 max-w-[70ch] text-base leading-7 text-foreground">{scenario.stem}</p>
         <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
@@ -196,14 +196,14 @@ function SjaExploration({ practice }: { practice: Practice }) {
   const [response, setResponse] = useState<Response>({ bestOptionId: "", worstOptionId: "", elapsedSeconds: 0 });
   return (
     <WorkspaceTour
-      title="Get to know the judgement workspace"
-      description="Step through the tips, and try the buttons as you go. This is a walkthrough only."
+      title="Get to know the judgement screen"
+      description="Go through the tips and try the buttons. None of this counts."
       steps={[
-        { target: "situation", title: "Read the situation", text: "Each question starts with a short workplace situation. Everything you need is in the text; no role knowledge is required." },
-        { target: "responses", title: "Compare the responses", text: "There are four possible responses, each with its own colour and letter. The colours only help you tell them apart; they don't hint at the answer." },
+        { target: "situation", title: "Read the situation", text: "Each question starts with a short workplace situation. Everything you need is in the text. You don't need to know anything about the role." },
+        { target: "responses", title: "Compare the responses", text: "There are four responses, each with its own colour and letter. The colours are only there to help you tell them apart. They don't tell you anything about the answer." },
         { target: "choices", title: "Pick most and least effective", text: "Use the thumbs-up button for the most effective response and the thumbs-down button for the least effective. Try it now." },
-        { target: "summary", title: "Check your picks", text: "This line always shows your current picks. Choosing the same response for the other side moves it across, because one response can't be both." },
-        { title: "Then move on", text: "In the assessed section you'll answer each situation in turn, then see a final review before you submit." },
+        { target: "summary", title: "Check your picks", text: "This line shows what you've picked. One response can't be both, so if you pick it for the other side, it moves across." },
+        { title: "Then move on", text: "In the assessed section, you'll answer each situation in turn, then check your answers before you submit." },
       ]}
     >
       <BestWorstWorkspace scenario={practice} response={response} onChange={setResponse} practice />
@@ -269,8 +269,8 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
         if (stage >= 1 && stage <= scenarioCount) {
           const scenario = launch.content.scenarios[stage - 1];
           const response = state.responses[scenario.id];
-          if (!response?.bestOptionId || !response.worstOptionId) return "Select both the most effective and least effective response.";
-          if (response.bestOptionId === response.worstOptionId) return "The same response cannot be selected in both columns.";
+          if (!response?.bestOptionId || !response.worstOptionId) return "Choose the most effective and the least effective response.";
+          if (response.bestOptionId === response.worstOptionId) return "You can't choose the same response for both.";
         }
         return null;
       }}
@@ -295,16 +295,18 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
           ? "Start scenario 1"
           : stage < scenarioCount
             ? "Next scenario"
-            : "Review responses"
+            : "Check your answers"
       }
       renderStage={({ stageIndex, state, setState }, content) => {
         if (stageIndex === 0) {
           return (
             <section className="border border-border bg-card p-6 sm:p-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Monitoring active</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">This section is monitored</p>
               <h1 className="mt-2 text-2xl font-semibold">{scenarioCount} judgement {scenarioCount === 1 ? "scenario" : "scenarios"}</h1>
               <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
-                For each situation, identify the response you consider most effective and the response you consider least effective. Work from the facts shown; no prior role knowledge is required.
+                For each situation, choose the response you think is most effective and the one you
+                think is least effective. Use the facts you&apos;re given. You don&apos;t need to
+                know anything about the role.
               </p>
             </section>
           );
@@ -327,13 +329,13 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
         ).length;
         return (
           <section className="border border-border bg-card p-6 sm:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Final review</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Before you submit</p>
             <h1 className="mt-2 text-2xl font-semibold">Submit your decisions</h1>
             <div className="mt-5 flex items-center gap-4 border-y border-border py-4">
               <span className="grid h-10 w-10 place-items-center bg-primary/10 text-primary"><Check className="h-5 w-5" aria-hidden="true" /></span>
               <div>
                 <p className="font-semibold tabular-nums">{completed} of {scenarioCount} {scenarioCount === 1 ? "scenario" : "scenarios"} complete</p>
-                <p className="text-sm text-muted-foreground">Selections are scored after submission; no immediate result is shown.</p>
+                <p className="text-sm text-muted-foreground">We mark your answers after you submit. You won&apos;t see a result straight away.</p>
               </div>
             </div>
           </section>

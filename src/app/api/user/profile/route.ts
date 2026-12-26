@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
         if (!limiter.allowed) {
             trace.failure(new Error('Rate limit exceeded'), { limiter });
             return NextResponse.json(
-                { error: 'Too many requests. Please retry shortly.' },
+                { error: 'Too many requests. Try again shortly.' },
                 {
                     status: 429,
                     headers: {
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
             headers: { 'x-correlation-id': correlationId },
         });
     } catch (error: unknown) {
-        const bffError = handleBffRouteError(error, 'Failed to fetch profile');
+        const bffError = handleBffRouteError(error, "We couldn't load your profile");
         if (bffError.status !== 500) {
             trace.failure(error instanceof Error ? error : new Error('profile.get failed'));
             return bffError;
@@ -95,7 +95,7 @@ export async function GET(request: NextRequest) {
         trace.failure(error instanceof Error ? error : new Error('profile.get failed'));
         console.error('Error fetching user profile:', error);
         return NextResponse.json(
-            { error: 'Failed to fetch profile' },
+            { error: "We couldn't load your profile" },
             { status: 500, headers: { 'x-correlation-id': correlationId } }
         );
     }
@@ -122,7 +122,7 @@ export async function PUT(request: NextRequest) {
         if (!limiter.allowed) {
             trace.failure(new Error('Rate limit exceeded'), { limiter });
             return NextResponse.json(
-                { error: 'Too many profile updates. Please retry shortly.' },
+                { error: "You've saved too many times. Try again shortly." },
                 {
                     status: 429,
                     headers: {
@@ -137,9 +137,9 @@ export async function PUT(request: NextRequest) {
 
         const decision = buildAuthorizedProfileUpdate(body, session.user.role);
         if (decision.forbiddenEqualityMonitoring) {
-            trace.failure(new Error('Equality monitoring is unavailable for this portal'));
+            trace.failure(new Error("Equality monitoring isn't available in this portal"));
             return NextResponse.json(
-                { error: 'Equality monitoring is not available for this account.' },
+                { error: "Equality monitoring isn't available for this account." },
                 { status: 403, headers: { 'x-correlation-id': correlationId } },
             );
         }
@@ -156,7 +156,7 @@ export async function PUT(request: NextRequest) {
             headers: { 'x-correlation-id': correlationId },
         });
     } catch (error: unknown) {
-        const bffError = handleBffRouteError(error, 'Failed to update profile');
+        const bffError = handleBffRouteError(error, "We couldn't save your profile");
         if (bffError.status !== 500) {
             trace.failure(error instanceof Error ? error : new Error('profile.put failed'));
             return bffError;
@@ -164,7 +164,7 @@ export async function PUT(request: NextRequest) {
         trace.failure(error instanceof Error ? error : new Error('profile.put failed'));
         console.error('Error updating user profile:', error);
         return NextResponse.json(
-            { error: 'Failed to update profile' },
+            { error: "We couldn't save your profile" },
             { status: 500, headers: { 'x-correlation-id': correlationId } }
         );
     }

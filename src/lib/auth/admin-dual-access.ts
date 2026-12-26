@@ -34,7 +34,7 @@ export async function requireAdminDualAccess(
     ) {
       return {
         error: NextResponse.json(
-          { error: "Insufficient admin permissions" },
+          { error: "You don't have admin access to this" },
           { status: 403 },
         ),
       };

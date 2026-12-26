@@ -16,7 +16,7 @@ export function AssessorShell({ children }: { children: React.ReactNode }) {
       navGroups={ASSESSOR_NAV_GROUPS}
       getBreadcrumbs={getAssessorBreadcrumbs}
       getActiveLabel={(pathname) => getActiveAssessorNavItem(pathname)?.label ?? "Interviews"}
-      accessibilityDescription="Adjust the assessor portal display."
+      accessibilityDescription="Change how the assessor portal looks."
       maxWidthClass="max-w-[1600px]"
     >
       {children}

@@ -40,7 +40,7 @@ function ForgotPasswordForm() {
       setSent(true);
       setSubmitStatus("success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Reset request could not be sent.");
+      setError(err instanceof Error ? err.message : "We couldn't send the reset link.");
       setSubmitStatus("invalid");
     }
   };
@@ -77,8 +77,8 @@ function ForgotPasswordForm() {
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
               {sent
-                ? "If an account exists for that email, we sent a link to choose a new password."
-                : "Enter your email and we will send you a reset link."}
+                ? "If there's an account with that email, we've sent it a link to choose a new password."
+                : "Enter your email and we'll send you a reset link."}
             </p>
           </div>
 
@@ -89,8 +89,8 @@ function ForgotPasswordForm() {
                 <div className="space-y-1 text-sm text-muted-foreground">
                   <p className="font-medium text-foreground">Check your inbox</p>
                   <p>
-                    The link expires after a short time. If you do not see the email, check spam or
-                    ask your administrator.
+                    The link only works for a short time. If you can&apos;t see the email, check
+                    your spam folder or ask your administrator.
                   </p>
                 </div>
               </div>

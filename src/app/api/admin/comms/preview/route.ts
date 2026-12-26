@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ data: response });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Recipient preview could not be resolved" },
+      { error: error instanceof Error ? error.message : "We couldn't work out who will get this" },
       { status: 500 }
     );
   }

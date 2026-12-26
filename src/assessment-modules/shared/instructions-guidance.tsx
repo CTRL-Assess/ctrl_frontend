@@ -75,8 +75,8 @@ const RULES: Array<{ icon: LucideIcon; text: string }> = [
   { icon: Maximize, text: "The assessment stays in fullscreen. Leaving fullscreen pauses it." },
   { icon: MonitorOff, text: "Use one monitor only. Disconnect or switch off any extra screens." },
   { icon: Ban, text: "Switching tabs or windows during the assessed section pauses it and is recorded." },
-  { icon: ClipboardX, text: "Copying, pasting and right-click menus are turned off." },
-  { icon: ShieldCheck, text: "Instructions and practice are not monitored. Monitoring starts only when the assessed section opens." },
+  { icon: ClipboardX, text: "You can't copy, paste or use the right-click menu." },
+  { icon: ShieldCheck, text: "We don't monitor the instructions or practice. Monitoring starts only when the assessed section opens." },
 ];
 
 export function InstructionsGuidance({

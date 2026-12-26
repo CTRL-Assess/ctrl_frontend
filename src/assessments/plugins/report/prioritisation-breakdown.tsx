@@ -92,7 +92,7 @@ export function PrioritisationReportBreakdown({
 
       <PerformanceInsights insights={metrics.insights} />
 
-      <BreakdownSection title="Priority band accuracy">
+      <BreakdownSection title="Accuracy by priority">
         <div className="space-y-3">
           {bands.map((band) => (
             <div key={band.label} className="space-y-1.5">
@@ -106,9 +106,8 @@ export function PrioritisationReportBreakdown({
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          High-priority accuracy is the safety-critical indicator: it shows whether
-          the candidate recognises incidents needing immediate attention. The minimum
-          standard is 70%.
+          High-priority accuracy matters most for safety. It shows if the candidate can spot the
+          incidents that need attention straight away. The minimum standard is 70%.
         </p>
       </BreakdownSection>
 
@@ -123,7 +122,7 @@ export function PrioritisationReportBreakdown({
           valueClassName="text-lg"
         />
         <BreakdownStatTile
-          label="Critical misprioritisations"
+          label="Critical ranking mistakes"
           value={criticalCount ?? "—"}
           valueClassName={cn(
             "text-lg",
@@ -195,13 +194,13 @@ export function PrioritisationReportBreakdown({
         </div>
       ) : null}
 
-      <ScoringTable title="Question scoring records" columns={["Question", "Points", "Maximum"]} rows={questionScores.map(question => [question.questionId, question.displayedPoints, question.maximumPoints])} />
-      <BreakdownSection title="Direction of critical misprioritisations">
+      <ScoringTable title="Score for each question" columns={["Question", "Points", "Maximum"]} rows={questionScores.map(question => [question.questionId, question.displayedPoints, question.maximumPoints])} />
+      <BreakdownSection title="Where the critical ranking mistakes were">
         <BreakdownMetricRow label="High-priority incidents placed low" value={numberOrNull(metrics.highPlacedLowCount) ?? "—"} />
         <BreakdownMetricRow label="Low-priority incidents placed high" value={numberOrNull(metrics.lowPlacedHighCount) ?? "—"} />
       </BreakdownSection>
       {lowest.length ? (
-        <BreakdownSection title="Lowest performing questions">
+        <BreakdownSection title="Questions with the lowest scores">
           <div className="space-y-2">
             {lowest.map((question) => (
               <BreakdownMetricRow

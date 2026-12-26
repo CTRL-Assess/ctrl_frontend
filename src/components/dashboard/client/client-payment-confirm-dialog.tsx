@@ -62,7 +62,7 @@ export function ClientPaymentConfirmDialog({
             {seatsOnly ? "Confirm the seat change" : "Confirm this payment"}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {payment?.subject ?? "Review the charge before continuing."}
+            {payment?.subject ?? "Check the cost before you continue."}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -113,10 +113,10 @@ export function ClientPaymentConfirmDialog({
 
         <p className="text-xs leading-relaxed text-muted-foreground">
           {seatsOnly
-            ? "The seats are added to your contract subscription straight away. The part-month is charged on your next monthly bill."
-            : "You will confirm the payment on Stripe\u2019s secure page, including when a card or Direct Debit is already saved. Nothing is charged until you complete it there."}
+            ? "You get the seats straight away. We'll add the part-month to your next monthly bill."
+            : "You'll confirm the payment on Stripe's secure page, even if you've saved a card or Direct Debit. You won't be charged until you do."}
           {!seatsOnly && monthly > 0
-            ? " Extra seats are added to your monthly bill once the payment completes."
+            ? "Extra seats go on your monthly bill once you've paid."
             : ""}
         </p>
 

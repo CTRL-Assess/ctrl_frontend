@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json({ data: tickets });
   } catch (error) {
-    return handleBffRouteError(error, "Tickets could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the tickets");
   }
 }
 
@@ -41,6 +41,6 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ data: ticket }, { status: 201 });
   } catch (error) {
-    return handleBffRouteError(error, "Ticket could not be created");
+    return handleBffRouteError(error, "We couldn't create the ticket");
   }
 }

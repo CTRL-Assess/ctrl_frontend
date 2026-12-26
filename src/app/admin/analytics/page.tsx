@@ -164,7 +164,7 @@ export default function AdminAnalyticsPage() {
     <div className="space-y-8 pb-6">
       <AdminPageHeader
         title="Analytics"
-        description="Revenue, contract value, billing pipeline, and client concentration from live platform records."
+        description="What clients pay, what's still owed and which contracts are worth the most."
         action={
           <Button
             type="button"
@@ -188,27 +188,27 @@ export default function AdminAnalyticsPage() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <AdminStatTile
           icon={Banknote}
-          label="Contract ARR"
+          label="Yearly contract value"
           value={money(summary.annualRecurringPence)}
-          detail={`${money(summary.monthlyRecurringPence)} monthly run rate`}
+          detail={`${money(summary.monthlyRecurringPence)} a month`}
         />
         <AdminStatTile
           icon={ReceiptText}
-          label="Collected this month"
+          label="Paid this month"
           value={money(summary.collectedThisMonthPence)}
-          detail={`${money(summary.collectedYearToDatePence)} paid year to date`}
+          detail={`${money(summary.collectedYearToDatePence)} so far this year`}
         />
         <AdminStatTile
           icon={CreditCard}
           label="Open invoices"
           value={money(summary.outstandingInvoicePence)}
-          detail={`${money(summary.requestedPipelinePence)} requested pipeline`}
+          detail={`${money(summary.requestedPipelinePence)} requested but not invoiced`}
         />
         <AdminStatTile
           icon={Users}
           label="Active clients"
           value={summary.activeClients}
-          detail={`${summary.activeSeats} seats · ${money(summary.averageRevenuePerClientPence)} ARPA`}
+          detail={`${summary.activeSeats} seats · ${money(summary.averageRevenuePerClientPence)} average per client`}
         />
       </div>
 
@@ -216,8 +216,8 @@ export default function AdminAnalyticsPage() {
         <AdminPanel className="space-y-5">
           <AdminSectionHeader
             eyebrow="12 months"
-            title="Money movement"
-            description="Paid billing requests, open invoices, and requested work by month."
+            title="Money in and money owed"
+            description="What was paid, invoiced and requested each month."
           />
 
           <div className="flex h-64 items-end gap-2 overflow-x-auto pb-2">
@@ -276,9 +276,9 @@ export default function AdminAnalyticsPage() {
 
         <AdminPanel className="space-y-5">
           <AdminSectionHeader
-            eyebrow="Pipeline"
-            title="Billing stages"
-            description={`${money(totalPipeline)} currently awaiting admin or client action.`}
+            eyebrow="Still to come"
+            title="Where each request is"
+            description={`${money(totalPipeline)} waiting for you or the client.`}
           />
 
           <div className="space-y-4">
@@ -323,8 +323,8 @@ export default function AdminAnalyticsPage() {
         <AdminPanel className="space-y-5">
           <AdminSectionHeader
             eyebrow="Contracts"
-            title="Tier mix"
-            description={`${summary.activeContracts} active contracts contributing to ARR.`}
+            title="Contracts by type"
+            description={`${summary.activeContracts} active contracts.`}
           />
           <div className="space-y-4">
             {byTier.length ? byTier.map((tier) => (
@@ -345,8 +345,8 @@ export default function AdminAnalyticsPage() {
             )) : (
               <AdminEmptyState
                 icon={PieChart}
-                title="No contract revenue yet"
-                description="Tier mix appears once clients have active contracts."
+                title="No contracts yet"
+                description="You'll see contract types here once clients have active contracts."
               />
             )}
           </div>
@@ -355,8 +355,8 @@ export default function AdminAnalyticsPage() {
         <AdminPanel className="space-y-5">
           <AdminSectionHeader
             eyebrow="Payments"
-            title="Recent paid work"
-            description="Latest paid billing requests recorded by the platform."
+            title="Recent payments"
+            description="The latest requests that clients have paid for."
           />
           <div className="space-y-3">
             {recentPayments.length ? recentPayments.map((payment) => (
@@ -378,8 +378,8 @@ export default function AdminAnalyticsPage() {
             )) : (
               <AdminEmptyState
                 icon={ReceiptText}
-                title="No paid billing requests"
-                description="Recent paid work appears here after invoices are settled."
+                title="No payments yet"
+                description="Payments show here once clients pay their invoices."
               />
             )}
           </div>
@@ -389,9 +389,9 @@ export default function AdminAnalyticsPage() {
       <AdminTableShell
         toolbar={
           <AdminSectionHeader
-            eyebrow="Concentration"
-            title="Top clients by contract value"
-            description="Active contracts ranked by annual recurring value."
+            eyebrow="Clients"
+            title="Biggest contracts"
+            description="Active contracts, with the highest yearly value first."
           />
         }
       >
@@ -401,7 +401,7 @@ export default function AdminAnalyticsPage() {
               <TableHead>Client</TableHead>
               <TableHead>Tier</TableHead>
               <TableHead className="text-right">Seats</TableHead>
-              <TableHead className="text-right">ARR</TableHead>
+              <TableHead className="text-right">A year</TableHead>
               <TableHead className="text-right">Contract end</TableHead>
             </TableRow>
           </TableHeader>
@@ -419,7 +419,7 @@ export default function AdminAnalyticsPage() {
             )) : (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                  Active contract values will appear here once clients are live.
+                  Contracts show here once clients are live.
                 </TableCell>
               </TableRow>
             )}
@@ -430,21 +430,21 @@ export default function AdminAnalyticsPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <AdminStatTile
           icon={BarChart3}
-          label="Renewal pipeline"
+          label="Renewals"
           value={money(summary.renewalPipelinePence)}
-          detail="Requested or invoiced contract renewals"
+          detail="Contract renewals that are requested or invoiced"
         />
         <AdminStatTile
           icon={TrendingUp}
           label="Requested upgrades"
           value={money(summary.requestedPipelinePence)}
-          detail="Work waiting for invoice or review"
+          detail="Waiting for you to review or invoice"
         />
         <AdminStatTile
           icon={CalendarClock}
           label="Last refreshed"
           value={data.generatedAt ? formatDate(data.generatedAt) : "Not loaded"}
-          detail="Live from billing and tenancy records"
+          detail="From the billing and client records"
         />
       </div>
     </div>

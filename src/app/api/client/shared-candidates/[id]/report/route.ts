@@ -39,7 +39,7 @@ export async function GET(
     requireClientArea(actorContext, "reports");
     if (!actorContext.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -83,7 +83,7 @@ export async function GET(
   } catch (error) {
     return handleBffRouteError(
       error,
-      "Candidate assessment report could not be loaded",
+      "We couldn't load the candidate's report",
     );
   }
 }

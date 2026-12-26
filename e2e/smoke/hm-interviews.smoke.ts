@@ -325,14 +325,14 @@ test("the candidate list shows and filters by interview", async ({ context, page
     read: (path) => (path.endsWith("/overview") ? { campaigns: [campaign], campaignDetails: [campaign], sessions: [], hasRecruitment: true, interviewsOn } : undefined),
   });
   await page.goto("/hiring-manager-dashboard/candidates");
-  const journeys = page.getByRole("list", { name: "Candidate decision journey" });
+  const journeys = page.getByRole("list", { name: "Where this candidate is" });
   await expect(journeys).toHaveCount(5);
   // In the order of their names.
   for (const [index, text] of ["Interview bookedThu 7 Jan, 10:00", "Not sent to interview", "Result is inThe assessors didn't agree", "Needs another time", "Waiting for them to book"].entries()) {
     await expect(journeys.nth(index).getByRole("listitem").nth(1)).toContainText(`Interview${text}`);
   }
   // Not the ones waiting on the candidate or the assessors.
-  await expect(page.getByText("Awaiting HM decision").locator("..").locator("..")).toContainText("3");
+  await expect(page.getByText("Waiting for your decision").locator("..").locator("..")).toContainText("3");
   await page.getByRole("combobox").filter({ hasText: "All interviews" }).click();
   await page.getByRole("option", { name: "Needs another time" }).click();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Tia Time"]);

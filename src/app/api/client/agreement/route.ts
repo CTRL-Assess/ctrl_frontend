@@ -26,7 +26,7 @@ export async function GET() {
       }),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Your agreement could not be loaded");
+    return handleBffRouteError(error, "We couldn't load your agreement");
   }
 }
 
@@ -68,6 +68,6 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "The agreement could not be accepted");
+    return handleBffRouteError(error, "We couldn't accept the agreement");
   }
 }

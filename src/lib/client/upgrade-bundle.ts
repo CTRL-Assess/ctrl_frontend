@@ -58,7 +58,7 @@ export function computePendingChanges(input: {
   const changes: string[] = [];
 
   if (input.draft.requestedSeats > input.currentSeats) {
-    changes.push(`HM seats: ${input.currentSeats} → ${input.draft.requestedSeats}`);
+    changes.push(`Hiring manager seats: ${input.currentSeats} → ${input.draft.requestedSeats}`);
   }
 
   for (const feature of CLIENT_DELIVERY_FEATURES) {
@@ -130,7 +130,7 @@ export function computeLineItems(
             unitAmountPence = Math.round(unitAmountPence * (1 - discountPercent / 100));
           }
           lineItems.push({
-            label: `${additional} additional HM seat${additional === 1 ? "" : "s"}`,
+            label: `${additional} extra hiring manager seat${additional === 1 ? "" : "s"}`,
             quantity: additional,
             unitAmountPence,
             billingInterval: "month",
@@ -161,7 +161,7 @@ export function computeLineItems(
           unitAmountPence = Math.round(unitAmountPence * (1 - discountPercent / 100));
         }
         lineItems.push({
-          label: `Add-on assessment: ${item.assessmentLabel}`,
+          label: `Extra assessment: ${item.assessmentLabel}`,
           quantity: 1,
           unitAmountPence,
           billingInterval: "once",

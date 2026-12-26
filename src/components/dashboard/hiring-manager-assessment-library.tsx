@@ -76,7 +76,7 @@ export function HiringManagerAssessmentLibrary({
       <PortalEmptyState
         icon={Library}
         title="No assessments available"
-        description="Active assessments from the platform catalogue will appear here once enabled for your organisation."
+        description="Assessments show here once CTRL switches them on for your organisation."
       />
     );
   }
@@ -167,11 +167,11 @@ export function HiringManagerAssessmentLibrary({
 
               <div className="relative z-10 flex-1 space-y-5 overflow-y-auto px-6 pb-6">
                 <div className="space-y-2">
-                  <p className={portalLabelClass}>Available releases</p>
+                  <p className={portalLabelClass}>Versions</p>
                   {selected.availableVersions.length > 0 ? (
                     <Select value={previewVersion} onValueChange={setPreviewVersion}>
                       <SelectTrigger className={cn(portalInputClass, "h-10 text-sm")}>
-                        <SelectValue placeholder="Select a release" />
+                        <SelectValue placeholder="Choose a version" />
                       </SelectTrigger>
                       <SelectContent>
                         {selected.availableVersions.map((version) => (
@@ -183,7 +183,7 @@ export function HiringManagerAssessmentLibrary({
                     </Select>
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      No selectable releases are published for this module yet.
+                      This assessment doesn&apos;t have a version you can choose yet.
                     </p>
                   )}
                 </div>
@@ -195,7 +195,7 @@ export function HiringManagerAssessmentLibrary({
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className={cn(portalPanelNestedClass, "p-4")}>
-                    <p className={portalLabelClass}>Measured skills</p>
+                    <p className={portalLabelClass}>What it measures</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {selected.skills.map((skill) => (
                         <Badge
@@ -221,15 +221,15 @@ export function HiringManagerAssessmentLibrary({
 
                 <div className={cn(portalPanelNestedClass, "grid gap-2 p-4 text-xs leading-relaxed text-muted-foreground")}>
                   <p>
-                    Passing score:{" "}
+                    Pass mark:{" "}
                     <span className="font-semibold text-foreground">
                       {selected.passingScore === null
-                        ? "Configured per campaign"
+                        ? "Set in each campaign"
                         : `${selected.passingScore}%`}
                     </span>
                   </p>
                   <p>
-                    Module slug:{" "}
+                    Assessment ID:{" "}
                     <span className="font-mono font-semibold text-foreground">
                       {selected.slug}
                     </span>

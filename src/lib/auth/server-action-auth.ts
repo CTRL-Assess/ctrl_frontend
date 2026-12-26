@@ -66,7 +66,7 @@ export const requireAdminActionContext = async (
       userId: context.userId,
       correlationId: context.correlationId,
     });
-    throw new Error("Access denied. Admin permissions required.");
+    throw new Error("You need admin access to do this.");
   }
 
   return context;

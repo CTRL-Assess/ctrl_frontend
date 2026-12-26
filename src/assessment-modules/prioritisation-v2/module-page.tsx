@@ -251,7 +251,7 @@ function RankingWorkspace({
             Rank the six incidents
           </h1>
         </div>
-        <p className="text-sm text-muted-foreground">Drag the cards into order. 1 = highest priority, 6 = lowest</p>
+        <p className="text-sm text-muted-foreground">Drag the cards into order. 1 is the highest priority and 6 is the lowest</p>
       </div>
 
       <p id={`${question.id}-drag-help`} className="sr-only">
@@ -344,7 +344,7 @@ function RankingWorkspace({
         </div>
       ) : (
         <p className="border-t border-border px-5 py-3 text-xs leading-5 text-muted-foreground">
-          Your order is confirmed when you continue. Check it first: you can't come back to this question.
+          Check your order before you continue. You can&apos;t come back to this question.
         </p>
       )}
     </section>
@@ -357,17 +357,17 @@ function PrioritisationExploration({ practice }: { practice: Practice }) {
   const [response, setResponse] = useState<RankingResponse | null>(() =>
     question ? createState([question]).responses[question.id] : null,
   );
-  if (!question || !response) return <p className="text-sm text-muted-foreground">The workspace walkthrough is unavailable.</p>;
+  if (!question || !response) return <p className="text-sm text-muted-foreground">The walkthrough isn&apos;t available.</p>;
   return (
     <WorkspaceTour
-      title="Get to know the ranking workspace"
-      description="Step through the tips, and try moving the cards as you go. This is a walkthrough only."
+      title="Get to know the ranking screen"
+      description="Go through the tips and try moving the cards. None of this counts."
       steps={[
-        { target: "card", title: "Read each incident", text: "Every question has six incident cards. Each shows what was reported and when. The colours and letters only help you tell them apart; they don't hint at priority." },
-        { target: "rank", title: "Rank 1 is the top priority", text: "The number on the left is the card's current rank: 1 is the highest priority and 6 the lowest." },
-        { target: "card", title: "Drag to reorder", text: "Press on a card and drag it up or down. The other cards slide aside, and the order changes when you let go. Press Escape mid-drag to cancel. Try it now." },
+        { target: "card", title: "Read each incident", text: "Every question has six incident cards. Each one shows what was reported and when. The colours and letters are only there to help you tell them apart. They don't tell you anything about priority." },
+        { target: "rank", title: "Rank 1 is the top priority", text: "The number on the left is the card's rank. 1 is the highest priority and 6 is the lowest." },
+        { target: "card", title: "Drag to reorder", text: "Press on a card and drag it up or down. The other cards move out of the way, and the order changes when you let go. Press Escape while you're dragging to cancel. Try it now." },
         { target: "handle", title: "Or use the keyboard", text: "Focus a card's handle with Tab, then use the up and down arrow keys. Home and End jump to the top and bottom." },
-        { target: "confirm", title: "Confirm your order", text: "In practice you confirm each order. In the assessed section your order is saved when you continue, and you can't come back to a question." },
+        { target: "confirm", title: "Confirm your order", text: "In practice, you confirm each order. In the assessed section, your order is saved when you continue and you can't go back to a question." },
       ]}
     >
       <RankingWorkspace practice question={question} response={response} onChange={setResponse} />
@@ -435,10 +435,11 @@ function PrioritisationStages({
   if (stageIndex === 0) {
     return (
       <section className="border border-border bg-card p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Monitoring active</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">This section is monitored</p>
         <h1 className="mt-2 text-2xl font-semibold">{questionCount} ranking decisions</h1>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
-          Each question contains six incidents. Put every incident into a unique position from 1 to 6, then confirm the order. Work through all questions within the overall assessment time.
+          Each question has six incidents. Rank them from 1 to 6, using each number once, then
+          confirm the order. The time limit covers all the questions.
         </p>
       </section>
     );
@@ -458,13 +459,13 @@ function PrioritisationStages({
   const confirmed = Object.values(state.responses).filter((response) => response.confirmed).length;
   return (
     <section className="border border-border bg-card p-6 sm:p-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Final review</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Before you submit</p>
       <h1 className="mt-2 text-2xl font-semibold">Submit your rankings</h1>
       <div className="mt-5 flex items-center gap-4 border-y border-border py-4">
         <span className="grid h-10 w-10 place-items-center bg-primary/10 text-primary"><Check className="h-5 w-5" aria-hidden="true" /></span>
         <div>
           <p className="font-semibold tabular-nums">{confirmed} of {questionCount} {questionCount === 1 ? "question" : "questions"} confirmed</p>
-          <p className="text-sm text-muted-foreground">Your score is not shown after submission.</p>
+          <p className="text-sm text-muted-foreground">You won&apos;t see your score after you submit.</p>
         </div>
       </div>
     </section>
@@ -503,7 +504,7 @@ function Assessed({ launch }: { launch: LaunchEnvelope<Content> }) {
       validateStage={(stage, state) => {
         if (stage >= 1 && stage <= questionCount) {
           const question = launch.content.questions[stage - 1];
-          if (!state.responses[question.id]?.confirmed) return "Confirm the complete ranking before continuing.";
+          if (!state.responses[question.id]?.confirmed) return "Confirm your order before you continue.";
         }
         return null;
       }}

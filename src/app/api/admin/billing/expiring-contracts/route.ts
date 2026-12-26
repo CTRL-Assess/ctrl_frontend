@@ -25,7 +25,7 @@ export async function GET(request: Request) {
         error:
           error instanceof Error
             ? error.message
-            : "Expiring contracts could not be loaded",
+            : "We couldn't load the expiring contracts",
       },
       { status: 500 },
     );

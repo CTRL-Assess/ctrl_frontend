@@ -27,7 +27,7 @@ import {
 import { portalInputClass, portalToneBadge } from "@/components/dashboard/portal/portal-design-tokens";
 import { hasAdminPermission } from "@/lib/auth/admin-portal-permissions";
 
-type UserRole = "CTRL Admin" | "Client Contact" | "Hiring Manager" | "Assessor" | "Candidate";
+type UserRole = "CTRL Admin" | "Client contact" | "Hiring manager" | "Assessor" | "Candidate";
 type UserStatus = "Active" | "Invited" | "Disabled";
 
 type AdminUser = {
@@ -102,7 +102,7 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Users"
-        description="Directory of CTRL admins, client contacts, hiring managers, and candidates."
+        description="Everyone with a CTRL account."
         action={
           canInviteAdmins ? (
             <Button asChild>
@@ -132,7 +132,7 @@ export default function AdminUsersPage() {
             <div className="relative w-full md:max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search users by name, email, client, or role"
+                placeholder="Search by name, email, client or role"
                 className={cn("pl-9", portalInputClass)}
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
@@ -142,8 +142,8 @@ export default function AdminUsersPage() {
               {(
                 [
                   ["all", "All"],
-                  ["Client Contact", "Clients"],
-                  ["Hiring Manager", "Hiring managers"],
+                  ["Client contact", "Clients"],
+                  ["Hiring manager", "Hiring managers"],
                   ["Assessor", "Assessors"],
                   ["Candidate", "Candidates"],
                   ["Disabled", "Disabled"],
@@ -174,21 +174,21 @@ export default function AdminUsersPage() {
                 <TableHead className="font-semibold text-foreground">Role</TableHead>
                 <TableHead className="font-semibold text-foreground">Client</TableHead>
                 <TableHead className="font-semibold text-foreground">Status</TableHead>
-                <TableHead className="font-semibold text-foreground">Last login</TableHead>
+                <TableHead className="font-semibold text-foreground">Last signed in</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading && (
                 <TableRow>
                   <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                    Loading users...
+                    Loading users…
                   </TableCell>
                 </TableRow>
               )}
               {!loading && filteredUsers.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                    No users match the current search.
+                    No users match your search.
                   </TableCell>
                 </TableRow>
               )}

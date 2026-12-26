@@ -21,8 +21,8 @@ import type {
 import { PortalSidePanel } from "@/components/dashboard/portal/portal-workspace-ui";
 
 const TEMPLATE_OPTIONS: Array<{ key: ClientOutreachTemplateKey; label: string }> = [
-  { key: "inperson", label: "In-person interview invite" },
-  { key: "phone", label: "Phone call scheduling request" },
+  { key: "inperson", label: "Invite to an in-person interview" },
+  { key: "phone", label: "Arrange a phone call" },
   { key: "not_proceeding", label: "Not proceeding" },
 ];
 
@@ -83,7 +83,7 @@ export function ClientCandidateOutreachDialog({
           error?: string;
         };
         if (!response.ok) {
-          throw new Error(payload.error || "Templates could not be loaded");
+          throw new Error(payload.error || "We couldn't load the templates");
         }
         if (cancelled) return;
         const loaded = payload.data ?? {
@@ -96,7 +96,7 @@ export function ClientCandidateOutreachDialog({
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Templates could not be loaded");
+          setError(err instanceof Error ? err.message : "We couldn't load the templates");
         }
       })
       .finally(() => {
@@ -122,7 +122,7 @@ export function ClientCandidateOutreachDialog({
 
   const handleSend = async () => {
     if (!subject.trim() || !body.trim()) {
-      setError("Subject and message are required.");
+      setError("Add a subject and a message.");
       return;
     }
 
@@ -149,16 +149,16 @@ export function ClientCandidateOutreachDialog({
       };
 
       if (!response.ok) {
-        throw new Error(payload.error || "Message could not be sent");
+        throw new Error(payload.error || "We couldn't send the message");
       }
 
       if ((payload.data?.sent ?? []).length === 0) {
-        throw new Error("No message was delivered. Check the candidate email address.");
+        throw new Error("The message wasn't delivered. Check the candidate's email address.");
       }
 
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Message could not be sent");
+      setError(err instanceof Error ? err.message : "We couldn't send the message");
     } finally {
       setSending(false);
     }
@@ -169,7 +169,7 @@ export function ClientCandidateOutreachDialog({
       open={open}
       onOpenChange={handleOpenChange}
       trigger={children}
-      eyebrow="Candidate communication"
+      eyebrow="Message a candidate"
       title={success ? "Message sent" : "Send message"}
       description={
         success
@@ -183,7 +183,7 @@ export function ClientCandidateOutreachDialog({
             <div className="flex flex-col items-center gap-3 py-10 text-center">
               <CheckCircle className="h-10 w-10 text-success" aria-hidden="true" />
               <p className="text-sm text-muted-foreground">
-                The candidate can reply directly to your email address.
+                Their reply will come to your email address.
               </p>
               <Button className="rounded-md" onClick={() => handleOpenChange(false)}>
                 Close
@@ -276,7 +276,7 @@ export function ClientCandidateOutreachDialog({
 
               {!candidate.candidateEmail ? (
                 <p className="text-xs text-muted-foreground">
-                  This candidate has no email address on file.
+                  We don&apos;t have an email address for this candidate.
                 </p>
               ) : null}
             </div>

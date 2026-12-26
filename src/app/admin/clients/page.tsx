@@ -46,7 +46,7 @@ import { cn } from "@/lib/utils";
 type AdminClientRow = {
   id: string;
   name: string;
-  status: "Active" | "Awaiting signup" | "Awaiting payment" | "Paused" | "Expired" | "Needs contract";
+  status: "Active" | "Waiting to sign up" | "Waiting for payment" | "Paused" | "Expired" | "Needs contract";
   plan: string;
   seatsUsed: number;
   seatsAllowed: number;
@@ -96,7 +96,7 @@ export default function ClientsListPage() {
 
   const totals = useMemo(() => {
     const activeClients = clients.filter((client) => client.status === "Active").length;
-    const awaitingSignup = clients.filter((client) => client.status === "Awaiting signup").length;
+    const awaitingSignup = clients.filter((client) => client.status === "Waiting to sign up").length;
     const openSeats = clients.reduce(
       (total, client) => total + Math.max(0, client.seatsAllowed - client.seatsUsed),
       0
@@ -118,7 +118,7 @@ export default function ClientsListPage() {
         body: JSON.stringify({ clientDocumentId: client.id }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || "Client access code could not be generated");
+      if (!response.ok) throw new Error(body.error || "We couldn't create the client's access code");
       setGeneratedCode({
         clientName: client.name,
         code: body.data?.code ?? "",
@@ -128,7 +128,7 @@ export default function ClientsListPage() {
           item.id === client.id
             ? {
                 ...item,
-                status: item.status === "Active" ? item.status : "Awaiting signup" as const,
+                status: item.status === "Active" ? item.status : "Waiting to sign up" as const,
                 clientInviteStatus: "available" as const,
                 clientInviteExpiresAt: body.data?.expiresAt ?? null,
                 canGenerateClientCode: false,
@@ -139,7 +139,7 @@ export default function ClientsListPage() {
       invalidateAdminResource("admin:overview");
       invalidateAdminResource("admin:upgrades");
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Client access code could not be generated");
+      setActionError(err instanceof Error ? err.message : "We couldn't create the client's access code");
     } finally {
       setGeneratingClientId(null);
     }
@@ -149,7 +149,7 @@ export default function ClientsListPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="All clients"
-        description="Organisations, contracts, seat capacity, and onboarding invites."
+        description="Every client, with their contract, seats and invites."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -167,7 +167,7 @@ export default function ClientsListPage() {
                     "Seats used",
                     "Seats allowed",
                     "Billing",
-                    "Primary contact",
+                    "Main contact",
                     "Last activity",
                   ],
                   filteredClients.map((client) => [
@@ -198,9 +198,9 @@ export default function ClientsListPage() {
 
       <div className="grid gap-3 md:grid-cols-4">
         <AdminStatTile icon={Building2} label="Active clients" value={totals.activeClients} />
-        <AdminStatTile icon={Clock3} label="Awaiting signup" value={totals.awaitingSignup} />
-        <AdminStatTile icon={Gauge} label="Open HM seats" value={totals.openSeats} />
-        <AdminStatTile icon={KeyRound} label="Pending client invites" value={totals.pendingInvites} />
+        <AdminStatTile icon={Clock3} label="Waiting to sign up" value={totals.awaitingSignup} />
+        <AdminStatTile icon={Gauge} label="Free seats" value={totals.openSeats} />
+        <AdminStatTile icon={KeyRound} label="Invites not used yet" value={totals.pendingInvites} />
       </div>
 
       {/* Filters Area */}
@@ -208,7 +208,7 @@ export default function ClientsListPage() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search clients..."
+            placeholder="Search clients…"
             className={cn("pl-9", portalInputClass)}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -230,8 +230,7 @@ export default function ClientsListPage() {
             {generatedCode.code}
           </p>
           <p className="mt-2 text-xs opacity-80">
-            Expires {generatedCode.expiresAt ? new Date(generatedCode.expiresAt).toLocaleString("en-GB") : "soon"}.
-            This code is shown once.
+            Expires {generatedCode.expiresAt ? new Date(generatedCode.expiresAt).toLocaleString("en-GB") : "soon"}. Copy it now, because we won&apos;t show it again.
           </p>
         </AdminAlert>
       ) : null}
@@ -241,9 +240,9 @@ export default function ClientsListPage() {
             <TableHeader>
               <TableRow>
                 <TableHead className="font-semibold text-foreground">Client</TableHead>
-                <TableHead className="font-semibold text-foreground">Onboarding</TableHead>
+                <TableHead className="font-semibold text-foreground">Status</TableHead>
                 <TableHead className="font-semibold text-foreground">Contract</TableHead>
-                <TableHead className="font-semibold text-foreground">HM seats</TableHead>
+                <TableHead className="font-semibold text-foreground">Seats</TableHead>
                 <TableHead className="font-semibold text-foreground">Upgrade requests</TableHead>
                 <TableHead className="font-semibold text-foreground">Client invite</TableHead>
                 <TableHead className="text-right font-semibold text-foreground">Actions</TableHead>
@@ -253,14 +252,14 @@ export default function ClientsListPage() {
               {loading && (
                 <TableRow>
                   <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                    Loading clients...
+                    Loading clients…
                   </TableCell>
                 </TableRow>
               )}
               {!loading && filteredClients.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                    No clients match the current search.
+                    No clients match your search.
                   </TableCell>
                 </TableRow>
               )}
@@ -293,7 +292,7 @@ export default function ClientsListPage() {
                         {client.seatsUsed} / {client.seatsAllowed}
                       </span>
                     </div>
-                    <div className="text-[10px] text-muted-foreground/70 mt-1">Occupied / Limit</div>
+                    <div className="text-[10px] text-muted-foreground/70 mt-1">In use / total</div>
                   </TableCell>
                   <TableCell>
                     {client.pendingUpgrades > 0 ? (
@@ -331,7 +330,7 @@ export default function ClientsListPage() {
                               href={`/admin/clients/${client.id}`}
                               className="rounded-lg text-xs font-medium cursor-pointer"
                             >
-                              {client.canGenerateClientCode ? "Invite client contact" : "Client invite handled"}
+                              {client.canGenerateClientCode ? "Invite client contact" : "Client already invited"}
                             </Link>
                           </DropdownMenuItem>
                         ) : (
@@ -340,7 +339,7 @@ export default function ClientsListPage() {
                             onClick={() => generateClientCode(client)}
                             className="rounded-lg text-xs font-medium cursor-pointer"
                           >
-                            {client.canGenerateClientCode ? "Generate client invite" : "Client invite handled"}
+                            {client.canGenerateClientCode ? "Create client invite" : "Client already invited"}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -379,5 +378,5 @@ function ClientInviteState({ client }: { client: AdminClientRow }) {
     );
   }
 
-  return <span className="text-sm text-muted-foreground">No active invite</span>;
+  return <span className="text-sm text-muted-foreground">No invite</span>;
 }

@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     });
     if (!rateLimit.allowed) {
       return NextResponse.json(
-        { error: "Too many requests. Please try again later." },
+        { error: "Too many requests. Try again later." },
         {
           status: 429,
           headers: { "Retry-After": String(rateLimit.retryAfterSeconds ?? 60) },
@@ -61,6 +61,6 @@ export async function POST(request: NextRequest) {
     void invalidateAdminPlatformServerCache();
     return NextResponse.json({ data: confirmation });
   } catch (error) {
-    return handleBffRouteError(error, "Billing confirmation failed");
+    return handleBffRouteError(error, "We couldn't confirm the payment");
   }
 }

@@ -17,7 +17,7 @@ function highlights(result: Result) {
   );
 }
 
-export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, viewer = "Hiring-manager view", example = false }: {
+export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, viewer = "Hiring manager view", example = false }: {
   report: HiringManagerCandidateReport;
   onRefresh: () => void;
   actions?: ReactNode;
@@ -50,7 +50,7 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
           <p className="candidate-report-eyebrow">Candidate report</p>
           <h1 className="break-words text-2xl font-semibold sm:text-3xl">{report.candidate.name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{report.campaign.name} · {report.campaign.role}</p>
-          <p className="mt-2 text-xs text-muted-foreground">{selected.length ? `${selected.length} selected assessments · Campaign stack updated ${new Date(report.campaign.resolvedStackSummary!.resolvedAt).toLocaleDateString("en-GB")}` : "Assessment stack awaiting confirmation"}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{selected.length ? `${selected.length} selected assessments · Assessments last changed ${new Date(report.campaign.resolvedStackSummary!.resolvedAt).toLocaleDateString("en-GB")}` : "Assessments not confirmed yet"}</p>
         </div>
         <span className={`candidate-report-status ${complete ? "is-complete" : "is-pending"}`}>{complete ? "Results complete" : "Results pending"}</span>
       </div>
@@ -60,10 +60,10 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
       <div>
         <h2 className="candidate-report-eyebrow">Weighted overall score</h2>
         <p className="mt-2 text-4xl font-semibold tabular-nums text-primary">{total === null ? "Pending" : `${amount(total)} / 100`}</p>
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">{total === null ? "The overall result appears when every selected assessment has a valid final score and its stack and score versions are confirmed." : "Calculated from the selected assessment scores and campaign weights. Figures shown are rounded."}</p>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{total === null ? "You'll see the overall result once every assessment has a final score and the assessment and scoring versions are confirmed." : "Worked out from the assessment scores and the campaign's weights. Figures are rounded."}</p>
       </div>
       <div>
-        <h2 className="text-sm font-semibold">Selected assessment stack</h2>
+        <h2 className="text-sm font-semibold">Selected assessments</h2>
         {selected.length ? <div className="candidate-report-weight-bar mt-3 flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`Selected assessment weights: ${selected.map((item) => `${item.displayName} ${amount(item.weight)}%`).join(", ")}`}>{selected.map((item) => <span key={item.documentId} style={{ width: `${item.weight}%` }} />)}</div> : null}
         <p className="mt-3 text-sm text-muted-foreground">{results.filter((result) => result.assessmentStatus === "completed").length} of {results.length} selected assessments complete</p>
       </div>
@@ -110,7 +110,7 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
               <span className="mt-1 block text-xs tabular-nums text-muted-foreground sm:hidden">{weight === null ? "No weight" : `${amount(weight)}% weight`}{score !== null && weight !== null ? ` · contributes ${amount(result.numericScore! * weight / 100)}` : ""}</span>
             </th>
             <td className="py-3 pr-3 align-top">
-              {score === null ? <span className="text-muted-foreground">Awaiting result</span> : <>
+              {score === null ? <span className="text-muted-foreground">Waiting for result</span> : <>
                 <span className="font-semibold tabular-nums">{amount(result.numericScore!)}</span><span className="whitespace-nowrap text-xs text-muted-foreground"> / 100{threshold !== null ? ` · pass ${amount(threshold)}` : ""}</span>
                 <span role="img" aria-label={`${amount(score)} out of 100${threshold !== null ? `, pass mark ${amount(threshold)}` : ""}`} className="relative mt-1.5 block h-2 rounded-full bg-muted">
                   <span className={`absolute inset-y-0 left-0 rounded-full ${tone === "below" ? "bg-[#c98a2b]" : "bg-[#337caa]"}`} style={{ width: `${score}%` }} />
@@ -134,10 +134,11 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
 
     <section aria-labelledby="highlights-title" className="rounded-lg border border-border bg-card p-5 print:p-4">
       <h2 id="highlights-title" className="text-lg font-semibold">Evidence highlights</h2>
-      {summary.length ? <ul className="mt-3 grid gap-3 sm:grid-cols-2">{summary.map((item, index) => <li key={`${item.assessment}-${index}`} className="border-l-2 border-primary pl-3 text-sm"><p className="font-semibold">{item.title}</p><p className="text-xs text-muted-foreground">{item.assessment}</p><p className="mt-1 leading-5">{item.evidence}</p></li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">No approved evidence highlights are available for this report.</p>}
+      {summary.length ? <ul className="mt-3 grid gap-3 sm:grid-cols-2">{summary.map((item, index) => <li key={`${item.assessment}-${index}`} className="border-l-2 border-primary pl-3 text-sm"><p className="font-semibold">{item.title}</p><p className="text-xs text-muted-foreground">{item.assessment}</p><p className="mt-1 leading-5">{item.evidence}</p></li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">This report has no approved evidence highlights.</p>}
     </section>
     <footer className="rounded-lg bg-muted/60 p-4 text-xs leading-5 text-muted-foreground print:p-2">
-      Compare candidates only when their assessment stack, weights and score versions match. This weighted result is not a hiring recommendation. Report presentation v0.3.
+      Only compare candidates who took the same assessments, with the same weights and scoring
+      versions. This result isn&apos;t a recommendation to hire. Report presentation v0.3.
     </footer>
     {example ? null : <CandidateReportDrillDown report={report} onRefresh={onRefresh} evidenceUrl={evidenceUrl} />}
     {actions ? <div className="print:hidden">{actions}</div> : null}

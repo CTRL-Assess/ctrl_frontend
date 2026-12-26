@@ -23,14 +23,14 @@ export async function GET() {
     const { context, tenancy } = await requireFirebaseTenancySession("client");
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
     const workspace = await tenancy.getClientTeamWorkspace(context.organizationId);
     return NextResponse.json({ data: toClientAccessCodes(workspace) });
   } catch (error) {
-    return handleBffRouteError(error, "Access codes could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the access codes");
   }
 }
 
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       await requireFirebaseTenancySession("client");
     if (!context.organizationId) {
       return NextResponse.json(
-        { error: "Organisation membership is required" },
+        { error: "You need to belong to an organisation to do this" },
         { status: 403 },
       );
     }
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 
     if (!seat) {
       return NextResponse.json(
-        { error: "No hiring-manager seat is available" },
+        { error: "There are no hiring manager seats free" },
         { status: 409 },
       );
     }
@@ -162,6 +162,6 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Access codes could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the access codes");
   }
 }

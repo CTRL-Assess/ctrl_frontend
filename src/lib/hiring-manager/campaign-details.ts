@@ -41,14 +41,14 @@ export function readCampaignChanges(
   }
   if (input.endDate !== undefined) {
     if (input.endDate !== null && !isDate(input.endDate)) {
-      return { error: "End date is not a valid date" };
+      return { error: "Enter a valid end date" };
     }
     changes.endDate =
       input.endDate === null ? null : new Date(input.endDate as string).toISOString();
   }
   if (input.vacancyCount !== undefined) {
     if (!Number.isInteger(input.vacancyCount) || (input.vacancyCount as number) < 1) {
-      return { error: "Expected candidates must be at least 1" };
+      return { error: "Expect at least 1 candidate" };
     }
     changes.vacancyCount = input.vacancyCount;
   }
@@ -60,7 +60,7 @@ export function readCampaignChanges(
   }
   if (input.assessmentMode !== undefined) {
     if (!["in_person", "remote", "hybrid"].includes(input.assessmentMode as string)) {
-      return { error: "Delivery mode is invalid" };
+      return { error: "Choose how the campaign is delivered" };
     }
     changes.assessmentMode = input.assessmentMode;
   }

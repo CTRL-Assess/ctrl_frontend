@@ -112,7 +112,7 @@ export function HiringManagerCampaignsList() {
           <PortalEmptyState
             icon={FolderKanban}
             title="No campaigns yet"
-            description="Create a campaign to attach assessments and generate candidate access codes."
+            description="Create a campaign to choose assessments and get access codes for candidates."
           />
         ) : (
           campaigns.map((campaign) => (

@@ -72,14 +72,14 @@ export function ClientCandidateAssessmentPanel({
       );
       const payload = await response.json();
       if (!response.ok) {
-        throw new Error(payload?.error ?? "Assessment results are unavailable.");
+        throw new Error(payload?.error ?? "We couldn't load the assessment results.");
       }
       setReport(payload.data as ClientAssignmentReport);
     } catch (loadError) {
       setError(
         loadError instanceof Error
           ? loadError.message
-          : "Assessment results are unavailable.",
+          : "We couldn't load the assessment results.",
       );
     } finally {
       setIsLoading(false);

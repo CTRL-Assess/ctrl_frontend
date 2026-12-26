@@ -47,7 +47,7 @@ async function handle(request: NextRequest, context: RouteContext) {
       return NextResponse.json(
         {
           error:
-            "Assessments require a desktop or laptop with a physical keyboard.",
+            "You need a desktop or laptop with a physical keyboard to take an assessment.",
         },
         { status: 400, headers: { "Cache-Control": "no-store" } },
       );
@@ -87,7 +87,7 @@ async function handle(request: NextRequest, context: RouteContext) {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
-    return handleBffRouteError(error, "Assessment request failed");
+    return handleBffRouteError(error, "That didn't work. Try again");
   }
 }
 

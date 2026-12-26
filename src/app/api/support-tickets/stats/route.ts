@@ -9,6 +9,6 @@ export async function GET() {
     const stats = await support.getStats();
     return NextResponse.json({ data: stats });
   } catch (error) {
-    return handleBffRouteError(error, "Ticket stats could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the ticket numbers");
   }
 }

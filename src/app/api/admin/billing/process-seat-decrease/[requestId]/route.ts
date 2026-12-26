@@ -29,7 +29,7 @@ export async function POST(
         error:
           error instanceof Error
             ? error.message
-            : "Seat reduction could not be processed",
+            : "We couldn't process the seat reduction",
       },
       { status: 500 },
     );

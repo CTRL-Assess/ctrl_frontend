@@ -18,7 +18,7 @@ export async function GET() {
       }),
     });
   } catch (error) {
-    return handleBffRouteError(error, "The client agreement could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the client agreement");
   }
 }
 
@@ -50,6 +50,6 @@ export async function POST(request: NextRequest) {
       }),
     });
   } catch (error) {
-    return handleBffRouteError(error, "The agreement could not be published");
+    return handleBffRouteError(error, "We couldn't publish the agreement");
   }
 }

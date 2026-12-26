@@ -33,6 +33,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
     return NextResponse.json({ data });
   } catch (error) {
-    return handleBffRouteError(error, "Seat export could not be sent");
+    return handleBffRouteError(error, "We couldn't send the seat export");
   }
 }

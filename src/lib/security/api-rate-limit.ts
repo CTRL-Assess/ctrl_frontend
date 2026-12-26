@@ -248,7 +248,7 @@ export async function rejectRateLimitedMutation(
 
   const { NextResponse } = await import("next/server");
   return NextResponse.json(
-    { error: "Too many requests. Please wait and try again." },
+    { error: "Too many requests. Wait a moment and try again." },
     {
       status: 429,
       headers: {
@@ -289,7 +289,7 @@ export async function rejectRateLimitedPortalRead(
 
   const { NextResponse } = await import("next/server");
   return NextResponse.json(
-    { error: "Too many requests. Please wait and try again." },
+    { error: "Too many requests. Wait a moment and try again." },
     {
       status: 429,
       headers: {

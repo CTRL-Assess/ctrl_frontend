@@ -25,7 +25,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       navGroups={candidateNavGroups(Boolean(interviews?.length))}
       getBreadcrumbs={getCandidateBreadcrumbs}
       getActiveLabel={(pathname) => getActiveCandidateNavItem(pathname)?.label ?? "Candidate"}
-      accessibilityDescription="Adjust the candidate portal display."
+      accessibilityDescription="Change how the candidate portal looks."
       maxWidthClass="max-w-[1600px]"
       compactNavigation
     >

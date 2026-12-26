@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   const displayName = parseDisplayName(body?.displayName);
   if (!token || !displayName) {
     return NextResponse.json(
-      { error: "A valid invitation token and display name are required" },
+      { error: "Enter your name, and use the link from your invitation" },
       { status: 400 },
     );
   }
@@ -67,6 +67,6 @@ export async function POST(request: Request) {
     await attachFirebaseSessionProjection(response, userContext);
     return response;
   } catch (error) {
-    return handleBffRouteError(error, "Invitation acceptance failed");
+    return handleBffRouteError(error, "We couldn't accept this invitation");
   }
 }

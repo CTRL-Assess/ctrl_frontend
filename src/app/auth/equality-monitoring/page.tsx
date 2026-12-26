@@ -60,8 +60,8 @@ function EqualityMonitoringContent() {
       await updateProfile({ equalityMonitoring: data });
       
       toast({
-        title: 'Thank you!',
-        description: 'Your equality monitoring information has been saved.',
+        title: 'Thank you',
+        description: "We've saved your answers.",
       });
       
       router.push(routeForRole(user.role));
@@ -69,7 +69,7 @@ function EqualityMonitoringContent() {
       console.error('Error saving equality monitoring:', error);
       toast({
         title: 'Error',
-        description: 'Could not save your information. Please try again.',
+        description: "We couldn't save your answers. Try again.",
         variant: 'destructive',
       });
     } finally {
@@ -83,14 +83,14 @@ function EqualityMonitoringContent() {
       await UserProfileService.dismissEqualityPrompt();
       toast({
         title: 'Skipped for now',
-        description: 'You can complete equality monitoring later from your profile.',
+        description: 'You can fill this in later from your profile.',
       });
       router.push(routeForRole(user.role));
     } catch (error) {
       toast({
-        title: 'Could not skip',
+        title: "We couldn't skip this",
         description:
-          error instanceof Error ? error.message : 'Please try again.',
+          error instanceof Error ? error.message : 'Try again.',
         variant: 'destructive',
       });
     } finally {
@@ -104,7 +104,7 @@ function EqualityMonitoringContent() {
       <div className="min-h-[100dvh] flex items-center justify-center p-4">
         <div className="text-center">
           <div className="motion-safe:animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading...</p>
+          <p className="text-muted-foreground">Loading…</p>
         </div>
       </div>
     );
@@ -126,7 +126,7 @@ function EqualityMonitoringLoading() {
     <div className="min-h-[100dvh] flex items-center justify-center p-4">
       <div className="text-center">
         <div className="motion-safe:animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4" />
-        <p className="text-muted-foreground">Loading form...</p>
+        <p className="text-muted-foreground">Loading the form…</p>
       </div>
     </div>
   );

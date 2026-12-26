@@ -71,7 +71,7 @@ export function AssessmentCard({
             </Button>
           ) : (
             <Button onClick={() => setShowPreflight(true)} className="h-11 w-full rounded-xl">
-              Start Assessment <ArrowRight className="ml-2 h-4 w-4" />
+              Start assessment <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           )}
         </CardFooter>

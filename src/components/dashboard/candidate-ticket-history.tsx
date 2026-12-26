@@ -36,7 +36,7 @@ const STATUS_LABELS: Record<StatusKey, string> = {
   open: "Open",
   in_progress: "In progress",
   resolved: "Resolved",
-  awaiting_user: "Awaiting confirmation",
+  awaiting_user: "Waiting for you to confirm",
   closed: "Closed",
 };
 
@@ -53,14 +53,14 @@ export type TicketHistoryLabels = {
 
 const DEFAULT_LABELS: TicketHistoryLabels = {
   sectionEyebrow: "Your tickets",
-  sectionTitle: "Message & ticket history",
+  sectionTitle: "Messages and tickets",
   sectionDescriptionOpen: (count) =>
-    `${count} open item${count !== 1 ? "s" : ""} — tap any row for full details.`,
+    `${count} still open. Choose one to see the details.`,
   sectionDescriptionEmpty:
-    "All your support requests and hiring team messages in one place.",
+    "Your support requests and messages to the hiring team.",
   emptyTitle: "No tickets yet",
   emptyDescription:
-    "Support requests and hiring team messages appear here with their status and any resolution notes.",
+    "Your support requests and messages to the hiring team show here, with any replies.",
   historyLabel: "History",
   contactBadgeLabel: "Hiring team",
 };
@@ -223,7 +223,7 @@ export function CandidateTicketHistory({
         setError(
           err instanceof Error
             ? err.message
-            : "We couldn't load your tickets. Please try again."
+            : "We couldn't load your tickets. Try again."
         );
       }
     } finally {

@@ -18,6 +18,6 @@ export async function GET() {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Your campaigns could not be loaded");
+    return handleBffRouteError(error, "We couldn't load your campaigns");
   }
 }

@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       { headers: { "cache-control": "no-store" } },
     );
   } catch (error) {
-    return handleBffRouteError(error, "Bootstrap status could not be loaded");
+    return handleBffRouteError(error, "We couldn't check the setup status");
   }
 }
 

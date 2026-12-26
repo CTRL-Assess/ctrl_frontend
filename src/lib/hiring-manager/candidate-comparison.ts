@@ -19,10 +19,10 @@ export type CompareSelection = { candidateSessionId: string; campaignId: string 
 
 /** Why the Compare button is disabled, or null when the selection can be compared. */
 export function compareSelectionBlocker(selection: readonly CompareSelection[]): string | null {
-  if (selection.length < MIN_COMPARE) return `Select at least ${MIN_COMPARE} candidates to compare.`;
+  if (selection.length < MIN_COMPARE) return `Choose at least ${MIN_COMPARE} candidates to compare.`;
   if (selection.length > MAX_COMPARE) return `Compare up to ${MAX_COMPARE} candidates at a time.`;
   if (new Set(selection.map((item) => item.campaignId)).size > 1) {
-    return "Only candidates from the same campaign can be compared.";
+    return "You can only compare candidates from the same campaign.";
   }
   return null;
 }
@@ -115,9 +115,9 @@ export type CandidateComparison = {
 };
 
 const DECISION_LABELS: Record<string, string> = {
-  approved: "Moved forward",
+  approved: "Passed on",
   rejected: "Rejected",
-  pending: "Decision pending",
+  pending: "Not decided yet",
 };
 
 function isComplete(report: HiringManagerCandidateReport) {
@@ -165,7 +165,7 @@ export function buildCandidateComparison(reports: readonly HiringManagerCandidat
       sessionId: report.sessionId,
       name: report.candidate.name,
       campaignId: report.campaign.documentId,
-      decisionLabel: DECISION_LABELS[report.hmDecision ?? "pending"] ?? "Decision pending",
+      decisionLabel: DECISION_LABELS[report.hmDecision ?? "pending"] ?? "Not decided yet",
       progressLabel: `${completed} of ${report.results.length} assessments complete`,
       complete: isComplete(report),
     };
@@ -190,7 +190,7 @@ export function buildCandidateComparison(reports: readonly HiringManagerCandidat
         score: completed ? num(result?.numericScore) : null,
         threshold: num(result?.metrics?.configuredThreshold),
         standardMet: completed ? (result?.passed ?? null) : null,
-        statusLabel: result ? reportStatus(result) : "Not in this candidate's stack",
+        statusLabel: result ? reportStatus(result) : "This candidate wasn't given this assessment",
         weight: num(result?.weight),
         releaseVersion: typeof releaseVersion === "string" && releaseVersion ? releaseVersion : null,
       };
@@ -206,7 +206,7 @@ export function buildCandidateComparison(reports: readonly HiringManagerCandidat
     }
     const versions = distinct(cells.map((cell) => cell.releaseVersion));
     if (versions.length > 1) {
-      warnings.push(`Different assessment versions (${versions.join(", ")}). Scores may not be like-for-like.`);
+      warnings.push(`Different assessment versions (${versions.join(", ")}). You may not be able to compare the scores.`);
     }
     const weights = distinct(cells.map((cell) => cell.weight));
     if (weights.length > 1) {
@@ -241,13 +241,13 @@ export function buildCandidateComparison(reports: readonly HiringManagerCandidat
   );
   const overallWarnings: string[] = [];
   if (assessments.some((row) => row.warnings.some((warning) => warning.startsWith("Different campaign weights")))) {
-    overallWarnings.push("Campaign weights differ between candidates, so weighted scores are not like-for-like.");
+    overallWarnings.push("The weights differ between candidates, so you can't compare the weighted scores directly.");
   }
   if (assessments.some((row) => row.cells.some((cell) => cell.result === null))) {
-    overallWarnings.push("Candidates were assessed on different assessment stacks.");
+    overallWarnings.push("These candidates took different assessments.");
   }
   if (assessments.some((row) => row.warnings.some((warning) => warning.startsWith("Different assessment versions")))) {
-    overallWarnings.push("Some assessments were taken on different versions; see the flagged rows below.");
+    overallWarnings.push("Some candidates took different versions. See the marked rows below.");
   }
 
   const standardsValues = reports.map((report) => ({

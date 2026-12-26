@@ -211,7 +211,7 @@ export function ClientUpgradeBuilder({
     setFieldError(null);
 
     if (bundleItems.length === 0) {
-      setFieldError("Add at least one change to your upgrade request.");
+      setFieldError("Add at least one change first.");
       return;
     }
 
@@ -227,7 +227,7 @@ export function ClientUpgradeBuilder({
       });
       setDraft(createEmptyUpgradeDraft(currentSeats));
     } catch (error) {
-      setFieldError(error instanceof Error ? error.message : "Request could not be submitted");
+      setFieldError(error instanceof Error ? error.message : "We couldn't send your request");
     }
   };
 
@@ -235,7 +235,7 @@ export function ClientUpgradeBuilder({
     <div className="space-y-6">
       {!canRequestUpgrades ? (
         <p className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-          Contact CTRL support if you need help setting up your initial contract.
+          Contact CTRL Support if you need help setting up your first contract.
         </p>
       ) : null}
 
@@ -246,7 +246,8 @@ export function ClientUpgradeBuilder({
             Hiring manager seats
           </div>
           <p className="text-sm text-muted-foreground">
-            Each extra seat is added to your monthly contract bill. Increase capacity here — seats are not reduced through this portal.
+            Each extra seat is added to your monthly bill. You can add seats here, but you
+            can&apos;t remove them.
           </p>
           <div className="flex max-w-sm items-center gap-3">
             <Button
@@ -286,10 +287,10 @@ export function ClientUpgradeBuilder({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Current allocation: {currentSeats} seat{currentSeats === 1 ? "" : "s"}
+            You have {currentSeats} seat{currentSeats === 1 ? "" : "s"}
             {draft.requestedSeats <= currentSeats
               ? " · no seat change"
-              : ` · +${draft.requestedSeats - currentSeats} queued`}
+              : ` · +${draft.requestedSeats - currentSeats} added`}
           </p>
         </section>
 
@@ -320,7 +321,7 @@ export function ClientUpgradeBuilder({
                       className="rounded-xl"
                       onClick={() => toggleDeliveryFeature(feature.key)}
                     >
-                      {queued ? "Queued" : "Add"}
+                      {queued ? "Added" : "Add"}
                     </Button>
                   </li>
                 );
@@ -338,17 +339,17 @@ export function ClientUpgradeBuilder({
           <Tabs value={assessmentTab} onValueChange={setAssessmentTab}>
             <TabsList className="h-9 w-full justify-start rounded-xl bg-muted/50 p-1 sm:w-auto">
               <TabsTrigger value="activated" className="rounded-lg px-3 text-xs">
-                Activated ({activatedAssessments.length})
+                You have ({activatedAssessments.length})
               </TabsTrigger>
               <TabsTrigger value="unactivated" className="rounded-lg px-3 text-xs">
-                Unactivated ({requestableAssessments.length})
+                You can add ({requestableAssessments.length})
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="activated" className="mt-4 space-y-2">
               {activatedAssessments.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
-                  No activated assessments yet.
+                  You don&apos;t have any assessments yet.
                 </p>
               ) : (
                 <ul className="grid gap-2 sm:grid-cols-2">
@@ -373,7 +374,7 @@ export function ClientUpgradeBuilder({
             <TabsContent value="unactivated" className="mt-4 space-y-2">
               {requestableAssessments.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
-                  All premium assessments are already activated on this account.
+                  You already have every premium assessment.
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -411,7 +412,7 @@ export function ClientUpgradeBuilder({
                             toggleQueuedAssessment(assessment.slug, assessment.title)
                           }
                         >
-                          {queued ? "Queued" : "Add"}
+                          {queued ? "Added" : "Add"}
                         </Button>
                       </li>
                     );
@@ -425,9 +426,9 @@ export function ClientUpgradeBuilder({
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-foreground">Pending changes</p>
+              <p className="text-sm font-semibold text-foreground">Your changes</p>
               <p className="text-xs text-muted-foreground">
-                Review before submitting one billing request.
+                Check these before you send them.
               </p>
             </div>
             <Badge
@@ -440,7 +441,7 @@ export function ClientUpgradeBuilder({
 
           {pendingChanges.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
-              No changes staged yet.
+              No changes yet.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -463,8 +464,7 @@ export function ClientUpgradeBuilder({
             <div className="space-y-2 border-t border-border/50 pt-4">
               {discountPercent ? (
                 <div className="mb-3 rounded-lg bg-success/10 px-3 py-2 text-xs font-medium text-success">
-                  Founder loyalty benefit: {discountPercent}% discount applied to all
-                  upgrades.
+                  Founder discount: {discountPercent}% off all upgrades.
                 </div>
               ) : null}
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -494,7 +494,7 @@ export function ClientUpgradeBuilder({
                 <div className="space-y-2 border-t border-border/50 pt-3 text-sm">
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">
-                      Monthly recurring (Direct Debit)
+                      Each month, by Direct Debit
                     </span>
                     <span className="font-semibold text-foreground">
                       {formatMoney(monthlyRecurringTotal, pricing?.currency ?? "gbp")}
@@ -502,7 +502,7 @@ export function ClientUpgradeBuilder({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-muted-foreground">One-off, paid now at checkout</span>
+                    <span className="text-muted-foreground">One-off, paid now</span>
                     <span className="font-semibold text-foreground">
                       {formatMoney(oneTimeTotal, pricing?.currency ?? "gbp")}
                     </span>
@@ -520,16 +520,15 @@ export function ClientUpgradeBuilder({
               )}
               {monthlyRecurringTotal > 0 ? (
                 <p className="text-[11px] text-muted-foreground">
-                  {BILLING_CYCLE_PRO_RATA_HINT} New seats are added to your contract
-                  subscription; the first month is prorated on your next bill.
+                  {BILLING_CYCLE_PRO_RATA_HINT} New seats are added to your contract. You&apos;ll only pay for part of the first month, on your next bill.
                 </p>
               ) : null}
             </div>
           ) : pricingLoading ? (
-            <p className="text-xs text-muted-foreground">Loading indicative pricing…</p>
+            <p className="text-xs text-muted-foreground">Loading prices…</p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Final pricing will appear on your invoice after CTRL review.
+              CTRL will check your request, and the final price will be on your invoice.
             </p>
           )}
 
@@ -551,12 +550,12 @@ export function ClientUpgradeBuilder({
                   className="mr-2 h-4 w-4 motion-safe:animate-spin"
                   aria-hidden="true"
                 />
-                Submitting request…
+                Sending…
               </>
             ) : (
               <>
                 <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                Submit upgrade request
+                Send request
               </>
             )}
           </Button>

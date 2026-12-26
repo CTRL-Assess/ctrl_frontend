@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       ? (body as { email: string }).email.trim().toLowerCase()
       : "";
   if (!email) {
-    return NextResponse.json({ error: "Email is required" }, { status: 400 });
+    return NextResponse.json({ error: "Enter an email address" }, { status: 400 });
   }
   const displayName = [firstName, lastName].filter(Boolean).join(" ").trim() || email;
   const roles = mapFirebaseRolesToPlatformRoles({
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   });
   if (roles.length === 0) {
     return NextResponse.json(
-      { error: "Select at least one role or enable full super admin access." },
+      { error: "Choose at least one role, or turn on full super admin." },
       { status: 400 },
     );
   }

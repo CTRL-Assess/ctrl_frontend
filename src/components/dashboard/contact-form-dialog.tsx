@@ -45,7 +45,7 @@ interface ContactFormDialogProps {
 export function ContactFormDialog({
   recipient,
   defaultSubject = "",
-  triggerLabel = "Send Message",
+  triggerLabel = "Send message",
   triggerVariant = "default",
   triggerIcon,
   children,
@@ -87,7 +87,7 @@ export function ContactFormDialog({
     e.preventDefault();
 
     if (message.trim().length < 10) {
-      setError("Message must be at least 10 characters.");
+      setError("Your message needs at least 10 characters.");
       return;
     }
 
@@ -113,7 +113,7 @@ export function ContactFormDialog({
       setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong. Please try again."
+          : "Something went wrong. Try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -142,11 +142,11 @@ export function ContactFormDialog({
             </span>
             <div className="space-y-1">
               <DialogTitle className="font-display text-lg font-bold tracking-tight text-foreground">
-                Send a Message
+                Send a message
               </DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">
-                Your message is sent to the hiring team as a tracked ticket — save
-                the reference number to follow up in ticket history.
+                We&apos;ll send this to the hiring team and give you a reference number. You can
+                follow it up in your tickets.
               </DialogDescription>
             </div>
           </div>
@@ -167,12 +167,12 @@ export function ContactFormDialog({
                 </p>
               ) : null}
               <p className="font-display text-lg font-bold text-foreground">
-                Message sent successfully
+                Message sent
               </p>
               <p className="text-sm text-muted-foreground">
                 {ticketNumber
-                  ? "Save this reference to track your message in ticket history."
-                  : "Your message has been delivered. We'll respond as soon as possible."}
+                  ? "Keep this reference. You can follow up your message in your tickets."
+                  : "We'll reply as soon as we can."}
               </p>
             </div>
             <Button
@@ -208,7 +208,7 @@ export function ContactFormDialog({
               </div>
               {sessionContext?.accessCode ? (
                 <p className="text-xs text-muted-foreground">
-                  Session code{" "}
+                  Access code{" "}
                   <span className="font-mono font-semibold text-foreground">
                     {sessionContext.accessCode}
                   </span>
@@ -232,7 +232,7 @@ export function ContactFormDialog({
                 maxLength={200}
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="Brief summary of your query"
+                placeholder="What's it about?"
                 className="h-10 rounded-lg border-border bg-background focus-visible:ring-primary"
               />
             </div>
@@ -250,7 +250,7 @@ export function ContactFormDialog({
                 maxLength={5000}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Describe your query in detail (min. 10 characters)"
+                placeholder="Write your message (at least 10 characters)"
                 rows={5}
                 required
                 minLength={10}
@@ -309,7 +309,7 @@ export function ContactFormDialog({
               ) : (
                 <>
                   <Send className="h-4 w-4" aria-hidden="true" />
-                  Send Message
+                  Send message
                 </>
               )}
             </Button>

@@ -50,7 +50,7 @@ function ResetPasswordForm() {
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError("The passwords don't match.");
       setSubmitStatus("invalid");
       return;
     }
@@ -63,7 +63,7 @@ function ResetPasswordForm() {
         router.push("/auth/login");
       }, 1200);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Password could not be reset.");
+      setError(err instanceof Error ? err.message : "We couldn't reset your password.");
       setSubmitStatus("invalid");
     }
   };
@@ -94,10 +94,10 @@ function ResetPasswordForm() {
       <div className="mx-auto w-full max-w-md space-y-6 rounded-lg border border-destructive/30 bg-destructive/10 p-6">
         <h1 className="font-display text-2xl font-bold text-foreground">Invalid reset link</h1>
         <p className="text-sm text-muted-foreground">
-          Open the link from your email or request a new password reset.
+          Open the link in your email, or ask for a new one.
         </p>
         <Button asChild className="rounded-xl">
-          <Link href="/auth/forgot-password">Request new link</Link>
+          <Link href="/auth/forgot-password">Request a new link</Link>
         </Button>
       </div>,
     );
@@ -193,7 +193,7 @@ function ResetPasswordForm() {
 
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <KeyRound className="h-4 w-4" aria-hidden="true" />
-        <span>Use at least 12 characters; a memorable passphrase works well.</span>
+        <span>Use at least 12 characters. A phrase you&apos;ll remember works well.</span>
       </div>
     </div>,
   );

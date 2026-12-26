@@ -18,7 +18,7 @@ export default async function HiringManagerAssessmentsPage() {
       <HiringManagerPageHeader
         eyebrow="Assessment library"
         title="Assessments"
-        description="Browse assessment modules and available release versions before you add them to a campaign."
+        description="See what each assessment covers and which versions you can use in a campaign."
         icon={<BookOpenCheck className="h-5 w-5" aria-hidden="true" />}
         notice={
           error ? (

@@ -82,7 +82,7 @@ function ClientAuditEntry({ log }: { log: AuditLogRow }) {
 
       <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs">
         <div className="flex min-w-0 gap-1.5">
-          <dt className="font-semibold text-muted-foreground">Actor</dt>
+          <dt className="font-semibold text-muted-foreground">Who</dt>
           <dd className="break-words text-foreground">
             {log.actorDisplayName || log.actorUserId}
           </dd>
@@ -111,7 +111,7 @@ export default function ActivityLogsPage() {
       setError(null);
       try {
         const response = await fetch("/api/client/audit-logs");
-        if (!response.ok) throw new Error("Activity logs could not be loaded");
+        if (!response.ok) throw new Error("We couldn't load the activity log");
         const payload = (await response.json()) as { data?: AuditLogRow[] };
         if (!cancelled) setAuditLogs(payload.data ?? []);
       } catch (loadError) {
@@ -119,7 +119,7 @@ export default function ActivityLogsPage() {
           setError(
             loadError instanceof Error
               ? loadError.message
-              : "Activity logs could not be loaded."
+              : "We couldn't load the activity log."
           );
         }
       } finally {
@@ -165,7 +165,7 @@ export default function ActivityLogsPage() {
   const exportAuditCsv = () => {
     downloadCsv(
       `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Timestamp", "Actor", "Action", "Resource", "Resource Name", "Summary", "Details"],
+      ["When", "Who", "Action", "Record", "Record name", "Summary", "Details"],
       filteredAuditLogs.map((log) => [
         new Date(log.occurredAt).toLocaleString(),
         log.actorDisplayName ?? log.actorUserId,
@@ -181,8 +181,8 @@ export default function ActivityLogsPage() {
   return (
     <div className="space-y-6">
       <ClientPageHeader
-        title="Activity logs"
-        description="Configuration, access and account activity for your organisation."
+        title="Activity log"
+        description="Changes to your organisation's settings, access and account."
         notice={error ? <ClientErrorBanner>{error}</ClientErrorBanner> : null}
       />
 
@@ -195,9 +195,9 @@ export default function ActivityLogsPage() {
                 <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Filter activity</h2>
+                <h2 className="text-sm font-semibold text-foreground">Find something</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  Keep the controls in view while reviewing the audit trail.
+                  Search the log, or choose one type of record.
                 </p>
               </div>
             </div>
@@ -213,7 +213,7 @@ export default function ActivityLogsPage() {
                 />
                 <Input
                   id="client-audit-search"
-                  placeholder="Actor, action, resource…"
+                  placeholder="Name, action or record…"
                   className="pl-9"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
@@ -223,14 +223,14 @@ export default function ActivityLogsPage() {
 
             <div className="space-y-2">
               <Label id="client-audit-resource-label" className={portalLabelClass}>
-                Resource
+                Record
               </Label>
               <Select value={resourceFilter} onValueChange={setResourceFilter}>
                 <SelectTrigger aria-labelledby="client-audit-resource-label">
-                  <SelectValue placeholder="All resources" />
+                  <SelectValue placeholder="All records" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All resources</SelectItem>
+                  <SelectItem value="all">All records</SelectItem>
                   {resources.map((resource) => (
                     <SelectItem key={resource} value={resource}>
                       {resource}
@@ -244,7 +244,7 @@ export default function ActivityLogsPage() {
               <p className="text-xs text-muted-foreground" aria-live="polite">
                 {loading
                   ? "Loading activity…"
-                  : `${filteredAuditLogs.length} of ${auditLogs.length} entries shown`}
+                  : `Showing ${filteredAuditLogs.length} of ${auditLogs.length} entries`}
               </p>
               <Button
                 type="button"
@@ -254,7 +254,7 @@ export default function ActivityLogsPage() {
                 onClick={exportAuditCsv}
               >
                 <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                Export filtered CSV
+                Download these as CSV
               </Button>
             </div>
           </div>
@@ -273,9 +273,9 @@ export default function ActivityLogsPage() {
         ) : filteredAuditLogs.length === 0 ? (
           <PortalPanel className="py-12 text-center">
             <ScrollText className="mx-auto h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium text-foreground">No matching activity</p>
+            <p className="mt-3 text-sm font-medium text-foreground">Nothing matches</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Change the resource or clear the search term.
+              Try another type of record, or clear your search.
             </p>
           </PortalPanel>
         ) : (

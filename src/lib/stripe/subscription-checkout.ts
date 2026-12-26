@@ -52,4 +52,4 @@ export function buildStripeSubscriptionCheckoutData(
   };
 }
 
-export const BILLING_CYCLE_PRO_RATA_HINT = `The first payment is pro-rated to the ${formatBillingCycleDayLabel()} of the month; full monthly charges apply on the ${formatBillingCycleDayLabel()} thereafter.`;
+export const BILLING_CYCLE_PRO_RATA_HINT = `The first payment covers the time up to the ${formatBillingCycleDayLabel()} of the month. After that, the full monthly price is charged on the ${formatBillingCycleDayLabel()}.`;

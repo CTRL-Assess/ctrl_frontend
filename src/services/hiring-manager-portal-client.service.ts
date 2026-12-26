@@ -134,7 +134,7 @@ export class HiringManagerPortalClientService {
     );
     const body = await readJson<CandidateReportResponse>(response);
     if (!body.data) {
-      throw new Error("Candidate report could not be found.");
+      throw new Error("We couldn't find this candidate's report.");
     }
     return validateCandidateReport(body.data);
   }
@@ -363,7 +363,7 @@ export class HiringManagerPortalClientService {
     const failed = failedRaw.map((item) =>
       typeof item === "string"
         ? item
-        : [item.email, item.error].filter(Boolean).join(": ") || "Invitation failed",
+        : [item.email, item.error].filter(Boolean).join(": ") || "We couldn't send the invitation",
     );
     return {
       sent: body.data?.sent ?? [],

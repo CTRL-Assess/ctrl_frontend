@@ -18,6 +18,6 @@ export async function GET() {
       data: platformPricingFromFirebasePrices(prices.prices ?? []),
     });
   } catch (error) {
-    return handleBffRouteError(error, "Pricing could not be loaded");
+    return handleBffRouteError(error, "We couldn't load the prices");
   }
 }

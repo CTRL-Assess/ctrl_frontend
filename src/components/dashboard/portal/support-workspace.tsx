@@ -20,7 +20,7 @@ export function SupportWorkspace({
   return (
     <div className="space-y-7">
       <PortalEntityHeader
-        eyebrow="Help and adjustments"
+        eyebrow="Help"
         title={title}
         description={description}
         action={primaryAction}
@@ -43,7 +43,7 @@ export function SupportWorkspace({
             <div className="flex items-center gap-2">
               <Headphones className="h-4 w-4 text-primary" aria-hidden="true" />
               <h2 id="support-guidance-title" className="text-sm font-semibold text-foreground">
-                Before you raise a ticket
+                Common questions
               </h2>
             </div>
             <div className="mt-3 text-sm leading-relaxed text-muted-foreground">{guidance}</div>

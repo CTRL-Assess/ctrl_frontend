@@ -50,7 +50,7 @@ export async function PUT(request: NextRequest, route: RouteContext) {
   } catch (error) {
     return (
       bothRolesResponse(error, isOwner) ??
-      handleBffRouteError(error, "Their access could not be changed")
+      handleBffRouteError(error, "We couldn't change their access")
     );
   }
 }
@@ -66,6 +66,6 @@ export async function DELETE(request: NextRequest, route: RouteContext) {
     await tenancy.releaseSeatMembership(context.organizationId!, membershipId);
     return NextResponse.json({ data: { membershipId } });
   } catch (error) {
-    return handleBffRouteError(error, "They could not be removed");
+    return handleBffRouteError(error, "We couldn't remove them");
   }
 }

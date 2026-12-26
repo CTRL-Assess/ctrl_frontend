@@ -14,7 +14,7 @@ export async function requireFirebaseSupportSession(
     load: () => auth.domainApi.getUserContext(auth.firebaseSessionCookie),
   });
   if (context.accountStatus !== "active") {
-    throw new Error("Account is not active");
+    throw new Error("This account isn't active");
   }
   return {
     ...auth,

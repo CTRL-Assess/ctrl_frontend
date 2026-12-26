@@ -82,13 +82,13 @@ export async function POST(request: Request) {
       ? payload.accessCode.trim()
       : undefined;
   if (!email || !email.includes("@") || password.length < 8) {
-    return NextResponse.json({ error: "Credentials not verified." }, { status: 401 });
+    return NextResponse.json({ error: "We couldn't sign you in. Check your email and password." }, { status: 401 });
   }
 
   try {
     const passwordOk = await firebasePasswordAccepted({ email, password });
     if (!passwordOk) {
-      return NextResponse.json({ error: "Credentials not verified." }, { status: 401 });
+      return NextResponse.json({ error: "We couldn't sign you in. Check your email and password." }, { status: 401 });
     }
 
     const domainApi = createDomainApi();
@@ -115,7 +115,7 @@ export async function POST(request: Request) {
               : 403
         : 403;
     const response = NextResponse.json(
-      { error: "Two-factor authentication is required" },
+      { error: "You need two-factor authentication to sign in" },
       { status, headers: { "cache-control": "no-store" } },
     );
     clearFirebaseCsrfCookie(response);

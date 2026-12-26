@@ -20,7 +20,7 @@ export async function GET() {
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : "Users could not be loaded",
+          error instanceof Error ? error.message : "We couldn't load the users",
       },
       { status: 500 },
     );

@@ -58,7 +58,7 @@ export default withAuth(
             });
             if (!rateLimit.allowed) {
                 return NextResponse.json(
-                    { error: "Too many requests. Please wait and try again." },
+                    { error: "Too many requests. Wait a moment and try again." },
                     {
                         status: 429,
                         headers: {
@@ -80,7 +80,7 @@ export default withAuth(
             if (pathname.startsWith("/api/")) {
                 return NextResponse.json(
                     {
-                        error: "Two-factor authentication enrolment is required.",
+                        error: "Set up two-factor authentication to carry on.",
                         code: "PORTAL_MFA_ENROLLMENT_REQUIRED",
                     },
                     { status: 403 },

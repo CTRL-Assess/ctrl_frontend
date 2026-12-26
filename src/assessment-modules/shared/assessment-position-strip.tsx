@@ -21,7 +21,7 @@ export function AssessmentPositionStrip({ nodes, currentIndex, scope = "assessme
   ];
 
   return (
-    <nav aria-label={preparation ? "Your place in preparation" : "Your place in the assessment"} className={soft ? "bg-background px-5 py-5 sm:px-8 sm:py-6" : "border-b border-border bg-card"}>
+    <nav aria-label={preparation ? "Where you are in the preparation" : "Where you are in the assessment"} className={soft ? "bg-background px-5 py-5 sm:px-8 sm:py-6" : "border-b border-border bg-card"}>
       <div className={soft ? "mx-auto max-w-7xl rounded-xl border border-primary/20 bg-primary/5 px-4 py-4 sm:px-6 sm:py-5" : "mx-auto max-w-6xl px-4 py-3 sm:px-6"}>
         <p className={`${soft ? "mb-3" : "mb-2"} text-xs font-medium tabular-nums text-muted-foreground`}>
           {preparation ? "Preparation" : "Page"} {currentIndex + 1} of {nodes.length}
@@ -35,7 +35,7 @@ export function AssessmentPositionStrip({ nodes, currentIndex, scope = "assessme
             >
               <span className={`block text-[11px] font-medium ${isCurrent && soft ? "text-primary-foreground/85" : "text-muted-foreground"}`}>{label}</span>
               <span className={`mt-0.5 block break-words text-xs font-semibold leading-5 sm:text-sm ${isCurrent && soft ? "text-primary-foreground" : isCurrent ? "text-foreground" : "text-muted-foreground"}`}>
-                {node?.title ?? (label === "Previous" ? (preparation ? "Start of preparation" : "Start of assessment") : (preparation ? "Assessed workspace" : "Assessment complete"))}
+                {node?.title ?? (label === "Previous" ? (preparation ? "Start of preparation" : "Start of assessment") : (preparation ? "Assessed section" : "Assessment complete"))}
               </span>
             </li>
           ))}

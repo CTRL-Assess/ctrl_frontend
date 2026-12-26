@@ -159,7 +159,7 @@ function InvitePanel({ onClose }: { onClose: () => void }) {
       if (result.bothRoles) setQuestion(result.bothRoles);
       else setLink(result.inviteAcceptUrl);
     } catch (problem) {
-      setError(problemText(problem, "The invitation could not be sent."));
+      setError(problemText(problem, "We couldn't send the invitation."));
     } finally {
       setBusy(false);
     }
@@ -300,7 +300,7 @@ function ChangePanel({
       if (asked) setQuestion(asked);
       else onClose();
     } catch (problem) {
-      setError(problemText(problem, "Their access could not be changed."));
+      setError(problemText(problem, "We couldn't change their access."));
     } finally {
       setBusy(false);
     }

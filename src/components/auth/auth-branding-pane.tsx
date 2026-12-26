@@ -25,30 +25,30 @@ export const AuthBrandingPane = memo(function AuthBrandingPane({
 
       <div className="max-w-lg">
         <p className="mb-4 text-sm font-semibold text-primary">
-          {isJoin ? "Assessment session" : "Secure access"}
+          {isJoin ? "Assessment session" : "Sign in"}
         </p>
         <h2 className="font-display text-4xl font-medium leading-[1.1] tracking-tight text-foreground xl:text-5xl">
           {isJoin ? (
             <>
-              One code. <span className="text-primary">Your session.</span>
+              Join your <span className="text-primary">assessment.</span>
             </>
           ) : (
             <>
-              Evidence under <span className="text-primary">real pressure.</span>
+              Assessments for <span className="text-primary">hiring teams.</span>
             </>
           )}
         </h2>
         <ul className="mt-8 space-y-3.5">
           {(isJoin
             ? [
-                "Codes expire 24 hours after issue",
+                "Codes last 24 hours",
                 "Sign in once, then join your session",
-                "Ask your hiring manager if you need a resend",
+                "Ask your hiring manager if you need a new code",
               ]
             : [
-                "Role-built portals for every stakeholder",
-                "Structured delivery with reviewable evidence",
-                "Invitation-only account creation",
+                "Everyone gets a portal for their role",
+                "You can check the evidence behind each result",
+                "You need an invitation to create an account",
               ]
           ).map((item) => (
             <li key={item} className="flex items-center gap-3 text-[15px] text-muted-foreground">
@@ -61,8 +61,8 @@ export const AuthBrandingPane = memo(function AuthBrandingPane({
 
       <p className="max-w-lg text-base leading-7 text-muted-foreground">
         {isJoin
-          ? "Have your code ready. You'll confirm your account next, then open the assessment session linked to it."
-          : "Accounts are created by invitation. If you have not received one, ask your organisation's CTRL administrator."}
+          ? "Have your code ready. You'll set up your account next, then open your assessment session."
+          : "If you haven't had an invitation, ask your organisation's CTRL administrator."}
       </p>
     </div>
   );

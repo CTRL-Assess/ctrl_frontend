@@ -42,7 +42,7 @@ function candidateLabel(attempt: CandidateAssessmentAttempt): string {
 
 export function AssessmentRecoveryWorkspace({
   title = "Assessment recovery",
-  description = "Review abandoned assessment snapshots and unlock candidates to resume or restart.",
+  description = "See what was saved when an assessment was abandoned, and unlock the candidate so they can carry on or start again.",
   scope = "portal",
   showSearch = false,
 }: AssessmentRecoveryWorkspaceProps) {
@@ -61,7 +61,7 @@ export function AssessmentRecoveryWorkspace({
           : await AssessmentAttemptService.listRecoveryAttempts(scope === "admin" ? "admin" : "portal");
       setAttempts(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load abandoned attempts");
+      setError(err instanceof Error ? err.message : "We couldn't load the abandoned attempts");
     } finally {
       setLoading(false);
     }
@@ -93,7 +93,7 @@ export function AssessmentRecoveryWorkspace({
           <Input
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search email, candidate code, or session ID"
+            placeholder="Search by email, candidate code or session ID"
             onKeyDown={(event) => {
               if (event.key === "Enter") handleSearch();
             }}
@@ -121,7 +121,7 @@ export function AssessmentRecoveryWorkspace({
         ) : attempts.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
             <ShieldAlert className="h-10 w-10 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">No abandoned attempts right now.</p>
+            <p className="text-sm text-muted-foreground">There are no abandoned attempts.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -130,7 +130,7 @@ export function AssessmentRecoveryWorkspace({
                 <tr className="border-b border-border/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-3 font-medium">Candidate</th>
                   <th className="px-4 py-3 font-medium">Assessment</th>
-                  <th className="px-4 py-3 font-medium">Snapshot</th>
+                  <th className="px-4 py-3 font-medium">Saved work</th>
                   <th className="px-4 py-3 font-medium">Campaign</th>
                   <th className="px-4 py-3 font-medium">Abandoned</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -214,7 +214,7 @@ export function AssessmentRecoveryWorkspace({
                           />
                         ) : (
                           <Badge variant="outline" className="rounded-lg text-[10px] font-semibold text-muted-foreground">
-                            Missing session
+                            No session
                           </Badge>
                         )}
                       </td>

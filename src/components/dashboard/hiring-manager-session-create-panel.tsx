@@ -189,11 +189,11 @@ export function HiringManagerSessionCreatePanel({
     const parsedLimit = Number.parseInt(candidateLimit, 10);
 
     if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 500) {
-      setError("Candidate capacity must be between 1 and 500.");
+      setError("Enter between 1 and 500 candidates.");
       return;
     }
     if (!date || !time) {
-      setError("Choose the session start date and time.");
+      setError("Choose a start date and time.");
       return;
     }
     if (startsLater && date < minDate) {
@@ -208,7 +208,7 @@ export function HiringManagerSessionCreatePanel({
       return;
     }
     if (mode === "in_person" && !location.trim()) {
-      setError("Enter the room or location for an in-person session.");
+      setError("Enter the room or location.");
       return;
     }
 
@@ -222,14 +222,14 @@ export function HiringManagerSessionCreatePanel({
         location: mode === "remote" ? "Remote session" : location.trim(),
         mode,
       });
-      if (!created) throw new Error("Session was created but could not be loaded.");
+      if (!created) throw new Error("The session was created, but we couldn't load it.");
       setCreatedSession(created);
       setCopiedField(null);
     } catch (createError) {
       setError(
         createError instanceof Error
           ? createError.message
-          : "Session could not be created."
+          : "We couldn't create the session."
       );
     } finally {
       setIsCreating(false);
@@ -240,12 +240,12 @@ export function HiringManagerSessionCreatePanel({
     <PortalSidePanel
       open={open}
       onOpenChange={handlePanelOpenChange}
-      eyebrow="Campaign session"
+      eyebrow="New session"
       title={createdSession ? "Session created" : "Create session"}
       description={
         createdSession
-          ? "Share the access code or join link — candidates use /join even without an invite email."
-          : `Schedule a delivery session for ${campaign.name}.`
+          ? "Give candidates the access code or the join link. They don't need an invite email."
+          : `Add a session to ${campaign.name}.`
       }
       icon={KeyRound}
       width="sm"
@@ -307,15 +307,15 @@ export function HiringManagerSessionCreatePanel({
           </div>
 
           <div className={cn(portalPanelNestedClass, "p-5 text-center")}>
-            <p className={portalLabelClass}>Candidate access code</p>
+            <p className={portalLabelClass}>Access code for candidates</p>
             <p className="mt-2 select-all break-all font-mono text-2xl font-bold tracking-[0.18em] text-foreground">
               {createdSession.accessValue}
             </p>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               Candidates enter this on{" "}
               <span className="font-medium text-foreground">/join</span> to
-              create their account — including remote candidates who never got
-              an invite email. You can reveal it again from the session anytime.
+              create their account. They don&apos;t need an invite email. You can see
+              the code again in the session.
             </p>
             <Button
               type="button"
@@ -379,7 +379,7 @@ export function HiringManagerSessionCreatePanel({
             </div>
             <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              Planned capacity: {campaign.candidateCount} candidate
+              Expected: {campaign.candidateCount} candidate
               {campaign.candidateCount === 1 ? "" : "s"}
             </div>
           </div>
@@ -438,7 +438,7 @@ export function HiringManagerSessionCreatePanel({
 
           <div className="space-y-2">
             <Label htmlFor="campaignSessionCapacity" className={portalLabelClass}>
-              Candidate capacity
+              Number of candidates
             </Label>
             <Input
               id="campaignSessionCapacity"
@@ -451,7 +451,7 @@ export function HiringManagerSessionCreatePanel({
               }
               className={cn(portalInputClass, "h-10")}
             />
-            <div className="flex flex-wrap gap-2" aria-label="Candidate capacity presets">
+            <div className="flex flex-wrap gap-2" aria-label="Suggested numbers of candidates">
               {CAPACITY_PRESETS.map((value) => (
                 <Button
                   key={value}
@@ -469,7 +469,7 @@ export function HiringManagerSessionCreatePanel({
           {isHybrid ? (
             <div className="space-y-2">
               <Label htmlFor="campaignSessionMode" className={portalLabelClass}>
-                Delivery format
+                Delivery
               </Label>
               <Select
                 name="campaignSessionMode"
@@ -531,7 +531,7 @@ export function HiringManagerSessionCreatePanel({
               className={cn(portalInputClass, "h-10")}
             />
             <p className="text-xs leading-5 text-muted-foreground">
-              Left blank, the session is named after the campaign and
+              If you leave this blank, we&apos;ll name the session after the campaign and
               {date ? ` ${formatDateLabel(date)}` : " its start date"}.
             </p>
           </div>
