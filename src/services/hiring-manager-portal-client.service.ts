@@ -333,6 +333,16 @@ export class HiringManagerPortalClientService {
     return body.data;
   }
 
+  /** Sends a rejection email that couldn't be delivered again, as it was. */
+  static async retryRejectionEmail(assignmentId: string): Promise<void> {
+    await readJson<{ data: { queued: boolean }; error?: string }>(
+      await fetch(`/api/hiring-manager/rejection-emails/${encodeURIComponent(assignmentId)}/retry`, {
+        method: "POST",
+      }),
+    );
+    this.invalidate();
+  }
+
   static async inviteCandidatesToSession(
     sessionId: string,
     emails: string[]

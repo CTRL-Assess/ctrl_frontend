@@ -395,6 +395,12 @@ export function createFirebaseRecruitmentApi(
         body,
       });
     },
+    retryRejectionEmail(assignmentId: string) {
+      return request<{ queued: boolean }>(
+        `/v1/rejection-emails/${encodeURIComponent(assignmentId)}/retry`,
+        { method: "POST", body: {} },
+      );
+    },
     addNote(assignmentId: string, body: Record<string, unknown>) {
       return request<{ noteId: string; alreadyCreated: boolean }>(
         `/v1/assignments/${encodeURIComponent(assignmentId)}/notes`,

@@ -28,6 +28,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
+import { HiringManagerPortalClientService } from "@/services/hiring-manager-portal-client.service";
 import { getAssessmentCatalogueIcon } from "@/assessments/plugins/display";
 import type {
   HiringManagerCampaignDetail,
@@ -205,7 +206,9 @@ const notToldYet = (candidate: CandidateRow) =>
   candidate.hmDecision === "rejected" && !candidate.rejectionEmail;
 
 /** Whether a rejected candidate knows, with a way to tell them if not. */
-function RejectionEmailStatus({ email, onSend }: { email: CandidateRow["rejectionEmail"]; onSend: () => void }) {
+function RejectionEmailStatus({ email, onSend, onRetry }: { email: CandidateRow["rejectionEmail"]; onSend: () => void; onRetry: () => Promise<void> }) {
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
   if (!email) {
     return (
       <>
@@ -219,9 +222,30 @@ function RejectionEmailStatus({ email, onSend }: { email: CandidateRow["rejectio
   }
   if (email.status === "failed") {
     return (
-      <p className="mt-0.5 text-xs text-destructive">
-        The email couldn&apos;t be delivered. To send another, change the decision on their report, then reject them again.
-      </p>
+      <>
+        <p className="mt-0.5 text-xs text-destructive">The email couldn&apos;t be delivered.</p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-2 min-h-11 gap-2"
+          disabled={retrying}
+          onClick={async () => {
+            setRetrying(true);
+            setRetryError(null);
+            try {
+              await onRetry();
+            } catch (error) {
+              setRetryError(error instanceof Error ? error.message : "The email could not be sent again.");
+            } finally {
+              setRetrying(false);
+            }
+          }}
+        >
+          <Mail className="h-4 w-4" aria-hidden="true" />
+          {retrying ? "Sending…" : "Try again"}
+        </Button>
+        {retryError ? <p role="alert" className="mt-1 text-xs text-destructive">{retryError}</p> : null}
+      </>
     );
   }
   const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
@@ -598,7 +622,14 @@ export function HiringManagerCandidatesView() {
                     {candidate.hmDecision === "rejected" ? <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <UserRoundCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
                     <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Hiring manager</p><p className="mt-0.5 text-sm font-medium text-foreground">{hmDecisionLabel(candidate.hmDecision)}</p>
                       {candidate.hmDecision === "rejected" && (
-                        <RejectionEmailStatus email={candidate.rejectionEmail} onSend={() => setEmailing([candidate.id])} />
+                        <RejectionEmailStatus
+                          email={candidate.rejectionEmail}
+                          onSend={() => setEmailing([candidate.id])}
+                          onRetry={async () => {
+                            await HiringManagerPortalClientService.retryRejectionEmail(candidate.id);
+                            await loadOverview(true);
+                          }}
+                        />
                       )}
                     </div>
                   </li>
