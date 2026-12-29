@@ -35,3 +35,12 @@ test("someone waiting in the room can be let in to start", async ({ context, pag
   await expect(page.getByText("Wes Waiting is waiting to start")).toHaveCount(0);
   expect(changes.map(({ method, path }) => `${method} ${path}`)).toEqual([expect.stringMatching(/^POST .*\/candidate-sessions\/w\/unlock$/)]);
 });
+
+test("when nothing loads, no page says there's nothing to do", async ({ context, page, baseURL }) => {
+  await signIn(context, baseURL!, { role: "hiring_manager", read: (path) => (path.endsWith("/overview") ? new Error("Made-up problem.") : undefined) });
+  for (const path of ["", "/campaigns", "/candidates"]) {
+    await page.goto(`/hiring-manager-dashboard${path}`);
+    await expect(page.getByRole("alert").filter({ hasText: "Made-up problem." })).toBeVisible();
+    await expect(page.getByText(/Nobody is waiting|Nobody here now|No campaigns yet|No candidates yet|Create your first campaign|^0( candidates)?$/)).toHaveCount(0);
+  }
+});

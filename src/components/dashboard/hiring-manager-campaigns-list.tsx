@@ -29,7 +29,7 @@ export function HiringManagerCampaignsList() {
 
   const live = shown.filter(({ status }) => status === "Live").length;
   const drafts = shown.length - live;
-  const lead = firstLoad
+  const lead = firstLoad || (error && campaigns.length === 0)
     ? "The roles you're hiring for."
     : shown.length === 0
       ? "Choose a role and its assessments, then invite people to a session."

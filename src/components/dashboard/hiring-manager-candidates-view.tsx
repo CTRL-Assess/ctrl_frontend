@@ -207,6 +207,8 @@ function Candidates() {
 
   const filtered = campaign !== "all" || session !== "all" || outcome !== "all" || interview !== "all" || search !== "";
   const firstLoad = lastRefreshAt === null && candidates.length === 0 && !error;
+  /** Nothing has loaded, so don't say there's nobody. */
+  const failed = Boolean(error) && candidates.length === 0;
   const checkbox = (candidate: CandidateRow) => (
     <label className="-ml-2.5 flex h-11 min-w-11 cursor-pointer items-center justify-center self-start">
       <Checkbox
@@ -225,7 +227,7 @@ function Candidates() {
           label="Show"
           value={stage}
           onChange={chooseStage}
-          choices={STAGES.filter(({ id }) => id !== "interview" || interviewsOn).map((choice) => ({ ...choice, count: counts[choice.id] }))}
+          choices={STAGES.filter(({ id }) => id !== "interview" || interviewsOn).map((choice) => ({ ...choice, count: failed ? undefined : counts[choice.id] }))}
         />
       </BriefPanel>
 
@@ -284,7 +286,7 @@ function Candidates() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="font-semibold" role="status">
-                {shown.length} {shown.length === 1 ? "candidate" : "candidates"}
+                {failed ? null : `${shown.length} ${shown.length === 1 ? "candidate" : "candidates"}`}
                 {filtered ? (
                   <button type="button" onClick={clearFilters} className="ml-4 min-h-11 rounded-md font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Clear filters</button>
                 ) : null}
@@ -312,7 +314,7 @@ function Candidates() {
             </div>
 
             {shown.length === 0 ? (
-              candidates.length === 0 ? (
+              failed ? null : candidates.length === 0 ? (
                 <BriefEmpty title="No candidates yet">Candidates show here once they join a session.</BriefEmpty>
               ) : (
                 <BriefEmpty
