@@ -68,6 +68,7 @@ import {
   type CandidateApplicationView,
 } from "@/lib/candidate/portal";
 import { CandidateSessionService } from "@/services/candidate-session.service";
+import { useHoldPortalRefresh } from "@/hooks/use-portal-refresh";
 import { portalIconWrapClass, portalIconWrapLgClass } from "@/components/dashboard/portal/portal-design-tokens";
 
 import { isCandidateAssessmentSubmitted } from "@/lib/candidate/assessment-progress";
@@ -209,6 +210,8 @@ function StartAssessmentButton({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // New data mustn't redraw the page while they're going through the checks.
+  useHoldPortalRefresh(open);
   return (
     <>
       <Button variant={variant} className="h-10 gap-2 font-semibold" onClick={() => setOpen(true)}>

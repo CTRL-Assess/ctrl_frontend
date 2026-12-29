@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ComponentType, type CSSProperties, useEffect, useState, type ReactNode } from "react";
 import { ChevronsUpDown, LogOut, PanelLeft, RefreshCw, Search, SlidersHorizontal, UserCircle, type LucideIcon } from "lucide-react";
-import { AccessibilityDropdown, PORTAL_THEMES } from "@/components/accessibility/accessibility-dropdown";
+import { AccessibilityDropdown, PORTAL_THEMES, type ThemeOption } from "@/components/accessibility/accessibility-dropdown";
 import { DayNightSwitch } from "@/components/dashboard/brief/day-night";
 import { PortalRoleSwitcher } from "@/components/dashboard/portal/portal-role-switcher";
 import {
@@ -144,7 +144,7 @@ type Display = Pick<ReturnType<typeof useAccessibilitySettings>, "settings" | "u
  * people who want the room. Parts marked ctrl-column-full show at full size only.
  * Each portal gives its own menu and sections; this is the same for all of them.
  */
-export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, label, mainNav, moreNav, counts, Sections }: {
+export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, label, mainNav, moreNav, counts, Sections, themes = PORTAL_THEMES }: {
   /** Null in the phone menu, which has one size. */
   size: ColumnSize | null;
   onToggle?: () => void;
@@ -161,6 +161,8 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, labe
   /** By link address. */
   counts?: Partial<Record<string, NavCount>>;
   Sections?: ColumnSections;
+  /** In Display. Left out, one light and one dark. */
+  themes?: ThemeOption[];
 }) {
   // So someone who works for two clients can see which one they're in.
   const organization = useAuth().user?.roleOrganizationName;
@@ -210,7 +212,7 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, labe
             updateSettings={updateSettings}
             resetSettings={resetSettings}
             description=""
-            themes={PORTAL_THEMES}
+            themes={themes}
             trigger={<button type="button" className={row}><SlidersHorizontal className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />Display</button>}
           />
         </nav>

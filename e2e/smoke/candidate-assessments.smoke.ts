@@ -80,7 +80,9 @@ test("an assessment that isn't open yet says when it opens", async ({ context, p
 
 test("an assessment that isn't open yet can't be started", async ({ context, page, baseURL }) => {
   test.fail(true, "Today it still shows Start assessment. The redesign fixes this, and then this line comes out.");
-  await open(context, page, baseURL!, { sessions: [notOpen()] });
+  const { main } = await open(context, page, baseURL!, { sessions: [notOpen()] });
+  // Wait for the page, so it can't pass before anything is drawn.
+  await expect(main).toContainText("Opens at 10 Jan 2030", { timeout: 15_000 });
   await expect(start(page)).toHaveCount(0, { timeout: 5_000 });
 });
 

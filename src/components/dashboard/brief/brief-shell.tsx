@@ -10,8 +10,9 @@ import { PortalPageProvider } from "@/components/dashboard/brief/page-header";
 import { PortalEqualityNudge } from "@/components/dashboard/portal/portal-equality-nudge";
 import { PortalMfaNudge } from "@/components/dashboard/portal/portal-mfa-nudge";
 import { useLeaveOnRoleChange } from "@/components/dashboard/portal/portal-role-switcher";
+import type { ThemeOption } from "@/components/accessibility/accessibility-dropdown";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
+import { useAccessibilitySettings, type AccessibilityTheme } from "@/hooks/use-accessibility-settings";
 import { useColumnSize } from "@/hooks/use-column-size";
 import { usePortalPreload, type PortalPagePreload } from "@/hooks/use-portal-preload";
 import { PortalSourceContext, usePortalMinuteCheck, type PortalSource } from "@/hooks/use-portal-refresh";
@@ -39,6 +40,16 @@ export type PortalParts = {
   menuDescription: string;
   /** Beside the mark. Left out, the organisation they're in. */
   label?: string;
+  /** Links in the phone's top bar. Left out, the main menu. */
+  phoneNav?: readonly PortalNavItem[];
+  /** The phone's menu button says "Menu", for people who don't know the icon. */
+  menuInWords?: boolean;
+  /** In Display. Left out, one light and one dark, which fade into each other. */
+  themes?: ThemeOption[];
+  /** For someone who hasn't chosen. Must match the start-up script in app/layout.tsx. */
+  defaultTheme?: AccessibilityTheme;
+  /** The column starts at full size in any window, until they choose. Must match app/layout.tsx too. */
+  startFull?: boolean;
 };
 
 /** Colours the whole document, because menus and dialogs open outside the page. */
@@ -63,12 +74,13 @@ function BriefFrame({ parts, children }: { parts: PortalParts; children: ReactNo
 }
 
 function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: Partial<Record<string, NavCount>>; children: ReactNode }) {
-  const { portal, home, mainNav, moreNav, Sections, Search: PortalSearch, label } = parts;
+  const { portal, home, mainNav, moreNav, Sections, Search: PortalSearch, label, themes } = parts;
+  const phoneNav = parts.phoneNav ?? mainNav;
   const pathname = usePathname();
-  const { size, toggle } = useColumnSize();
+  const { size, toggle } = useColumnSize(parts.startFull);
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const display = useAccessibilitySettings({ enabled: true, portal: true });
+  const display = useAccessibilitySettings({ enabled: true, portal: !themes, defaultTheme: parts.defaultTheme });
   useBriefColours(portal);
   useLeaveOnRoleChange();
   usePortalMinuteCheck();
@@ -96,7 +108,7 @@ function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: P
         setSearching(true);
       }
     : undefined;
-  const column = { display, home, label, mainNav, moreNav, counts, Sections };
+  const column = { display, home, label, mainNav, moreNav, counts, Sections, themes };
 
   return (
     <PortalPageProvider value={true}>
@@ -117,7 +129,7 @@ function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: P
         <div className="brief-panel sticky top-0 z-30 flex items-center gap-0.5 px-2 py-1.5 min-[860px]:hidden print:hidden">
           <PortalMark home={home} className="max-[430px]:hidden" />
           <nav aria-label="Main" className="flex min-w-0 flex-1">
-            {mainNav.map((item) => {
+            {phoneNav.map((item) => {
               const current = item.isActive(pathname);
               return (
                 <Link
@@ -135,7 +147,11 @@ function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: P
             })}
           </nav>
           {search ? <button type="button" onClick={search} aria-label="Search" className={cn(columnIconButton, "h-11 w-9")}><Search className="h-5 w-5" aria-hidden="true" /></button> : null}
-          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" aria-haspopup="dialog" className={cn(columnIconButton, "h-11 w-9")}><Menu className="h-5 w-5" aria-hidden="true" /></button>
+          {parts.menuInWords ? (
+            <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" className={cn(columnIconButton, "h-11 w-auto gap-1.5 px-2 text-[0.9375rem] font-semibold")}><Menu className="h-5 w-5" aria-hidden="true" />Menu</button>
+          ) : (
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" aria-haspopup="dialog" className={cn(columnIconButton, "h-11 w-9")}><Menu className="h-5 w-5" aria-hidden="true" /></button>
+          )}
         </div>
 
         <main id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
