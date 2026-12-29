@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { portalInputClass, portalPanelBorderClass } from "@/components/dashboard/portal/portal-design-tokens";
+import { portalInputClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,11 +72,11 @@ export function CampaignInterviewSettings({ campaignId, timesChanged }: { campai
   const changed = settings && FIELDS.some(({ key }) => draft[key] !== String(settings[key]));
 
   return (
-    <PortalPanel padding={false} className="overflow-hidden">
-      <div className={cn("border-b p-4", portalPanelBorderClass)}>
+    <PortalPanel padding={false} className="overflow-hidden rounded-xl">
+      <div className="px-5 pt-6 sm:px-8 sm:pt-7">
         <PortalSectionHeader title="Interview length" description="Changes are for new bookings. Interviews already booked keep their times." />
       </div>
-      <div className="space-y-4 p-4 text-sm">
+      <div className="space-y-5 px-5 pb-6 pt-5 text-sm sm:px-8 sm:pb-7">
         {settings ? (
           <>
             <form

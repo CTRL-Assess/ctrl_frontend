@@ -1,16 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Columns3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { HiringManagerPageHeader } from "@/components/dashboard/hiring-manager-page-header";
-import { usePortalBreadcrumbDetail } from "@/components/dashboard/portal/portal-shell";
+import { BriefPanel, BriefPanelActions, briefPanelMainClass, briefPanelQuietClass } from "@/components/dashboard/brief/brief-panel";
+import { BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
+import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { CandidateComparisonView } from "@/components/dashboard/candidate-comparison-view";
 import {
   HiringManagerPortalClientService,
   type HiringManagerCandidateReport as Report,
 } from "@/services/hiring-manager-portal-client.service";
-import { compareHref, MAX_COMPARE, MIN_COMPARE } from "@/lib/hiring-manager/candidate-comparison";
+import { buildCandidateComparison, compareHref, MAX_COMPARE, MIN_COMPARE } from "@/lib/hiring-manager/candidate-comparison";
 
 type LoadState =
   | { status: "loading" }
@@ -27,7 +27,6 @@ export function HiringManagerCandidateComparison({ ids }: { ids: string[] }) {
   const [attempt, setAttempt] = useState(0);
   const key = ids.join(",");
   const valid = ids.length >= MIN_COMPARE && ids.length <= MAX_COMPARE;
-  usePortalBreadcrumbDetail("Compare");
 
   useEffect(() => {
     if (!valid) return;
@@ -66,63 +65,50 @@ export function HiringManagerCandidateComparison({ ids }: { ids: string[] }) {
   );
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
+  const ready = valid && state.status === "ready" ? state : null;
+  const comparison = ready ? buildCandidateComparison(ready.reports) : null;
+  const alike = comparison?.sameCampaign && !comparison.overall.warnings.length && !comparison.assessments.some((row) => row.warnings.length > 0);
+  const first = ready?.reports.find((report) => (report.hmDecision ?? "pending") === "pending");
   return (
-    <div className="max-w-7xl space-y-5">
-      <Button variant="outline" className="min-h-11" asChild>
-        <Link href="/hiring-manager-dashboard/candidates">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to candidates
-        </Link>
-      </Button>
-      <HiringManagerPageHeader
-        eyebrow="Candidates"
-        title="Compare candidates"
-        description="Scores, standards and points to follow up, side by side."
-        icon={Columns3}
-      />
+    <>
+      <BriefPanel
+        title={ready ? `Compare ${ready.reports.length} candidates` : "Compare candidates"}
+        back={{ href: "/hiring-manager-dashboard/candidates", label: "Candidates" }}
+        lead={
+          comparison?.sameCampaign ? (
+            <>
+              All from {comparison.campaignNames[0]}.
+              {alike ? " They took the same assessments with the same weights, so the scores can be compared." : " Some of their assessments differ, so check the marked rows."}
+              <span className="mt-3 block text-[1.0625rem]">Scores aren&apos;t a recommendation to hire. Read each full report before you decide.</span>
+            </>
+          ) : "Only compare candidates who took the same assessments with the same weights."
+        }
+      >
+        <BriefPanelActions>
+          {first ? <Link className={briefPanelMainClass} href={reportHref(first)}>Start with {first.candidate.name}</Link> : null}
+          <Link className={briefPanelQuietClass} href="/hiring-manager-dashboard/candidates">Change who you compare</Link>
+        </BriefPanelActions>
+      </BriefPanel>
 
-      {!valid && (
-        <p role="alert" className="rounded-lg border border-border p-5 text-sm">
-          Choose {MIN_COMPARE} to {MAX_COMPARE} candidates from the same campaign on the{" "}
-          <Link href="/hiring-manager-dashboard/candidates" className="font-medium underline underline-offset-4">
-            candidates list
-          </Link>{" "}
-          to compare them.
-        </p>
-      )}
-      {valid && state.status === "loading" && (
-        <p role="status" className="rounded-lg border border-border p-6 text-sm">
-          Loading {ids.length} candidate reports…
-        </p>
-      )}
-      {valid && state.status === "error" && (
-        <div role="alert" className="space-y-2 rounded-lg border border-destructive p-4 text-sm">
-          <p>{state.message}</p>
-          <Button variant="outline" className="min-h-11" onClick={retry}>
-            Retry
-          </Button>
+      {!valid ? (
+        <BriefEmpty title={`Choose ${MIN_COMPARE} to ${MAX_COMPARE} candidates`}>
+          Tick them in the candidates list, then choose Compare. They need to be from the same campaign.
+        </BriefEmpty>
+      ) : state.status === "loading" ? (
+        <BriefLoading label={`Loading ${ids.length} candidate reports…`} rows={5} />
+      ) : state.status === "error" ? (
+        <PortalAlert><p>{state.message}</p><Button variant="outline" className="mt-3 min-h-12 px-6" onClick={retry}>Try again</Button></PortalAlert>
+      ) : (
+        <div className="space-y-5">
+          {state.failed.length > 0 ? (
+            <PortalAlert>
+              <p>{state.failed.length} of {ids.length} reports couldn&apos;t be loaded, so they aren&apos;t shown.</p>
+              <Button variant="outline" className="mt-3 min-h-12 px-6" onClick={retry}>Try again</Button>
+            </PortalAlert>
+          ) : null}
+          <CandidateComparisonView reports={state.reports} reportHref={reportHref} />
         </div>
       )}
-      {valid && state.status === "ready" && (
-        <>
-          {state.failed.length > 0 && (
-            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive p-4 text-sm">
-              <p>
-                {state.failed.length} of {ids.length} reports couldn&apos;t be loaded, so they aren&apos;t shown.
-              </p>
-              <Button variant="outline" className="min-h-11" onClick={retry}>
-                Retry
-              </Button>
-            </div>
-          )}
-          <div className="flex justify-end">
-            <Button variant="ghost" className="min-h-11" onClick={retry}>
-              Refresh
-            </Button>
-          </div>
-          <CandidateComparisonView reports={state.reports} reportHref={reportHref} />
-        </>
-      )}
-    </div>
+    </>
   );
 }

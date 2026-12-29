@@ -56,6 +56,8 @@ type AccessibilityDropdownProps = {
   updateSettings: (patch: Partial<AccessibilitySettings>) => void;
   resetSettings: () => void;
   description?: string;
+  /** Opens the settings in place of the usual icon button. */
+  trigger?: React.ReactNode;
 };
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -163,11 +165,12 @@ export function AccessibilityDropdown({
   updateSettings,
   resetSettings,
   description = "Change how the screen looks and reads.",
+  trigger,
 }: AccessibilityDropdownProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
+        {trigger ?? <Button
           type="button"
           variant="outline"
           size="icon"
@@ -175,7 +178,7 @@ export function AccessibilityDropdown({
           aria-label="Display and accessibility options"
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-        </Button>
+        </Button>}
       </PopoverTrigger>
       <PopoverContent
         align="end"

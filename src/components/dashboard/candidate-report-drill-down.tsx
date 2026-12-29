@@ -10,10 +10,10 @@ import { REPORT_VERSION } from "@/lib/assessment-report-contract";
 import { reportStatus } from "@/lib/hiring-manager/report-presentation";
 import type { HiringManagerCandidateReport } from "@/types/hiring-manager.types";
 
-type ReportResult = HiringManagerCandidateReport["results"][number];
+export type ReportResult = HiringManagerCandidateReport["results"][number];
 export type EvidenceUrl = ComponentProps<typeof CandidateResponses>["evidenceUrl"];
 
-const figure = (value: unknown) => typeof value === "number" && Number.isFinite(value)
+export const figure = (value: unknown) => typeof value === "number" && Number.isFinite(value)
   ? new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(value)
   : typeof value === "string" ? value : "—";
 
@@ -44,7 +44,7 @@ type Risk = { id?: unknown; title?: unknown; evidence: string; question?: unknow
 const isDevelopmentArea = (risk: Risk) => /\brelative\b/i.test(risk.evidence);
 
 /** The scorer's "explore" insights, collapsed behind one toggle and grouped by assessment. */
-function RisksPanel({ risks, onOpenAssessment }: { risks: Risk[]; onOpenAssessment: (assessmentId: string) => void }) {
+export function RisksPanel({ risks, onOpenAssessment }: { risks: Risk[]; onOpenAssessment: (assessmentId: string) => void }) {
   const [open, setOpen] = useState(false);
   if (!risks.length) return null;
   const development = risks.filter(isDevelopmentArea).length;
@@ -94,6 +94,37 @@ function RisksPanel({ risks, onOpenAssessment }: { risks: Risk[]; onOpenAssessme
   </div>;
 }
 
+/** The scorer's points to explore, with the assessment each one came from. */
+export function reportRisks(results: readonly ReportResult[]): Risk[] {
+  return results.flatMap((result) => {
+    const insights = result.metrics?.insights;
+    return Array.isArray(insights)
+      ? insights
+        .filter((item) => item?.kind === "explore" && typeof item.evidence === "string")
+        .map((item) => ({ ...item, assessment: result.title ?? result.assessment, assessmentId: result.campaignAssessmentId ?? result.id }))
+      : [];
+  });
+}
+
+/** What's behind one score: the marks, integrity signals and their answers. */
+export function AssessmentEvidence({ report, result, onRefresh, evidenceUrl }: {
+  report: HiringManagerCandidateReport;
+  result: ReportResult;
+  onRefresh: () => void;
+  evidenceUrl?: EvidenceUrl;
+}) {
+  const scored = result.assessmentStatus === "completed";
+  const supported = getAssessmentUiPlugin(result.assessment) && result.metrics?.reportVersion === REPORT_VERSION && Array.isArray(result.metrics?.competencyScores);
+  return <>
+    {scored && supported
+      ? <AssessmentReportBreakdown slug={result.assessment} result={result} />
+      : <p className="text-sm text-muted-foreground">{scored ? "This version of the report doesn't have the detailed evidence. The score is shown above." : result.assessmentStatus === "marking-failed" ? "We couldn't finish marking this. It's a technical problem, and the candidate hasn't failed." : result.metrics?.scoringStalled ? "Marking is taking longer than usual. We'll keep trying, and this report will update when the result is ready." : `Status: ${reportStatus(result)}. A scoring breakdown will appear when a result is available.`}</p>}
+    <p className="text-xs text-muted-foreground">{result.metrics?.releaseVersion ? `Assessment version ${result.metrics.releaseVersion}. ` : ""}{result.metrics?.revision ? `Result revision ${result.metrics.revision}.` : ""}</p>
+    <IntegritySummary result={result} />
+    {scored && result.campaignAssessmentId && <CandidateResponses assignmentId={report.sessionId} result={result} onResultChanged={onRefresh} {...(evidenceUrl ? { evidenceUrl } : {})} />}
+  </>;
+}
+
 /**
  * On-screen detail behind the one-page summary: headline metrics, the
  * per-assessment breakdown, candidate responses and integrity signals.
@@ -107,14 +138,7 @@ export function CandidateReportDrillDown({ report, onRefresh, evidenceUrl }: {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   useEffect(() => setExpanded(new Set()), [report.sessionId]);
   const results = report.results;
-  const observations = results.flatMap((result) => {
-    const insights = result.metrics?.insights;
-    return Array.isArray(insights)
-      ? insights
-        .filter((item) => item?.kind === "explore" && typeof item.evidence === "string")
-        .map((item) => ({ ...item, assessment: result.title ?? result.assessment, assessmentId: result.campaignAssessmentId ?? result.id }))
-      : [];
-  });
+  const observations = reportRisks(results);
 
   if (!results.length) return null;
 
@@ -140,7 +164,6 @@ export function CandidateReportDrillDown({ report, onRefresh, evidenceUrl }: {
       const plugin = getAssessmentUiPlugin(result.assessment);
       const open = expanded.has(id);
       const scored = result.assessmentStatus === "completed";
-      const supported = plugin && result.metrics?.reportVersion === REPORT_VERSION && Array.isArray(result.metrics?.competencyScores);
       return <article id={`assessment-${id}`} key={id} className="scroll-mt-4 overflow-hidden rounded-lg border border-border">
         <h3><button aria-expanded={open} aria-controls={`breakdown-${id}`} className="flex min-h-16 w-full items-start justify-between gap-3 p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]" onClick={() => setExpanded((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })}>
           <span className="min-w-0 space-y-1">
@@ -157,12 +180,7 @@ export function CandidateReportDrillDown({ report, onRefresh, evidenceUrl }: {
           })}
         </dl>
         {open && <div id={`breakdown-${id}`} className="space-y-5 border-t border-border p-4">
-          {scored && supported
-            ? <AssessmentReportBreakdown slug={result.assessment} result={result} />
-            : <p className="text-sm text-muted-foreground">{scored ? "This version of the report doesn't have the detailed evidence. The score is shown above." : result.assessmentStatus === "marking-failed" ? "We couldn't finish marking this. It's a technical problem, and the candidate hasn't failed." : result.metrics?.scoringStalled ? "Marking is taking longer than usual. We'll keep trying, and this report will update when the result is ready." : `Status: ${reportStatus(result)}. A scoring breakdown will appear when a result is available.`}</p>}
-          <p className="text-xs text-muted-foreground">{result.metrics?.releaseVersion ? `Assessment version ${result.metrics.releaseVersion}. ` : ""}{result.metrics?.revision ? `Result revision ${result.metrics.revision}.` : ""}</p>
-          <IntegritySummary result={result} />
-          {scored && result.campaignAssessmentId && <CandidateResponses assignmentId={report.sessionId} result={result} onResultChanged={onRefresh} {...(evidenceUrl ? { evidenceUrl } : {})} />}
+          <AssessmentEvidence report={report} result={result} onRefresh={onRefresh} evidenceUrl={evidenceUrl} />
         </div>}
       </article>;
     })}

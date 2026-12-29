@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { NoRecruitmentNotice } from "@/components/dashboard/no-recruitment-notice";
 import { Button } from "@/components/ui/button";
@@ -93,18 +94,19 @@ export function HiringDecision({
     }
   };
 
-  const reject = (
-    <Button variant="outline" className="min-h-11" disabled={submitting !== null} onClick={() => void decide("reject")}>
-      {submitting === "reject" ? "Saving…" : "Reject"}
+  const wide = "min-h-[3.125rem] w-full whitespace-normal text-[1.0625rem]";
+  const sendButton = (main: boolean) => (
+    <Button variant={main ? "default" : "outline"} className={wide} disabled={submitting !== null} onClick={() => setAsking("interview")}>
+      {current ? "Ask for another interview" : "Send to interview"}
     </Button>
   );
 
   return (
-    <section aria-label="Hiring decision" className="space-y-4 border-t border-border pt-5">
+    <section aria-label="Hiring decision" className="space-y-4">
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       {report.hasRecruitment === false && (canDecide || hmDecision === "approved") ? <NoRecruitmentNotice /> : null}
       {outcome ? (
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-lg border border-border bg-card p-4">
             <dt className="text-muted-foreground">Assessments</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">
@@ -130,7 +132,7 @@ export function HiringDecision({
         />
       ) : canDecide && asking === "reason" && needsReason ? (
         <form
-          className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm"
+          className="space-y-3 rounded-lg border border-border bg-card p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void decide("approve", reason);
@@ -163,49 +165,54 @@ export function HiringDecision({
           </div>
         </form>
       ) : canDecide ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="min-w-0 text-sm text-muted-foreground sm:max-w-md">
-            {warning ?? (outcome ? "The assessments and interview are done. Record your decision." : interviews ? "All assessments complete. Send them to interview, or decide now." : "All assessments complete. Record your decision.")}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {reject}
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-[1.3125rem] font-semibold leading-snug">
+              {canSend && !interviewed ? "What happens next?" : `Should ${name} go on to recruitment?`}
+            </h2>
+            <p className="mt-2 text-muted-foreground">
+              {warning ?? "Rejecting doesn't email them. You can change this until recruitment starts checks."}
+            </p>
+          </div>
+          <div className="grid gap-3">
+            {canSend && !interviewed ? sendButton(true) : null}
             {needsReason ? (
-              <Button variant="outline" className="min-h-11" disabled={submitting !== null} onClick={() => setAsking("reason")}>
+              <Button variant="outline" className={wide} disabled={submitting !== null} onClick={() => setAsking("reason")}>
                 {ASK_WHY[needsReason].button}
               </Button>
-            ) : null}
-            {canSend ? (
-              <Button variant={interviewed ? "outline" : "default"} className="min-h-11" disabled={submitting !== null} onClick={() => setAsking("interview")}>
-                {current ? "Ask for another interview" : "Send to interview"}
-              </Button>
-            ) : null}
-            {needsReason ? null : (
-              <Button className="min-h-11" disabled={submitting !== null} onClick={() => void decide("approve")}>
+            ) : (
+              <Button className={wide} disabled={submitting !== null} onClick={() => void decide("approve")}>
                 {submitting === "approve" ? "Saving…" : "Pass"}
               </Button>
             )}
+            {canSend && interviewed ? sendButton(false) : null}
+            <Button variant="outline" className={wide} disabled={submitting !== null} onClick={() => void decide("reject")}>
+              {submitting === "reject" ? "Saving…" : "Reject"}
+            </Button>
           </div>
         </div>
       ) : null}
 
       {decided ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="min-w-0 text-sm text-muted-foreground">
-            {hmDecision === "rejected"
-              ? "Rejected. This doesn't email the candidate. You can do that from Candidates when you're ready."
-              : pickedUp
-                ? <>Passed on. Recruitment: <strong className="font-semibold text-foreground">{HIRING_STEP_LABELS[pickedUp.step]}</strong> · {hiringStepDetail(pickedUp)}</>
-                : "Passed on to recruitment. You can change your mind until they start checks. The candidate hasn't been told."}
+        <div className="space-y-4">
+          <p className="text-muted-foreground">
+            {hmDecision === "rejected" ? (
+              <><strong className="font-semibold text-foreground">Rejected.</strong> This doesn&apos;t email the candidate. You can do that from <Link className="text-foreground underline underline-offset-4" href="/hiring-manager-dashboard/candidates?stage=rejected&outcome=not_told">Candidates</Link> when you&apos;re ready.</>
+            ) : pickedUp ? (
+              <>Passed on. Recruitment: <strong className="font-semibold text-foreground">{HIRING_STEP_LABELS[pickedUp.step]}</strong> · {hiringStepDetail(pickedUp)}</>
+            ) : (
+              <><strong className="font-semibold text-foreground">Passed on to recruitment.</strong> You can change your mind until they start checks. The candidate hasn&apos;t been told.</>
+            )}
           </p>
           {pickedUp ? null : (
-            <Button variant="outline" className="min-h-11" disabled={submitting !== null} onClick={() => void decide("reopen")}>
+            <Button variant="outline" className={wide} disabled={submitting !== null} onClick={() => void decide("reopen")}>
               {submitting === "reopen" ? "Saving…" : "Change decision"}
             </Button>
           )}
         </div>
       ) : null}
       {decided && report.hmDecisionNote ? (
-        <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+        <p className="whitespace-pre-wrap break-words text-muted-foreground">
           {hmDecision === "approved" && needsReason ? <strong className="font-semibold text-foreground">{ASK_WHY[needsReason].saved}: </strong> : null}
           {report.hmDecisionNote}
         </p>

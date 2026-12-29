@@ -70,14 +70,14 @@ export function CampaignAssessors({
     });
 
   return (
-    <PortalPanel padding={false} className="overflow-hidden">
-      <div className={cn("border-b p-4", portalPanelBorderClass)}>
+    <PortalPanel padding={false} className="overflow-hidden rounded-xl">
+      <div className="px-5 pt-6 sm:px-8 sm:pt-7">
         <PortalSectionHeader
           title="Assessors"
           description="They interview this campaign's candidates. Add as many as you like. They don't take a seat."
         />
       </div>
-      <div className="space-y-4 p-4">
+      <div className="space-y-5 px-5 pb-6 pt-5 sm:px-8 sm:pb-7">
         {error ? (
           <div role="alert">
             <HmErrorBanner>{error}</HmErrorBanner>

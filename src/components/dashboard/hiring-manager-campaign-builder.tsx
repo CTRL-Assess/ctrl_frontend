@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,17 +15,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Lock,
-  Unlock,
-  Radio,
-  Save,
-  Timer,
-} from "lucide-react";
-import { getAssessmentCatalogueIcon } from "@/assessments/plugins/display";
+import { BriefPanel, BriefPanelActions, briefPanelMainClass, briefPanelQuietClass } from "@/components/dashboard/brief/brief-panel";
+import { BriefCallout, BriefCard, BriefCardTitle, BriefFlag, BriefParts } from "@/components/dashboard/brief/brief-ui";
+import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { getAssessmentPlatformEntry, preferredAssessmentReleaseVersion } from "@/lib/assessment-platform-registry";
 import { isPremiumCatalogueTier } from "@/lib/client/entitlements";
 import type { HiringManagerAssessment } from "@/services/hiring-manager-assessments.service";
@@ -33,23 +27,7 @@ import {
 } from "@/services/hiring-manager-portal-client.service";
 import type { CampaignDetailsInput } from "@/lib/hiring-manager/campaign-details";
 import { isLiveCampaign } from "@/lib/hiring-manager/campaign-status";
-import {
-  portalAlertErrorClass,
-  portalAlertInfoClass,
-  portalBadgeClass,
-  portalEmptyPanelClass,
-  portalHeroPanelClass,
-  portalIconWrapClass,
-  portalInputClass,
-  portalLabelClass,
-  portalPanelNestedClass,
-  portalPrimaryButtonClass,
-  portalSelectableCardClass,
-  portalSelectableCardGroupClass,
-  portalSelectableCardSelectedClass,
-} from "@/components/dashboard/portal/portal-design-tokens";
-import { PortalRequirementList } from "@/components/dashboard/portal/portal-ui";
-import { PortalStepper } from "@/components/dashboard/portal/portal-navigation-ui";
+import { portalInputClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { cn } from "@/lib/utils";
 import { OptionalDateField } from "@/components/dashboard/portal/optional-datetime-fields";
 
@@ -57,6 +35,8 @@ interface CampaignBuilderProps {
   assessments: HiringManagerAssessment[];
   allowRemoteDelivery?: boolean;
   allowHybridDelivery?: boolean;
+  /** Why the assessments couldn't be loaded. */
+  notice?: string | null;
   /** The campaign being changed. Without it, the form creates a new one. */
   editing?: {
     campaignId: string;
@@ -131,9 +111,17 @@ const DELIVERY_MODES: readonly {
   },
 ];
 
-const saveButtonClass = "h-11 w-full disabled:cursor-not-allowed disabled:opacity-50";
+const CREATE_STEPS = [
+  { id: "job", label: "What's the job?" },
+  { id: "where", label: "Where will candidates take it?" },
+  { id: "weights", label: "How much does each assessment count?" },
+  { id: "check", label: "Check and go live" },
+] as const;
+type CreateStep = (typeof CREATE_STEPS)[number]["id"];
 
-const CANDIDATE_VOLUME_PRESETS = [25, 50, 100, 250];
+const fieldClass = cn(portalInputClass, "h-12 text-[1.0625rem]");
+const labelClass = "text-[1rem] font-semibold text-foreground";
+const hintClass = "text-[0.9375rem] text-muted-foreground";
 
 /**
  * On-site candidates are identity-checked in the room and start from a session
@@ -177,30 +165,15 @@ function removeRecordKey<T>(record: Record<string, T>, key: string) {
 }
 
 function formatTotalDuration(seconds: number): string {
-  if (!seconds) {
-    return "Depends on the assessments";
-  }
-
   const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) {
-    return `${minutes} min`;
-  }
-
+  if (minutes < 60) return `${minutes} minutes`;
   const hours = Math.floor(minutes / 60);
   const remaining = minutes % 60;
-  return remaining ? `${hours} hr ${remaining} min` : `${hours} hr`;
+  return `${hours} ${hours === 1 ? "hour" : "hours"}${remaining ? ` ${remaining} minutes` : ""}`;
 }
 
-function ReviewRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-1.5">
-      <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words text-right text-sm font-medium text-foreground">
-        {value}
-      </dd>
-    </div>
-  );
-}
+const shortDate = (value: string) =>
+  new Date(`${value}T09:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 function toDetails(draft: CampaignDraft): CampaignDetailsInput {
   return {
@@ -250,12 +223,13 @@ export function HiringManagerCampaignBuilder({
   assessments,
   allowRemoteDelivery = false,
   allowHybridDelivery = false,
+  notice,
   editing,
 }: CampaignBuilderProps) {
   const router = useRouter();
   const [draft, setDraft] = useState<CampaignDraft>(editing?.draft ?? emptyDraft);
   const [lockedSlugs, setLockedSlugs] = useState<string[]>([]);
-  const [step, setStep] = useState<"details" | "stack">("details");
+  const [step, setStep] = useState<CreateStep>("job");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState<"draft" | "live" | "changes" | null>(null);
 
@@ -311,7 +285,7 @@ export function HiringManagerCampaignBuilder({
           ]
         : []),
       ...(draft.endDate && draft.startDate && draft.endDate < draft.startDate
-        ? [{ id: "end", label: "Choose an end date on or after the start date", met: false }]
+        ? [{ id: "end", label: "Choose an end date that isn't before the start date", met: false }]
         : []),
     ],
     [
@@ -577,761 +551,535 @@ export function HiringManagerCampaignBuilder({
     }
   };
 
-  const selectedDeliveryMode =
-    DELIVERY_MODES.find((option) => option.id === draft.deliveryMode) ?? DELIVERY_MODES[0];
+  const delivery = DELIVERY_MODES.find((option) => option.id === draft.deliveryMode) ?? DELIVERY_MODES[0];
+  const onSite = includesOnSiteDelivery(draft.deliveryMode);
+  const outstanding = requirements.filter(({ met }) => !met);
+  const weightsAddUp = selectedAssessments.length > 0 && assessmentWeightTotal === 100;
+  const place = onSite && draft.location.trim() ? `${delivery.label}, ${draft.location.trim()}` : delivery.label;
 
-  const detailsPanel = (
-    <div className="space-y-5">
-      <Card className={portalHeroPanelClass}>
-        <CardHeader className="border-b border-border p-5">
-          <CardTitle className="text-base font-bold text-foreground">Campaign details</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Candidates see some of this in their invites.
-          </p>
-        </CardHeader>
-        <CardContent className="grid gap-4 p-5 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="campaignName" className={portalLabelClass}>
-              Campaign name
-            </Label>
-            <Input
-              id="campaignName"
-              name="campaignName"
-              autoComplete="off"
-              value={draft.campaignName}
-              onChange={(event) => updateDraft("campaignName", event.target.value)}
-              placeholder="e.g. Spring assessment intake"
-              className={cn(portalInputClass, "h-10")}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="roleTitle" className={portalLabelClass}>
-              Role title
-            </Label>
-            <Input
-              id="roleTitle"
-              name="roleTitle"
-              autoComplete="off"
-              value={draft.roleTitle}
-              onChange={(event) => updateDraft("roleTitle", event.target.value)}
-              placeholder="e.g. Call handler"
-              className={cn(portalInputClass, "h-10")}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="candidateVolume" className={portalLabelClass}>
-              Expected candidates
-            </Label>
-            <Input
-              id="candidateVolume"
-              name="candidateVolume"
-              autoComplete="off"
-              inputMode="numeric"
-              value={draft.candidateVolume}
-              onChange={(event) =>
-                updateDraft("candidateVolume", event.target.value.replace(/\D/g, "").slice(0, 4))
-              }
-              className={cn(portalInputClass, "h-10")}
-            />
-            <div className="flex flex-wrap gap-2" aria-label="Expected candidate presets">
-              {CANDIDATE_VOLUME_PRESETS.map((preset) => (
-                <Button
-                  key={preset}
-                  type="button"
-                  variant="outline"
-                  onClick={() => updateDraft("candidateVolume", String(preset))}
-                  className="h-8 px-3 text-xs"
-                >
-                  {preset}
-                </Button>
-              ))}
-            </div>
-            <p className="text-xs leading-5 text-muted-foreground">
-              New sessions will start with this many places.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <OptionalDateField
-              id="startDate"
-              label="Planned start date"
-              value={draft.startDate}
-              onChange={(value) => updateDraft("startDate", value)}
-              min={editing ? undefined : today}
-            />
-            <p className="text-xs leading-5 text-muted-foreground">
-              Sessions can be on this day or later, once the campaign is live.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <OptionalDateField
-              id="endDate"
-              label="End date (optional)"
-              value={draft.endDate}
-              onChange={(value) => updateDraft("endDate", value)}
-              min={draft.startDate || undefined}
-            />
-            {draft.endDate ? (
-              <Button
-                type="button"
-                variant="link"
-                onClick={() => updateDraft("endDate", "")}
-                className="h-auto p-0 text-xs"
-              >
-                Remove end date
-              </Button>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className={portalHeroPanelClass}>
-        <CardHeader className="border-b border-border p-5">
-          <CardTitle className="text-base font-bold text-foreground">Delivery</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            How candidates reach the assessment. This decides how they are verified.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-4 p-5">
-          <div className="grid gap-2 sm:grid-cols-3">
-            {DELIVERY_MODES.map((option) => {
-              const selected = draft.deliveryMode === option.id;
-              const locked =
-                (editing?.deliveryLocked && !selected) ||
-                (option.id === "remote" && !allowRemoteDelivery) ||
-                (option.id === "hybrid" && !allowHybridDelivery);
-
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  disabled={locked}
-                  aria-pressed={selected}
-                  onClick={() => updateDraft("deliveryMode", option.id)}
-                  className={cn(
-                    selected ? portalSelectableCardSelectedClass : portalSelectableCardClass,
-                    "flex min-h-24 flex-col gap-1.5 p-3.5 text-left",
-                    locked && "cursor-not-allowed opacity-50"
-                  )}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-foreground">{option.label}</span>
-                    {locked ? (
-                      <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                    ) : selected ? (
-                      <Check className="h-4 w-4 text-primary" aria-hidden="true" />
-                    ) : null}
-                  </span>
-                  <span className="text-xs leading-5 text-muted-foreground">
-                    {option.description}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {editing?.deliveryLocked ? (
-            <p className={cn(portalAlertInfoClass, "text-xs leading-5")}>
-              Delivery can&apos;t change once a campaign is live.
-            </p>
-          ) : !allowRemoteDelivery || !allowHybridDelivery ? (
-            <p className={cn(portalAlertInfoClass, "text-xs leading-5")}>
-              Ask CTRL to switch on remote and hybrid delivery for your organisation.
-            </p>
-          ) : null}
-
-          <div className={cn(portalPanelNestedClass, "p-4")}>
-            <p className={portalLabelClass}>Candidate verification</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-foreground">
-              {bypassesEmailConfirmation(draft.deliveryMode)
-                ? "Not needed. We check who on-site candidates are in the room, and they start with the access code."
-                : "Required. Candidates confirm their email address before they can start an assessment."}
-            </p>
-          </div>
-
-          {includesOnSiteDelivery(draft.deliveryMode) ? (
-            <div className="space-y-2">
-              <Label htmlFor="location" className={portalLabelClass}>
-                Site or location
-              </Label>
-              <Input
-                id="location"
-                name="location"
-                autoComplete="off"
-                value={draft.location}
-                onChange={(event) => updateDraft("location", event.target.value)}
-                placeholder="e.g. London assessment centre"
-                className={cn(portalInputClass, "h-10")}
-              />
-              <p className="text-xs leading-5 text-muted-foreground">
-                On-site campaigns need this. We&apos;ll fill it in for you when you add in-person
-                sessions.
-              </p>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          onClick={() => setStep("stack")}
-          className={cn(portalPrimaryButtonClass, "h-10 px-5")}
-        >
-          Continue to assessments
-          <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-        </Button>
+  const jobFields = (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <div className="space-y-2 sm:col-span-2">
+        <Label htmlFor="campaignName" className={labelClass}>Campaign name</Label>
+        <Input
+          id="campaignName"
+          name="campaignName"
+          autoComplete="off"
+          value={draft.campaignName}
+          onChange={(event) => updateDraft("campaignName", event.target.value)}
+          className={fieldClass}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="roleTitle" className={labelClass}>Role title</Label>
+        <Input
+          id="roleTitle"
+          name="roleTitle"
+          autoComplete="off"
+          value={draft.roleTitle}
+          onChange={(event) => updateDraft("roleTitle", event.target.value)}
+          className={fieldClass}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="candidateVolume" className={labelClass}>Expected candidates</Label>
+        <Input
+          id="candidateVolume"
+          name="candidateVolume"
+          autoComplete="off"
+          inputMode="numeric"
+          value={draft.candidateVolume}
+          onChange={(event) =>
+            updateDraft("candidateVolume", event.target.value.replace(/\D/g, "").slice(0, 4))
+          }
+          className={fieldClass}
+        />
+      </div>
+      <div className="space-y-2">
+        <OptionalDateField
+          id="startDate"
+          label="Planned start date"
+          value={draft.startDate}
+          onChange={(value) => updateDraft("startDate", value)}
+          min={editing ? undefined : today}
+        />
+        <p className={hintClass}>Sessions can be on this day or later.</p>
+      </div>
+      <div className="space-y-2">
+        <OptionalDateField
+          id="endDate"
+          label="End date (optional)"
+          value={draft.endDate}
+          onChange={(value) => updateDraft("endDate", value)}
+          min={draft.startDate || undefined}
+        />
+        {draft.endDate ? (
+          <Button type="button" variant="link" onClick={() => updateDraft("endDate", "")} className="h-auto min-h-0 p-0">
+            Remove end date
+          </Button>
+        ) : null}
       </div>
     </div>
   );
 
-  const backToDetails = (
-    <div className="flex justify-start">
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => setStep("details")}
-        className="h-10 px-4"
-      >
-        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-        Back to campaign details
-      </Button>
+  const whereFields = (
+    <div className="space-y-6">
+      <div role="group" aria-label="How candidates take it" className="grid gap-3 lg:grid-cols-3">
+        {DELIVERY_MODES.map((option) => {
+          const selected = draft.deliveryMode === option.id;
+          const locked =
+            (editing?.deliveryLocked && !selected) ||
+            (option.id === "remote" && !allowRemoteDelivery) ||
+            (option.id === "hybrid" && !allowHybridDelivery);
+          return (
+            <button
+              key={option.id}
+              type="button"
+              disabled={locked}
+              aria-pressed={selected}
+              onClick={() => updateDraft("deliveryMode", option.id)}
+              className={cn(
+                "flex flex-col gap-1 rounded-[0.625rem] border p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
+                selected ? "border-primary bg-primary/[0.06] ring-1 ring-primary" : "border-input hover:bg-muted",
+              )}
+            >
+              <span className="font-semibold">{option.label}</span>
+              <span className={hintClass}>{option.description}</span>
+            </button>
+          );
+        })}
+      </div>
+      {editing?.deliveryLocked ? (
+        <p className="text-muted-foreground">This can&apos;t change once a campaign is live.</p>
+      ) : !allowRemoteDelivery || !allowHybridDelivery ? (
+        <p className="text-muted-foreground">Ask CTRL to switch on remote and hybrid delivery for your organisation.</p>
+      ) : null}
+      {onSite ? (
+        <div className="space-y-2">
+          <Label htmlFor="location" className={labelClass}>Site or location</Label>
+          <Input
+            id="location"
+            name="location"
+            autoComplete="off"
+            value={draft.location}
+            onChange={(event) => updateDraft("location", event.target.value)}
+            className={fieldClass}
+          />
+          <p className={hintClass}>We&apos;ll fill this in when you add in-person sessions.</p>
+        </div>
+      ) : null}
+      <p>
+        {bypassesEmailConfirmation(draft.deliveryMode)
+          ? "You check who people are in the room, so candidates don't need to confirm their email address."
+          : "Candidates confirm their email address before they can start."}
+      </p>
     </div>
   );
 
-  const lockedStackPanel = (
-    <div className="space-y-5">
-      <Card className={portalHeroPanelClass}>
-        <CardHeader className="border-b border-border p-5">
-          <CardTitle className="text-base font-bold text-foreground">Assessments</CardTitle>
-        </CardHeader>
-        <CardContent className="p-5">
-          <p className={cn(portalAlertInfoClass, "flex items-start gap-2 text-sm leading-6")}>
-            <Lock className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
-            A candidate has started, so the assessments and weights can&apos;t change. This keeps
-            everyone scored in the same way.
-          </p>
-        </CardContent>
-      </Card>
-      {backToDetails}
-    </div>
-  );
-
-  const stackPanel = (
-    <div className="space-y-5">
-      <Card className={portalHeroPanelClass}>
-        <CardHeader className="border-b border-border p-5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <CardTitle className="text-base font-bold text-foreground">
-                Assessments
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Choose the assessments candidates will take, then set up each one.
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <span className={cn(portalBadgeClass, "px-2.5 py-1")}>
-                {selectedAssessments.length} of {assessments.length} selected
-              </span>
-              {selectedAssessments.length > 1 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setLockedSlugs([]);
-                    updateDraft("assessmentWeights", buildEqualWeights(draft.assessmentSlugs));
-                  }}
-                  className="h-8 px-3 text-xs"
-                >
-                  Share equally
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3 p-5">
-          {assessments.length === 0 ? (
-            <div className={portalEmptyPanelClass}>
-              Your plan doesn&apos;t have any assessments yet. Refresh the page, and contact CTRL if
-              this keeps happening.
-            </div>
+  const weightFields = editing?.assessmentsLocked ? (
+    <p>
+      A candidate has started, so the assessments and weights can&apos;t change. This keeps everyone
+      scored in the same way.
+    </p>
+  ) : assessments.length === 0 ? (
+    <p>Your organisation doesn&apos;t have any assessments yet. Refresh the page, and contact CTRL if this keeps happening.</p>
+  ) : (
+    <div>
+      {selectedAssessments.length > 0 ? (
+        <div className="mb-2">
+          <BriefParts
+            label="How much each assessment counts"
+            parts={selectedAssessments.map(({ slug, title }) => ({
+              id: slug,
+              name: title,
+              size: Math.max(draft.assessmentWeights[slug] ?? 0, 0.1),
+              value: `${draft.assessmentWeights[slug] ?? 0}%`,
+            }))}
+          />
+        </div>
+      ) : null}
+      <ul className="divide-y divide-border">
+        {assessments.map((assessment) => (
+          <AssessmentChoice
+            key={assessment.id}
+            assessment={assessment}
+            draft={draft}
+            chosen={draft.assessmentSlugs.includes(assessment.slug)}
+            fixed={lockedSlugs.includes(assessment.slug)}
+            canFix={
+              draft.assessmentSlugs.length > 1 &&
+              (lockedSlugs.includes(assessment.slug) || draft.assessmentSlugs.length - lockedSlugs.length > 1)
+            }
+            onToggle={() => toggleAssessment(assessment.slug)}
+            onToggleFixed={() => toggleLockSlug(assessment.slug)}
+            onWeight={(value) => updateAssessmentWeight(assessment.slug, value)}
+            onChange={updateDraft}
+          />
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+        <div>
+          {weightsAddUp ? (
+            <BriefFlag tone="ok">Weights add up to 100%.</BriefFlag>
+          ) : selectedAssessments.length ? (
+            <BriefFlag tone="bad">Weights add up to {assessmentWeightTotal}%. They need to be 100%.</BriefFlag>
           ) : (
-            assessments.map((assessment) => {
-              const checked = draft.assessmentSlugs.includes(assessment.slug);
-              const Icon = getAssessmentCatalogueIcon(assessment.slug);
-              const selectedVersion =
-                draft.assessmentVersions[assessment.slug] ??
-                defaultVersionFor(assessment);
-              const isLocked = lockedSlugs.includes(assessment.slug);
-
-              return (
-                <div
-                  key={assessment.id}
-                  className={cn(
-                    checked ? portalSelectableCardSelectedClass : portalSelectableCardClass,
-                    "overflow-hidden"
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={checked}
-                    onClick={() => toggleAssessment(assessment.slug)}
-                    className="grid w-full gap-3 p-4 text-left sm:grid-cols-[auto_1fr_auto] sm:items-start"
-                  >
-                    <span
-                      className={cn(
-                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
-                        checked
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background"
-                      )}
-                      aria-hidden="true"
-                    >
-                      {checked ? <Check className="h-3.5 w-3.5" /> : null}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={cn(
-                            portalIconWrapClass,
-                            "h-10 w-10",
-                            checked && "border-primary/30 bg-primary/15 text-primary"
-                          )}
-                        >
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="flex min-w-0 flex-wrap items-center gap-2">
-                            <span className="break-words text-sm font-bold leading-5 text-foreground">
-                              {assessment.title}
-                            </span>
-                            {isPremiumCatalogueTier(assessment.entitlementTier) ? (
-                              <span
-                                className={cn(
-                                  portalBadgeClass,
-                                  "shrink-0 px-2 py-0.5 text-[10px] font-semibold"
-                                )}
-                              >
-                                Premium
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className={cn(portalLabelClass, "mt-0.5 block normal-case")}>
-                            {assessment.skills.slice(0, 3).join(" · ")}
-                          </span>
-                        </span>
-                      </span>
-                      <span className="mt-3 block text-xs leading-5 text-muted-foreground">
-                        {assessment.summary}
-                      </span>
-                    </span>
-                    <span className="flex flex-wrap gap-1.5 sm:justify-end">
-                      {(() => {
-                        const mode = getAssessmentPlatformEntry(assessment.slug)?.timerMode ?? "enforced";
-                        return (
-                          <>
-                            <span className={cn(portalBadgeClass, "px-2 py-0.5")}>
-                              {mode === "display_only"
-                                ? `About ${assessment.duration}`
-                                : assessment.duration}
-                            </span>
-                            {/* Stage-timed assessments show the estimate alone —
-                                the internal timer mode is not useful to a hiring manager. */}
-                            {mode === "stage_owned" ? null : (
-                              <span className={cn(portalBadgeClass, "px-2 py-0.5 border-primary/30 text-primary font-medium")}>
-                                {mode === "display_only" ? "Shown only" : "Time limit"}
-                              </span>
-                            )}
-                          </>
-                        );
-                      })()}
-                      {assessment.passingScore !== null ? (
-                        <span className={cn(portalBadgeClass, "px-2 py-0.5")}>
-                          Pass {assessment.passingScore}%
-                        </span>
-                      ) : null}
-                    </span>
-                  </button>
-
-                  {checked ? (
-                    <div className="space-y-4 border-t border-border bg-background/40 p-4">
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-2">
-                          <Label
-                            htmlFor={`weight-${assessment.slug}`}
-                            className={portalLabelClass}
-                          >
-                            Weighting
-                          </Label>
-                          <div className="flex items-center gap-2">
-                            <Input
-                              id={`weight-${assessment.slug}`}
-                              name={`weight-${assessment.slug}`}
-                              autoComplete="off"
-                              type="number"
-                              min="0"
-                              max="100"
-                              value={draft.assessmentWeights[assessment.slug] ?? 0}
-                              disabled={isLocked}
-                              onChange={(event) => {
-                                // Typing into a field showing "0" leaves "010".
-                                // The parse gives the same number the field is
-                                // already bound to, so React sees no state change
-                                // and the stray zero stays in the DOM — strip it
-                                // from the element itself as it is typed.
-                                const raw = event.target.value;
-                                const trimmed = raw.replace(/^0+(?=\d)/, "");
-                                if (trimmed !== raw) event.target.value = trimmed;
-                                updateAssessmentWeight(assessment.slug, trimmed);
-                              }}
-                              className={cn(portalInputClass, "h-10")}
-                            />
-                            <span className="text-xs font-bold text-muted-foreground">%</span>
-                            {draft.assessmentSlugs.length > 1 ? (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                onClick={() => toggleLockSlug(assessment.slug)}
-                                className="h-10 w-10 shrink-0"
-                                aria-pressed={isLocked}
-                                title={
-                                  isLocked
-                                    ? "Locked. Changes go to the other assessments"
-                                    : "Lock this weight"
-                                }
-                              >
-                                {isLocked ? (
-                                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                                ) : (
-                                  <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
-                                )}
-                                <span className="sr-only">
-                                  {isLocked ? "Unlock weight" : "Lock weight"}
-                                </span>
-                              </Button>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label
-                            htmlFor={`threshold-${assessment.slug}`}
-                            className={portalLabelClass}
-                          >
-                            Pass mark
-                          </Label>
-                          <div className="flex items-center gap-2">
-                            <Input
-                              id={`threshold-${assessment.slug}`}
-                              name={`threshold-${assessment.slug}`}
-                              autoComplete="off"
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="1"
-                              value={draft.assessmentThresholds[assessment.slug] ?? 70}
-                              onChange={(event) => {
-                                const next = Math.max(
-                                  0,
-                                  Math.min(100, Number.parseInt(event.target.value || "0", 10))
-                                );
-                                setDraft((current) => ({
-                                  ...current,
-                                  assessmentThresholds: {
-                                    ...current.assessmentThresholds,
-                                    [assessment.slug]: next,
-                                  },
-                                }));
-                              }}
-                              className={cn(portalInputClass, "h-10")}
-                            />
-                            <span className="text-xs font-bold text-muted-foreground">%</span>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label className={portalLabelClass}>Choose assessment</Label>
-                          <Select
-                            value={selectedVersion}
-                            onValueChange={(value) =>
-                              setDraft((current) => ({
-                                ...current,
-                                assessmentVersions: {
-                                  ...current.assessmentVersions,
-                                  [assessment.slug]: value,
-                                },
-                              }))
-                            }
-                          >
-                            <SelectTrigger className={cn(portalInputClass, "h-10 text-sm")}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {getVersionOptions(assessment).map((version) => (
-                                <SelectItem key={version.version} value={version.version}>
-                                  {version.title || `v${version.version}`}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {assessment.slug === "typing" ? (
-                          <div className="space-y-2">
-                            <Label className={portalLabelClass}>Typing difficulty</Label>
-                            <Select
-                              value={draft.typingDifficulty}
-                              onValueChange={(value) =>
-                                updateDraft(
-                                  "typingDifficulty",
-                                  value as CampaignDraft["typingDifficulty"]
-                                )
-                              }
-                            >
-                              <SelectTrigger className={cn(portalInputClass, "h-10 text-sm")}>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Base">Base</SelectItem>
-                                <SelectItem value="Intermediate">Intermediate</SelectItem>
-                                <SelectItem value="Extreme">Extreme</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        ) : null}
-
-                        {assessment.slug === "prioritisation" ? (
-                          <div className="space-y-2">
-                            <Label className={portalLabelClass}>Scoring mode</Label>
-                            <Select
-                              value={draft.prioritisationScoringMode}
-                              onValueChange={(value) =>
-                                updateDraft(
-                                  "prioritisationScoringMode",
-                                  value as CampaignDraft["prioritisationScoringMode"]
-                                )
-                              }
-                            >
-                              <SelectTrigger className={cn(portalInputClass, "h-10 text-sm")}>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Basic">Basic</SelectItem>
-                                <SelectItem value="Advanced">Advanced</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })
+            <p className="font-medium">Choose at least one assessment.</p>
           )}
-        </CardContent>
-      </Card>
-
-      {backToDetails}
+          {totalDurationSeconds > 0 ? (
+            <p className="mt-1 text-muted-foreground">Each candidate will need about {formatTotalDuration(totalDurationSeconds)}.</p>
+          ) : null}
+        </div>
+        {selectedAssessments.length > 1 ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-12 px-6"
+            onClick={() => {
+              setLockedSlugs([]);
+              updateDraft("assessmentWeights", buildEqualWeights(draft.assessmentSlugs));
+            }}
+          >
+            Share evenly
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
+
+  const problem = errorMessage ? <PortalAlert tone="error"><p>{errorMessage}</p></PortalAlert> : null;
+
+  if (editing) {
+    const back = `/hiring-manager-dashboard/campaigns/${editing.campaignId}`;
+    return (
+      <>
+        <BriefPanel
+          title={`Edit ${editing.draft.campaignName}`}
+          back={{ href: back, label: "Campaign" }}
+          lead={
+            editing.assessmentsLocked
+              ? "You can change the details. The assessments and weights are locked because a candidate has started."
+              : "You can change the details at any time. Assessments and weights lock when the first candidate starts."
+          }
+        >
+          <BriefPanelActions>
+            <button type="button" className={briefPanelMainClass} disabled={!isReady || saving !== null} onClick={() => void save("changes")}>
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+            <Link className={briefPanelQuietClass} href={back}>Cancel</Link>
+          </BriefPanelActions>
+        </BriefPanel>
+        <div className="space-y-5">
+          {problem}
+          {outstanding.length ? <Outstanding title="Before you save" items={outstanding} /> : null}
+          <FormCard title="Details">{jobFields}</FormCard>
+          <FormCard title="Where candidates take it">{whereFields}</FormCard>
+          <FormCard title="Assessments and weights">{weightFields}</FormCard>
+        </div>
+      </>
+    );
+  }
+
+  const at = CREATE_STEPS.findIndex(({ id }) => id === step);
+  const answers: Record<CreateStep, string | null> = {
+    job: draft.campaignName.trim()
+      ? `${draft.campaignName.trim()}${hasValidCandidateVolume ? `, ${candidateVolume} candidates` : ""}`
+      : null,
+    where: at > 0 || draft.location.trim() ? place : null,
+    weights: selectedAssessments.length
+      ? `${selectedAssessments.length} ${selectedAssessments.length === 1 ? "assessment" : "assessments"}, ${assessmentWeightTotal}% in total`
+      : null,
+    check: null,
+  };
+  const go = (to: number) => {
+    setStep(CREATE_STEPS[to]!.id);
+    window.scrollTo({ top: 0 });
+  };
+  const missingForDraft = detailRequirements.filter(({ met }) => !met);
 
   return (
-    <div className="space-y-5">
-      <PortalStepper
-        label={editing ? "Campaign sections" : "Campaign setup steps"}
-        activeId={step}
-        onSelect={(id) => setStep(id as "details" | "stack")}
-        steps={[
-          {
-            id: "details",
-            label: "Campaign details",
-            description: "Role, dates and delivery",
-            complete: detailsComplete,
-          },
-          {
-            id: "stack",
-            label: "Assessments",
-            description: "Assessments and weights",
-            complete: stackComplete,
-          },
-        ]}
-      />
-
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:items-start">
-        {step === "details"
-          ? detailsPanel
-          : editing?.assessmentsLocked
-            ? lockedStackPanel
-            : stackPanel}
-
-        <section className="space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:overscroll-contain">
-          <Card className={portalHeroPanelClass}>
-            <CardHeader className="border-b border-border p-5">
-              <CardTitle className="text-base font-bold text-foreground">
-                Your campaign
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 p-5">
-              <dl className="divide-y divide-border">
-                <ReviewRow
-                  label="Campaign"
-                  value={draft.campaignName.trim() || "Not set"}
-                />
-                <ReviewRow label="Role" value={draft.roleTitle.trim() || "Not set"} />
-                <ReviewRow
-                  label="Candidates"
-                  value={hasValidCandidateVolume ? candidateVolume : "Not set"}
-                />
-                <ReviewRow
-                  label="Planned start"
-                  value={
-                    draft.startDate
-                      ? new Date(`${draft.startDate}T09:00:00`).toLocaleDateString("en-GB", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      : "Not set"
-                  }
-                />
-                {draft.endDate ? (
-                  <ReviewRow
-                    label="Ends"
-                    value={new Date(`${draft.endDate}T09:00:00`).toLocaleDateString("en-GB", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  />
-                ) : null}
-                <ReviewRow label="Delivery" value={selectedDeliveryMode.label} />
-                <ReviewRow
-                  label="Email verification"
-                  value={
-                    bypassesEmailConfirmation(draft.deliveryMode) ? "Skipped" : "Required"
-                  }
-                />
-                {includesOnSiteDelivery(draft.deliveryMode) && draft.location.trim() ? (
-                  <ReviewRow label="Location" value={draft.location.trim()} />
-                ) : null}
-              </dl>
-
-              <div className={cn(portalSelectableCardGroupClass, "space-y-3")}>
-                <div className="flex items-center justify-between gap-3">
-                  <p className={portalLabelClass}>Selected assessments</p>
-                  <span
-                    className={cn(
-                      "text-sm font-semibold tabular-nums",
-                      selectedAssessments.length === 0 || assessmentWeightTotal === 100
-                        ? "text-foreground"
-                        : "text-destructive"
-                    )}
-                  >
-                    {assessmentWeightTotal}%
-                  </span>
-                </div>
-                {selectedAssessments.length === 0 ? (
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    You haven&apos;t chosen any assessments yet.
-                  </p>
-                ) : (
-                  <ol className="space-y-1.5">
-                    {selectedAssessments.map((assessment, index) => (
-                      <li
-                        key={assessment.slug}
-                        className="flex items-center justify-between gap-3 text-sm"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="tabular-nums text-muted-foreground">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-                          <span className="truncate font-medium text-foreground">
-                            {assessment.title}
-                          </span>
-                        </span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {draft.assessmentWeights[assessment.slug] ?? 0}%
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                {selectedAssessments.length > 0 && assessmentWeightTotal !== 100 ? (
-                  <p className="text-xs leading-5 text-destructive">
-                    The weights must add up to 100%.
-                  </p>
-                ) : null}
-              </div>
-
-              <div className={cn(portalPanelNestedClass, "flex items-center gap-3 p-4")}>
-                <span className={portalIconWrapClass}>
-                  <Timer className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>
-                  <span className={cn(portalLabelClass, "block")}>Candidate time</span>
-                  <span className="text-lg font-bold text-foreground">
-                    {formatTotalDuration(totalDurationSeconds)}
-                  </span>
-                </span>
-              </div>
-
-              <PortalRequirementList
-                title={editing ? "Before you save" : "Before you go live"}
-                requirements={requirements}
-                completeLabel={
-                  editing ? "Ready to save." : "The campaign is ready to go live."
-                }
-              />
-
-              {editing ? (
-                <Button
+    <>
+      <BriefPanel
+        title="Create campaign"
+        back={{ href: "/hiring-manager-dashboard/campaigns", label: "Campaigns" }}
+        lead="You can change any answer until you go live."
+      >
+        <nav aria-label="Campaign setup steps" className="-mx-3">
+          <ol className="grid gap-1">
+            {CREATE_STEPS.map(({ id, label }, index) => (
+              <li key={id}>
+                <button
                   type="button"
-                  disabled={!isReady || saving !== null}
-                  onClick={() => void save("changes")}
-                  className={cn(portalPrimaryButtonClass, saveButtonClass)}
+                  aria-current={id === step ? "step" : undefined}
+                  onClick={() => go(index)}
+                  className={cn(
+                    "flex min-h-12 w-full flex-col justify-center rounded-[0.625rem] px-3 py-2.5 text-left transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    id === step ? "bg-card font-semibold text-foreground" : "font-medium text-muted-foreground",
+                  )}
                 >
-                  <Save className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {saving ? "Saving…" : "Save changes"}
-                </Button>
-              ) : (
-                <div className="space-y-2">
-                  <Button
-                    type="button"
-                    disabled={!isReady || saving !== null}
-                    onClick={() => void save("live")}
-                    className={cn(portalPrimaryButtonClass, saveButtonClass)}
-                  >
-                    <Radio className="mr-2 h-4 w-4" aria-hidden="true" />
-                    {saving === "live" ? "Going live…" : "Go live"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!canSaveDraft || saving !== null}
-                    onClick={() => void save("draft")}
-                    className={saveButtonClass}
-                  >
-                    <Save className="mr-2 h-4 w-4" aria-hidden="true" />
-                    {saving === "draft" ? "Saving…" : "Save as draft"}
-                  </Button>
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    Once it&apos;s live you can add sessions and invite candidates. A draft can
-                    be finished later.
-                  </p>
-                </div>
-              )}
+                  {label}
+                  {answers[id] ? <span className="block break-words text-[0.9375rem] font-normal">{answers[id]}</span> : null}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div>
+          <button type="button" className={briefPanelQuietClass} disabled={!canSaveDraft || saving !== null} onClick={() => void save("draft")}>
+            {saving === "draft" ? "Saving…" : "Save as draft"}
+          </button>
+          {missingForDraft.length ? (
+            <p className="mt-3 text-[0.9375rem] text-muted-foreground">
+              {draft.campaignName.trim() ? `To save it: ${missingForDraft.map(({ label }) => label.charAt(0).toLowerCase() + label.slice(1)).join(", ")}.` : "You can save it once you've answered the first two questions."}
+            </p>
+          ) : null}
+        </div>
+      </BriefPanel>
 
-              {errorMessage ? (
-                <p className={cn(portalAlertErrorClass, "text-sm leading-5")} aria-live="polite">
-                  {errorMessage}
-                </p>
-              ) : null}
-            </CardContent>
-          </Card>
-        </section>
+      <div className="space-y-5">
+        {notice ? <PortalAlert tone="error"><p>{notice}</p></PortalAlert> : null}
+        {problem}
+        <BriefCard aria-labelledby="campaign-question">
+          <p className={hintClass}>Question {at + 1} of {CREATE_STEPS.length}</p>
+          <h2 id="campaign-question" className="mt-1 text-[1.625rem] font-semibold leading-tight tracking-[-0.015em]">{CREATE_STEPS[at]!.label}</h2>
+          {step === "weights" ? (
+            <p className="mt-2 max-w-[52rem] text-muted-foreground">
+              Choose the assessments and how much each one counts. The weights need to add up to 100%. They lock when the first candidate starts, so everyone is scored the same way.
+            </p>
+          ) : null}
+          <div className="mt-6">
+            {step === "job" ? jobFields : step === "where" ? whereFields : step === "weights" ? weightFields : (
+              <div className="space-y-6">
+                <dl className="divide-y divide-border border-y border-border">
+                  <Answer label="Campaign" onChange={() => go(0)}>{draft.campaignName.trim() || "Not set"}</Answer>
+                  <Answer label="Role" onChange={() => go(0)}>{draft.roleTitle.trim() || "Not set"}</Answer>
+                  <Answer label="Expected candidates" onChange={() => go(0)}>{hasValidCandidateVolume ? candidateVolume : "Not set"}</Answer>
+                  <Answer label="Dates" onChange={() => go(0)}>
+                    {draft.startDate ? `Starts on ${shortDate(draft.startDate)}${draft.endDate ? `, ends on ${shortDate(draft.endDate)}` : ""}` : "Not set"}
+                  </Answer>
+                  <Answer label="Where" onChange={() => go(1)}>{place}</Answer>
+                  <Answer label="Assessments" onChange={() => go(2)}>
+                    {selectedAssessments.length
+                      ? selectedAssessments.map(({ slug, title }) => <span key={slug} className="block">{title}, {draft.assessmentWeights[slug] ?? 0}%</span>)
+                      : "None chosen"}
+                  </Answer>
+                </dl>
+                {outstanding.length ? <Outstanding title="Before you go live" items={outstanding} /> : null}
+                <p className="text-muted-foreground">Once it&apos;s live you can add sessions and invite candidates.</p>
+              </div>
+            )}
+          </div>
+          <div className="mt-7 flex flex-wrap gap-3">
+            {step === "check" ? (
+              <Button type="button" className="min-h-12 px-6 text-[1.0625rem]" disabled={!isReady || saving !== null} onClick={() => void save("live")}>
+                {saving === "live" ? "Going live…" : "Go live"}
+              </Button>
+            ) : (
+              <Button type="button" className="min-h-12 px-6 text-[1.0625rem]" onClick={() => go(at + 1)}>Next</Button>
+            )}
+            {at > 0 ? (
+              <Button type="button" variant="outline" className="min-h-12 px-6 text-[1.0625rem]" onClick={() => go(at - 1)}>Back</Button>
+            ) : null}
+          </div>
+        </BriefCard>
       </div>
+    </>
+  );
+}
+
+function FormCard({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <BriefCard aria-labelledby={id}>
+      <BriefCardTitle id={id} className="mb-5">{title}</BriefCardTitle>
+      {children}
+    </BriefCard>
+  );
+}
+
+function Outstanding({ title, items }: { title: string; items: readonly { id: string; label: string }[] }) {
+  return (
+    <BriefCallout title={title}>
+      <ul className="list-disc space-y-1 pl-5">
+        {items.map(({ id, label }) => <li key={id}>{label}</li>)}
+      </ul>
+    </BriefCallout>
+  );
+}
+
+function Answer({ label, onChange, children }: { label: string; onChange: () => void; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="col-start-1 break-words font-medium sm:col-start-2">{children}</dd>
+      <dd className="col-start-2 row-start-1 sm:col-start-3">
+        <button type="button" onClick={onChange} className="-my-2 min-h-11 rounded-md px-1 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Change<span className="sr-only"> {label.toLowerCase()}</span>
+        </button>
+      </dd>
+    </div>
+  );
+}
+
+/** One assessment: whether it's used, how much it counts, and its settings. */
+function AssessmentChoice({
+  assessment,
+  draft,
+  chosen,
+  fixed,
+  canFix,
+  onToggle,
+  onToggleFixed,
+  onWeight,
+  onChange,
+}: {
+  assessment: HiringManagerAssessment;
+  draft: CampaignDraft;
+  chosen: boolean;
+  /** Its weight stays put when the others change. */
+  fixed: boolean;
+  canFix: boolean;
+  onToggle: () => void;
+  onToggleFixed: () => void;
+  onWeight: (value: string) => void;
+  onChange: <Key extends keyof CampaignDraft>(key: Key, value: CampaignDraft[Key]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const { slug, title } = assessment;
+  const weight = draft.assessmentWeights[slug] ?? 0;
+  const threshold = draft.assessmentThresholds[slug] ?? 70;
+  const single = draft.assessmentSlugs.length < 2;
+  const timed = (getAssessmentPlatformEntry(slug)?.timerMode ?? "enforced") === "enforced";
+  const stepper = "flex h-12 w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-40";
+  return (
+    <li className="py-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <label className="flex min-w-0 flex-1 basis-64 cursor-pointer items-start gap-5">
+          <Checkbox checked={chosen} onCheckedChange={onToggle} className="mt-1 h-[1.375rem] w-[1.375rem] shrink-0 rounded-[0.375rem] border-input" />
+          <span className="min-w-0">
+            <span className="block break-words font-semibold">
+              {title}
+              {isPremiumCatalogueTier(assessment.entitlementTier) ? <span className="ml-2 font-normal text-muted-foreground">Premium</span> : null}
+            </span>
+            <span className="block text-muted-foreground">{timed ? `${assessment.duration}, timed` : `About ${assessment.duration}`}</span>
+          </span>
+        </label>
+        {chosen ? (
+          <div className="flex items-center gap-2">
+            <Label htmlFor={`weight-${slug}`} className="sr-only">Weighting for {title}, out of 100</Label>
+            <div className="flex items-center overflow-hidden rounded-[0.625rem] border border-input bg-card">
+              <button type="button" className={stepper} disabled={fixed || single || weight <= 0} onClick={() => onWeight(String(weight - 5))} aria-label={`Lower ${title} by 5`}>
+                <Minus className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <Input
+                id={`weight-${slug}`}
+                name={`weight-${slug}`}
+                autoComplete="off"
+                type="number"
+                min="0"
+                max="100"
+                value={weight}
+                disabled={fixed || single}
+                onChange={(event) => {
+                  // Typing into a field showing "0" leaves "010". The parse gives
+                  // the same number the field already has, so React changes
+                  // nothing: take the stray zero off as it's typed.
+                  const raw = event.target.value;
+                  const trimmed = raw.replace(/^0+(?=\d)/, "");
+                  if (trimmed !== raw) event.target.value = trimmed;
+                  onWeight(trimmed);
+                }}
+                className="h-12 w-16 rounded-none border-0 bg-transparent px-0 text-center text-[1.0625rem] font-semibold tabular-nums [appearance:textfield] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-offset-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <button type="button" className={stepper} disabled={fixed || single || weight >= 100} onClick={() => onWeight(String(weight + 5))} aria-label={`Raise ${title} by 5`}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <span className="text-muted-foreground">%</span>
+          </div>
+        ) : null}
+      </div>
+      {chosen ? (
+        <div className="mt-1 pl-[2.625rem]">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={`settings-${slug}`}
+            onClick={() => setOpen((value) => !value)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md text-left font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Pass mark {threshold}%, and settings<span className="sr-only"> for {title}</span>
+            <ChevronDown className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden="true" />
+          </button>
+          {open ? (
+            <div id={`settings-${slug}`} className="mt-3 grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor={`threshold-${slug}`} className={labelClass}>Pass mark, out of 100</Label>
+                <Input
+                  id={`threshold-${slug}`}
+                  name={`threshold-${slug}`}
+                  autoComplete="off"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={threshold}
+                  onChange={(event) =>
+                    onChange("assessmentThresholds", {
+                      ...draft.assessmentThresholds,
+                      [slug]: Math.max(0, Math.min(100, Number.parseInt(event.target.value || "0", 10))),
+                    })
+                  }
+                  className={fieldClass}
+                />
+              </div>
+              <Choice
+                label="Version"
+                value={draft.assessmentVersions[slug] ?? defaultVersionFor(assessment)}
+                options={getVersionOptions(assessment).map(({ version, title: name }) => ({ value: version, label: name || `v${version}` }))}
+                onChange={(value) => onChange("assessmentVersions", { ...draft.assessmentVersions, [slug]: value })}
+              />
+              {slug === "typing" ? (
+                <Choice
+                  label="Typing difficulty"
+                  value={draft.typingDifficulty}
+                  options={["Base", "Intermediate", "Extreme"].map((value) => ({ value, label: value }))}
+                  onChange={(value) => onChange("typingDifficulty", value as CampaignDraft["typingDifficulty"])}
+                />
+              ) : null}
+              {slug === "prioritisation" ? (
+                <Choice
+                  label="Scoring mode"
+                  value={draft.prioritisationScoringMode}
+                  options={["Basic", "Advanced"].map((value) => ({ value, label: value }))}
+                  onChange={(value) => onChange("prioritisationScoringMode", value as CampaignDraft["prioritisationScoringMode"])}
+                />
+              ) : null}
+              {canFix ? (
+                <label className="flex min-h-12 cursor-pointer items-center gap-3 sm:col-span-2">
+                  <Checkbox checked={fixed} onCheckedChange={onToggleFixed} className="h-[1.375rem] w-[1.375rem] rounded-[0.375rem] border-input" />
+                  Keep this weight the same when I change the others
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function Choice({ label, value, options, onChange }: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void }) {
+  const id = useId();
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id} className={labelClass}>{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id} className={fieldClass}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

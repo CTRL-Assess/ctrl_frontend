@@ -1,23 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   HiringManagerCampaignBuilder,
   type CampaignDraft,
 } from "@/components/dashboard/hiring-manager-campaign-builder";
-import { HiringManagerPageHeader } from "@/components/dashboard/hiring-manager-page-header";
-import { portalAlertErrorClass, portalPanelNestedClass } from "@/components/dashboard/portal/portal-design-tokens";
+import { BriefPanel } from "@/components/dashboard/brief/brief-panel";
+import { BriefLoading } from "@/components/dashboard/brief/brief-ui";
+import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { isArchivedCampaign, isLiveCampaign } from "@/lib/hiring-manager/campaign-status";
-import { cn } from "@/lib/utils";
 import type { HiringManagerAssessment } from "@/services/hiring-manager-assessments.service";
 import {
   HiringManagerPortalClientService,
   type HiringManagerCampaignDetail,
 } from "@/services/hiring-manager-portal-client.service";
 import { preferredAssessmentReleaseVersion } from "@/lib/assessment-platform-registry";
-import { ArrowLeft, Pencil } from "lucide-react";
 
 function deliveryModeFromCampaign(
   mode: HiringManagerCampaignDetail["deliveryMode"]
@@ -144,69 +141,29 @@ export function HiringManagerCampaignEditView({
     [assessments, campaign, campaignId]
   );
 
-  if (isLoading) {
-    return (
-      <div className={cn(portalPanelNestedClass, "p-6 text-sm text-muted-foreground")}>
-        Loading campaign…
-      </div>
-    );
-  }
+  const problem = isLoading
+    ? null
+    : !campaign || !editing
+      ? error || "We couldn't load the campaign."
+      : isArchivedCampaign(campaign)
+        ? "This campaign has been deleted, so it can't be changed."
+        : null;
 
-  if (!campaign || !editing) {
+  if (isLoading || problem || !editing) {
     return (
-      <div className="space-y-4">
-        <Button variant="outline" asChild>
-          <Link href={`/hiring-manager-dashboard/campaigns/${campaignId}`}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to campaign
-          </Link>
-        </Button>
-        <div className={cn(portalAlertErrorClass, "p-4 text-sm")}>
-          {error || "We couldn't load the campaign."}
-        </div>
-      </div>
-    );
-  }
-
-  if (isArchivedCampaign(campaign)) {
-    return (
-      <div className="max-w-3xl space-y-4">
-        <Button variant="outline" asChild>
-          <Link href={`/hiring-manager-dashboard/campaigns/${campaignId}`}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to campaign
-          </Link>
-        </Button>
-        <div className={cn(portalAlertErrorClass, "p-4 text-sm leading-relaxed")}>
-          This campaign has been deleted, so it can&apos;t be changed.
-        </div>
-      </div>
+      <>
+        <BriefPanel title="Edit campaign" back={{ href: `/hiring-manager-dashboard/campaigns/${campaignId}`, label: "Campaign" }} />
+        {isLoading ? <BriefLoading label="Loading campaign…" rows={4} /> : <PortalAlert tone="error"><p>{problem}</p></PortalAlert>}
+      </>
     );
   }
 
   return (
-    <div className="max-w-7xl space-y-6">
-      <HiringManagerPageHeader
-        eyebrow="Edit campaign"
-        title={`Edit ${campaign.name}`}
-        description="Change the name, role, dates and location at any time. Assessments and weights lock when the first candidate starts."
-        icon={Pencil}
-        action={
-          <Button variant="outline" asChild>
-            <Link href={`/hiring-manager-dashboard/campaigns/${campaignId}`}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to campaign
-            </Link>
-          </Button>
-        }
-      />
-
-      <HiringManagerCampaignBuilder
-        editing={editing}
-        assessments={assessments}
-        allowRemoteDelivery={allowRemoteDelivery}
-        allowHybridDelivery={allowHybridDelivery}
-      />
-    </div>
+    <HiringManagerCampaignBuilder
+      editing={editing}
+      assessments={assessments}
+      allowRemoteDelivery={allowRemoteDelivery}
+      allowHybridDelivery={allowHybridDelivery}
+    />
   );
 }

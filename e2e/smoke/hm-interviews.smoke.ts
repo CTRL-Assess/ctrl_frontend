@@ -111,7 +111,7 @@ test("someone is sent to interview, with what they need on the day", async ({ co
     },
   });
   await expect(section).toHaveCount(0);
-  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass without an interview", "Send to interview"]);
+  await expect(decision.getByRole("button")).toHaveText(["Send to interview", "Pass without an interview", "Reject"]);
   await decision.getByRole(...button("Send to interview")).click();
   await expect(decision.getByText("Interviews are 45 minutes. There are 3 free times to choose from.")).toBeVisible();
   await decision.getByRole("radio", { name: "Face to face" }).check();
@@ -126,7 +126,7 @@ test("someone is sent to interview, with what they need on the day", async ({ co
   expect(changes).toEqual([{ method: "POST", path: `${PATH}/interviews`, body: { method: "face_to_face", address: "1 Made-up Road, Leeds", adjustment: "Extra time" } }]);
   // They can still decide, and are told what it does.
   await expect(decision).toContainText("Deciding now calls off the interview.");
-  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass without an interview"]);
+  await expect(decision.getByRole("button")).toHaveText(["Pass without an interview", "Reject"]);
 });
 
 test("they're warned when there's nothing to book, and told why sending failed", async ({ context, page, baseURL }) => {
@@ -255,7 +255,7 @@ test("the interview result is shown beside the assessments, then they decide", a
   await expect(section.getByText("Made-up positive")).toBeVisible();
   await expect(section.getByText("Made-up negative")).toHaveCount(0);
   await expect(decision.getByRole("definition")).toHaveText(["82.4 / 100", "PASS"]);
-  await expect(decision.getByRole("button")).toHaveText(["Reject", "Ask for another interview", "Pass"]);
+  await expect(decision.getByRole("button")).toHaveText(["Pass", "Ask for another interview", "Reject"]);
   await decision.getByRole(...button("Pass")).click();
   await expect(decision).toContainText("Passed on to recruitment.");
   expect(changes).toEqual([{ method: "POST", path: `${PATH}/decision`, body: { decision: "approve" } }]);
@@ -266,7 +266,7 @@ test("passing someone on after a FAIL needs a reason", async ({ context, page, b
   const { changes, decision, section } = await openCandidate(context, page, baseURL!, { interviews: [submitted({ form })] });
   await expect(section).toContainText("This is a FAIL, but every area scored 3 or more. Their reason is below.");
   await expect(decision.getByRole("definition").last()).toHaveText("FAIL");
-  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass anyway", "Ask for another interview"]);
+  await expect(decision.getByRole("button")).toHaveText(["Pass anyway", "Ask for another interview", "Reject"]);
   await decision.getByRole(...button("Pass anyway")).click();
   await decision.getByLabel("Their interview result was FAIL. Why are you passing them on?").fill("Strong on everything else");
   await decision.getByRole(...button("Pass on to recruitment")).click();
@@ -285,7 +285,7 @@ test("assessors who disagree are shown, and a result being corrected shows the o
   await page.reload();
   await expect(section).toContainText("Ben Assessor is correcting this result. This is the original.");
   await expect(decision).toContainText("Ben Assessor is correcting the result. Deciding now keeps the original.");
-  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass"]);
+  await expect(decision.getByRole("button")).toHaveText(["Pass", "Reject"]);
 });
 
 test("a second interview keeps the first one's result", async ({ context, page, baseURL }) => {
@@ -294,13 +294,26 @@ test("a second interview keeps the first one's result", async ({ context, page, 
   await section.getByText("Earlier interviews (1)").click();
   await expect(section).toContainText("Strong overall");
   await expect(decision.getByRole("definition").last()).toHaveText("PASS");
-  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass"]);
+  await expect(decision.getByRole("button")).toHaveText(["Pass", "Reject"]);
+});
+
+test("on a phone the evidence comes before the decision, and the report prints on one page", async ({ context, page, baseURL }) => {
+  const { decision } = await openCandidate(context, page, baseURL!, { interviews: null });
+  const typing = page.getByRole("button", { name: /^Typing/ });
+  const comesFirst = async () => (await decision.evaluate((a, b) => a.compareDocumentPosition(b!), await typing.elementHandle())) & 4;
+  expect(await comesFirst()).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(comesFirst).toBeFalsy();
+  await expect(decision).toHaveCount(1);
+
+  const pages = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type \/Page\b(?!s)/g);
+  expect(pages).toHaveLength(1);
 });
 
 test("nothing about interviews shows until CTRL switches them on", async ({ context, page, baseURL }) => {
   const { decision, section } = await openCandidate(context, page, baseURL!, { interviews: null });
   await expect(section).toHaveCount(0);
-  await expect(decision.getByRole("button")).toHaveText(["Reject", "Pass"]);
+  await expect(decision.getByRole("button")).toHaveText(["Pass", "Reject"]);
 });
 
 test("the candidate list shows and filters by interview", async ({ context, page, baseURL }) => {
@@ -325,21 +338,23 @@ test("the candidate list shows and filters by interview", async ({ context, page
     read: (path) => (path.endsWith("/overview") ? { campaigns: [campaign], campaignDetails: [campaign], sessions: [], hasRecruitment: true, interviewsOn } : undefined),
   });
   await page.goto("/hiring-manager-dashboard/candidates");
+  // Not the ones waiting on the candidate or the assessors.
+  await expect(page.getByRole("button", { name: "To decide 3" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Everyone 5" }).click();
   const journeys = page.getByRole("list", { name: "Where this candidate is" });
   await expect(journeys).toHaveCount(5);
   // In the order of their names.
   for (const [index, text] of ["Interview bookedThu 7 Jan, 10:00", "Not sent to interview", "Result is inThe assessors didn't agree", "Needs another time", "Waiting for them to book"].entries()) {
-    await expect(journeys.nth(index).getByRole("listitem").nth(1)).toContainText(`Interview${text}`);
+    await expect(journeys.nth(index).getByRole("listitem").first()).toContainText(`Interview${text}`);
   }
-  // Not the ones waiting on the candidate or the assessors.
-  await expect(page.getByText("Waiting for your decision").locator("..").locator("..")).toContainText("3");
   await page.getByRole("combobox").filter({ hasText: "All interviews" }).click();
   await page.getByRole("option", { name: "Needs another time" }).click();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Tia Time"]);
 
   interviewsOn = false;
   await page.reload();
-  await expect(journeys.first().getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(5);
+  await expect(journeys).toHaveCount(0);
   await expect(page.getByRole("combobox").filter({ hasText: "All interviews" })).toHaveCount(0);
 });
 

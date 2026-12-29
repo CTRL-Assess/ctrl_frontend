@@ -17,7 +17,7 @@ function highlights(result: Result) {
   );
 }
 
-export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, viewer = "Hiring manager view", example = false }: {
+export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, viewer = "Hiring manager view", example = false, printOnly = false }: {
   report: HiringManagerCandidateReport;
   onRefresh: () => void;
   actions?: ReactNode;
@@ -27,6 +27,8 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
   viewer?: string;
   /** Fictional demo data: shows the sample label and has no drill-down evidence. */
   example?: boolean;
+  /** Only the page that prints. The screen shows the report another way. */
+  printOnly?: boolean;
 }) {
   const results = report.results;
   const complete = results.length > 0 && results.every((result) =>
@@ -140,7 +142,7 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
       Only compare candidates who took the same assessments, with the same weights and scoring
       versions. This result isn&apos;t a recommendation to hire. Report presentation v0.3.
     </footer>
-    {example ? null : <CandidateReportDrillDown report={report} onRefresh={onRefresh} evidenceUrl={evidenceUrl} />}
+    {example || printOnly ? null : <CandidateReportDrillDown report={report} onRefresh={onRefresh} evidenceUrl={evidenceUrl} />}
     {actions ? <div className="print:hidden">{actions}</div> : null}
   </div>;
 }

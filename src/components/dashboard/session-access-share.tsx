@@ -8,10 +8,7 @@ import {
   fetchSessionAccessMaterial,
   isSecureAccessCodePlaceholder,
 } from "@/lib/copy-share-links";
-import {
-  portalLabelClass,
-  portalPanelNestedClass,
-} from "@/components/dashboard/portal/portal-design-tokens";
+import { BriefPanelActions, briefPanelMainClass, briefPanelQuietClass } from "@/components/dashboard/brief/brief-panel";
 import { cn } from "@/lib/utils";
 
 type CopiedField = "code" | "link" | null;
@@ -31,7 +28,7 @@ export function SessionAccessShare({
 }: {
   sessionId: string;
   accessValue: string;
-  layout?: "compact" | "panel";
+  layout?: "compact" | "brief";
   className?: string;
 }) {
   const initialPlain = isSecureAccessCodePlaceholder(accessValue)
@@ -162,20 +159,17 @@ export function SessionAccessShare({
           variant="outline"
           onClick={reveal}
           disabled={isLoading}
-          className={layout === "panel" ? "h-9" : "h-9 px-3 text-xs"}
+          className="h-9 px-3 text-xs"
           aria-label="Reveal session access code"
         >
           {isLoading ? (
             <Loader2
-              className={cn(
-                "animate-spin",
-                layout === "panel" ? "mr-2 h-4 w-4" : "mr-1.5 h-3.5 w-3.5",
-              )}
+              className="mr-1.5 h-3.5 w-3.5 motion-safe:animate-spin"
               aria-hidden="true"
             />
           ) : (
             <Eye
-              className={layout === "panel" ? "mr-2 h-4 w-4" : "mr-1.5 h-3.5 w-3.5"}
+              className="mr-1.5 h-3.5 w-3.5"
               aria-hidden="true"
             />
           )}
@@ -190,20 +184,16 @@ export function SessionAccessShare({
             onPointerEnter={prefetch}
             onFocus={prefetch}
             disabled={isLoading}
-            className={layout === "panel" ? "h-9" : "h-9 px-3 text-xs"}
+            className="h-9 px-3 text-xs"
           >
             {copied === "code" ? (
               <Check
-                className={
-                  layout === "panel" ? "mr-2 h-4 w-4" : "mr-1.5 h-3.5 w-3.5"
-                }
+                className="mr-1.5 h-3.5 w-3.5"
                 aria-hidden="true"
               />
             ) : (
               <Copy
-                className={
-                  layout === "panel" ? "mr-2 h-4 w-4" : "mr-1.5 h-3.5 w-3.5"
-                }
+                className="mr-1.5 h-3.5 w-3.5"
                 aria-hidden="true"
               />
             )}
@@ -213,13 +203,10 @@ export function SessionAccessShare({
             type="button"
             variant="ghost"
             onClick={hide}
-            className={layout === "panel" ? "h-9 px-2" : "h-9 w-9 px-0"}
+            className="h-9 w-9 px-0"
             aria-label="Hide session access code"
           >
             <EyeOff className="h-4 w-4" aria-hidden="true" />
-            {layout === "panel" ? (
-              <span className="ml-2">Hide</span>
-            ) : null}
           </Button>
         </>
       )}
@@ -230,16 +217,16 @@ export function SessionAccessShare({
         onPointerEnter={prefetch}
         onFocus={prefetch}
         disabled={isLoading}
-        className={layout === "panel" ? "h-9" : "h-9 px-3 text-xs"}
+        className="h-9 px-3 text-xs"
       >
         {copied === "link" ? (
           <Check
-            className={layout === "panel" ? "mr-2 h-4 w-4" : "mr-1.5 h-3.5 w-3.5"}
+            className="mr-1.5 h-3.5 w-3.5"
             aria-hidden="true"
           />
         ) : (
           <Link2
-            className={layout === "panel" ? "mr-2 h-4 w-4" : "mr-1.5 h-3.5 w-3.5"}
+            className="mr-1.5 h-3.5 w-3.5"
             aria-hidden="true"
           />
         )}
@@ -248,37 +235,44 @@ export function SessionAccessShare({
     </>
   );
 
-  if (layout === "panel") {
+  if (layout === "brief") {
     return (
-      <div className={cn("space-y-3", className)}>
-        <div className={cn(portalPanelNestedClass, "space-y-3 p-4")}>
-          <div className="min-w-0">
-            <p className={portalLabelClass}>Session access code</p>
+      <div className={cn("space-y-6", className)}>
+        <div>
+          <p className="font-medium text-muted-foreground">Access code</p>
+          <div className="flex min-h-12 items-center justify-between gap-3">
             <p
               className={cn(
-                "mt-2 break-all font-mono text-xl font-bold text-foreground",
-                displayCode
-                  ? "tracking-[0.18em]"
-                  : "tracking-widest text-muted-foreground",
+                "min-w-0 break-all font-semibold tabular-nums leading-tight",
+                displayCode && displayCode.length > 12 ? "text-[1.5rem]" : "text-[2.25rem] tracking-[-0.01em]",
               )}
               aria-live="polite"
             >
-              {displayCode ?? "••••••••••••"}
+              {displayCode ?? <><span aria-hidden="true">••••••••</span><span className="sr-only">Hidden</span></>}
             </p>
+            <button
+              type="button"
+              onClick={isVisible ? hide : reveal}
+              disabled={isLoading}
+              aria-label={isVisible ? "Hide session access code" : "Reveal session access code"}
+              className="min-h-11 shrink-0 rounded-md px-1 font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            >
+              {isVisible ? "Hide" : "Show"}
+            </button>
           </div>
-          <p className="text-xs leading-5 text-muted-foreground">
-            Candidates enter this on{" "}
-            <span className="font-medium text-foreground">/join</span> to create
-            their account. They don&apos;t need an invite email. We hide the code
-            again after 10 seconds.
+          <p className="text-muted-foreground">
+            Candidates enter this on the join page. We hide it again after 10 seconds.
           </p>
-          <div className="flex flex-wrap gap-2">{codeActions}</div>
-          {error ? (
-            <p className="text-xs text-destructive" aria-live="polite">
-              {error}
-            </p>
-          ) : null}
         </div>
+        <BriefPanelActions>
+          <button type="button" className={briefPanelMainClass} onClick={copyCode} onPointerEnter={prefetch} onFocus={prefetch} disabled={isLoading}>
+            {copied === "code" ? "Copied" : "Copy code"}
+          </button>
+          <button type="button" className={briefPanelQuietClass} onClick={copyLink} onPointerEnter={prefetch} onFocus={prefetch} disabled={isLoading}>
+            {copied === "link" ? "Link copied" : "Copy join link"}
+          </button>
+        </BriefPanelActions>
+        {error ? <p role="alert">{error}</p> : null}
       </div>
     );
   }

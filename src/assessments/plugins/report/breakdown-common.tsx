@@ -76,6 +76,8 @@ export function StandardHeader({
 
   return (
     <div
+      // A page that already shows all of this can hide it, but not a pending review.
+      data-score-summary={pendingReview ? undefined : ""}
       className={cn(
         "grid gap-3 sm:grid-cols-3",
         bandLabel ? "lg:grid-cols-4" : undefined,
