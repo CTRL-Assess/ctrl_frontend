@@ -545,25 +545,40 @@ html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
 }
 
 /* ===== HIRING MANAGER PORTAL =====
-   A navy panel holds the page's name, question and main action. The evidence
-   sits beside it on a quiet page. Set on <html>, so dialogs and menus (which
+   A navy column holds the menu, search and what's waiting. The work sits
+   beside it on a quiet page. Set on <html>, so dialogs and menus (which
    render outside the page) match. Display settings still win. */
-html[data-ctrl-portal="hiring-manager"] {
+html[data-ctrl-portal="hiring-manager"],
+.ctrl-paper {
   --brief-button-border: 218.2 22.0% 80.4%;
   --brief-track: 217.5 33.3% 90.6%;
-  --brief-fill: 219.0 44.2% 44.3%;
+  --brief-fill: 158 62% 33%;
   --brief-callout: 42.9 100.0% 94.5%;
   --brief-callout-border: 42.3 68.5% 82.5%;
+  --brief-side: 220.0 37.5% 97.6%;
+  /* Checked for colour blindness and contrast, in this order. */
+  --brief-as-typing: 193 79.2% 39.6%;
+  --brief-as-situational-judgement: 257 54.4% 52.7%;
+  --brief-as-prioritisation: 319 51.4% 52.4%;
+  --brief-as-call-simulation: 217 67.1% 51.2%;
+  --brief-as-other: 217.8 14.3% 45%;
 }
 html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) {
   --brief-button-border: 217.8 15.3% 34.7%;
   --brief-track: 217.1 16.3% 25.3%;
-  --brief-fill: 217.5 100.0% 82.7%;
+  --brief-fill: 156 48% 58%;
   --brief-callout: 43.8 43.3% 11.8%;
   --brief-callout-border: 43.9 50.0% 22.0%;
+  --brief-side: 222.0 15.2% 12.9%;
+  --brief-as-typing: 190.6 63.6% 45.3%;
+  --brief-as-situational-judgement: 257.6 71.1% 66.1%;
+  --brief-as-prioritisation: 320 60.2% 62.5%;
+  --brief-as-call-simulation: 217.4 83.2% 65%;
+  --brief-as-other: 218.4 17% 60%;
 }
-html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="daylight"]:not([data-ctrl-contrast="high"]) {
-  --background: 220.0 37.5% 96.9%;
+html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="daylight"]:not([data-ctrl-contrast="high"]),
+.ctrl-paper {
+  --background: 0.0 0.0% 100.0%;
   --foreground: 218.8 27.0% 12.4%;
   --card: 0.0 0.0% 100.0%;
   --popover: 0.0 0.0% 100.0%;
@@ -673,44 +688,276 @@ html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl
 }
 
 html[data-ctrl-portal="hiring-manager"] {
-  --radius: 0.75rem;
+  --radius: 0.625rem;
+  /* Quick to leave, soft to land. */
+  --glide: cubic-bezier(0.32, 0.72, 0, 1);
 }
 .brief-panel {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
 }
+/* Parts of a page, with a thin line and space between them. */
+.ctrl-part + .ctrl-part { border-top: 1px solid hsl(var(--border)); padding-top: 1.75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .ctrl-fill { animation: ctrl-fill 320ms var(--glide) both; transform-origin: left; }
+}
+/* The full report is always a white page, so what they see is what they send. */
+.ctrl-paper { background: #fff; color: hsl(var(--foreground)); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.ctrl-paper-measure { grid-template-columns: minmax(0, 1fr) 7rem 2.5rem; }
+@media not print { .ctrl-paper { container-type: inline-size; } }
+@container (min-width: 36rem) {
+  .ctrl-paper-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ctrl-paper-measure { grid-template-columns: minmax(0, 1fr) 14rem 2.5rem; }
+}
+@page full-report {
+  size: A4;
+  margin: 15mm 15mm 18mm;
+  background: #fff;
+  @bottom-left { content: "Confidential"; font: 9pt sans-serif; color: #515a6c; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt sans-serif; color: #515a6c; }
+}
+@media print {
+  html:has(.ctrl-paper), body:has(.ctrl-paper), body:has(.ctrl-paper) .ctrl-portal { min-height: 0; background: #fff !important; color-scheme: light; }
+  /* Sizes are in rem, so this makes the whole report a little smaller on paper. */
+  html:has(.ctrl-paper) { font-size: 13.5px !important; }
+  /* On the body, because anything after the report would start a blank page of its own. */
+  body:has(.ctrl-paper) { page: full-report; min-height: 0; }
+  .ctrl-paper { max-width: none !important; border: 0 !important; border-radius: 0; padding: 0 !important; margin: 0 !important; }
+  .ctrl-paper-first { break-after: page; }
+  .ctrl-paper-part + .ctrl-paper-part { margin-top: 2.25rem; }
+  .ctrl-paper-first + .ctrl-paper-part { margin-top: 0; }
+  .ctrl-paper-keep, .ctrl-paper tr, .ctrl-paper li { break-inside: avoid; }
+  .ctrl-paper-title, .ctrl-paper h3 { break-after: avoid; }
+  .ctrl-paper-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ctrl-paper-measure { grid-template-columns: minmax(0, 1fr) 14rem 2.5rem; }
+  .ctrl-fill { animation: none; }
+}
+@keyframes ctrl-fill { from { transform: scaleX(0); } }
+
+/* Panels shared with other portals, without their boxes. */
+.ctrl-plain .ctrl-panel { padding-left: 0; padding-right: 0; border: 0; border-top: 1px solid hsl(var(--border)); border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.ctrl-plain .ctrl-panel > * { padding-left: 0; padding-right: 0; }
+
+/* Bars shared with other portals. Here green is what they earned and red is below the mark. */
+html[data-ctrl-portal="hiring-manager"] .h-2 > .bg-primary.rounded-full { background-color: hsl(var(--brief-fill)); }
+
+/* The detail behind a score: headings and space, not a box around everything. */
+.ctrl-breakdown .bg-muted\/20:not(li, button) { border: 0; background: none; padding: 0; border-radius: 0; box-shadow: none; }
+.ctrl-breakdown > .space-y-5 > * + * { margin-top: 2rem; }
+
+/* The quick look slides in beside the list, and drop-downs open smoothly. */
+@media (prefers-reduced-motion: no-preference) {
+  .ctrl-slide[data-state="open"] { animation: ctrl-slide 280ms var(--glide); }
+  .ctrl-slide[data-state="closed"] { animation: ctrl-slide 180ms ease-in reverse; }
+  .ctrl-swap { animation: ctrl-swap 180ms var(--glide); }
+  .ctrl-drop[data-state="open"] { animation: ctrl-drop 240ms var(--glide); }
+  .ctrl-drop[data-state="closed"] { animation: ctrl-drop 200ms var(--glide) reverse; }
+}
+@keyframes ctrl-slide { from { transform: translateX(100%); } }
+@keyframes ctrl-swap { from { opacity: 0; transform: translateY(0.375rem); } }
+@keyframes ctrl-drop { from { height: 0; opacity: 0; } to { height: var(--radix-collapsible-content-height); } }
+
+/* Light and dark fade into each other across the whole page. */
+html[data-ctrl-portal="hiring-manager"]::view-transition-old(root),
+html[data-ctrl-portal="hiring-manager"]::view-transition-new(root) { animation-duration: 480ms; animation-timing-function: ease-in-out; }
+/* Kept out of the page's fade, so it's seen moving, unless Display is open over it. */
+html[data-ctrl-fading]:not(:has([data-radix-popper-content-wrapper])) .ctrl-day { view-transition-name: ctrl-day; }
+::view-transition-old(ctrl-day) { display: none; }
+::view-transition-new(ctrl-day) { animation: none; }
+.ctrl-day {
+  --bubble: 1.375rem;
+  --edge: 0.1875rem;
+  position: relative;
+  display: block;
+  width: 3.25rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  transition: background-color 160ms ease;
+}
+.ctrl-day-button:hover .ctrl-day { background: rgb(255 255 255 / 0.17); }
+/* Each side of the bubble moves by itself. The front goes first and the back
+   catches up, so it stretches and then settles. */
+.ctrl-day-bubble {
+  position: absolute;
+  top: var(--edge);
+  bottom: var(--edge);
+  left: calc(100% - var(--edge) - var(--bubble));
+  right: var(--edge);
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  transition: right 300ms var(--glide), left 420ms cubic-bezier(0.34, 1.35, 0.5, 1) 110ms, background-color 420ms ease, color 420ms ease;
+}
+html.light .ctrl-day-bubble {
+  left: var(--edge);
+  right: calc(100% - var(--edge) - var(--bubble));
+  transition: left 300ms var(--glide), right 420ms cubic-bezier(0.34, 1.35, 0.5, 1) 110ms, background-color 420ms ease, color 420ms ease;
+}
+.ctrl-day-orb { width: 1.0625rem; height: 1.0625rem; transform: rotate(0deg); }
+html.light .ctrl-day-orb { transform: rotate(-180deg); }
+.ctrl-day-orb, .ctrl-day-orb * { transition: transform 520ms var(--glide), opacity 300ms ease; }
+.ctrl-day-body { transform: scale(1.55); transform-origin: 12px 12px; }
+.ctrl-day-rays { opacity: 0; transform: scale(0.4); transform-origin: 12px 12px; }
+html.light .ctrl-day-orb .ctrl-day-body { transform: none; }
+html.light .ctrl-day-orb .ctrl-day-rays { opacity: 1; transform: none; }
+html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
+/* What's at each end, seen where the bubble isn't. */
+.ctrl-day-mark { position: absolute; top: 50%; width: 0.875rem; height: 0.875rem; margin-top: -0.4375rem; color: hsl(var(--muted-foreground)); }
+.ctrl-day-mark-sun { left: 0.4375rem; }
+.ctrl-day-mark-moon { right: 0.4375rem; }
+.ctrl-day-mark-sun .ctrl-day-body, .ctrl-day-mark-sun .ctrl-day-rays { opacity: 1; transform: none; }
+.ctrl-day-mark-sun .ctrl-day-bite { transform: translate(12px, -12px); }
+
+.ctrl-glide {
+  transition-duration: 300ms;
+  transition-timing-function: var(--glide);
+}
+
+/* More tabs than fit: fade the edge they carry on past. */
+@supports (animation-timeline: scroll(self inline)) {
+  .ctrl-tabs {
+    animation: ctrl-more-tabs linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @keyframes ctrl-more-tabs {
+    from { mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
+    99% { mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
+    to { mask-image: none; }
+  }
+  .ctrl-fade-down {
+    animation: ctrl-more-below linear both;
+    animation-timeline: scroll(self block);
+  }
+  @keyframes ctrl-more-below {
+    from { mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent); }
+    99% { mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent); }
+    to { mask-image: none; }
+  }
+}
+
+/* The left column: full, or exactly half for more room. */
+.ctrl-column-half { display: none; }
+@media screen and (min-width: 860px) {
+  .ctrl-frame {
+    display: grid;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    transition: grid-template-columns 380ms var(--glide);
+  }
+  html[data-ctrl-column="half"] .ctrl-frame { grid-template-columns: 11rem minmax(0, 1fr); }
+  html[data-ctrl-column="half"] .ctrl-frame .ctrl-column-full { display: none; }
+  html[data-ctrl-column="half"] .ctrl-frame .ctrl-column-half { display: inline; }
+}
+
+/* Opening the column: what there was no room for rises into place, one row after another. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ctrl-column-opening] .ctrl-frame :is(p, svg).ctrl-column-full { animation: ctrl-swap 260ms 140ms var(--glide) both; }
+  html[data-ctrl-column-opening] .ctrl-frame .ctrl-rise { animation: ctrl-rise 340ms calc(90ms + var(--rise, 0) * 32ms) var(--glide) both; }
+}
+@keyframes ctrl-rise { from { opacity: 0; transform: translateY(1.25rem); } }
+
+/* The work, with what to decide or share beside it. It goes by the room left,
+   not the window, because the left column can change size. */
+@media screen {
+  .ctrl-split { container-type: inline-size; }
+}
+.ctrl-split-grid { display: grid; gap: 1.5rem 2.25rem; }
+.ctrl-split-grid > * { min-width: 0; }
+@container (min-width: 44rem) {
+  .ctrl-split-grid { grid-template-columns: minmax(0, 1fr) 16.5rem; align-items: start; }
+  .ctrl-split-side { position: sticky; top: 1.25rem; max-height: calc(100vh - 2.5rem); overflow-y: auto; }
+  /* Comes first on a narrow page, and sits on the right of a wide one. */
+  .ctrl-split-lead { grid-column: 2; grid-row: 1; }
+  .ctrl-split-lead + * { grid-column: 1; grid-row: 1; }
+  .ctrl-split-jump { display: none; }
+}
+@container (min-width: 52rem) {
+  .ctrl-split-grid { grid-template-columns: minmax(0, 1fr) 19rem; }
+}
+@container (min-width: 68rem) {
+  .ctrl-split-grid { grid-template-columns: minmax(0, 1fr) 21rem; }
+}
+
+/* What each part is worth goes under its own part of the bar when there's room. */
+.ctrl-parts { container-type: inline-size; }
+@container (min-width: 28rem) {
+  .ctrl-parts-under { display: flex; gap: 3px; }
+  .ctrl-parts-listed { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+}
+
+/* Each assessment's result. The bar drops under the name when there isn't room beside it. */
+.ctrl-results { container-type: inline-size; }
+.ctrl-result-bar { grid-column: 1 / -1; grid-row: 2; }
+.ctrl-result-none { display: none; }
+@container (min-width: 35rem) {
+  .ctrl-result { grid-template-columns: minmax(0, 1fr) clamp(8rem, 30cqi, 15rem) 2.75rem 1.25rem; }
+  .ctrl-result-bar { display: block; grid-column: 2; grid-row: 1; }
+}
+
+/* A list of people or campaigns. It loses columns as its own space shrinks,
+   whatever the left column is doing. */
+.ctrl-list { container-type: inline-size; }
+@container (min-width: 34rem) {
+  .ctrl-list .ctrl-list-name { min-width: 11rem; }
+}
+@container (max-width: 50rem) {
+  .ctrl-list .ctrl-list-score { display: none; }
+  .ctrl-list .ctrl-list-under { display: block; }
+}
+@container (max-width: 34rem) {
+  .ctrl-list thead { display: none; }
+  .ctrl-list-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; border-bottom: 1px solid hsl(var(--border)); padding: 0.375rem 0; }
+  .ctrl-list-row:last-child { border-bottom: 0; }
+  .ctrl-list .ctrl-list-row > * { border: 0; }
+  .ctrl-list-name { grid-column: 2; padding-bottom: 0.125rem; }
+  .ctrl-list-overall { grid-column: 3; }
+  .ctrl-list .ctrl-list-status { grid-column: 2 / -1; padding-top: 0; }
+  .ctrl-list-row > .ctrl-list-name:first-child { grid-column: 1 / 3; }
+  .ctrl-list-row > .ctrl-list-name:first-child ~ .ctrl-list-status { grid-column: 1 / -1; padding-left: 1rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ctrl-rise { animation: ctrl-rise 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+}
+@keyframes ctrl-rise { from { opacity: 0; transform: translateY(1rem); } }
+
 @media screen {
   html[data-ctrl-portal="hiring-manager"][data-ctrl-font-family="default"] body,
   html[data-ctrl-portal="hiring-manager"]:not([data-ctrl-font-family]) body {
-    font-size: 1.0625rem;
+    font-size: 1rem;
     line-height: 1.5;
   }
 }
 
-/* Older parts were drawn for a denser page. One step up keeps them in scale.
+/* Older parts were drawn for a denser page. Half a step up keeps them in scale.
    Paper keeps its own sizes, so a printed report still fits a page. */
 @media screen {
-  html[data-ctrl-portal="hiring-manager"] .text-xs { font-size: 0.9375rem; line-height: 1.45; }
-  html[data-ctrl-portal="hiring-manager"] .text-sm { font-size: 1rem; line-height: 1.5; }
-  html[data-ctrl-portal="hiring-manager"] .text-base { font-size: 1.0625rem; line-height: 1.5; }
-  html[data-ctrl-portal="hiring-manager"] .text-lg { font-size: 1.3125rem; line-height: 1.35; }
-  html[data-ctrl-portal="hiring-manager"] :is([class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[0.625rem]"], [class~="text-[0.6875rem]"], [class~="text-[0.8125rem]"]) {
-    font-size: 0.9375rem;
+  html[data-ctrl-portal="hiring-manager"] .text-xs { font-size: 0.875rem; line-height: 1.45; }
+  html[data-ctrl-portal="hiring-manager"] .text-sm { font-size: 0.9375rem; line-height: 1.5; }
+  html[data-ctrl-portal="hiring-manager"] :is([class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[0.625rem]"], [class~="text-[0.6875rem]"]) {
+    font-size: 0.875rem;
     line-height: 1.4;
   }
   html[data-ctrl-portal="hiring-manager"] :is(.font-bold, .font-extrabold, .font-black) { font-weight: 600; }
   html[data-ctrl-portal="hiring-manager"] .uppercase { text-transform: none; letter-spacing: 0; }
 }
-html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11) { height: auto; }
-html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11):not([class*="min-h-["], [class*="min-h-12"]) { min-height: 2.75rem; }
-html[data-ctrl-portal="hiring-manager"] :is(button, a):is(.h-10, .h-11).px-4:not([class*="min-h-["]) { min-height: 3rem; padding-inline: 1.25rem; }
-html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.w-9, .w-10).justify-center { min-width: 2.75rem; }
+/* 2.5rem for a mouse, 2.75rem for a finger. */
+html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11):not(.ctrl-compact) { height: auto; min-height: 2.5rem; }
+html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.w-8, .w-9, .w-10).justify-center:not(.ctrl-compact) { min-width: 2.5rem; }
+@media (pointer: coarse) {
+  html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11, .min-h-10) { min-height: 2.75rem; }
+  /* Under 16px and an iPhone zooms the page when a field is tapped. */
+  html[data-ctrl-portal="hiring-manager"] :is(input, textarea, select) { font-size: max(16px, 1em); }
+}
 html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input {
   border-color: hsl(var(--brief-button-border));
   background-color: hsl(var(--card));
 }
-html[data-ctrl-portal="hiring-manager"] .brief-panel :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input { background-color: transparent; }
-html[data-ctrl-portal="hiring-manager"] .brief-panel :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input:hover { background-color: hsl(var(--card)); }
+html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input:hover { background-color: hsl(var(--muted)); }
 html[data-ctrl-portal="hiring-manager"] :is(button, a).inline-flex.font-medium { font-weight: 600; }
 html[data-ctrl-portal="hiring-manager"] :is(input, textarea, button[role="combobox"]).bg-background { background-color: hsl(var(--card)); }
 
@@ -725,7 +972,7 @@ html[data-ctrl-portal="hiring-manager"] :is(input, textarea, button[role="combob
    backdrop-blur across the whole DOM for hundreds of milliseconds. The flag is
    added to <html> right before the theme attribute flips and removed on the next
    frame (see use-accessibility-settings.ts). */
-html[data-ctrl-theme-switching] *,
+html[data-ctrl-theme-switching] *:not(.ctrl-day, .ctrl-day *),
 html[data-ctrl-theme-switching] *::before,
 html[data-ctrl-theme-switching] *::after {
   transition: none !important;
@@ -759,6 +1006,7 @@ html[data-ctrl-underline-links="enabled"] .ctrl-portal a:not([class*="rounded"])
   text-underline-offset: 0.22em;
 }
 
+html[data-ctrl-motion="reduced"] :is(.ctrl-slide, .ctrl-swap, .ctrl-drop, .ctrl-fill, .ctrl-day, .ctrl-day *),
 html[data-ctrl-motion="reduced"] .ctrl-portal *,
 html[data-ctrl-motion="reduced"] .ctrl-portal *::before,
 html[data-ctrl-motion="reduced"] .ctrl-portal *::after {

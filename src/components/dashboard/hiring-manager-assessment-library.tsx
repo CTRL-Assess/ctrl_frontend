@@ -14,13 +14,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AssessmentPremiumBadge } from "@/components/dashboard/assessment-premium-badge";
 import { AssessmentVersionPreview } from "@/components/dashboard/assessment-version-preview";
-import { BriefPanel, BriefPanelActions, briefPanelMainClass } from "@/components/dashboard/brief/brief-panel";
-import { BriefCard, BriefCardTitle, BriefEmpty } from "@/components/dashboard/brief/brief-ui";
+import { PageHeader, PageHeaderActions, headerMainClass } from "@/components/dashboard/brief/page-header";
+import { AssessmentMark, BriefCard, BriefCardTitle, BriefEmpty } from "@/components/dashboard/brief/brief-ui";
 import { portalDetailDialogContentClass } from "@/components/dashboard/portal/portal-dialog-ui";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { portalInputClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { preferredAssessmentReleaseVersion } from "@/lib/assessment-platform-registry";
 import type { HiringManagerAssessment } from "@/services/hiring-manager-assessments.service";
+import { assessmentName } from "@/lib/hiring-manager/assessment-matching";
 import { cn } from "@/lib/utils";
 
 type HiringManagerAssessmentLibraryProps = {
@@ -64,22 +65,22 @@ export function HiringManagerAssessmentLibrary({
 
   return (
     <>
-      <BriefPanel title="Assessment library" lead="What each assessment covers and which versions you can use in a campaign.">
-        <BriefPanelActions>
-          <Link className={briefPanelMainClass} href="/hiring-manager-dashboard/campaigns/create">Create campaign</Link>
-        </BriefPanelActions>
-      </BriefPanel>
+      <PageHeader title="Assessments">
+        <PageHeaderActions>
+          <Link className={headerMainClass} href="/hiring-manager-dashboard/campaigns/create">Create campaign</Link>
+        </PageHeaderActions>
+      </PageHeader>
       {notice ? <PortalAlert className="mb-5"><p>{notice}</p></PortalAlert> : null}
       {assessments.length === 0 && !notice ? (
         <BriefEmpty title="No assessments yet">
           Assessments show here once CTRL switches them on for your organisation.
         </BriefEmpty>
       ) : null}
-      <ul className="grid gap-5 xl:grid-cols-2">
+      <ul className="grid gap-4 lg:grid-cols-2">
         {assessments.map((assessment) => (
           <li key={assessment.id}>
-            <BriefCard className="flex h-full flex-col">
-              <BriefCardTitle>{assessment.title}</BriefCardTitle>
+            <BriefCard boxed className="flex h-full flex-col">
+              <BriefCardTitle className="flex items-center gap-2"><AssessmentMark name={assessment.slug ?? assessment.title} />{assessmentName(assessment.slug ?? assessment.title)}</BriefCardTitle>
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 {assessment.duration}
                 <AssessmentPremiumBadge entitlementTier={assessment.entitlementTier} />
@@ -91,7 +92,7 @@ export function HiringManagerAssessmentLibrary({
                 className="mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-md pt-3 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => setSelected(assessment)}
               >
-                See details<span className="sr-only"> of {assessment.title}</span>
+                See details<span className="sr-only"> of {assessmentName(assessment.slug ?? assessment.title)}</span>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </BriefCard>
@@ -103,18 +104,18 @@ export function HiringManagerAssessmentLibrary({
         <DialogContent className={cn(portalDetailDialogContentClass, "max-w-3xl")}>
           {selected ? (
             <>
-              <DialogHeader className="shrink-0 px-6 pb-5 pr-14 pt-7 text-left sm:px-8">
-                <DialogTitle className="text-[1.625rem] leading-tight">{selected.title}</DialogTitle>
-                <DialogDescription className="text-[1.0625rem] leading-relaxed">
+              <DialogHeader className="shrink-0 px-6 pb-5 pr-14 pt-7 text-left sm:px-6">
+                <DialogTitle className="text-[1.375rem] leading-tight">{assessmentName(selected.slug ?? selected.title)}</DialogTitle>
+                <DialogDescription className="text-[1rem] leading-relaxed">
                   {selected.duration}. {selected.summary}
                 </DialogDescription>
               </DialogHeader>
-              <div className="flex-1 space-y-6 overflow-y-auto px-6 pb-8 sm:px-8">
+              <div className="flex-1 space-y-6 overflow-y-auto px-6 pb-8 sm:px-6">
                 {selected.availableVersions.length > 0 ? (
                   <div className="space-y-2">
                     <Label htmlFor="library-version" className="text-[1rem] font-semibold">Version</Label>
                     <Select value={previewVersion} onValueChange={setPreviewVersion}>
-                      <SelectTrigger id="library-version" className={cn(portalInputClass, "h-12 text-[1.0625rem]")}>
+                      <SelectTrigger id="library-version" className={cn(portalInputClass, "h-11 text-[1rem]")}>
                         <SelectValue placeholder="Choose a version" />
                       </SelectTrigger>
                       <SelectContent>

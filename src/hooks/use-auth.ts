@@ -13,6 +13,7 @@ import {
     loginWithFirebase,
     logoutFirebaseBrowserSession,
 } from '@/lib/firebase-auth-browser';
+import { invalidatePortalCache } from '@/lib/portal-fetch-cache';
 import { readPendingSessionJoin } from '@/lib/pending-session-join';
 import { safeCallbackPath } from '@/lib/auth/safe-callback-path';
 
@@ -342,6 +343,8 @@ export function useAuth() {
         try {
             clearUserProfile();
             clearClientSessionCache();
+            // The next person to sign in on this tab mustn't see this one's data.
+            invalidatePortalCache();
             setSession(null);
             setStatus('unauthenticated');
 

@@ -59,7 +59,7 @@ export function QuestionFields({ draft, onChange }: { draft: QuestionDraft; onCh
           </div>
         ))}
       </div>
-      <p id={`${id}-help`} className="text-sm text-muted-foreground">Put each sign on its own line. Assessors tick the ones they see. With none, they write notes instead.</p>
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">One sign per line. Assessors tick the ones they see, or write notes if there are none.</p>
     </div>
   );
 }

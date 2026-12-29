@@ -107,7 +107,7 @@ export function PrioritisationReportBreakdown({
         </div>
         <p className="text-xs text-muted-foreground">
           High-priority accuracy matters most for safety. It shows if the candidate can spot the
-          incidents that need attention straight away. The minimum standard is 70%.
+          incidents that need attention straight away. The minimum is 70%.
         </p>
       </BreakdownSection>
 

@@ -287,7 +287,7 @@ test("a result that doesn't match its scores asks why", async ({ browser, baseUR
   await ana.getByRole("button", { name: "Cancel" }).click();
   await expect(ana.getByRole("button", { name: "Submit the result" })).toBeEnabled();
   await confirm(ana, "Are you sure you want to confirm the result as PASS?");
-  await expect(ana.getByRole("heading", { name: "PASS" })).toBeVisible();
+  await expect(ana.getByRole("heading", { name: "PASS", exact: true })).toBeVisible();
 });
 
 test("a correction can be cancelled, which brings back the original", async ({ browser, baseURL }) => {
@@ -300,7 +300,7 @@ test("a correction can be cancelled, which brings back the original", async ({ b
   await ana.getByRole("button", { name: "Start correcting" }).click();
   await ana.getByLabel("Reason", { exact: true }).fill("Something else");
   await ana.getByRole("button", { name: "Cancel the correction" }).click();
-  await expect(ana.getByRole("heading", { name: "PASS" })).toBeVisible();
+  await expect(ana.getByRole("heading", { name: "PASS", exact: true })).toBeVisible();
   await expect(ana.getByText("Clear examples")).toBeVisible();
 });
 

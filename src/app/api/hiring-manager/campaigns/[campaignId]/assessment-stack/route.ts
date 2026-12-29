@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth/next-auth-options";
 import { applyRateLimit, extractClientIp } from "@/lib/security/api-rate-limit";
 import {
+  readAssessmentThreshold,
   readAssessmentWeight,
   validateAssessmentStackPayload,
 } from "@/lib/hiring-manager/campaign-assessment-settings";
@@ -109,6 +110,7 @@ export async function PUT(
             item.slug,
             selectedId,
           ),
+          threshold: readAssessmentThreshold(assessmentSettings as Record<string, unknown> | undefined, item.slug),
         };
       });
       await recruitment.replaceAssessmentStack(campaignId, {

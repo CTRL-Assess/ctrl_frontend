@@ -68,12 +68,12 @@ export function SituationalJudgementReportBreakdown({
           valueClassName={cn("text-lg", portalResultBandClass(decisionBand))}
         />
         <BreakdownStatTile
-          label="Material risk flags"
+          label="Serious risk flags"
           value={materialFlags ?? "—"}
           valueClassName={cn("text-lg", materialFlags !== null && materialFlags > 0 ? portalResultFailClass : undefined)}
         />
         <BreakdownStatTile
-          label="Moderate risk flags"
+          label="Less serious risk flags"
           value={numberOrNull(metrics.moderateRiskFlagCount) ?? "—"}
           valueClassName="text-lg"
         />

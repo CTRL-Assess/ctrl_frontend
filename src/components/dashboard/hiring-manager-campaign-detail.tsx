@@ -15,34 +15,43 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  BriefPanel,
-  BriefPanelActions,
-  briefPanelMainClass,
-  briefPanelQuietClass,
-} from "@/components/dashboard/brief/brief-panel";
+  PageHeader,
+  PageHeaderActions,
+  PageTabs,
+  headerMainClass,
+  headerQuietClass,
+} from "@/components/dashboard/brief/page-header";
 import {
   BriefBar,
   BriefCallout,
   BriefCard,
   BriefCardTitle,
+  BriefEmpty,
   BriefLoading,
   BriefParts,
+  BriefPill,
   BriefRowLink,
+  statusTone,
 } from "@/components/dashboard/brief/brief-ui";
+import { CandidateTable, FIRST_FINISHED, sortCandidates } from "@/components/dashboard/brief/candidate-table";
 import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
 import { HiringManagerCampaignTeamPanel } from "@/components/dashboard/hiring-manager-campaign-team";
 import { HiringManagerSessionCreatePanel } from "@/components/dashboard/hiring-manager-session-create-panel";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { SessionAccessShare } from "@/components/dashboard/session-access-share";
 import { getAssessmentSettingsSummary } from "@/lib/hiring-manager/assessment-settings-display";
-import { buildCandidateRows, notToldYet, type CandidateStage } from "@/lib/hiring-manager/candidate-rows";
+import { buildCandidateRows, candidateReportHref, notToldYet, type CandidateStage } from "@/lib/hiring-manager/candidate-rows";
 import { buildCompositeStackEntries } from "@/lib/hiring-manager/campaign-stack-score";
 import {
   deleteCampaignWarning,
   isArchivedCampaign,
   isLiveCampaign,
 } from "@/lib/hiring-manager/campaign-status";
-import { getHmSessionDisplayName } from "@/lib/hiring-manager/session-display";
+import { ctrlPassMark } from "@/lib/hiring-manager/pass-marks";
+import { assessmentName, getAssessmentKey } from "@/lib/hiring-manager/assessment-matching";
+import { getHmSessionDisplayName, getHmSessionStatus } from "@/lib/hiring-manager/session-display";
+import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
+import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { cn } from "@/lib/utils";
 import {
   HiringManagerPortalClientService,
@@ -54,14 +63,21 @@ const CAMPAIGNS = "/hiring-manager-dashboard/campaigns";
 const CANDIDATES = "/hiring-manager-dashboard/candidates";
 const STAGES: readonly { id: CandidateStage; label: string }[] = [
   { id: "not_started", label: "Not started" },
-  { id: "doing", label: "Doing assessments" },
+  { id: "doing", label: "In progress" },
   { id: "decide", label: "To decide" },
   { id: "interview", label: "Interviews" },
   { id: "passed", label: "Passed on" },
   { id: "rejected", label: "Rejected" },
 ];
-/** Older links name a tab. The page is one list now, so they go to the part. */
-const PARTS: Record<string, string> = { candidates: "candidates", sessions: "sessions", assessments: "score" };
+type Tab = "candidates" | "sessions" | "setup";
+/** What the address asks for. Links to the interview panels name the panel instead. */
+function tabFromAddress(asked: string | null): Tab | null {
+  if (typeof window !== "undefined" && window.location.hash.startsWith("#interview-")) return "setup";
+  if (asked === "candidates" || asked === "sessions" || asked === "setup") return asked;
+  return asked === "assessments" ? "setup" : null;
+}
+
+const hasEnded = ({ status }: { status: string }) => status === "Closed" || status === "Cancelled";
 
 function getAssessmentVersion(
   assessment: string,
@@ -84,7 +100,7 @@ export function HiringManagerCampaignDetailView({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [campaign, setCampaign] = useState<HiringManagerCampaignDetail | null>(null);
+  const [campaign, setCampaign] = useState<HiringManagerCampaignDetail | null>(() => HiringManagerPortalClientService.peekCampaignDetail(campaignId));
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGoingLive, setIsGoingLive] = useState(false);
@@ -93,13 +109,15 @@ export function HiringManagerCampaignDetailView({
   const [isCreateSessionOpen, setIsCreateSessionOpen] = useState(false);
 
   const loadCampaign = useCallback(
-    async (force = false) => {
+    async (force = false, quiet = false) => {
       if (!force) setIsLoading(true);
-      setError(null);
+      if (!quiet) setError(null);
       try {
         setCampaign(await HiringManagerPortalClientService.getCampaignDetail(campaignId, { force }));
+        return true;
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "We couldn't load the campaign.");
+        if (!quiet) setError(loadError instanceof Error ? loadError.message : "We couldn't load the campaign.");
+        return false;
       } finally {
         setIsLoading(false);
       }
@@ -110,6 +128,7 @@ export function HiringManagerCampaignDetailView({
   useEffect(() => {
     void loadCampaign();
   }, [loadCampaign]);
+  usePortalReload((quiet) => loadCampaign(true, quiet));
 
   const campaignHref = `${CAMPAIGNS}/${encodeURIComponent(campaignId)}`;
   const sessionHref = (id: string) => `${campaignHref}/sessions/${encodeURIComponent(id)}`;
@@ -125,13 +144,31 @@ export function HiringManagerCampaignDetailView({
     if (searchParams.get("create") === "1" && isLiveCampaign(campaign)) setIsCreateSessionOpen(true);
   }, [campaign, campaignId, router, searchParams]);
 
-  const part = PARTS[searchParams.get("tab") ?? ""];
+  const askedTab = searchParams.get("tab");
+  const [chosenTab, setChosenTab] = useState<Tab | null>(null);
   useEffect(() => {
-    if (loaded && part) document.getElementById(part)?.scrollIntoView();
-  }, [loaded, part]);
+    if (!loaded) return;
+    const follow = () => setChosenTab(tabFromAddress(askedTab));
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, [askedTab, loaded]);
+  const [stage, setStage] = useState<CandidateStage | null>(null);
+  const [sort, setSort] = useState(FIRST_FINISHED);
+  const { interviewsOn } = useHiringManagerPortal();
+  const chooseTab = (tab: Tab) => {
+    setChosenTab(tab);
+    const address = new URL(window.location.href);
+    address.search = `tab=${tab}`;
+    address.hash = "";
+    window.history.replaceState(null, "", address);
+  };
 
   const canCreateSession = campaign ? isLiveCampaign(campaign) : false;
   const justCreated = searchParams.get("created");
+  // Kept, because closing the session form tidies the address.
+  const [copyProblem] = useState(() => searchParams.get("interviews"));
+  const copyHref = `${CAMPAIGNS}/create?copy=${encodeURIComponent(campaignId)}`;
   const editHref = `${campaignHref}/edit`;
   const candidates = useMemo(() => (campaign ? buildCandidateRows([campaign]) : []), [campaign]);
 
@@ -180,10 +217,10 @@ export function HiringManagerCampaignDetailView({
     }
   };
 
-  if (isLoading) {
+  if (isLoading && !campaign) {
     return (
       <>
-        <BriefPanel title="Campaign" back={{ href: CAMPAIGNS, label: "Campaigns" }} />
+        <PageHeader title="Campaign" back={{ href: CAMPAIGNS, label: "Campaigns" }} />
         <BriefLoading label="Loading campaign…" rows={5} />
       </>
     );
@@ -192,7 +229,7 @@ export function HiringManagerCampaignDetailView({
   if (!campaign) {
     return (
       <>
-        <BriefPanel title="Campaign" back={{ href: CAMPAIGNS, label: "Campaigns" }} />
+        <PageHeader title="Campaign" back={{ href: CAMPAIGNS, label: "Campaigns" }} />
         <HmErrorBanner>{error || "We couldn't load the campaign."}</HmErrorBanner>
       </>
     );
@@ -206,8 +243,13 @@ export function HiringManagerCampaignDetailView({
   const notTold = candidates.filter(notToldYet);
   const needsAssessments = isDraft && campaign.assessmentStack.length === 0;
   const parts = buildCompositeStackEntries(campaign);
-  const stages = STAGES.map(({ id, label }) => ({ id, label, count: candidates.filter(({ stage }) => stage === id).length }))
+  const stages = STAGES.map(({ id, label }) => ({ id, label, count: candidates.filter((candidate) => candidate.stage === id).length }))
     .filter(({ id, count }) => id !== "interview" || count > 0);
+  const shown = sortCandidates(candidates.filter((candidate) => !stage || candidate.stage === stage), sort);
+  const first = sortCandidates(candidates.filter((candidate) => candidate.stage === "decide"), FIRST_FINISHED)[0];
+  const sessions = [...campaign.assessmentSessions].sort((a, b) => Number(hasEnded(a)) - Number(hasEnded(b)));
+  // Open on what this campaign needs next.
+  const tab: Tab = chosenTab ?? (isDraft ? "setup" : candidates.length || deletedCandidates || !sessions.length ? "candidates" : "sessions");
   const listHref = (stage: string) => `${CANDIDATES}?campaign=${encodeURIComponent(campaign.id)}&stage=${stage}`;
   const startsOn = campaign.startsOn ? new Date(campaign.startsOn) : null;
   const starts = startsOn
@@ -216,176 +258,196 @@ export function HiringManagerCampaignDetailView({
 
   return (
     <>
-      <BriefPanel
+      <PageHeader
         title={campaign.name}
         back={{ href: CAMPAIGNS, label: "Campaigns" }}
-        aside={<span className="font-semibold">{isDeleted ? "Deleted" : campaign.status}</span>}
+        status={<BriefPill tone={isDeleted ? "quiet" : statusTone(campaign.status)}>{isDeleted ? "Deleted" : campaign.status}</BriefPill>}
         lead={
           <>
             {campaign.role}, {campaign.location}.{starts}
-            {toDecide ? ` ${toDecide} ${toDecide === 1 ? "person is" : "people are"} waiting for your decision.` : ""}
             {campaign.access === "helper" ? " You're helping on this campaign." : ""}
           </>
         }
       >
-        {isDeleted ? null : (
-          <BriefPanelActions>
-            {toDecide ? (
-              <Link className={briefPanelMainClass} href={listHref("decide")}>
+        {isDeleted ? <PageHeaderActions><Link className={headerQuietClass} href={copyHref}>Copy<span className="sr-only"> campaign</span></Link></PageHeaderActions> : (
+          <PageHeaderActions>
+            {first ? (
+              <Link className={headerMainClass} href={candidateReportHref(first!)}>
                 Decide on {toDecide} {toDecide === 1 ? "candidate" : "candidates"}
               </Link>
             ) : null}
             {isDraft ? (
-              <button type="button" className={briefPanelMainClass} onClick={() => void goLive()} disabled={isGoingLive || needsAssessments}>
+              <button type="button" className={headerMainClass} onClick={() => void goLive()} disabled={isGoingLive || needsAssessments}>
                 {isGoingLive ? "Going live…" : "Go live"}
               </button>
             ) : (
-              <button type="button" className={toDecide ? briefPanelQuietClass : briefPanelMainClass} onClick={() => setIsCreateSessionOpen(true)}>
+              <button type="button" className={toDecide ? headerQuietClass : headerMainClass} onClick={() => setIsCreateSessionOpen(true)}>
                 Create session
               </button>
             )}
-            <Link className={briefPanelQuietClass} href={editHref}>Edit campaign</Link>
-          </BriefPanelActions>
+            <Link className={headerQuietClass} href={editHref}>Edit<span className="sr-only"> campaign</span></Link>
+            <Link className={headerQuietClass} href={copyHref}>Copy<span className="sr-only"> campaign</span></Link>
+          </PageHeaderActions>
         )}
-      </BriefPanel>
+      </PageHeader>
 
       <div className="space-y-5">
         {isDraft && justCreated ? (
           <PortalAlert tone="info">
             <span role="status">
               {justCreated === "not-live"
-                ? "Your campaign is saved as a draft, but it couldn't go live. Try Go live again."
-                : "Saved as a draft. Go live when you're ready to add sessions and invite candidates."}
+                ? "Your draft is saved, but it couldn't go live. Try again."
+                : "This is a draft. Go live to add sessions and invite people."}
             </span>
           </PortalAlert>
         ) : null}
+        {copyProblem ? (
+          <PortalAlert tone="warning">
+            {copyProblem === "not-copied"
+              ? "We couldn't copy the interview setup. You can add it in Setup."
+              : `${copyProblem} interview ${copyProblem === "1" ? "question wasn't" : "questions weren't"} copied, because CTRL has changed or removed ${copyProblem === "1" ? "it" : "them"} since. Check the questions in Setup.`}
+          </PortalAlert>
+        ) : null}
         {isDeleted ? (
-          <PortalAlert tone="info">This campaign has been deleted. Its results are kept until their deletion date.</PortalAlert>
+          <PortalAlert tone="info">This campaign has been deleted. We keep its results until their deletion date.</PortalAlert>
         ) : null}
         {error ? <HmErrorBanner>{error}</HmErrorBanner> : null}
         {needsAssessments ? (
           <BriefCallout
             title="Choose the assessments"
-            action={<Button asChild className="min-h-12 px-6"><Link href={editHref}>Choose</Link></Button>}
+            action={<Button asChild className="h-10"><Link href={editHref}>Choose</Link></Button>}
           >
-            A campaign needs at least one before it can go live.
+            You need at least one before you go live.
           </BriefCallout>
         ) : null}
 
-        <BriefCard id="candidates" aria-labelledby="campaign-everyone" className="scroll-mt-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-            <BriefCardTitle id="campaign-everyone">Where everyone is</BriefCardTitle>
-            <p className="text-muted-foreground">
-              <strong className="font-semibold text-foreground tabular-nums">{joined}</strong>{" "}
-              <span>{`of ${campaign.expectedCandidates ?? campaign.candidateCount} expected${deletedCandidates > 0 ? `, ${deletedCandidates} since deleted` : ""}`}</span>
-            </p>
-          </div>
-          {candidates.length ? (
-            <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
-              {stages.map(({ id, label, count }) => (
-                <li key={id}>
-                  <Link
-                    href={listHref(id)}
-                    className={cn(
-                      "flex h-full min-h-24 flex-col justify-start rounded-[0.625rem] px-3.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      id === "decide" && count > 0 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-background hover:bg-muted",
-                    )}
-                  >
-                    <span className="text-[2rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{count}</span>
-                    <span className="text-[0.9375rem] font-semibold">{label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-3">
-              <p className="font-semibold">{deletedCandidates > 0 ? "No records left" : "No candidates joined yet"}</p>
-              <p className="text-muted-foreground">
+        <PageTabs
+          label="Show"
+          value={tab}
+          onChange={chooseTab}
+          choices={[
+            { id: "candidates", label: "Candidates", count: candidates.length },
+            { id: "sessions", label: "Sessions", count: sessions.length },
+            { id: "setup", label: "Setup" },
+          ]}
+        />
+
+        {tab === "candidates" ? (
+          <>
+            {candidates.length ? (
+              <>
+                <div role="group" aria-label="Show one stage" className="-mx-1 flex flex-wrap gap-2 px-1">
+                  {stages.map(({ id, label, count }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={stage === id}
+                      disabled={!count}
+                      onClick={() => setStage((current) => (current === id ? null : id))}
+                      className={cn(
+                        "inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-[0.9375rem] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground",
+                        stage === id ? "border-primary bg-primary/10" : "border-border enabled:hover:bg-muted",
+                      )}
+                    >
+                      {label}
+                      <span className={cn("font-semibold tabular-nums", count > 0 && id === "decide" && "text-primary")}>{count}</span>
+                    </button>
+                  ))}
+                </div>
+                {notTold.length ? (
+                  <BriefCallout
+                    title={notTold.length === 1 ? `${notTold[0]!.name} was rejected and hasn't been told` : `${notTold.length} people were rejected and haven't been told`}
+                    action={<Button asChild variant="outline" className="h-10"><Link href={`${listHref("rejected")}&outcome=not_told`}>Choose who to email</Link></Button>}
+                  />
+                ) : null}
+                <CandidateTable rows={shown} interviewsOn={interviewsOn} showCampaign={false} sort={sort} onSort={setSort} from="campaign" />
+              </>
+            ) : (
+              <BriefEmpty title={deletedCandidates > 0 ? "No records left" : "No candidates joined yet"}>
                 {deletedCandidates > 0
-                  ? "Everyone who joined has been deleted, because their records were old enough."
-                  : isDraft ? "You can invite people once the campaign is live." : "Add a session, then invite candidates from it."}
-              </p>
-            </div>
-          )}
-          {deletedCandidates > 0 ? (
-            <p className="mt-3 text-muted-foreground">{deletedCandidates} older record{deletedCandidates === 1 ? " has" : "s have"} been deleted.</p>
-          ) : null}
-          {notTold.length ? (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-              <p>{notTold.length === 1 ? `${notTold[0]!.name} was rejected and hasn't been told.` : `${notTold.length} people were rejected and haven't been told.`}</p>
-              <Button asChild variant="outline" className="min-h-12 px-6">
-                <Link href={`${listHref("rejected")}&outcome=not_told`}>Choose who to email</Link>
-              </Button>
-            </div>
-          ) : null}
-        </BriefCard>
-
-        <BriefCard id="sessions" aria-labelledby="campaign-sessions" className="scroll-mt-6">
-          <BriefCardTitle id="campaign-sessions">Sessions</BriefCardTitle>
-          {campaign.assessmentSessions.length === 0 ? (
-            <p className="mt-2 text-muted-foreground">
-              {canCreateSession
-                ? "None yet. Candidates can't join until there's a session."
-                : isDraft ? "You can add sessions once this campaign is live." : "This campaign had no sessions."}
+                  ? "Their records reached their deletion date, so they've been deleted."
+                  : isDraft ? "Go live first, then you can invite people." : "Add a session to start inviting people."}
+              </BriefEmpty>
+            )}
+            <p className="text-[0.9375rem] text-muted-foreground">
+              <strong className="font-semibold tabular-nums text-foreground">{joined}</strong>{" "}
+              <span>{`of ${campaign.expectedCandidates ?? campaign.candidateCount} expected${deletedCandidates > 0 ? `, ${deletedCandidates} since deleted` : ""}`}</span>
+              {deletedCandidates > 0 ? <span>. {deletedCandidates} older record{deletedCandidates === 1 ? " has" : "s have"} been deleted.</span> : null}
             </p>
-          ) : (
-            <ul className="mt-1 divide-y divide-border">
-              {campaign.assessmentSessions.map((session) => {
-                const name = getHmSessionDisplayName(session);
-                const ended = session.status === "Closed" || session.status === "Cancelled";
-                return (
-                  <li key={session.id} className="grid items-center gap-x-8 gap-y-3 py-5 last:pb-0 md:grid-cols-[minmax(0,1fr)_11.25rem_auto]">
-                    <div className="min-w-0">
-                      <h3 className="flex flex-wrap items-center gap-3 break-words text-[1.125rem] font-semibold leading-snug">
-                        {name}
-                        <span className={cn("rounded-md px-2.5 py-1 text-[0.9375rem]", session.status === "Live" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{session.status}</span>
-                      </h3>
-                      <p className="break-words text-muted-foreground">{session.date}, {session.type === "Remote" ? "remote" : session.location}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground"><strong className="font-semibold text-foreground tabular-nums">{session.candidateCount} of {session.candidateLimit}</strong> places</p>
-                      <BriefBar className="mt-2" value={session.candidateLimit ? (session.candidateCount / session.candidateLimit) * 100 : 0} />
-                    </div>
-                    <BriefRowLink href={sessionHref(session.id)} about={name}>Open session</BriefRowLink>
-                    {ended ? null : <SessionAccessShare className="md:col-span-3" sessionId={session.id} accessValue={session.accessValue} />}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </BriefCard>
+          </>
+        ) : null}
 
+        {tab === "sessions" ? (
+          sessions.length === 0 ? (
+            <BriefEmpty title="No sessions yet">
+              {canCreateSession
+                ? "Add one so candidates can join."
+                : isDraft ? "Go live first, then you can add one." : "This campaign had no sessions."}
+            </BriefEmpty>
+          ) : (
+            <BriefCard aria-label="Sessions">
+              <ul className="divide-y divide-border">
+                {sessions.map((session) => {
+                  const name = getHmSessionDisplayName(session);
+                  return (
+                    <li key={session.id} className="grid items-center gap-x-6 gap-y-2.5 py-3.5 sm:grid-cols-[minmax(0,1fr)_8.5rem_auto]">
+                      <div className="min-w-0">
+                        <h3 className="flex flex-wrap items-center gap-2.5 break-words font-semibold leading-snug">
+                          {name}
+                          <BriefPill tone={statusTone(session.status)}>{getHmSessionStatus(session)}</BriefPill>
+                        </h3>
+                        <p className="break-words text-[0.9375rem] text-muted-foreground">{session.date}, {session.type === "Remote" ? "remote" : session.location}</p>
+                      </div>
+                      <div className="text-[0.9375rem]">
+                        <p className="text-muted-foreground"><strong className="font-semibold tabular-nums text-foreground">{session.candidateCount} of {session.candidateLimit}</strong> places</p>
+                        <BriefBar className="mt-1.5" value={session.candidateLimit ? (session.candidateCount / session.candidateLimit) * 100 : 0} />
+                      </div>
+                      <BriefRowLink href={sessionHref(session.id)} about={name}>Open session</BriefRowLink>
+                      {hasEnded(session) ? null : <SessionAccessShare className="sm:col-span-3" sessionId={session.id} accessValue={session.accessValue} />}
+                    </li>
+                  );
+                })}
+              </ul>
+            </BriefCard>
+          )
+        ) : null}
+
+        {tab === "setup" ? (
+          <>
         {parts.length ? (
           <BriefCard id="score" aria-labelledby="campaign-score" className="scroll-mt-6">
-            <BriefCardTitle id="campaign-score" className="mb-4">How the overall score is worked out</BriefCardTitle>
+            <BriefCardTitle id="campaign-score" className="mb-4">How candidates are scored</BriefCardTitle>
             <BriefParts
-              label="How much each assessment counts"
-              parts={parts.map(({ displayName, weight }) => {
-                const version = getAssessmentVersion(displayName, campaign)?.label;
-                return { id: displayName, name: version ? `${displayName}, ${version.toLowerCase()}` : displayName, size: Math.max(weight, 1), value: `${weight}%` };
+              label="How much each assessment counts, and its pass mark"
+              parts={parts.map(({ displayName, slug = getAssessmentKey(displayName), weight }) => {
+                const version = getAssessmentVersion(displayName, campaign)?.label.match(/v[\d.]+$/)?.[0];
+                const name = assessmentName(displayName);
+                return { id: displayName, name: version ? `${name}, ${version}` : name, size: Math.max(weight, 1), value: `${weight}%`, note: `Pass mark ${campaign.assessmentPassMarks?.[slug] ?? ctrlPassMark(slug)}` };
               })}
             />
             <p className="mt-5 text-muted-foreground">
               {campaign.assessmentsLocked
-                ? "Locked since the first candidate started, so everyone is scored the same way."
-                : "You can change this until the first candidate starts."}
+                ? "Locked, because someone has started. Everyone is scored the same way."
+                : "You can change these until someone starts."}
             </p>
           </BriefCard>
         ) : null}
 
-        <HiringManagerCampaignTeamPanel campaignId={campaignId} readOnly={isDeleted} />
+        <div className="ctrl-plain"><HiringManagerCampaignTeamPanel campaignId={campaignId} readOnly={isDeleted} /></div>
 
         {isDeleted || campaign.access === "helper" ? null : (
-          <BriefCard aria-labelledby="campaign-delete" className="flex flex-wrap items-center justify-between gap-4">
+          <BriefCard aria-labelledby="campaign-delete" className="border-t border-border pt-7 flex flex-wrap items-center justify-between gap-4">
             <div className="max-w-[38rem]">
               <BriefCardTitle id="campaign-delete">Delete this campaign</BriefCardTitle>
-              <p className="mt-1 text-muted-foreground">Its sessions close and nobody else can start. Results are kept until their deletion date.</p>
+              <p className="mt-1 text-muted-foreground">Its sessions will close and nobody else can start. We keep the results until their deletion date.</p>
             </div>
-            <Button type="button" variant="outline" className="min-h-12 px-6 text-destructive hover:text-destructive" onClick={() => setIsDeleteDialogOpen(true)}>
+            <Button type="button" variant="outline" className="h-10 text-destructive hover:text-destructive" onClick={() => setIsDeleteDialogOpen(true)}>
               Delete
             </Button>
           </BriefCard>
         )}
+          </>
+        ) : null}
       </div>
 
       <HiringManagerSessionCreatePanel

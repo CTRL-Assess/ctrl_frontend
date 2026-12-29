@@ -218,8 +218,8 @@ export function CandidateEmailInvitesPanel({
         disabled
           ? disabledReason || "You can't send invites for this session."
           : remainingSeats === 0
-            ? "This session is full, so you can't invite anyone else."
-            : "You can't add any more to this batch. Send these invites first."
+            ? "This session is full."
+            : "That's the most you can send at once. Send these first."
       );
       return;
     }
@@ -277,7 +277,7 @@ export function CandidateEmailInvitesPanel({
       const failedCount = result.failed.length;
       const verb = result.queued ? "Added" : "Sent";
       const deliveryNote = result.queued
-        ? " They can take a few minutes to arrive. Ask candidates to check their spam folder."
+        ? " They can take a few minutes. If one doesn't arrive, ask them to check their spam folder."
         : "";
       if (sentCount === 0) {
         setInviteError(
@@ -325,7 +325,7 @@ export function CandidateEmailInvitesPanel({
         delete resendUnlockTimeoutsRef.current[invite.id];
       }, RESEND_BUTTON_LOCK_MS);
       setInviteFeedback(
-        `We're sending ${invite.email} another invite. It can take a few minutes to arrive.`
+        `Another invite is on its way to ${invite.email}.`
       );
       await onInvitesSent?.();
     } catch (error) {
@@ -370,16 +370,16 @@ export function CandidateEmailInvitesPanel({
       {inviteError ? <p className="mt-4 text-destructive">{inviteError}</p> : null}
     </div>
   );
-  const field = "h-12 text-[1.0625rem]";
+  const field = "h-11 text-[1rem]";
   const label = "text-[1rem] font-semibold";
-  const button = "min-h-12 px-6 text-[1.0625rem]";
+  const button = "min-h-10 px-4";
 
   if (show === "slips") {
     return (
       <BriefCard aria-labelledby="slips">
         <BriefCardTitle id="slips">Print slips to hand out</BriefCardTitle>
         <p className="mt-2 text-muted-foreground">
-          {disabledReason ?? "Each slip has the join link and this session's access code. They're all the same, so anyone can use any slip. Printing one doesn't save a place."}
+          {disabledReason ?? "Every slip is the same: the join link and this session's access code."}
         </p>
         <div className="mt-5 flex flex-wrap items-end gap-3">
           <div className="space-y-2">
@@ -425,8 +425,8 @@ export function CandidateEmailInvitesPanel({
         <BriefCardTitle id="invite">Invite people by email</BriefCardTitle>
         <p className="mt-2 text-muted-foreground">
           {disabledReason ?? (remainingSeats > 0
-            ? `${remainingSeats} ${remainingSeats === 1 ? "place" : "places"} left. To add several people, put a comma between the addresses.`
-            : "This session is full, so you can't invite anyone else.")}
+            ? `${remainingSeats} ${remainingSeats === 1 ? "place" : "places"} left. Put a comma between addresses.`
+            : "This session is full.")}
         </p>
         <form
           className="mt-5"

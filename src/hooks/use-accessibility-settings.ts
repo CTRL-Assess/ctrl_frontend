@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useReducedMotion } from "framer-motion";
 
 export const ACCESSIBILITY_STORAGE_KEY = "ctrl-accessibility-settings";
@@ -51,6 +52,11 @@ export const LIGHT_THEMES: ReadonlySet<AccessibilityTheme> = new Set([
 
 export function isLightAccessibilityTheme(theme: AccessibilityTheme): boolean {
   return LIGHT_THEMES.has(theme);
+}
+
+/** The hiring manager portal has one light and one dark. Older choices use the nearest. */
+export function portalTheme(theme: AccessibilityTheme): AccessibilityTheme {
+  return isLightAccessibilityTheme(theme) ? "daylight" : "slate";
 }
 
 const themes = ["slate", "obsidian", "daylight", "parchment"] as const;
@@ -154,14 +160,16 @@ function readStoredSettings(defaultTheme: AccessibilityTheme, storageKey: string
   }
 }
 
-export function useAccessibilitySettings(options?: { enabled?: boolean; defaultTheme?: AccessibilityTheme; storageKey?: string }) {
+export function useAccessibilitySettings(options?: { enabled?: boolean; defaultTheme?: AccessibilityTheme; storageKey?: string; /** The hiring manager portal: two themes, which fade into each other. */ portal?: boolean }) {
   const enabled = options?.enabled ?? true;
   const defaultTheme = options?.defaultTheme ?? defaultAccessibilitySettings.theme;
   const storageKey = options?.storageKey ?? ACCESSIBILITY_STORAGE_KEY;
+  const portal = options?.portal ?? false;
   const [settings, setSettings] = useState<AccessibilitySettings>(() => ({ ...defaultAccessibilitySettings, theme: defaultTheme }));
   const [storageReady, setStorageReady] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const reduceMotion = settings.motion === "reduced" || !!prefersReducedMotion;
+  const latestFade = useRef<ViewTransition | null>(null);
   const prevThemeRef = useRef<AccessibilitySettings["theme"] | null>(null);
 
   useEffect(() => {
@@ -170,9 +178,10 @@ export function useAccessibilitySettings(options?: { enabled?: boolean; defaultT
       return;
     }
 
-    setSettings(readStoredSettings(defaultTheme, storageKey));
+    const stored = readStoredSettings(defaultTheme, storageKey);
+    setSettings(portal ? { ...stored, theme: portalTheme(stored.theme) } : stored);
     setStorageReady(true);
-  }, [defaultTheme, enabled, storageKey]);
+  }, [defaultTheme, enabled, portal, storageKey]);
 
   useEffect(() => {
     if (!enabled || !storageReady) return;
@@ -279,8 +288,21 @@ export function useAccessibilitySettings(options?: { enabled?: boolean; defaultT
 
   return {
     settings,
-    updateSettings: (patch: Partial<AccessibilitySettings>) =>
-      setSettings((current) => sanitiseAccessibilitySettings({ ...current, ...patch })),
+    updateSettings: (patch: Partial<AccessibilitySettings>) => {
+      const change = () => setSettings((current) => sanitiseAccessibilitySettings({ ...current, ...patch }));
+      const recolours = patch.theme !== undefined && patch.theme !== settings.theme;
+      if (!portal || !recolours || reduceMotion || !document.startViewTransition) return change();
+      // The browser fades a picture of the old page into the new one.
+      const { dataset } = document.documentElement;
+      dataset.ctrlFading = "";
+      const fade = document.startViewTransition(() => flushSync(change));
+      const end = () => {
+        if (latestFade.current !== fade) return;
+        delete dataset.ctrlFading;
+      };
+      latestFade.current = fade;
+      fade.finished.then(end, end);
+    },
     resetSettings: () => {
       setStorageReady(true);
       setSettings({ ...defaultAccessibilitySettings, theme: defaultTheme });

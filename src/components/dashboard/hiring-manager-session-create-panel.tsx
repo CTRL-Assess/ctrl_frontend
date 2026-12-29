@@ -242,7 +242,7 @@ export function HiringManagerSessionCreatePanel({
       title={createdSession ? "Session created" : "Create session"}
       description={
         createdSession
-          ? "Give candidates the access code or the join link. They don't need an invite email."
+          ? "Share the access code or the join link with candidates."
           : `For ${campaign.name}, ${campaign.role}.`
       }
       width="md"
@@ -310,9 +310,7 @@ export function HiringManagerSessionCreatePanel({
             </p>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               Candidates enter this on{" "}
-              <span className="font-medium text-foreground">/join</span> to
-              create their account. They don&apos;t need an invite email. You can see
-              the code again in the session.
+              <span className="font-medium text-foreground">/join</span>. You&apos;ll find it again on the session&apos;s page.
             </p>
             <Button
               type="button"
@@ -405,8 +403,7 @@ export function HiringManagerSessionCreatePanel({
             </div>
             {startsLater ? (
               <p className="text-xs text-muted-foreground">
-                This campaign starts {formatDateLabel(minDate)}. Sessions can&apos;t be
-                scheduled before then.
+                This campaign starts {formatDateLabel(minDate)}, so choose that day or later.
               </p>
             ) : null}
           </div>
@@ -424,7 +421,7 @@ export function HiringManagerSessionCreatePanel({
               onChange={(event) =>
                 setCandidateLimit(event.target.value.replace(/\D/g, "").slice(0, 3))
               }
-              className={cn(portalInputClass, "h-12 text-[1.0625rem]")}
+              className={cn(portalInputClass, "h-11 text-[1rem]")}
             />
             <div className="flex flex-wrap gap-2" aria-label="Suggested numbers of candidates">
               {CAPACITY_PRESETS.map((value) => (
@@ -451,7 +448,7 @@ export function HiringManagerSessionCreatePanel({
                 value={mode}
                 onValueChange={(value) => handleModeChange(value as SessionDeliveryMode)}
               >
-                <SelectTrigger id="campaignSessionMode" className={cn(portalInputClass, "h-12 text-[1.0625rem]")}>
+                <SelectTrigger id="campaignSessionMode" className={cn(portalInputClass, "h-11 text-[1rem]")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -462,7 +459,7 @@ export function HiringManagerSessionCreatePanel({
             </div>
           ) : (
             <p className="text-muted-foreground">
-              {mode === "remote" ? "This is a remote session. Candidates join from anywhere." : "This is an in-person session."}
+              {mode === "remote" ? "Remote. Candidates join from anywhere." : "In person."}
             </p>
           )}
 
@@ -479,7 +476,7 @@ export function HiringManagerSessionCreatePanel({
                 onChange={(event) => setLocation(event.target.value)}
                 maxLength={180}
                 placeholder={campaign.location || "e.g. Assessment room"}
-                className={cn(portalInputClass, "h-12 text-[1.0625rem]")}
+                className={cn(portalInputClass, "h-11 text-[1rem]")}
               />
             </div>
           ) : null}
@@ -496,11 +493,10 @@ export function HiringManagerSessionCreatePanel({
               onChange={(event) => setName(event.target.value)}
               maxLength={120}
               placeholder={autoSessionName(campaign.name, date)}
-              className={cn(portalInputClass, "h-12 text-[1.0625rem]")}
+              className={cn(portalInputClass, "h-11 text-[1rem]")}
             />
             <p className="text-xs leading-5 text-muted-foreground">
-              If you leave this blank, we&apos;ll name the session after the campaign and
-              {date ? ` ${formatDateLabel(date)}` : " its start date"}.
+              Leave it blank and we&apos;ll name it for you.
             </p>
           </div>
         </div>

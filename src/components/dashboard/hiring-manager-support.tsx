@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BriefPanel, BriefPanelActions, briefPanelMainClass, briefPanelQuietClass } from "@/components/dashboard/brief/brief-panel";
+import { PageHeader, PageHeaderActions, headerMainClass, headerQuietClass } from "@/components/dashboard/brief/page-header";
 import { BriefCard, BriefCardTitle, BriefLoading } from "@/components/dashboard/brief/brief-ui";
 import { ContactFormDialog } from "@/components/dashboard/contact-form-dialog";
 import { CreateTicketDialog } from "@/components/dashboard/create-ticket-dialog";
 import { TicketDetailDialog } from "@/components/dashboard/candidate/ticket-detail-dialog";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
+import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { SupportTicketService, type SupportTicket } from "@/services/support-ticket.service";
 
 const STATUS: Record<string, string> = {
@@ -26,8 +27,8 @@ const updated = ({ updatedAt, createdAt }: SupportTicket) => {
 };
 
 const ANSWERS = [
-  ["A candidate can't get into a session", "Check they're using the access code for that session. You'll find it on the session's page, with a join link you can copy. If the session is full or has ended, the code won't work."],
-  ["Someone joined but can't start", "In an in-person session, you unlock each person once you've checked they're in the room. Open the session and choose Unlock assessments. You can do this from the start time."],
+  ["A candidate can't get into a session", "Check they have the right access code. It's on the session's page, with a join link you can copy. Codes stop working when a session is full or has ended."],
+  ["Someone joined but can't start", "If it's in person, you need to let them in. Open the session and choose Unlock assessments. You can do this from the start time."],
   ["Can I change the weights?", "Yes, until the first candidate starts. After that they lock, so everyone is scored the same way."],
   ["Can I change a decision?", "Yes. Open the candidate's report and choose Change decision. If you passed them on, you can do this until recruitment starts checks."],
   ["Does rejecting someone email them?", "No. You choose when to tell them, from the Candidates page."],
@@ -38,14 +39,17 @@ export function HiringManagerSupport() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<SupportTicket | null>(null);
 
-  const load = useCallback(async (force: boolean) => {
-    setError(null);
+  const load = useCallback(async (force: boolean, quiet = false) => {
+    if (!quiet) setError(null);
     try {
       setTickets(await SupportTicketService.getMyTickets({ force }));
+      return true;
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "We couldn't load your tickets. Try again.");
+      if (!quiet) setError(problem instanceof Error ? problem.message : "We couldn't load your tickets. Try again.");
+      return false;
     }
   }, []);
+  usePortalReload((quiet) => load(true, quiet));
   useEffect(() => {
     void load(false);
   }, [load]);
@@ -56,26 +60,26 @@ export function HiringManagerSupport() {
 
   return (
     <>
-      <BriefPanel
+      <PageHeader
         title="Support"
         lead={
           forYou ? `${forYou} ${forYou === 1 ? "ticket is" : "tickets are"} waiting for your reply.`
             : open ? `${open} open ${open === 1 ? "ticket" : "tickets"}.`
-              : "Get help with sessions, campaigns, assessments or access."
+              : undefined
         }
       >
-        <BriefPanelActions>
+        <PageHeaderActions>
           <CreateTicketDialog onSuccess={reload}>
-            <button type="button" className={briefPanelMainClass}>Create ticket</button>
+            <button type="button" className={headerMainClass}>Create ticket</button>
           </CreateTicketDialog>
           <ContactFormDialog recipient="CTRL Support" defaultSubject="Hiring manager support request" triggerVariant="outline" onSuccess={reload}>
-            <button type="button" className={briefPanelQuietClass}>Message CTRL Support</button>
+            <button type="button" className={headerQuietClass}>Message CTRL Support</button>
           </ContactFormDialog>
-        </BriefPanelActions>
-      </BriefPanel>
+        </PageHeaderActions>
+      </PageHeader>
 
       <div className="space-y-5">
-        {error ? <PortalAlert><p>{error}</p><Button variant="outline" className="mt-3 min-h-12 px-6" onClick={reload}>Try again</Button></PortalAlert> : null}
+        {error ? <PortalAlert><p>{error}</p><Button variant="outline" className="mt-3 min-h-10 px-4" onClick={reload}>Try again</Button></PortalAlert> : null}
         {tickets ? (
           <BriefCard aria-labelledby="tickets">
             <BriefCardTitle id="tickets">Your tickets</BriefCardTitle>
@@ -86,21 +90,21 @@ export function HiringManagerSupport() {
                     <button
                       type="button"
                       onClick={() => setSelected(ticket)}
-                      className="flex w-full items-center justify-between gap-4 rounded-md py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex w-full items-center justify-between gap-4 rounded-md py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="min-w-0">
                         <span className="block break-words font-semibold">{ticket.subject}</span>
                         <span className="block text-muted-foreground">{ticket.ticketNumber || "No reference yet"}{updated(ticket)}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-3">
-                        <span className="rounded-md bg-muted px-2.5 py-1 text-[0.9375rem] font-medium">{STATUS[statusOf(ticket)] ?? "Open"}</span>
+                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-[0.875rem] font-semibold">{STATUS[statusOf(ticket)] ?? "Open"}</span>
                         <ChevronRight className="h-5 w-5" aria-hidden="true" />
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-2 text-muted-foreground">You don&apos;t have any tickets. Replies show here when you do.</p>}
+            ) : <p className="mt-2 text-muted-foreground">You don&apos;t have any tickets.</p>}
           </BriefCard>
         ) : error ? null : <BriefLoading label="Loading your tickets…" />}
 
@@ -109,7 +113,7 @@ export function HiringManagerSupport() {
           <div className="mt-3 divide-y divide-border">
             {ANSWERS.map(([question, answer]) => (
               <details key={question} className="group py-1">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                   {question}
                   <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                 </summary>

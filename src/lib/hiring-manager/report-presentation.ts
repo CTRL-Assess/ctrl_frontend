@@ -4,7 +4,7 @@ export function reportStatus(result: HiringManagerAssessmentResult): string {
   const labels: Record<string, string> = {
     "not-started": "Not started", "in-progress": "In progress", submitted: "Submitted",
     marking: "Marking", "marking-failed": "Marking failed", failed: "Marking failed", abandoned: "Abandoned",
-    completed: result.passed === true ? "Standard met" : result.passed === false ? "Standard not met" : "Completed"
+    completed: result.passed === true ? "Met the pass mark" : result.passed === false ? "Below the pass mark" : "Completed"
   };
   return labels[result.assessmentStatus ?? ""] ?? "Result unavailable";
 }

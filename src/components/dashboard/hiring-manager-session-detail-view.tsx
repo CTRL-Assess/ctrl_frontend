@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,16 +18,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BriefPanel } from "@/components/dashboard/brief/brief-panel";
-import { BriefCallout, BriefCard, BriefCardTitle, BriefEmpty, BriefLoading, BriefRowLink } from "@/components/dashboard/brief/brief-ui";
-import { BriefUpdated } from "@/components/dashboard/brief/brief-updated";
+import { PageHeader } from "@/components/dashboard/brief/page-header";
+import { BriefBar, BriefCallout, BriefCard, BriefCardTitle, BriefEmpty, BriefLoading, BriefPill, statusTone } from "@/components/dashboard/brief/brief-ui";
 import { CandidateEmailInvitesPanel } from "@/components/dashboard/candidate-email-invites-panel";
 import { SessionAccessShare } from "@/components/dashboard/session-access-share";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
-import { getHmAssessmentItemStatus } from "@/lib/assessment-result-status";
-import { isSameAssessment } from "@/lib/hiring-manager/assessment-matching";
-import { getHmSessionDisplayName } from "@/lib/hiring-manager/session-display";
+import { scoreText } from "@/components/dashboard/brief/candidate-row-parts";
+import { buildCandidateScores } from "@/lib/hiring-manager/candidate-rows";
+import { getHmSessionDisplayName, getHmSessionStatus } from "@/lib/hiring-manager/session-display";
 import { areAllSessionCandidatesComplete, getCandidateAssessmentProgress } from "@/lib/hiring-manager/session-completion";
 import { cn } from "@/lib/utils";
 import {
@@ -64,7 +64,8 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
   const { sessions, campaignDetails, loading, error, lastRefreshAt, loadOverview } = useHiringManagerPortal();
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<SessionCandidate | null>(null);
+  const [reason, setReason] = useState("");
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isCloseOpen, setIsCloseOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -83,7 +84,7 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
   const campaignHref = campaign
     ? `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaign.documentId ?? campaign.id)}`
     : "/hiring-manager-dashboard/campaigns";
-  const refresh = () => loadOverview(true);
+  const refresh = () => void loadOverview(true);
 
   const run = async (id: string, action: () => Promise<unknown>, failed: string) => {
     setActionError(null);
@@ -102,9 +103,9 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
   if (!session) {
     return (
       <>
-        <BriefPanel title="Session" back={{ href: "/hiring-manager-dashboard/campaigns", label: "Campaigns" }} />
+        <PageHeader title="Session" back={{ href: "/hiring-manager-dashboard/campaigns", label: "Campaigns" }} />
         {loading ? <BriefLoading label="Loading session…" rows={5} /> : (
-          <BriefEmpty title="We couldn't find this session" action={<Button className="min-h-12 px-6" onClick={() => void refresh()}>Try again</Button>}>
+          <BriefEmpty title="We couldn't find this session" action={<Button className="h-10" onClick={() => void refresh()}>Try again</Button>}>
             {error || "It may have been deleted."}
           </BriefEmpty>
         )}
@@ -114,7 +115,9 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
 
   const name = getHmSessionDisplayName(session);
   const stack = campaign?.assessmentStack ?? [];
-  const { candidates } = session;
+  // A session can hold only an email address where the campaign has the name.
+  const names = new Map(campaign?.joinedCandidates.map((candidate) => [candidate.id, candidate.name]));
+  const candidates = session.candidates.map((candidate) => ({ ...candidate, name: names.get(candidate.id) || candidate.name }));
   const inPerson = session.type === "In-person";
   const ended = session.status === "Closed" || session.status === "Cancelled";
   const startsAt = session.startsAt ? new Date(session.startsAt).getTime() : 0;
@@ -142,23 +145,26 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
 
   return (
     <>
-      <BriefPanel
+      <PageHeader
         title={name}
+        status={<BriefPill tone={statusTone(session.status)}>{getHmSessionStatus(session)}</BriefPill>}
         back={{ href: campaignHref, label: campaign?.name ?? "Campaigns" }}
         lead={
           <>
-            {session.status === "Live"
-              ? <><strong className="font-semibold text-foreground">Happening now</strong>{inPerson ? ` in ${session.location}` : ", remote"}{startsAt ? `, since ${clock.format(new Date(startsAt))}` : ""}.</>
-              : <><strong className="font-semibold text-foreground">{session.status}.</strong> {when(session)}{inPerson ? `, ${session.location}` : ", remote"}.</>}{" "}
+            {when(session)}{inPerson ? `, ${session.location}` : ", remote"}.{" "}
             {session.candidateCount} of {session.candidateLimit} places taken.
           </>
         }
-      >
-        {ended ? null : <SessionAccessShare sessionId={session.id} accessValue={session.accessValue} layout="brief" />}
-      </BriefPanel>
+      />
 
-      <Tabs defaultValue={candidates.length || ended ? "room" : "invites"}>
-        <TabsList className="mb-5 flex h-auto w-full justify-start gap-7 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
+      <div className="ctrl-split"><div className="ctrl-split-grid">
+      {ended ? null : (
+        <BriefCard boxed className="ctrl-split-side ctrl-split-lead">
+          <SessionAccessShare sessionId={session.id} accessValue={session.accessValue} layout="brief" />
+        </BriefCard>
+      )}
+      <Tabs className={ended ? "col-span-full" : undefined} defaultValue={candidates.length || ended ? "room" : "invites"}>
+        <TabsList className="mb-4 flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
           {[
             { id: "room", label: inPerson ? "In the room" : "Candidates" },
             { id: "invites", label: "Invites" },
@@ -167,7 +173,7 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
             <TabsTrigger
               key={id}
               value={id}
-              className="-mb-px min-h-12 rounded-none border-b-[3px] border-transparent px-0 text-[1.0625rem] font-semibold data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+              className="-mb-px min-h-11 rounded-none border-b-2 border-transparent px-3 text-[0.9375rem] font-semibold data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
             >
               {label}
             </TabsTrigger>
@@ -176,14 +182,14 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
 
         {actionError ? <PortalAlert className="mb-5"><p>{actionError}</p></PortalAlert> : null}
 
-        <TabsContent value="room" className="mt-0 space-y-5">
+        <TabsContent value="room" className="mt-0 space-y-4">
           {waiting.map((candidate) => (
             <BriefCallout
               key={candidate.id}
               title={`${candidate.name} is waiting to start`}
               action={
                 <Button
-                  className="min-h-12 px-6 text-[1.0625rem]"
+                  className="h-10"
                   disabled={!canUnlock || busy !== null}
                   onClick={() => void unlock(candidate)}
                   aria-label={`Unlock assessments for ${candidate.name}`}
@@ -193,40 +199,36 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
               }
             >
               {canUnlock
-                ? "Check they're in the room, then unlock their assessments."
-                : "You can unlock their assessments when the session starts."}
+                ? "If they're in the room, unlock their assessments."
+                : "You can do this when the session starts."}
             </BriefCallout>
           ))}
 
           {candidates.length === 0 ? (
             <BriefEmpty title="Nobody has joined yet">
-              {ended ? "Nobody joined this session." : "People show here when they join with the access code or an invite."}
+              {ended ? "Nobody joined this session." : "People appear here as they join."}
             </BriefEmpty>
           ) : (
             <BriefCard aria-labelledby="progress">
               <BriefCardTitle id="progress">{inPerson ? "How the room is getting on" : "How everyone is getting on"}</BriefCardTitle>
-              <p className="mt-1 text-muted-foreground">{summary}.</p>
-              <ul className="mt-4 border-t border-border">
+              <p className="mt-1 text-muted-foreground">
+                {summary}.{finished < candidates.length && candidates.some(({ results }) => results.some(({ numericScore }) => numericScore !== null))
+                  ? " Scores aren't final until someone finishes everything."
+                  : ""}
+              </p>
+              <ul className="mt-3 border-t border-border">
                 {candidates.map((candidate) => (
                   <Progress
                     key={candidate.id}
                     candidate={candidate}
-                    stack={stack}
+                    campaign={campaign ?? { assessmentStack: candidate.results.map(({ assessment }) => assessment) }}
                     waiting={waiting.includes(candidate)}
-                    open={openId === candidate.id}
-                    onToggle={() => setOpenId((id) => (id === candidate.id ? null : candidate.id))}
                     reportHref={`/hiring-manager-dashboard/candidates/${candidate.id}/?sessionId=${session.id}&campaignId=${campaign?.id ?? ""}&from=session`}
-                    removing={busy === candidate.id}
-                    onRemove={(reason) =>
-                      run(candidate.id, async () => {
-                        await HiringManagerPortalClientService.removeCandidateFromSession({
-                          sessionId: session.id,
-                          candidateSessionId: candidate.id,
-                          reason,
-                        });
-                        await refresh();
-                      }, "We couldn't remove the candidate.")
-                    }
+                    busy={busy !== null}
+                    onRemove={() => {
+                      setReason("");
+                      setRemoving(candidate);
+                    }}
                   />
                 ))}
               </ul>
@@ -237,29 +239,28 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
             <EndCard
               title="Close this session"
               action={
-                <Button variant="outline" className="min-h-12 px-6" disabled={!allFinished || busy !== null} onClick={() => setIsCloseOpen(true)}>
+                <Button variant="outline" className="h-10" disabled={!allFinished || busy !== null} onClick={() => setIsCloseOpen(true)}>
                   Close session
                 </Button>
               }
             >
               {allFinished
-                ? "Everyone has finished. Closing it stops anyone else joining."
-                : `You can close it once everyone has finished. ${candidates.length - finished} still to go.`}
+                ? "Everyone's finished. Close it so nobody else can join."
+                : `You can close it when everyone's finished. ${candidates.length - finished} to go.`}
             </EndCard>
           ) : null}
           {session.candidateCount === 0 ? (
             <EndCard
               title="Delete this session"
               action={
-                <Button variant="outline" className="min-h-12 px-6 text-destructive hover:text-destructive" disabled={busy !== null} onClick={() => setIsDeleteOpen(true)}>
+                <Button variant="outline" className="h-10 text-destructive hover:text-destructive" disabled={busy !== null} onClick={() => setIsDeleteOpen(true)}>
                   Delete session
                 </Button>
               }
             >
-              You can only delete a session that nobody has joined.
+              Nobody has joined, so you can still delete it.
             </EndCard>
           ) : null}
-          <BriefUpdated at={lastRefreshAt} loading={loading} onRefresh={() => void refresh()} />
         </TabsContent>
 
         {(["email", "slips"] as const).map((show) => (
@@ -278,7 +279,38 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
           </TabsContent>
         ))}
       </Tabs>
+      </div></div>
 
+      <AlertDialog open={removing !== null} onOpenChange={(open) => { if (!open) setRemoving(null); }}>
+        <AlertDialogContent>
+          <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!removing || !reason.trim()) return;
+              const { id } = removing;
+              setRemoving(null);
+              void run(id, async () => {
+                await HiringManagerPortalClientService.removeCandidateFromSession({ sessionId: session.id, candidateSessionId: id, reason: reason.trim() });
+                await refresh();
+              }, "We couldn't remove the candidate.");
+            }}
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remove {removing?.name ?? "them"} from this session?</AlertDialogTitle>
+              <AlertDialogDescription className="sr-only">You can only do this before they start.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <div>
+              <Label htmlFor="remove-reason" className="font-semibold">Why are you removing them?</Label>
+              <Input id="remove-reason" value={reason} onChange={(event) => setReason(event.target.value)} className="mt-2 h-10" />
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel type="button">Keep them</AlertDialogCancel>
+              <Button type="submit" variant="destructive" disabled={!reason.trim()}>Remove</Button>
+            </AlertDialogFooter>
+          </form>
+        </AlertDialogContent>
+      </AlertDialog>
       <Confirm
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
@@ -307,7 +339,7 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
           }, "We couldn't close the session.")
         }
       >
-        Nobody else can join after this. Everyone&apos;s results are kept.
+        Nobody else can join. We keep everyone&apos;s results.
       </Confirm>
     </>
   );
@@ -357,91 +389,57 @@ function Confirm({ open, onOpenChange, title, children, keep, confirm, destructi
   );
 }
 
-const PART_LABEL = { completed: "Done", submitted: "Being marked", abandoned: "Abandoned", now: "Now", pending: "" } as const;
-
-/** One person and how far through each assessment they are. Scores stay in the report. */
-function Progress({ candidate, stack, waiting, open, onToggle, reportHref, removing, onRemove }: {
+/** One person, and each assessment's score as soon as it's marked. */
+function Progress({ candidate, campaign, waiting, reportHref, busy, onRemove }: {
   candidate: SessionCandidate;
-  stack: readonly string[];
+  campaign: Parameters<typeof buildCandidateScores>[0];
   waiting: boolean;
-  open: boolean;
-  onToggle: () => void;
   reportHref: string;
-  removing: boolean;
-  onRemove: (reason: string) => Promise<boolean>;
+  busy: boolean;
+  onRemove: () => void;
 }) {
-  const [reason, setReason] = useState("");
-  const { completed, total } = getCandidateAssessmentProgress(candidate, stack.length);
-  const names = stack.length ? stack : candidate.results.map(({ assessment }) => assessment);
-  const parts = names.map((name) => {
-    const result = candidate.results.find((item) => isSameAssessment(name, item.assessment));
-    const status = getHmAssessmentItemStatus(result);
-    return { name, state: status === "pending" && result?.assessmentStatus === "in-progress" ? ("now" as const) : status };
-  });
-  const id = `candidate-${candidate.id}`;
+  const { completed, total } = getCandidateAssessmentProgress(candidate, campaign.assessmentStack.length);
   return (
-    <li className="border-b border-border last:border-b-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={onToggle}
-        className="grid w-full grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-x-6 gap-y-3 rounded-md py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_1.5rem]"
-      >
-        <span className="min-w-0">
-          <span className="block break-words font-semibold">{candidate.name}</span>
-          <span className="block text-[0.9375rem] text-muted-foreground">
+    <li className="relative border-b border-border py-4 last:border-b-0">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <Link
+            prefetch={false}
+            href={reportHref}
+            className="break-words font-semibold underline-offset-4 after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          >
+            {candidate.name}
+          </Link>
+          <p className="text-[0.9375rem] text-muted-foreground">
             {waiting ? "Waiting for you" : completed >= total ? "Finished" : completed ? `${completed} of ${total} done` : candidate.hasStartedAssessment ? "Started" : "Not started"}
-          </span>
-        </span>
-        <span className="col-span-2 row-start-2 grid gap-x-3.5 gap-y-3 sm:grid-flow-col sm:auto-cols-fr lg:col-span-1 lg:col-start-2 lg:row-start-1">
-          {parts.map(({ name, state }) => (
-            <span key={name} className="block min-w-0">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "mb-1.5 block h-2 rounded-full",
-                  state === "completed" || state === "submitted"
-                    ? "bg-[hsl(var(--brief-fill))]"
-                    : state === "abandoned"
-                      ? "bg-destructive"
-                      : "bg-[hsl(var(--brief-track))]",
-                )}
-              />
-              <span className="block text-[0.9375rem] leading-snug text-muted-foreground">
-                {name}
-                {PART_LABEL[state] ? <span className={cn("block font-medium text-foreground", state === "abandoned" && "text-destructive")}>{PART_LABEL[state]}</span> : <span className="sr-only">, not started</span>}
-              </span>
-            </span>
-          ))}
-        </span>
-        <ChevronDown aria-hidden="true" className={cn("col-start-2 row-start-1 h-5 w-5 transition-transform motion-reduce:transition-none lg:col-start-3", open && "rotate-180")} />
-      </button>
-      {open ? (
-        <div id={id} className="space-y-4 pb-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="break-all text-muted-foreground">{candidate.email || "No email address"}</p>
-            <BriefRowLink href={reportHref} about={candidate.name}>{completed >= total ? "Read report" : "See progress"}</BriefRowLink>
-          </div>
-          {candidate.hasStartedAssessment ? null : (
-            <form
-              className="rounded-[0.625rem] bg-muted p-5"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (reason.trim()) void onRemove(reason.trim());
-              }}
-            >
-              <Label htmlFor={`${id}-reason`} className="text-[1rem] font-semibold">Remove them from this session?</Label>
-              <p className="mt-1 text-[0.9375rem] text-muted-foreground">Say why. You can only do this before they start.</p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <Input id={`${id}-reason`} value={reason} onChange={(event) => setReason(event.target.value)} className="h-12 min-w-0 flex-1 basis-64 bg-card" />
-                <Button type="submit" variant="outline" className="min-h-12 px-6" disabled={!reason.trim() || removing}>
-                  {removing ? "Removing…" : "Remove"}
-                </Button>
-              </div>
-            </form>
-          )}
+          </p>
         </div>
+        {candidate.hasStartedAssessment
+          ? <ChevronRight aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+          : <Button variant="outline" className="relative z-10 h-10 shrink-0" disabled={busy} onClick={onRemove}>Remove<span className="sr-only"> {candidate.name}</span></Button>}
+      </div>
+      {candidate.hasStartedAssessment ? (
+        <ul className="mt-3 grid gap-x-3.5 gap-y-3 sm:grid-flow-col sm:auto-cols-fr">
+          {buildCandidateScores(campaign, candidate.results).map((item) => {
+            const { name, score, standard, status, metStandard, result } = item;
+            return <li key={name} className="min-w-0">
+              <BriefBar value={score ?? 0} below={metStandard === false} className="mb-1.5 h-1.5" />
+              <span className="flex items-baseline justify-between gap-2 text-[0.875rem] leading-snug text-muted-foreground sm:block">
+                <span className="block">{name}</span>
+                {score === null ? (
+                  <span className={cn("block", status === "abandoned" && "font-medium text-destructive")}>
+                    {status === "pending" ? (result?.assessmentStatus === "in-progress" ? "Doing it now" : "Not started") : scoreText(item)}
+                  </span>
+                ) : (
+                  <span className="block">
+                    <span className="text-[1.125rem] font-semibold tabular-nums text-foreground">{Math.round(score)}</span>
+                    {metStandard === false ? <span className="ml-1.5 font-medium text-destructive">{standard !== null && score < standard ? `Pass mark ${standard}` : "Didn't pass"}</span> : null}
+                  </span>
+                )}
+              </span>
+            </li>;
+          })}
+        </ul>
       ) : null}
     </li>
   );

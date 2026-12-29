@@ -1,25 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BriefPanel, briefPanelQuietClass } from "@/components/dashboard/brief/brief-panel";
+import { usePortalReload } from "@/hooks/use-portal-refresh";
+import { PageHeader, headerQuietClass } from "@/components/dashboard/brief/page-header";
 import { BriefCard, BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { downloadCsv } from "@/lib/export-csv";
-
-type AuditLogRow = {
-  id?: string;
-  documentId?: string;
-  actorUserId: string;
-  actorRole: string;
-  actionType: string;
-  resource: string;
-  occurredAt: string;
-  actorDisplayName?: string;
-  resourceDisplayName?: string | null;
-  summary?: string;
-};
+import { lastActivityLog, loadActivityLog, type AuditLogRow } from "@/lib/hiring-manager/activity-log";
 
 const ACTIVITY_DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -55,36 +44,25 @@ function Entry({ log }: { log: AuditLogRow }) {
 }
 
 export default function HiringManagerActivityLogsPage() {
-  const [logs, setLogs] = useState<AuditLogRow[]>([]);
+  const [logs, setLogs] = useState<AuditLogRow[]>(() => lastActivityLog() ?? []);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !lastActivityLog());
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetch("/api/hiring-manager/audit-logs", { cache: "no-store" })
-      .then(async (response) => {
-        const body = (await response.json().catch(() => ({}))) as {
-          data?: AuditLogRow[];
-          error?: string;
-        };
-        if (!response.ok) throw new Error(body.error || "We couldn't load the activity log");
-        if (!cancelled) setLogs(body.data ?? []);
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error ? loadError.message : "We couldn't load the activity log"
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async (quiet = false, force = true) => {
+    try {
+      setLogs(await loadActivityLog(force));
+      setError("");
+      return true;
+    } catch (loadError) {
+      if (!quiet) setError(loadError instanceof Error ? loadError.message : "We couldn't load the activity log");
+      return false;
+    } finally {
+      setLoading(false);
+    }
   }, []);
+  useEffect(() => void load(false, false), [load]);
+  usePortalReload((quiet) => load(quiet));
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -114,25 +92,25 @@ export default function HiringManagerActivityLogsPage() {
 
   return (
     <>
-      <BriefPanel title="Activity log" lead="What's happened in your campaigns, newest first.">
-        <div className="space-y-2">
-          <Label htmlFor="hm-activity-search" className="text-[1rem] font-semibold">Find something</Label>
-          <Input
-            id="hm-activity-search"
-            type="search"
-            className="h-12 text-[1.0625rem]"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Name, action or campaign"
-          />
-          <p className="text-muted-foreground" aria-live="polite">
-            {loading ? "Loading…" : `Showing ${filtered.length} of ${logs.length}`}
-          </p>
-        </div>
-        <button type="button" className={briefPanelQuietClass} disabled={filtered.length === 0} onClick={exportAuditCsv}>
+      <PageHeader title="Activity log">
+        <button type="button" className={headerQuietClass} disabled={filtered.length === 0} onClick={exportAuditCsv}>
           Download as a spreadsheet
         </button>
-      </BriefPanel>
+      </PageHeader>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Label htmlFor="hm-activity-search" className="sr-only">Find something</Label>
+        <Input
+          id="hm-activity-search"
+          type="search"
+          className="h-10 w-full bg-card text-[0.9375rem] sm:max-w-xs"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Name, action or campaign"
+        />
+        <p className="text-[0.9375rem] text-muted-foreground" aria-live="polite">
+          {loading ? "Loading…" : `Showing ${filtered.length} of ${logs.length}`}
+        </p>
+      </div>
 
       {error ? <PortalAlert className="mb-5"><p>{error}</p></PortalAlert> : null}
       {loading ? (
@@ -147,7 +125,7 @@ export default function HiringManagerActivityLogsPage() {
         <BriefCard className="space-y-7">
           {byDay(filtered).map(([day, entries]) => (
             <section key={day} aria-label={day}>
-              <h2 className="text-[1.125rem] font-semibold">{day}</h2>
+              <h2 className="font-semibold">{day}</h2>
               <ol className="mt-1">
                 {entries.map((log) => <Entry key={log.documentId ?? log.id ?? `${log.actionType}-${log.occurredAt}`} log={log} />)}
               </ol>

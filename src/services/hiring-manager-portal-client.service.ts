@@ -7,6 +7,7 @@ import { validateCandidateReport } from "@/lib/hiring-manager/validate-report";
 import {
   getPortalCacheUpdatedAt,
   invalidatePortalCache,
+  onPortalCacheCleared,
   PORTAL_CACHE_TTL_MS,
 } from "@/lib/portal-fetch-cache";
 import type {
@@ -67,6 +68,36 @@ let overviewSyncedAt = 0;
 const campaignDetailsInFlight = new Map<string, Promise<HiringManagerCampaignDetail | null>>();
 const campaignDetailsCache = new Map<string, HiringManagerCampaignDetail | null>();
 
+/** Kept only in this tab's memory, so a report opens at once while the latest loads. */
+const REPORT_KEPT_MS = 5 * 60_000;
+const REPORTS_KEPT = 12;
+/** Loaded so recently that there's no need to check it again. */
+const REPORT_NEW_MS = 10_000;
+/** The server allows 30 reports a minute. This leaves most of them for reports people really open. */
+const PRELOADS_A_MINUTE = 12;
+
+type KeptReport = { report: HiringManagerCandidateReport; at: number };
+const reports = new Map<string, KeptReport>();
+const reportsInFlight = new Map<string, Promise<HiringManagerCandidateReport>>();
+let preloads: number[] = [];
+
+function forgetReports(candidateSessionId?: string) {
+  if (candidateSessionId) {
+    reports.delete(candidateSessionId);
+    reportsInFlight.delete(candidateSessionId);
+    return;
+  }
+  reports.clear();
+  reportsInFlight.clear();
+}
+
+onPortalCacheCleared(() => {
+  overviewSyncedAt = 0;
+  campaignDetailsInFlight.clear();
+  campaignDetailsCache.clear();
+  forgetReports();
+});
+
 function isFresh(timestamp: number) {
   return timestamp > 0 && Date.now() - timestamp < PORTAL_CACHE_TTL_MS;
 }
@@ -125,7 +156,54 @@ export class HiringManagerPortalClientService {
     return request;
   }
 
-  static async getCandidateReport(
+  /** What was last loaded for this campaign, to show while the latest arrives. */
+  static peekCampaignDetail(campaignId: string) {
+    return campaignDetailsCache.get(campaignId) ?? null;
+  }
+
+  /** The report as it was last loaded. New means there's no need to check it again. */
+  static peekCandidateReport(candidateSessionId: string) {
+    const kept = reports.get(candidateSessionId);
+    const age = kept ? Date.now() - kept.at : Infinity;
+    return kept && age < REPORT_KEPT_MS ? { report: kept.report, isNew: age < REPORT_NEW_MS } : null;
+  }
+
+  /** Loads a report someone is about to open. Says nothing if it can't, because opening it will. */
+  static preloadCandidateReport(candidateSessionId: string) {
+    if (this.peekCandidateReport(candidateSessionId)?.isNew || reportsInFlight.has(candidateSessionId)) return;
+    preloads = preloads.filter((at) => Date.now() - at < 60_000);
+    if (preloads.length >= PRELOADS_A_MINUTE) return;
+    preloads.push(Date.now());
+    void this.getCandidateReport(candidateSessionId).catch(() => undefined);
+  }
+
+  static getCandidateReport(candidateSessionId: string): Promise<HiringManagerCandidateReport> {
+    const loading = reportsInFlight.get(candidateSessionId);
+    if (loading) return loading;
+    const request = this.fetchCandidateReport(candidateSessionId)
+      .then(
+        (report) => {
+          // If something changed meanwhile, this one is already out of date.
+          if (reportsInFlight.get(candidateSessionId) === request) {
+            reports.delete(candidateSessionId);
+            reports.set(candidateSessionId, { report, at: Date.now() });
+            if (reports.size > REPORTS_KEPT) reports.delete(reports.keys().next().value!);
+          }
+          return report;
+        },
+        (problem: unknown) => {
+          if (reportsInFlight.get(candidateSessionId) === request) reports.delete(candidateSessionId);
+          throw problem;
+        },
+      )
+      .finally(() => {
+        if (reportsInFlight.get(candidateSessionId) === request) reportsInFlight.delete(candidateSessionId);
+      });
+    reportsInFlight.set(candidateSessionId, request);
+    return request;
+  }
+
+  private static async fetchCandidateReport(
     candidateSessionId: string
   ): Promise<HiringManagerCandidateReport> {
     const response = await fetch(
@@ -139,7 +217,9 @@ export class HiringManagerPortalClientService {
     return validateCandidateReport(body.data);
   }
 
-  static invalidate() {
+  /** After a change. If it was to one candidate, everyone else's report is still right. */
+  static invalidate(candidateSessionId?: string) {
+    forgetReports(candidateSessionId);
     invalidatePortalCache(HM_OVERVIEW_CACHE_KEY);
     overviewSyncedAt = 0;
     campaignDetailsInFlight.clear();
@@ -306,7 +386,7 @@ export class HiringManagerPortalClientService {
       error?: string;
     }>(response);
 
-    this.invalidate();
+    this.invalidate(input.candidateSessionId);
 
     return { hmDecision: body.data.hmDecision };
   }

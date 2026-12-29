@@ -83,13 +83,13 @@ export function HiringManagerCampaignTeamPanel({
   return (
     <>
       <PortalPanel padding={false} className="overflow-hidden rounded-xl">
-        <div className="px-5 pt-6 sm:px-8 sm:pt-7">
+        <div className="px-4 pt-5 sm:px-5">
           <PortalSectionHeader
             title="People"
             description="Helpers can do everything except delete the campaign or choose helpers. Other hiring managers can't see it."
           />
         </div>
-        <div className="space-y-5 px-5 pb-6 pt-5 sm:px-8 sm:pb-7">
+        <div className="space-y-5 px-4 pb-5 pt-4 sm:px-5">
           {error ? (
             <div role="alert">
               <HmErrorBanner>{error}</HmErrorBanner>

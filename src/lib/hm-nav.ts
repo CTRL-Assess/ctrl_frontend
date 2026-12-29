@@ -71,7 +71,7 @@ export const HM_NAV_GROUPS: HmNavGroup[] = [
     items: [
       {
         href: "/hiring-manager-dashboard/assessments",
-        label: "Assessment library",
+        label: "Assessments",
         icon: BookOpenCheck,
         isActive: (p) => p.startsWith("/hiring-manager-dashboard/assessments"),
       },
@@ -82,14 +82,14 @@ export const HM_NAV_GROUPS: HmNavGroup[] = [
 const byHref = (href: string) =>
   HM_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.href === href)!;
 
-/** Across the top of the navy panel. */
+/** First in the left column. */
 export const HM_MAIN_NAV = [
   byHref("/hiring-manager-dashboard"),
   byHref("/hiring-manager-dashboard/campaigns"),
   byHref("/hiring-manager-dashboard/candidates"),
 ];
 
-/** At the foot of the navy panel. */
+/** At the foot of the left column. */
 export const HM_MORE_NAV = [
   byHref("/hiring-manager-dashboard/support"),
   { ...byHref("/hiring-manager-dashboard/activity"), label: "Activity log" },

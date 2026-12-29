@@ -91,7 +91,7 @@ test.describe("a campaign's assessors", () => {
       },
       change,
     });
-    await page.goto("/hiring-manager-dashboard/campaigns/c1");
+    await page.goto("/hiring-manager-dashboard/campaigns/c1?tab=setup");
     await expect(page.getByRole("list", { name: "People on this campaign" })).toBeVisible();
     return { current, changes };
   }
@@ -130,7 +130,7 @@ test.describe("a campaign's assessors", () => {
     await expect(page.getByLabel("Email address")).toHaveValue("");
 
     await add(page, "bo@example.test");
-    await expect(page.getByText("They aren't emailed about it, so let them know.")).toBeVisible();
+    await expect(page.getByText("We don't email them about it, so let them know.")).toBeVisible();
     await expect(page.getByText("https://example.test/accept")).toHaveCount(0);
     await add(page, "exa@example.test");
     await expect(page.getByText("It now covers this campaign too.")).toBeVisible();

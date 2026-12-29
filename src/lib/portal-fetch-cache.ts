@@ -23,12 +23,21 @@ type CacheEntry<T> = {
 
 const stores = new Map<string, CacheEntry<unknown>>();
 
+const onCleared = new Set<() => void>();
+
+/** For anything kept outside this cache that has to go when it's emptied, such as at sign-out. */
+export function onPortalCacheCleared(clear: () => void) {
+  onCleared.add(clear);
+}
+
+/** Without a key, forgets everything. */
 export function invalidatePortalCache(key?: string) {
   if (key) {
     stores.delete(key);
     return;
   }
   stores.clear();
+  for (const clear of onCleared) clear();
 }
 
 export function setPortalCacheData<T>(key: string, data: T) {

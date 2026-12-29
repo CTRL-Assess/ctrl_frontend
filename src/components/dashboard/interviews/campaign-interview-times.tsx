@@ -59,7 +59,7 @@ function NotFree({ people, busy, onGoAhead, onCancel }: { people: string[]; busy
   return (
     <PortalAlert tone="warning">
       <p>{names.format(people)} {people.length === 1 ? "hasn't" : "haven't"} said they&apos;re free then.</p>
-      <p className="mt-1 font-normal">You can still go ahead. They&apos;re emailed, and can say they can&apos;t do it.</p>
+      <p className="mt-1 font-normal">You can still go ahead. We&apos;ll email them, and they can say no.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" className={touch} disabled={busy} onClick={onGoAhead}>Go ahead anyway</Button>
         <Button type="button" variant="ghost" className={touch} disabled={busy} onClick={onCancel}>Go back</Button>
@@ -211,15 +211,15 @@ export function CampaignInterviewTimes({ campaignId, onChange }: { campaignId: s
   return (
     <section ref={panel} id="interview-times" aria-label="Interview times" className="scroll-mt-24">
       <PortalPanel padding={false} className="overflow-hidden rounded-xl">
-        <div className="px-5 pt-6 sm:px-8 sm:pt-7">
-          <PortalSectionHeader title="Interview times" description="Add times for candidates to book, up to 24 hours before. Assessors can add their own too. All times are UK time." />
+        <div className="px-4 pt-5 sm:px-5">
+          <PortalSectionHeader title="Interview times" description="Candidates can book these up to 24 hours before. All times are UK time." />
         </div>
-        <div className="space-y-5 px-5 pb-6 pt-5 text-sm sm:px-8 sm:pb-7">
+        <div className="space-y-5 px-4 pb-5 pt-4 text-sm sm:px-5">
           {error ? <p role="alert" className="text-destructive">{error}</p> : null}
           {!data ? (
             error ? <Button type="button" variant="outline" className="h-11" onClick={() => void load()}>Try again</Button> : <p className="text-muted-foreground">Loading…</p>
           ) : data.assessors.length === 0 ? (
-            <p className="text-muted-foreground">Add assessors to this campaign first. They have to accept their invitation before they can be given interviews.</p>
+            <p className="text-muted-foreground">Add assessors first. They need to accept their invitation before you can give them interviews.</p>
           ) : (
             <>
               <form

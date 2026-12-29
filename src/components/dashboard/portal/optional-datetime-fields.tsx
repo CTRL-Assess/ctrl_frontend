@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 const fieldTriggerClass = cn(
   portalInputClass,
-  "flex h-12 w-full items-center gap-2.5 border bg-card px-3 text-[1.0625rem] text-foreground group-focus-within:border-ring group-focus-within:ring-2 group-focus-within:ring-ring group-focus-within:ring-offset-1"
+  "flex h-10 w-full items-center gap-2.5 border bg-card px-3 text-[1rem] [@media(pointer:coarse)]:h-11 text-foreground group-focus-within:border-ring group-focus-within:ring-2 group-focus-within:ring-ring group-focus-within:ring-offset-1"
 );
 
 const placeholderClass = "text-muted-foreground";
@@ -82,7 +82,7 @@ export function OptionalDateField({
       ) : null}
       <div
         className={cn(
-          "group relative h-12 w-full",
+          "group relative h-10 w-full [@media(pointer:coarse)]:h-11",
           disabled && "cursor-not-allowed opacity-50"
         )}
       >
@@ -147,7 +147,7 @@ function NativeTimeField({
   return (
     <div
       className={cn(
-        "group relative h-12 w-full",
+        "group relative h-10 w-full [@media(pointer:coarse)]:h-11",
         disabled && "cursor-not-allowed opacity-50"
       )}
     >

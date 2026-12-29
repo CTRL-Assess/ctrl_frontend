@@ -284,7 +284,7 @@ export function PortalPanel({
   accent?: string;
 }) {
   return (
-    <div className={cn(portalPanelClass, padding && "p-4 sm:p-5", className)}>{children}</div>
+    <div className={cn("ctrl-panel", portalPanelClass, padding && "p-4 sm:p-5", className)}>{children}</div>
   );
 }
 

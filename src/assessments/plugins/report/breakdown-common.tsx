@@ -8,6 +8,9 @@ import {
 } from "@/components/dashboard/portal/portal-design-tokens";
 import { cn } from "@/lib/utils";
 import { BreakdownSection, BreakdownStatTile } from "./breakdown-ui";
+import type { CriticalFlag } from "./flags";
+
+export { asFlags, type CriticalFlag } from "./flags";
 
 /**
  * Pieces shared by every assessment breakdown. Each assessment keeps its own
@@ -22,20 +25,8 @@ export type Competency = {
   score: number;
 };
 
-export type CriticalFlag = {
-  id: string;
-  scenarioId: string;
-  label: string;
-  category?: string;
-  severity?: "minor" | "moderate" | "material";
-};
-
 export function asCompetencies(value: unknown): Competency[] {
   return Array.isArray(value) ? (value as Competency[]) : [];
-}
-
-export function asFlags(value: unknown): CriticalFlag[] {
-  return Array.isArray(value) ? (value as CriticalFlag[]) : [];
 }
 
 export function numberOrNull(value: unknown): number | null {
@@ -56,7 +47,7 @@ export function formatDuration(seconds: unknown): string {
 }
 
 /**
- * Score, configured standard and met/not-met, with an optional band. Shown at
+ * Score, pass mark and whether it was met, with an optional band. Shown at
  * the top of every breakdown so the headline reads the same way whichever
  * assessment a hiring manager opens.
  */
@@ -86,15 +77,15 @@ export function StandardHeader({
       <BreakdownStatTile label="Overall score" value={overallScore === null ? "—" : Math.round(overallScore)} suffix="%" />
       <BreakdownStatTile label="Pass mark" value={threshold ?? "—"} suffix="%" />
       <BreakdownStatTile
-        label="Assessment standard"
+        label="Pass mark met"
         value={
           meetsStandard === null
             ? "Unavailable"
             : meetsStandard
-              ? "MET"
+              ? "Yes"
               : pendingReview
-                ? "WAITING FOR REVIEW"
-                : "NOT MET"
+                ? "Waiting for review"
+                : "No"
         }
         valueClassName={
           meetsStandard === null

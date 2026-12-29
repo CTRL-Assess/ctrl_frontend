@@ -84,7 +84,7 @@ export function SendToInterview({
           Send {candidateName} to interview
         </h3>
         <p className="mt-1 text-muted-foreground">
-          They get an email asking them to choose a time.
+          We&apos;ll email them to choose a time.
           {settings ? ` Interviews are ${settings.minutes} minutes.` : ""}
           {settings?.freeTimes ? ` There ${settings.freeTimes === 1 ? "is 1 free time" : `are ${settings.freeTimes} free times`} to choose from.` : ""}
         </p>
