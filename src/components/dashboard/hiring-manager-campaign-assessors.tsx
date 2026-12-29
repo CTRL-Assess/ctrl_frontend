@@ -23,7 +23,7 @@ const STATUS_LABELS = { active: null, invited: "Invited", expired: "Invitation e
 function addedText(email: string, { changed, outcome }: AddedCampaignAssessor) {
   if (!changed) return `${email} is already on this campaign.`;
   return outcome === "added"
-    ? `${email} can see this campaign now. They aren't emailed about it, so let them know.`
+    ? `${email} can see this campaign now. We don't email them about it, so let them know.`
     : `${email} hasn't accepted their invitation yet. It now covers this campaign too.`;
 }
 
@@ -71,13 +71,13 @@ export function CampaignAssessors({
 
   return (
     <PortalPanel padding={false} className="overflow-hidden rounded-xl">
-      <div className="px-5 pt-6 sm:px-8 sm:pt-7">
+      <div className="px-4 pt-5 sm:px-5">
         <PortalSectionHeader
           title="Assessors"
-          description="They interview this campaign's candidates. Add as many as you like. They don't take a seat."
+          description="They interview this campaign's candidates, and don't take a seat."
         />
       </div>
-      <div className="space-y-5 px-5 pb-6 pt-5 sm:px-8 sm:pb-7">
+      <div className="space-y-5 px-4 pb-5 pt-4 sm:px-5">
         {error ? (
           <div role="alert">
             <HmErrorBanner>{error}</HmErrorBanner>
@@ -182,10 +182,7 @@ export function CampaignAssessors({
               </Button>
             </div>
             <p id={`${id}-help`} className="text-sm text-muted-foreground">
-              If they&apos;re new, they get an email with a link to join.
-              {available.length > 0
-                ? " Your organisation's other assessors are suggested as you type."
-                : ""}
+              If they&apos;re new, we&apos;ll email them a link to join.
             </p>
           </form>
         )}

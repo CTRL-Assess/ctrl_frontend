@@ -19,12 +19,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { AccessibilitySettings } from "@/hooks/use-accessibility-settings";
 import { cn } from "@/lib/utils";
 
-const themeOptions: Array<{
+type ThemeOption = {
   label: string;
   description: string;
   value: AccessibilitySettings["theme"];
   swatches: [string, string, string];
-}> = [
+};
+
+/** The hiring manager portal's two. */
+export const PORTAL_THEMES: ThemeOption[] = [
+  { label: "Light", description: "White and navy", value: "daylight", swatches: ["#ffffff", "#edf1f8", "#1a2c51"] },
+  { label: "Dark", description: "Charcoal and pale blue", value: "slate", swatches: ["#111418", "#1c1f26", "#a6c8ff"] },
+];
+
+const themeOptions: ThemeOption[] = [
   {
     label: "Slate",
     description: "Navy dark",
@@ -58,6 +66,7 @@ type AccessibilityDropdownProps = {
   description?: string;
   /** Opens the settings in place of the usual icon button. */
   trigger?: React.ReactNode;
+  themes?: ThemeOption[];
 };
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -166,6 +175,7 @@ export function AccessibilityDropdown({
   resetSettings,
   description = "Change how the screen looks and reads.",
   trigger,
+  themes = themeOptions,
 }: AccessibilityDropdownProps) {
   return (
     <Popover>
@@ -191,7 +201,7 @@ export function AccessibilityDropdown({
             <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-foreground">Display and accessibility</h2>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          {description ? <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
         </div>
 
         <div className="space-y-5 p-4">
@@ -208,7 +218,7 @@ export function AccessibilityDropdown({
                 aria-label="Colour theme"
                 className="grid grid-cols-2 gap-2"
               >
-                {themeOptions.map((option) => {
+                {themes.map((option) => {
                   const selected = settings.theme === option.value;
                   return (
                     <RadioGroupPrimitive.Item

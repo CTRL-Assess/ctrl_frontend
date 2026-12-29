@@ -74,13 +74,10 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
     <section aria-labelledby="assessment-results-title" className="rounded-lg border border-border bg-card p-5 print:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="assessment-results-title" className="text-lg font-semibold">Assessment results</h2>
-        {results.length ? <p className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-3 w-0.5 rounded bg-foreground/70" />Pass mark</span>
-          <span>{results.filter((result) => result.passed === true).length} of {results.length} standards met</span>
-        </p> : null}
+        {results.length ? <p className="text-xs text-muted-foreground">{results.filter((result) => result.passed === true).length} of {results.length} pass marks met</p> : null}
       </div>
       {results.length ? <table className="mt-3 w-full border-collapse text-sm">
-        <caption className="sr-only">Score, standard, campaign weight and weighted contribution for each assessment</caption>
+        <caption className="sr-only">Score, pass mark, campaign weight and weighted contribution for each assessment</caption>
         <thead>
           <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
             <th scope="col" className="py-2 pr-3 font-medium">Assessment</th>
@@ -113,10 +110,9 @@ export function CandidateResultsView({ report, onRefresh, actions, evidenceUrl, 
             </th>
             <td className="py-3 pr-3 align-top">
               {score === null ? <span className="text-muted-foreground">Waiting for result</span> : <>
-                <span className="font-semibold tabular-nums">{amount(result.numericScore!)}</span><span className="whitespace-nowrap text-xs text-muted-foreground"> / 100{threshold !== null ? ` · pass ${amount(threshold)}` : ""}</span>
+                <span className="font-semibold tabular-nums">{amount(result.numericScore!)}</span><span className="whitespace-nowrap text-xs text-muted-foreground"> / 100{threshold !== null ? `, pass mark ${amount(threshold)}` : ""}</span>
                 <span role="img" aria-label={`${amount(score)} out of 100${threshold !== null ? `, pass mark ${amount(threshold)}` : ""}`} className="relative mt-1.5 block h-2 rounded-full bg-muted">
                   <span className={`absolute inset-y-0 left-0 rounded-full ${tone === "below" ? "bg-[#c98a2b]" : "bg-[#337caa]"}`} style={{ width: `${score}%` }} />
-                  {threshold !== null ? <span aria-hidden="true" className="absolute -top-1 h-4 w-0.5 rounded bg-foreground/70" style={{ left: `calc(${threshold}% - 1px)` }} /> : null}
                 </span>
               </>}
             </td>

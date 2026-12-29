@@ -95,7 +95,7 @@ export function RejectionEmailPanel({
       onOpenChange={(open) => !open && !sending && onClose()}
       icon={result ? CheckCircle : Mail}
       title={result ? "Done" : "Tell rejected candidates"}
-      description={result ? undefined : "They haven't been told yet. You can change anything in this message."}
+      description={result ? undefined : "Change anything you like before you send it."}
       footer={
         result ? (
           <div className="flex justify-end">
@@ -121,7 +121,7 @@ export function RejectionEmailPanel({
           </p>
           {result.skipped.length > 0 && (
             <p className="text-muted-foreground">
-              {people(result.skipped.length)} skipped, because they had already been told or are no longer rejected.
+              {people(result.skipped.length)} skipped. They&apos;ve already been told, or they&apos;re no longer rejected.
             </p>
           )}
         </div>
@@ -173,7 +173,7 @@ export function RejectionEmailPanel({
             <Label htmlFor="rejection-body">Message</Label>
             <Textarea id="rejection-body" aria-describedby="rejection-fields" rows={11} maxLength={5000} className="resize-y" value={body} onChange={(event) => setBody(event.target.value)} disabled={loading || sending} />
             <p id="rejection-fields" className="text-xs text-muted-foreground">
-              [Name], [Campaign] and [Role] are filled in for each person.
+              We fill in [Name], [Campaign] and [Role] for each person.
             </p>
           </div>
 

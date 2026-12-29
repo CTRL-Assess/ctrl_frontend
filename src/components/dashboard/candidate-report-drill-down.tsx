@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState, type ComponentProps } from "react";
-import { AlertTriangle, ArrowRight, ChevronDown, MessageCircleQuestion, ShieldAlert, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowRight, ChevronDown, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAssessmentUiPlugin } from "@/assessments/plugins/registry";
 import { AssessmentReportBreakdown } from "@/assessments/plugins/report";
 import { CandidateResponses } from "@/assessments/plugins/report/candidate-responses";
+import { PointList } from "@/assessments/plugins/report/points";
+import { toPoint } from "@/lib/hiring-manager/report-points";
 import { REPORT_VERSION } from "@/lib/assessment-report-contract";
+import { assessmentName } from "@/lib/hiring-manager/assessment-matching";
 import { reportStatus } from "@/lib/hiring-manager/report-presentation";
 import type { HiringManagerCandidateReport } from "@/types/hiring-manager.types";
 
@@ -43,85 +46,87 @@ type Risk = { id?: unknown; title?: unknown; evidence: string; question?: unknow
 /** Insights the scorer marks as relative ("lowest dimension") are development areas, not risks. */
 const isDevelopmentArea = (risk: Risk) => /\brelative\b/i.test(risk.evidence);
 
-/** The scorer's "explore" insights, collapsed behind one toggle and grouped by assessment. */
-export function RisksPanel({ risks, onOpenAssessment }: { risks: Risk[]; onOpenAssessment: (assessmentId: string) => void }) {
-  const [open, setOpen] = useState(false);
-  if (!risks.length) return null;
+const groupRisks = (risks: Risk[]) => [...new Map(risks.map((risk) => [risk.assessmentId, risk.assessment])).entries()]
+  .map(([assessmentId, assessment]) => ({ assessmentId, assessment, items: risks.filter((risk) => risk.assessmentId === assessmentId) }));
+
+/** What the points to explore are called, and how many there are. */
+function describeRisks(risks: Risk[]) {
   const development = risks.filter(isDevelopmentArea).length;
   const riskCount = risks.length - development;
-  const groups = [...new Map(risks.map((risk) => [risk.assessmentId, risk.assessment])).entries()]
-    .map(([assessmentId, assessment]) => ({ assessmentId, assessment, items: risks.filter((risk) => risk.assessmentId === assessmentId) }));
-  const summary = [
+  const groups = groupRisks(risks).length;
+  const counts = [
     riskCount ? `${riskCount} risk${riskCount === 1 ? "" : "s"}` : null,
     development ? `${development} development area${development === 1 ? "" : "s"}` : null,
   ].filter(Boolean).join(" · ");
+  return { riskCount, title: riskCount ? "Risks" : "Areas to develop", summary: `${counts} across ${groups} assessment${groups === 1 ? "" : "s"}` };
+}
 
-  return <div className="overflow-hidden rounded-lg border border-warning/40">
-    <button type="button" aria-expanded={open} aria-controls="report-risks" onClick={() => setOpen((value) => !value)} className="flex min-h-16 w-full items-center gap-3 bg-warning/10 px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-warning/20 text-warning"><ShieldAlert className="h-5 w-5" aria-hidden="true" /></span>
+/** The scorer's "explore" insights, collapsed behind one toggle and grouped by assessment. */
+function RisksPanel({ risks, onOpenAssessment }: { risks: Risk[]; onOpenAssessment: (assessmentId: string) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!risks.length) return null;
+  const { riskCount, title, summary } = describeRisks(risks);
+
+  return <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <button type="button" aria-expanded={open} aria-controls="report-risks" onClick={() => setOpen((value) => !value)} className="flex min-h-14 w-full items-center gap-3 px-4 sm:px-5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]">
+      <ShieldAlert className={`h-5 w-5 shrink-0 ${riskCount ? "text-warning" : "text-muted-foreground"}`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold">Risks</span>
-        <span className="block text-xs text-muted-foreground">{summary} across {groups.length} assessment{groups.length === 1 ? "" : "s"}</span>
+        <span className="block text-base font-semibold">{title}</span>
+        <span className="block text-xs text-muted-foreground">{summary}</span>
       </span>
       <span className="hidden text-xs font-medium text-muted-foreground sm:inline">{open ? "Hide" : "Show"}</span>
       <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
     </button>
-    {open && <div id="report-risks" className="space-y-5 border-t border-warning/30 p-4">
-      {groups.map((group) => <section key={group.assessmentId} aria-label={`${group.assessment} risks`} className="space-y-2">
+    {open && <div id="report-risks" className="border-t border-border p-4 sm:px-5"><RiskGroups risks={risks} onOpenAssessment={onOpenAssessment} /></div>}
+  </div>;
+}
+
+/** Each risk with its evidence and what to ask, under the assessment it came from. */
+function RiskGroups({ risks, onOpenAssessment }: { risks: Risk[]; onOpenAssessment: (assessmentId: string) => void }) {
+  return <div className="space-y-5">
+      {groupRisks(risks).map((group) => <section key={group.assessmentId} aria-label={`${group.assessment} risks`} className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.assessment} <span className="ml-1 rounded-full bg-muted px-2 py-0.5 tabular-nums normal-case tracking-normal">{group.items.length}</span></h3>
           <button type="button" onClick={() => onOpenAssessment(group.assessmentId)} className="inline-flex min-h-9 items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">View breakdown <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
         </div>
-        <ul className="grid gap-3 md:grid-cols-2">{group.items.map((risk, index) => {
-          const developmentArea = isDevelopmentArea(risk);
-          return <li key={`${String(risk.id)}-${index}`} className={`flex flex-col gap-2 rounded-md border border-border border-l-4 bg-card p-3 text-sm ${developmentArea ? "border-l-primary/50" : "border-l-warning"}`}>
-            <div className="flex items-start justify-between gap-2">
-              <p className="font-semibold leading-snug">{typeof risk.title === "string" ? risk.title : "Area to explore"}</p>
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${developmentArea ? "bg-primary/10 text-primary" : "bg-warning/15 text-foreground"}`}>
-                {developmentArea ? <TrendingUp className="h-3 w-3" aria-hidden="true" /> : <AlertTriangle className="h-3 w-3 text-warning" aria-hidden="true" />}
-                {developmentArea ? "Development area" : "Risk"}
-              </span>
-            </div>
-            <p className="leading-relaxed text-muted-foreground">{risk.evidence}</p>
-            {typeof risk.question === "string" && <p className="mt-auto flex gap-2 rounded-md bg-muted/50 p-2.5 text-xs leading-relaxed">
-              <MessageCircleQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span><span className="font-semibold">Ask: </span>{risk.question}</span>
-            </p>}
-          </li>;
-        })}</ul>
+        <PointList className="md:grid-cols-2 md:gap-x-8" points={group.items.map(({ id, title, evidence, question }) => toPoint({ id: String(id ?? ""), kind: "explore", title: typeof title === "string" ? title : "Area to explore", evidence, ...(typeof question === "string" ? { question } : {}) }))} />
       </section>)}
-    </div>}
   </div>;
 }
 
 /** The scorer's points to explore, with the assessment each one came from. */
-export function reportRisks(results: readonly ReportResult[]): Risk[] {
+function reportRisks(results: readonly ReportResult[]): Risk[] {
   return results.flatMap((result) => {
     const insights = result.metrics?.insights;
     return Array.isArray(insights)
       ? insights
         .filter((item) => item?.kind === "explore" && typeof item.evidence === "string")
-        .map((item) => ({ ...item, assessment: result.title ?? result.assessment, assessmentId: result.campaignAssessmentId ?? result.id }))
+        .map((item) => ({ ...item, assessment: assessmentName(result.title ?? result.assessment), assessmentId: result.campaignAssessmentId ?? result.id }))
       : [];
   });
 }
 
+/** Whether this result has the detailed evidence behind its score. */
+export const hasBreakdown = (result: ReportResult) => Boolean(result.assessmentStatus === "completed" && getAssessmentUiPlugin(result.assessment)
+  && result.metrics?.reportVersion === REPORT_VERSION && Array.isArray(result.metrics?.competencyScores));
+
 /** What's behind one score: the marks, integrity signals and their answers. */
-export function AssessmentEvidence({ report, result, onRefresh, evidenceUrl }: {
+export function AssessmentEvidence({ report, result, onRefresh, evidenceUrl, answers = true }: {
   report: HiringManagerCandidateReport;
   result: ReportResult;
   onRefresh: () => void;
   evidenceUrl?: EvidenceUrl;
+  /** False where the answers have a place of their own. */
+  answers?: boolean;
 }) {
   const scored = result.assessmentStatus === "completed";
-  const supported = getAssessmentUiPlugin(result.assessment) && result.metrics?.reportVersion === REPORT_VERSION && Array.isArray(result.metrics?.competencyScores);
   return <>
-    {scored && supported
+    {hasBreakdown(result)
       ? <AssessmentReportBreakdown slug={result.assessment} result={result} />
       : <p className="text-sm text-muted-foreground">{scored ? "This version of the report doesn't have the detailed evidence. The score is shown above." : result.assessmentStatus === "marking-failed" ? "We couldn't finish marking this. It's a technical problem, and the candidate hasn't failed." : result.metrics?.scoringStalled ? "Marking is taking longer than usual. We'll keep trying, and this report will update when the result is ready." : `Status: ${reportStatus(result)}. A scoring breakdown will appear when a result is available.`}</p>}
     <p className="text-xs text-muted-foreground">{result.metrics?.releaseVersion ? `Assessment version ${result.metrics.releaseVersion}. ` : ""}{result.metrics?.revision ? `Result revision ${result.metrics.revision}.` : ""}</p>
     <IntegritySummary result={result} />
-    {scored && result.campaignAssessmentId && <CandidateResponses assignmentId={report.sessionId} result={result} onResultChanged={onRefresh} {...(evidenceUrl ? { evidenceUrl } : {})} />}
+    {answers && scored && result.campaignAssessmentId && <CandidateResponses assignmentId={report.sessionId} result={result} onResultChanged={onRefresh} {...(evidenceUrl ? { evidenceUrl } : {})} />}
   </>;
 }
 

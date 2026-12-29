@@ -30,9 +30,11 @@ export async function GET(
     }
 
     const report = await (async () => {
-        const detail = await recruitment.getAssignment(candidateSessionId);
-        const [workspace, assessmentReports, interviews] = await Promise.all([
-          recruitment.getCampaign(detail.assignment.campaignId),
+        // Only the campaign has to wait for the candidate, so ask for the rest at the same time.
+        const assignment = recruitment.getAssignment(candidateSessionId);
+        const [detail, workspace, assessmentReports, interviews] = await Promise.all([
+          assignment,
+          assignment.then((found) => recruitment.getCampaign(found.assignment.campaignId)),
           domainApi.request<FirebaseAssignmentAssessmentReport[]>({
             path: `/v1/assessment-runtime/assignments/${encodeURIComponent(candidateSessionId)}/report`,
             firebaseSessionCookie,

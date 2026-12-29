@@ -3,23 +3,23 @@
 import Link from "next/link";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Minus, Plus } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { BriefPanel, BriefPanelActions, briefPanelMainClass, briefPanelQuietClass } from "@/components/dashboard/brief/brief-panel";
-import { BriefCallout, BriefCard, BriefCardTitle, BriefFlag, BriefParts } from "@/components/dashboard/brief/brief-ui";
+import { CampaignAssessmentChoice, howLong } from "@/components/dashboard/brief/campaign-assessment-choice";
+import { CampaignCopy, type CopiedCampaign } from "@/components/dashboard/brief/campaign-copy";
+import { PageHeader, PageHeaderActions, headerMainClass, headerQuietClass } from "@/components/dashboard/brief/page-header";
+import { AssessmentMark, BriefCallout, BriefCard, BriefCardTitle, BriefFlag, BriefParts } from "@/components/dashboard/brief/brief-ui";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
-import { getAssessmentPlatformEntry, preferredAssessmentReleaseVersion } from "@/lib/assessment-platform-registry";
-import { isPremiumCatalogueTier } from "@/lib/client/entitlements";
+import { ASSESSMENT_CATALOGUE_DEFAULTS } from "@/lib/assessment-catalog-defaults";
+import { preferredAssessmentReleaseVersion } from "@/lib/assessment-platform-registry";
+import { isKnownAssessmentSlug } from "@/lib/assessment-slug";
+import { assessmentName } from "@/lib/hiring-manager/assessment-matching";
+import { copyInto, defaultVersionFor, emptyDraft, type CampaignDraft, type DeliveryMode } from "@/lib/hiring-manager/campaign-draft";
+import { ctrlPassMark, passMarkProblem } from "@/lib/hiring-manager/pass-marks";
+import { copyInterviewSetup } from "@/lib/interviews/copy-campaign";
+import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
 import type { HiringManagerAssessment } from "@/services/hiring-manager-assessments.service";
 import {
   HiringManagerPortalClientService,
@@ -55,40 +55,6 @@ type CreateCampaignResponse = {
   error?: string;
 };
 
-type DeliveryMode = "in_person" | "remote" | "hybrid";
-
-export type CampaignDraft = {
-  campaignName: string;
-  roleTitle: string;
-  location: string;
-  deliveryMode: DeliveryMode;
-  candidateVolume: string;
-  startDate: string;
-  endDate: string;
-  assessmentSlugs: string[];
-  assessmentWeights: Record<string, number>;
-  assessmentVersions: Record<string, string>;
-  assessmentThresholds: Record<string, number>;
-  typingDifficulty: "Base" | "Intermediate" | "Extreme";
-  prioritisationScoringMode: "Basic" | "Advanced";
-};
-
-const emptyDraft: CampaignDraft = {
-  campaignName: "",
-  roleTitle: "",
-  location: "",
-  deliveryMode: "in_person",
-  candidateVolume: "100",
-  startDate: "",
-  endDate: "",
-  assessmentSlugs: [],
-  assessmentWeights: {},
-  assessmentVersions: {},
-  assessmentThresholds: {},
-  typingDifficulty: "Base",
-  prioritisationScoringMode: "Basic",
-};
-
 const DELIVERY_MODES: readonly {
   id: DeliveryMode;
   label: string;
@@ -102,7 +68,7 @@ const DELIVERY_MODES: readonly {
   {
     id: "remote",
     label: "Remote",
-    description: "Candidates join from anywhere, using an emailed invite.",
+    description: "Candidates join from anywhere with an emailed invite.",
   },
   {
     id: "hybrid",
@@ -112,14 +78,14 @@ const DELIVERY_MODES: readonly {
 ];
 
 const CREATE_STEPS = [
-  { id: "job", label: "What's the job?" },
-  { id: "where", label: "Where will candidates take it?" },
-  { id: "weights", label: "How much does each assessment count?" },
-  { id: "check", label: "Check and go live" },
+  { id: "job", label: "The job", question: "What's the job?" },
+  { id: "where", label: "Where", question: "Where will candidates take it?" },
+  { id: "weights", label: "Assessments", question: "What will candidates take?" },
+  { id: "check", label: "Check and go live", question: "Check and go live" },
 ] as const;
 type CreateStep = (typeof CREATE_STEPS)[number]["id"];
 
-const fieldClass = cn(portalInputClass, "h-12 text-[1.0625rem]");
+const fieldClass = cn(portalInputClass, "h-11 text-[1rem]");
 const labelClass = "text-[1rem] font-semibold text-foreground";
 const hintClass = "text-[0.9375rem] text-muted-foreground";
 
@@ -136,40 +102,23 @@ function includesOnSiteDelivery(deliveryMode: DeliveryMode) {
   return deliveryMode !== "remote";
 }
 
-function getVersionOptions(assessment: HiringManagerAssessment) {
-  if (assessment.availableVersions.length > 0) {
-    return assessment.availableVersions;
-  }
-  const preferred = preferredAssessmentReleaseVersion(assessment.slug);
-  return [
-    {
-      version: preferred,
-      title: `v${preferred}`,
-      description: null as string | null,
-    },
-  ];
-}
-
-function defaultVersionFor(assessment: HiringManagerAssessment): string {
-  const options = getVersionOptions(assessment);
-  const preferred = preferredAssessmentReleaseVersion(assessment.slug);
-  const match = options.find((option) => option.version === preferred);
-  if (match) return match.version;
-  return options[0]?.version ?? preferred;
-}
-
 function removeRecordKey<T>(record: Record<string, T>, key: string) {
   const next = { ...record };
   delete next[key];
   return next;
 }
 
-function formatTotalDuration(seconds: number): string {
-  const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `${minutes} minutes`;
-  const hours = Math.floor(minutes / 60);
-  const remaining = minutes % 60;
-  return `${hours} ${hours === 1 ? "hour" : "hours"}${remaining ? ` ${remaining} minutes` : ""}`;
+/** How long a candidate needs for all of them, from the quickest to the slowest. */
+function totalTime(slugs: readonly string[]): string {
+  const [least, most] = slugs.reduce<[number, number]>(
+    ([low, high], slug) => {
+      if (!isKnownAssessmentSlug(slug)) return [low, high];
+      const [from = 0, to = from] = ASSESSMENT_CATALOGUE_DEFAULTS[slug].estimatedCompletionTime.split("-").map(Number);
+      return [low + from, high + to];
+    },
+    [0, 0],
+  );
+  return least === most ? `about ${most} minutes` : `${least} to ${most} minutes`;
 }
 
 const shortDate = (value: string) =>
@@ -202,7 +151,7 @@ function assessmentsChanged(from: CampaignDraft, to: CampaignDraft): boolean {
   const summary = (draft: CampaignDraft) =>
     [...draft.assessmentSlugs]
       .sort()
-      .map((slug) => `${slug}:${draft.assessmentWeights[slug]}:${draft.assessmentVersions[slug]}`)
+      .map((slug) => `${slug}:${draft.assessmentWeights[slug]}:${draft.assessmentVersions[slug]}:${draft.passMarks[slug]}`)
       .join();
   return summary(from) !== summary(to);
 }
@@ -227,6 +176,9 @@ export function HiringManagerCampaignBuilder({
   editing,
 }: CampaignBuilderProps) {
   const router = useRouter();
+  const { interviewsOn } = useHiringManagerPortal();
+  const [copied, setCopied] = useState<CopiedCampaign | null>(null);
+  const [seen, setSeen] = useState<readonly CreateStep[]>(["job"]);
   const [draft, setDraft] = useState<CampaignDraft>(editing?.draft ?? emptyDraft);
   const [lockedSlugs, setLockedSlugs] = useState<string[]>([]);
   const [step, setStep] = useState<CreateStep>("job");
@@ -248,10 +200,6 @@ export function HiringManagerCampaignBuilder({
     [assessments, draft.assessmentSlugs]
   );
 
-  const totalDurationSeconds = selectedAssessments.reduce(
-    (total, assessment) => total + (assessment.durationSeconds ?? 0),
-    0
-  );
   const assessmentWeightTotal = selectedAssessments.reduce(
     (total, assessment) => total + (draft.assessmentWeights[assessment.slug] ?? 0),
     0
@@ -311,8 +259,11 @@ export function HiringManagerCampaignBuilder({
         label: "Make the weights add up to 100%",
         met: selectedAssessments.length > 0 && assessmentWeightTotal === 100,
       },
+      ...selectedAssessments
+        .filter(({ slug }) => passMarkProblem(slug, draft.passMarks[slug] ?? ctrlPassMark(slug)))
+        .map(({ slug }) => ({ id: `mark-${slug}`, label: `Check the pass mark for ${assessmentName(slug)}`, met: false })),
     ],
-    [assessmentWeightTotal, hasLoadedAssessments, selectedAssessments.length]
+    [assessmentWeightTotal, draft.passMarks, hasLoadedAssessments, selectedAssessments]
   );
 
   const stackChanged = Boolean(editing && assessmentsChanged(editing.draft, draft));
@@ -377,9 +328,9 @@ export function HiringManagerCampaignBuilder({
                 ? defaultVersionFor(assessment)
                 : preferredAssessmentReleaseVersion(slug),
             },
-        assessmentThresholds: exists
-          ? removeRecordKey(current.assessmentThresholds, slug)
-          : { ...current.assessmentThresholds, [slug]: 70 },
+        passMarks: exists
+          ? removeRecordKey(current.passMarks, slug)
+          : { ...current.passMarks, [slug]: ctrlPassMark(slug) },
       };
     });
     setErrorMessage(null);
@@ -452,7 +403,7 @@ export function HiringManagerCampaignBuilder({
     setErrorMessage(null);
   };
 
-  /** The chosen assessments, their releases and weights, as the API takes them. */
+  /** The chosen assessments, their releases, weights and pass marks, as the API takes them. */
   const assessmentsBody = () => ({
     assessmentDocumentIds: selectedAssessments
       .map((assessment) => assessment.documentId)
@@ -467,11 +418,7 @@ export function HiringManagerCampaignBuilder({
           {
             version:
               draft.assessmentVersions[assessment.slug] ?? defaultVersionFor(assessment),
-            threshold: draft.assessmentThresholds[assessment.slug] ?? 70,
-            ...(assessment.slug === "typing" ? { difficulty: draft.typingDifficulty } : {}),
-            ...(assessment.slug === "prioritisation"
-              ? { scoringMode: draft.prioritisationScoringMode }
-              : {}),
+            threshold: draft.passMarks[assessment.slug] ?? ctrlPassMark(assessment.slug),
           },
         ])
       ),
@@ -522,14 +469,15 @@ export function HiringManagerCampaignBuilder({
     if (!campaign || !campaignId) {
       throw new Error("The campaign was created, but we couldn't open it. Find it in Campaigns.");
     }
-    return (
-      `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignId)}` +
-      (isLiveCampaign(campaign)
-        ? "?tab=sessions&create=1"
-        : goLive
-          ? "?created=not-live"
-          : "?created=draft")
+    const next = new URLSearchParams(
+      isLiveCampaign(campaign) ? { tab: "sessions", create: "1" } : { created: goLive ? "not-live" : "draft" },
     );
+    if (copied && interviewsOn) {
+      // The campaign is saved by now, so a problem here is said on its page.
+      const left = await copyInterviewSetup(copied.id, campaignId).catch(() => null);
+      if (left !== 0) next.set("interviews", left === null ? "not-copied" : String(left));
+    }
+    return `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignId)}?${next}`;
   };
 
   const save = async (action: "draft" | "live" | "changes") => {
@@ -554,6 +502,7 @@ export function HiringManagerCampaignBuilder({
   const delivery = DELIVERY_MODES.find((option) => option.id === draft.deliveryMode) ?? DELIVERY_MODES[0];
   const onSite = includesOnSiteDelivery(draft.deliveryMode);
   const outstanding = requirements.filter(({ met }) => !met);
+  const time = totalTime(selectedAssessments.map(({ slug }) => slug));
   const weightsAddUp = selectedAssessments.length > 0 && assessmentWeightTotal === 100;
   const place = onSite && draft.location.trim() ? `${delivery.label}, ${draft.location.trim()}` : delivery.label;
 
@@ -624,7 +573,7 @@ export function HiringManagerCampaignBuilder({
 
   const whereFields = (
     <div className="space-y-6">
-      <div role="group" aria-label="How candidates take it" className="grid gap-3 lg:grid-cols-3">
+      <div role="group" aria-label="How candidates take it" className="grid gap-3 sm:grid-cols-3">
         {DELIVERY_MODES.map((option) => {
           const selected = draft.deliveryMode === option.id;
           const locked =
@@ -652,7 +601,7 @@ export function HiringManagerCampaignBuilder({
       {editing?.deliveryLocked ? (
         <p className="text-muted-foreground">This can&apos;t change once a campaign is live.</p>
       ) : !allowRemoteDelivery || !allowHybridDelivery ? (
-        <p className="text-muted-foreground">Ask CTRL to switch on remote and hybrid delivery for your organisation.</p>
+        <p className="text-muted-foreground">Want remote or hybrid? Ask CTRL to switch it on.</p>
       ) : null}
       {onSite ? (
         <div className="space-y-2">
@@ -670,7 +619,7 @@ export function HiringManagerCampaignBuilder({
       ) : null}
       <p>
         {bypassesEmailConfirmation(draft.deliveryMode)
-          ? "You check who people are in the room, so candidates don't need to confirm their email address."
+          ? "You'll check who people are in the room, so they don't need to confirm their email address."
           : "Candidates confirm their email address before they can start."}
       </p>
     </div>
@@ -678,20 +627,19 @@ export function HiringManagerCampaignBuilder({
 
   const weightFields = editing?.assessmentsLocked ? (
     <p>
-      A candidate has started, so the assessments and weights can&apos;t change. This keeps everyone
-      scored in the same way.
+      Someone has started, so the assessments, weights and pass marks are locked. Everyone is scored the same way.
     </p>
   ) : assessments.length === 0 ? (
-    <p>Your organisation doesn&apos;t have any assessments yet. Refresh the page, and contact CTRL if this keeps happening.</p>
+    <p>There are no assessments here yet. Refresh the page, or contact CTRL if that doesn&apos;t help.</p>
   ) : (
     <div>
       {selectedAssessments.length > 0 ? (
         <div className="mb-2">
           <BriefParts
             label="How much each assessment counts"
-            parts={selectedAssessments.map(({ slug, title }) => ({
+            parts={selectedAssessments.map(({ slug }) => ({
               id: slug,
-              name: title,
+              name: assessmentName(slug),
               size: Math.max(draft.assessmentWeights[slug] ?? 0, 0.1),
               value: `${draft.assessmentWeights[slug] ?? 0}%`,
             }))}
@@ -700,7 +648,7 @@ export function HiringManagerCampaignBuilder({
       ) : null}
       <ul className="divide-y divide-border">
         {assessments.map((assessment) => (
-          <AssessmentChoice
+          <CampaignAssessmentChoice
             key={assessment.id}
             assessment={assessment}
             draft={draft}
@@ -726,15 +674,13 @@ export function HiringManagerCampaignBuilder({
           ) : (
             <p className="font-medium">Choose at least one assessment.</p>
           )}
-          {totalDurationSeconds > 0 ? (
-            <p className="mt-1 text-muted-foreground">Each candidate will need about {formatTotalDuration(totalDurationSeconds)}.</p>
-          ) : null}
+          {selectedAssessments.length ? <p className="mt-1 text-muted-foreground">That&apos;s {time} for each candidate.</p> : null}
         </div>
         {selectedAssessments.length > 1 ? (
           <Button
             type="button"
             variant="outline"
-            className="min-h-12 px-6"
+            className="min-h-10 px-4"
             onClick={() => {
               setLockedSlugs([]);
               updateDraft("assessmentWeights", buildEqualWeights(draft.assessmentSlugs));
@@ -753,23 +699,23 @@ export function HiringManagerCampaignBuilder({
     const back = `/hiring-manager-dashboard/campaigns/${editing.campaignId}`;
     return (
       <>
-        <BriefPanel
+        <PageHeader
           title={`Edit ${editing.draft.campaignName}`}
           back={{ href: back, label: "Campaign" }}
           lead={
             editing.assessmentsLocked
-              ? "You can change the details. The assessments and weights are locked because a candidate has started."
-              : "You can change the details at any time. Assessments and weights lock when the first candidate starts."
+              ? "The assessments, weights and pass marks are locked because someone has started."
+              : "Assessments, weights and pass marks lock when the first candidate starts."
           }
         >
-          <BriefPanelActions>
-            <button type="button" className={briefPanelMainClass} disabled={!isReady || saving !== null} onClick={() => void save("changes")}>
+          <PageHeaderActions>
+            <button type="button" className={headerMainClass} disabled={!isReady || saving !== null} onClick={() => void save("changes")}>
               {saving ? "Saving…" : "Save changes"}
             </button>
-            <Link className={briefPanelQuietClass} href={back}>Cancel</Link>
-          </BriefPanelActions>
-        </BriefPanel>
-        <div className="space-y-5">
+            <Link className={headerQuietClass} href={back}>Cancel</Link>
+          </PageHeaderActions>
+        </PageHeader>
+        <div className="max-w-[56rem] space-y-5">
           {problem}
           {outstanding.length ? <Outstanding title="Before you save" items={outstanding} /> : null}
           <FormCard title="Details">{jobFields}</FormCard>
@@ -781,108 +727,173 @@ export function HiringManagerCampaignBuilder({
   }
 
   const at = CREATE_STEPS.findIndex(({ id }) => id === step);
-  const answers: Record<CreateStep, string | null> = {
-    job: draft.campaignName.trim()
-      ? `${draft.campaignName.trim()}${hasValidCandidateVolume ? `, ${candidateVolume} candidates` : ""}`
-      : null,
-    where: at > 0 || draft.location.trim() ? place : null,
-    weights: selectedAssessments.length
-      ? `${selectedAssessments.length} ${selectedAssessments.length === 1 ? "assessment" : "assessments"}, ${assessmentWeightTotal}% in total`
-      : null,
-    check: null,
-  };
+  const stepFor = (id: string) => (id === "location" ? 1 : detailRequirements.some((one) => one.id === id) ? 0 : 2);
+  // Ticks once they've been there and nothing on it is left to do.
+  const done = CREATE_STEPS.map(({ id }, index) => id !== "check" && seen.includes(id) && !outstanding.some((item) => stepFor(item.id) === index));
   const go = (to: number) => {
-    setStep(CREATE_STEPS[to]!.id);
+    const { id } = CREATE_STEPS[to]!;
+    setStep(id);
+    setSeen((all) => (all.includes(id) ? all : [...all, id]));
     window.scrollTo({ top: 0 });
   };
-  const missingForDraft = detailRequirements.filter(({ met }) => !met);
+  const missingForDraft = detailRequirements.some(({ met }) => !met);
 
   return (
     <>
-      <BriefPanel
+      <PageHeader
         title="Create campaign"
         back={{ href: "/hiring-manager-dashboard/campaigns", label: "Campaigns" }}
-        lead="You can change any answer until you go live."
-      >
-        <nav aria-label="Campaign setup steps" className="-mx-3">
-          <ol className="grid gap-1">
-            {CREATE_STEPS.map(({ id, label }, index) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-current={id === step ? "step" : undefined}
-                  onClick={() => go(index)}
-                  className={cn(
-                    "flex min-h-12 w-full flex-col justify-center rounded-[0.625rem] px-3 py-2.5 text-left transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    id === step ? "bg-card font-semibold text-foreground" : "font-medium text-muted-foreground",
-                  )}
-                >
-                  {label}
-                  {answers[id] ? <span className="block break-words text-[0.9375rem] font-normal">{answers[id]}</span> : null}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <div>
-          <button type="button" className={briefPanelQuietClass} disabled={!canSaveDraft || saving !== null} onClick={() => void save("draft")}>
-            {saving === "draft" ? "Saving…" : "Save as draft"}
-          </button>
-          {missingForDraft.length ? (
-            <p className="mt-3 text-[0.9375rem] text-muted-foreground">
-              {draft.campaignName.trim() ? `To save it: ${missingForDraft.map(({ label }) => label.charAt(0).toLowerCase() + label.slice(1)).join(", ")}.` : "You can save it once you've answered the first two questions."}
-            </p>
-          ) : null}
-        </div>
-      </BriefPanel>
+        lead="You can change anything until you go live."
+      />
 
-      <div className="space-y-5">
-        {notice ? <PortalAlert tone="error"><p>{notice}</p></PortalAlert> : null}
-        {problem}
-        <BriefCard aria-labelledby="campaign-question">
-          <p className={hintClass}>Question {at + 1} of {CREATE_STEPS.length}</p>
-          <h2 id="campaign-question" className="mt-1 text-[1.625rem] font-semibold leading-tight tracking-[-0.015em]">{CREATE_STEPS[at]!.label}</h2>
-          {step === "weights" ? (
-            <p className="mt-2 max-w-[52rem] text-muted-foreground">
-              Choose the assessments and how much each one counts. The weights need to add up to 100%. They lock when the first candidate starts, so everyone is scored the same way.
-            </p>
-          ) : null}
-          <div className="mt-6">
-            {step === "job" ? jobFields : step === "where" ? whereFields : step === "weights" ? weightFields : (
-              <div className="space-y-6">
-                <dl className="divide-y divide-border border-y border-border">
-                  <Answer label="Campaign" onChange={() => go(0)}>{draft.campaignName.trim() || "Not set"}</Answer>
-                  <Answer label="Role" onChange={() => go(0)}>{draft.roleTitle.trim() || "Not set"}</Answer>
-                  <Answer label="Expected candidates" onChange={() => go(0)}>{hasValidCandidateVolume ? candidateVolume : "Not set"}</Answer>
-                  <Answer label="Dates" onChange={() => go(0)}>
-                    {draft.startDate ? `Starts on ${shortDate(draft.startDate)}${draft.endDate ? `, ends on ${shortDate(draft.endDate)}` : ""}` : "Not set"}
-                  </Answer>
-                  <Answer label="Where" onChange={() => go(1)}>{place}</Answer>
-                  <Answer label="Assessments" onChange={() => go(2)}>
-                    {selectedAssessments.length
-                      ? selectedAssessments.map(({ slug, title }) => <span key={slug} className="block">{title}, {draft.assessmentWeights[slug] ?? 0}%</span>)
-                      : "None chosen"}
-                  </Answer>
-                </dl>
-                {outstanding.length ? <Outstanding title="Before you go live" items={outstanding} /> : null}
-                <p className="text-muted-foreground">Once it&apos;s live you can add sessions and invite candidates.</p>
-              </div>
-            )}
-          </div>
-          <div className="mt-7 flex flex-wrap gap-3">
-            {step === "check" ? (
-              <Button type="button" className="min-h-12 px-6 text-[1.0625rem]" disabled={!isReady || saving !== null} onClick={() => void save("live")}>
-                {saving === "live" ? "Going live…" : "Go live"}
-              </Button>
-            ) : (
-              <Button type="button" className="min-h-12 px-6 text-[1.0625rem]" onClick={() => go(at + 1)}>Next</Button>
-            )}
-            {at > 0 ? (
-              <Button type="button" variant="outline" className="min-h-12 px-6 text-[1.0625rem]" onClick={() => go(at - 1)}>Back</Button>
+      <nav aria-label="Campaign setup steps" className="mb-8">
+        <ol className="grid grid-cols-4 gap-2 sm:gap-3">
+          {CREATE_STEPS.map(({ id, label }, index) => (
+            <li key={id} className="min-w-0">
+              <button
+                type="button"
+                aria-current={id === step ? "step" : undefined}
+                onClick={() => go(index)}
+                className="group flex w-full flex-col gap-2.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+              >
+                <span aria-hidden="true" className={cn("h-1 w-full rounded-full transition-colors duration-200", index <= at ? "bg-primary" : "bg-[hsl(var(--brief-track))] group-hover:bg-muted-foreground/50")} />
+                <span className="flex items-center gap-2.5">
+                  <span aria-hidden="true" className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.8125rem] font-semibold tabular-nums", done[index] || id === step ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                    {done[index] ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : index + 1}
+                  </span>
+                  <span className={cn("min-w-0 text-[0.9375rem] leading-tight max-sm:sr-only", id === step ? "font-semibold" : "font-medium text-muted-foreground group-hover:text-foreground")}>{label}</span>
+                  {done[index] ? <span className="sr-only">, done</span> : null}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <div className="ctrl-split"><div className="ctrl-split-grid">
+        <div className="space-y-5">
+          {notice ? <PortalAlert tone="error"><p>{notice}</p></PortalAlert> : null}
+          {problem}
+          <BriefCard aria-labelledby="campaign-question">
+            <h2 id="campaign-question" className="text-[1.375rem] font-semibold leading-tight tracking-[-0.01em]">{CREATE_STEPS[at]!.question}</h2>
+            {step === "weights" ? (
+              <p className="mt-2 max-w-[42rem] text-muted-foreground">
+                Choose how much each one counts and its pass mark. These lock when the first candidate starts.
+              </p>
             ) : null}
+            <div className="mt-6">
+              {step === "job" ? (
+                <>
+                  <CampaignCopy
+                    copied={copied}
+                    onCopy={(campaign) => {
+                      const { draft: next, missing } = copyInto(draft, campaign, assessments);
+                      setDraft(next);
+                      setLockedSlugs([]);
+                      setCopied({ id: campaign.id, name: campaign.name, missing });
+                    }}
+                    onClear={() => {
+                      const { campaignName, candidateVolume: volume, startDate, endDate } = draft;
+                      setDraft({ ...emptyDraft, campaignName, candidateVolume: volume, startDate, endDate });
+                      setLockedSlugs([]);
+                      setCopied(null);
+                    }}
+                  />
+                  {jobFields}
+                </>
+              ) : step === "where" ? whereFields : step === "weights" ? weightFields : (
+                <div className="space-y-8">
+                  <section aria-labelledby="campaign-faces">
+                    <h3 id="campaign-faces" className="font-semibold">What candidates will do</h3>
+                    {selectedAssessments.length ? (
+                      <>
+                        <p className="text-muted-foreground">They&apos;ll need {time} in total.</p>
+                        <ul className="mt-3 divide-y divide-border border-y border-border">
+                          {selectedAssessments.map((assessment) => (
+                            <li key={assessment.slug} className="flex items-start justify-between gap-6 py-3.5">
+                              <div className="min-w-0">
+                                <p className="flex items-center gap-2 font-semibold"><AssessmentMark name={assessment.slug} />{assessmentName(assessment.slug)}</p>
+                                <p className="mt-0.5 text-[0.9375rem] text-muted-foreground">{assessment.summary}</p>
+                              </div>
+                              <p className="shrink-0 text-[0.9375rem] tabular-nums">{howLong(assessment)}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : <p className="text-muted-foreground">You haven&apos;t chosen any assessments yet.</p>}
+                  </section>
+                  <p className="text-muted-foreground">
+                    {outstanding.length ? "Finish what's still to do, then you can go live." : "Next you'll add a session and invite people."}
+                  </p>
+                </div>
+              )}
+            </div>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {step === "check" ? (
+                <Button type="button" className="min-h-11 px-5" disabled={!isReady || saving !== null} onClick={() => void save("live")}>
+                  {saving === "live" ? "Going live…" : "Go live"}
+                </Button>
+              ) : (
+                <Button type="button" className="min-h-11 px-5" onClick={() => go(at + 1)}>Next</Button>
+              )}
+              {at > 0 ? (
+                <Button type="button" variant="outline" className="min-h-11 px-5" onClick={() => go(at - 1)}>Back</Button>
+              ) : null}
+            </div>
+          </BriefCard>
+        </div>
+
+        <BriefCard boxed aria-labelledby="campaign-so-far" className="ctrl-split-side">
+          <h2 id="campaign-so-far" className="text-[0.875rem] font-medium text-muted-foreground">Your campaign</h2>
+          <p className={cn("mt-0.5 break-words text-[1.125rem] font-semibold leading-snug", !draft.campaignName.trim() && "font-medium text-muted-foreground")}>{draft.campaignName.trim() || "No name yet"}</p>
+          <dl className="mt-4 space-y-3 text-[0.9375rem]">
+            <Answer label="Role">{draft.roleTitle.trim() || null}</Answer>
+            <Answer label="Where">{seen.includes("where") || copied || draft.location.trim() ? place : null}</Answer>
+            <Answer label="Dates">
+              {draft.startDate ? `From ${shortDate(draft.startDate)}${draft.endDate ? ` to ${shortDate(draft.endDate)}` : ""}` : null}
+            </Answer>
+            <Answer label="Candidates">{hasValidCandidateVolume ? `${candidateVolume} expected` : null}</Answer>
+          </dl>
+          {selectedAssessments.length ? (
+            <table className="mt-5 w-full border-t border-border text-[0.9375rem]">
+              <caption className="sr-only">Assessments, how much each counts and its pass mark</caption>
+              <thead><tr className="text-left text-[0.8125rem] text-muted-foreground"><th scope="col" className="pb-1 pt-4 font-medium">Assessment</th><th scope="col" className="pb-1 pl-2 pt-4 text-right font-medium">Counts</th><th scope="col" className="pb-1 pl-2 pt-4 text-right font-medium">Pass</th></tr></thead>
+              <tbody>
+                {selectedAssessments.map(({ slug }) => {
+                  const mark = draft.passMarks[slug] ?? ctrlPassMark(slug);
+                  return (
+                    <tr key={slug} className="align-baseline">
+                      <th scope="row" className="py-1.5 text-left font-medium"><span className="flex items-baseline gap-2"><AssessmentMark name={slug} />{assessmentName(slug)}</span></th>
+                      <td className="py-1.5 pl-2 text-right tabular-nums">{draft.assessmentWeights[slug] ?? 0}%</td>
+                      <td className="py-1.5 pl-2 text-right tabular-nums">{Number.isNaN(mark) ? "–" : mark}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : null}
+          <div className="mt-5 border-t border-border pt-4">
+            {outstanding.length ? (
+              <>
+                <h3 className="font-semibold">Still to do</h3>
+                <ul className="mt-1.5">
+                  {outstanding.map(({ id, label }) => (
+                    <li key={id}>
+                      <button type="button" onClick={() => go(stepFor(id))} className="flex min-h-9 w-full items-start gap-2 rounded-md py-1.5 text-left text-[0.9375rem] leading-snug underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />{label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : <BriefFlag tone="ok">Ready to go live</BriefFlag>}
+            <button type="button" className={cn(headerQuietClass, "mt-4 w-full")} disabled={!canSaveDraft || saving !== null} onClick={() => void save("draft")}>
+              {saving === "draft" ? "Saving…" : "Save as draft"}
+            </button>
+            {missingForDraft ? <p className="mt-2 text-[0.875rem] text-muted-foreground">Finish the first two steps to save it.</p> : null}
           </div>
         </BriefCard>
-      </div>
+      </div></div>
     </>
   );
 }
@@ -907,179 +918,11 @@ function Outstanding({ title, items }: { title: string; items: readonly { id: st
   );
 }
 
-function Answer({ label, onChange, children }: { label: string; onChange: () => void; children: ReactNode }) {
+function Answer({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
+    <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="col-start-1 break-words font-medium sm:col-start-2">{children}</dd>
-      <dd className="col-start-2 row-start-1 sm:col-start-3">
-        <button type="button" onClick={onChange} className="-my-2 min-h-11 rounded-md px-1 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          Change<span className="sr-only"> {label.toLowerCase()}</span>
-        </button>
-      </dd>
-    </div>
-  );
-}
-
-/** One assessment: whether it's used, how much it counts, and its settings. */
-function AssessmentChoice({
-  assessment,
-  draft,
-  chosen,
-  fixed,
-  canFix,
-  onToggle,
-  onToggleFixed,
-  onWeight,
-  onChange,
-}: {
-  assessment: HiringManagerAssessment;
-  draft: CampaignDraft;
-  chosen: boolean;
-  /** Its weight stays put when the others change. */
-  fixed: boolean;
-  canFix: boolean;
-  onToggle: () => void;
-  onToggleFixed: () => void;
-  onWeight: (value: string) => void;
-  onChange: <Key extends keyof CampaignDraft>(key: Key, value: CampaignDraft[Key]) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const { slug, title } = assessment;
-  const weight = draft.assessmentWeights[slug] ?? 0;
-  const threshold = draft.assessmentThresholds[slug] ?? 70;
-  const single = draft.assessmentSlugs.length < 2;
-  const timed = (getAssessmentPlatformEntry(slug)?.timerMode ?? "enforced") === "enforced";
-  const stepper = "flex h-12 w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-40";
-  return (
-    <li className="py-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <label className="flex min-w-0 flex-1 basis-64 cursor-pointer items-start gap-5">
-          <Checkbox checked={chosen} onCheckedChange={onToggle} className="mt-1 h-[1.375rem] w-[1.375rem] shrink-0 rounded-[0.375rem] border-input" />
-          <span className="min-w-0">
-            <span className="block break-words font-semibold">
-              {title}
-              {isPremiumCatalogueTier(assessment.entitlementTier) ? <span className="ml-2 font-normal text-muted-foreground">Premium</span> : null}
-            </span>
-            <span className="block text-muted-foreground">{timed ? `${assessment.duration}, timed` : `About ${assessment.duration}`}</span>
-          </span>
-        </label>
-        {chosen ? (
-          <div className="flex items-center gap-2">
-            <Label htmlFor={`weight-${slug}`} className="sr-only">Weighting for {title}, out of 100</Label>
-            <div className="flex items-center overflow-hidden rounded-[0.625rem] border border-input bg-card">
-              <button type="button" className={stepper} disabled={fixed || single || weight <= 0} onClick={() => onWeight(String(weight - 5))} aria-label={`Lower ${title} by 5`}>
-                <Minus className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <Input
-                id={`weight-${slug}`}
-                name={`weight-${slug}`}
-                autoComplete="off"
-                type="number"
-                min="0"
-                max="100"
-                value={weight}
-                disabled={fixed || single}
-                onChange={(event) => {
-                  // Typing into a field showing "0" leaves "010". The parse gives
-                  // the same number the field already has, so React changes
-                  // nothing: take the stray zero off as it's typed.
-                  const raw = event.target.value;
-                  const trimmed = raw.replace(/^0+(?=\d)/, "");
-                  if (trimmed !== raw) event.target.value = trimmed;
-                  onWeight(trimmed);
-                }}
-                className="h-12 w-16 rounded-none border-0 bg-transparent px-0 text-center text-[1.0625rem] font-semibold tabular-nums [appearance:textfield] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-offset-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              />
-              <button type="button" className={stepper} disabled={fixed || single || weight >= 100} onClick={() => onWeight(String(weight + 5))} aria-label={`Raise ${title} by 5`}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <span className="text-muted-foreground">%</span>
-          </div>
-        ) : null}
-      </div>
-      {chosen ? (
-        <div className="mt-1 pl-[2.625rem]">
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={`settings-${slug}`}
-            onClick={() => setOpen((value) => !value)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md text-left font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Pass mark {threshold}%, and settings<span className="sr-only"> for {title}</span>
-            <ChevronDown className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden="true" />
-          </button>
-          {open ? (
-            <div id={`settings-${slug}`} className="mt-3 grid gap-5 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor={`threshold-${slug}`} className={labelClass}>Pass mark, out of 100</Label>
-                <Input
-                  id={`threshold-${slug}`}
-                  name={`threshold-${slug}`}
-                  autoComplete="off"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={threshold}
-                  onChange={(event) =>
-                    onChange("assessmentThresholds", {
-                      ...draft.assessmentThresholds,
-                      [slug]: Math.max(0, Math.min(100, Number.parseInt(event.target.value || "0", 10))),
-                    })
-                  }
-                  className={fieldClass}
-                />
-              </div>
-              <Choice
-                label="Version"
-                value={draft.assessmentVersions[slug] ?? defaultVersionFor(assessment)}
-                options={getVersionOptions(assessment).map(({ version, title: name }) => ({ value: version, label: name || `v${version}` }))}
-                onChange={(value) => onChange("assessmentVersions", { ...draft.assessmentVersions, [slug]: value })}
-              />
-              {slug === "typing" ? (
-                <Choice
-                  label="Typing difficulty"
-                  value={draft.typingDifficulty}
-                  options={["Base", "Intermediate", "Extreme"].map((value) => ({ value, label: value }))}
-                  onChange={(value) => onChange("typingDifficulty", value as CampaignDraft["typingDifficulty"])}
-                />
-              ) : null}
-              {slug === "prioritisation" ? (
-                <Choice
-                  label="Scoring mode"
-                  value={draft.prioritisationScoringMode}
-                  options={["Basic", "Advanced"].map((value) => ({ value, label: value }))}
-                  onChange={(value) => onChange("prioritisationScoringMode", value as CampaignDraft["prioritisationScoringMode"])}
-                />
-              ) : null}
-              {canFix ? (
-                <label className="flex min-h-12 cursor-pointer items-center gap-3 sm:col-span-2">
-                  <Checkbox checked={fixed} onCheckedChange={onToggleFixed} className="h-[1.375rem] w-[1.375rem] rounded-[0.375rem] border-input" />
-                  Keep this weight the same when I change the others
-                </label>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </li>
-  );
-}
-
-function Choice({ label, value, options, onChange }: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void }) {
-  const id = useId();
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id} className={labelClass}>{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className={fieldClass}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <dd className="break-words font-medium">{children ?? <span className="font-normal text-muted-foreground">Not set yet</span>}</dd>
     </div>
   );
 }

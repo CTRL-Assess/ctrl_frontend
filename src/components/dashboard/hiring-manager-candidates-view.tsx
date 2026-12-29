@@ -1,114 +1,45 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useId, useMemo, useState } from "react";
-import { Columns3 } from "lucide-react";
-import { BriefPanel, BriefPanelChoices } from "@/components/dashboard/brief/brief-panel";
-import { BriefCallout, BriefCard, BriefEmpty, BriefLoading, BriefRowLink, briefTable } from "@/components/dashboard/brief/brief-ui";
-import { BriefUpdated } from "@/components/dashboard/brief/brief-updated";
-import { CandidateFlag, CandidateScoreBars, OverallScore, scoreText } from "@/components/dashboard/brief/candidate-row-parts";
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Columns3, ListFilter, Mail, Search, X } from "lucide-react";
+import { PageHeader, PageTabs } from "@/components/dashboard/brief/page-header";
+import { BriefCallout, BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
+import { CandidateTable, sortCandidates, sortFromText, sortToText } from "@/components/dashboard/brief/candidate-table";
+import { SavedFilters } from "@/components/dashboard/brief/saved-filters";
 import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
 import { RejectionEmailPanel, type RejectedCandidate } from "@/components/dashboard/hiring-manager-rejection-emails";
 import { NoRecruitmentNotice } from "@/components/dashboard/no-recruitment-notice";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
-import { HIRING_STEP_LABELS, HIRING_STEPS, hiringStepDetail } from "@/lib/hiring-steps";
-import { compareHref, compareSelectionBlocker, MAX_COMPARE, type CompareSelection } from "@/lib/hiring-manager/candidate-comparison";
-import {
-  buildCandidateRows,
-  candidateReportHref,
-  describeScores,
-  notToldYet,
-  type CandidateRow,
-  type CandidateStage,
-} from "@/lib/hiring-manager/candidate-rows";
-import { INTERVIEW_STAGES, interviewDetail, interviewStage } from "@/lib/interviews/progress";
-import { cn } from "@/lib/utils";
+import { HIRING_STEP_LABELS, HIRING_STEPS } from "@/lib/hiring-steps";
+import { compareHref, compareSelectionBlocker, MAX_COMPARE } from "@/lib/hiring-manager/candidate-comparison";
+import { buildCandidateRows, CHECKS, hasCheck, notToldYet, type Check, type CandidateRow, type CandidateStage } from "@/lib/hiring-manager/candidate-rows";
+import { INTERVIEW_STAGES, interviewStage } from "@/lib/interviews/progress";
 
 type Stage = CandidateStage | "everyone";
 const STAGES: readonly { id: Stage; label: string }[] = [
+  { id: "everyone", label: "Everyone" },
   { id: "decide", label: "To decide" },
   { id: "interview", label: "Interviews" },
   { id: "passed", label: "Passed on" },
   { id: "rejected", label: "Rejected" },
-  { id: "doing", label: "Doing assessments" },
+  { id: "doing", label: "In progress" },
   { id: "not_started", label: "Not started" },
-  { id: "everyone", label: "Everyone" },
 ];
-const STAGE_NAME: Record<CandidateStage, string> = {
-  decide: "Waiting for your decision",
-  interview: "Waiting for their interview",
-  passed: "Passed on",
-  rejected: "Rejected",
-  doing: "Doing assessments",
-  not_started: "Not started",
-};
-
-const SORTS = {
-  finished: "Order they finished",
-  name: "Name",
-  score: "Overall score",
-} as const;
-type Sort = keyof typeof SORTS;
-
-const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
-
-/** Whether a rejected candidate knows, with a way to tell them if not. */
-function RejectionEmailStatus({ email, onSend }: { email: CandidateRow["rejectionEmail"]; onSend: () => void }) {
-  if (!email) {
-    return (
-      <div>
-        <p>Not told yet</p>
-        <Button variant="outline" className="mt-2" onClick={onSend}>Email candidate</Button>
-      </div>
-    );
-  }
-  if (email.status === "failed") {
-    return (
-      <p className="text-destructive">
-        The email couldn&apos;t be delivered. To send another, change the decision on their report, then reject them again.
-      </p>
-    );
-  }
-  return <p>Emailed {date.format(new Date(email.sentAt))}</p>;
-}
-
-/** Where someone is once there's more to say than their scores. */
-function Journey({ candidate, interviewsOn, onEmail }: { candidate: CandidateRow; interviewsOn: boolean; onEmail: () => void }) {
-  const { hiring, hmDecision, interview } = candidate;
-  if (!interviewsOn && hmDecision === "pending") return null;
-  const steps = [
-    interviewsOn
-      ? { label: "Interview", value: INTERVIEW_STAGES[interviewStage(interview)], more: interviewDetail(interview) }
-      : null,
-    hmDecision === "approved"
-      ? { label: "Your decision", value: "Passed on" }
-      : hmDecision === "rejected"
-        ? { label: "Your decision", value: "Rejected", more: <RejectionEmailStatus email={candidate.rejectionEmail} onSend={onEmail} /> }
-        : null,
-    hiring
-      ? {
-          label: "Recruitment",
-          value: hiring.step === "passed_on" ? "Not picked up yet" : HIRING_STEP_LABELS[hiring.step],
-          more: hiring.step === "passed_on" ? null : hiringStepDetail(hiring),
-        }
-      : null,
-  ].filter((step) => step !== null);
-  return (
-    <ol aria-label="Where this candidate is" className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-      {steps.map(({ label, value, more }) => (
-        <li key={label} className="min-w-0">
-          <p className="text-[0.9375rem] text-muted-foreground">{label}</p>
-          <p className="font-semibold">{value}</p>
-          {more ? <div className="break-words text-[0.9375rem] text-muted-foreground">{more}</div> : null}
-        </li>
-      ))}
-    </ol>
-  );
-}
+const SORTS = [
+  { value: "finished", label: "First to finish" },
+  { value: "-finished", label: "Last to finish" },
+  { value: "score", label: "Highest overall score" },
+  { value: "-score", label: "Lowest overall score" },
+  { value: "name", label: "Name, A to Z" },
+  { value: "-name", label: "Name, Z to A" },
+];
+/** Everything that narrows the list. Empty means it isn't used. */
+const NO_FILTERS = { q: "", campaign: "", session: "", interview: "", outcome: "", check: "" };
+type Filters = typeof NO_FILTERS;
 
 export function HiringManagerCandidatesView() {
   return (
@@ -118,24 +49,55 @@ export function HiringManagerCandidatesView() {
   );
 }
 
+const settingsFrom = (asked: Pick<URLSearchParams, "get">) => ({
+  stage: STAGES.find(({ id }) => id === asked.get("stage"))?.id ?? null,
+  sort: sortFromText(asked.get("sort")),
+  filters: Object.fromEntries(Object.keys(NO_FILTERS).map((key) => [key, asked.get(key) ?? ""])) as Filters,
+});
+
+function toQuery({ stage, sort, filters }: ReturnType<typeof settingsFrom>) {
+  const query = new URLSearchParams();
+  if (stage) query.set("stage", stage);
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+  const by = sortToText(sort);
+  if (by !== "finished") query.set("sort", by);
+  return query.toString();
+}
+
+/** What the list shows. It's kept in the address, so going back from a report returns to the same list. */
+function useListSettings() {
+  const asked = useSearchParams().toString();
+  const [settings, setSettings] = useState(() => settingsFrom(new URLSearchParams(asked)));
+  const written = useRef(asked);
+  // A link to this page, such as one in the left column, asks for another list.
+  // What they've just typed can arrive here late, so go by the address itself.
+  useEffect(() => {
+    const address = new URLSearchParams(window.location.search).toString();
+    if (asked !== address || asked === written.current) return;
+    written.current = asked;
+    setSettings(settingsFrom(new URLSearchParams(asked)));
+  }, [asked]);
+  const change = (next: Partial<typeof settings>) => {
+    const all = { ...settings, ...next };
+    setSettings(all);
+    written.current = toQuery(all);
+    const address = new URL(window.location.href);
+    address.search = written.current;
+    window.history.replaceState(null, "", address);
+  };
+  const open = (query: string) => change(settingsFrom(new URLSearchParams(query)));
+  return { settings, change, query: toQuery(settings), open };
+}
+
 function Candidates() {
-  const { campaignDetails: campaigns, error, hasRecruitment, interviewsOn, lastRefreshAt, loading, loadOverview } = useHiringManagerPortal();
-  const asked = useSearchParams();
+  const { campaignDetails: campaigns, error, hasRecruitment, interviewsOn, lastRefreshAt, loadOverview } = useHiringManagerPortal();
+  const { settings: { stage: chosenStage, sort, filters }, change, query, open: openSaved } = useListSettings();
   const router = useRouter();
   const searchId = useId();
-  const [chosenStage, setChosenStage] = useState<Stage | null>(STAGES.find(({ id }) => id === asked.get("stage"))?.id ?? null);
-  const [campaign, setCampaign] = useState(asked.get("campaign") ?? "all");
-  const [session, setSession] = useState("all");
-  const [outcome, setOutcome] = useState(asked.get("outcome") ?? "all");
-  const [interview, setInterview] = useState("all");
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<Sort>("finished");
-  const [view, setView] = useState<"summary" | "table">("summary");
   /** Who is ticked when the email panel opens. Null while it's closed. */
   const [emailing, setEmailing] = useState<string[] | null>(null);
   // Kept across filter changes, so people from several searches can be ticked.
-  const [comparing, setComparing] = useState<CompareSelection[]>([]);
-  const compareBlocker = compareSelectionBlocker(comparing);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 
   const candidates = useMemo(() => buildCandidateRows(campaigns), [campaigns]);
   const campaignOptions = useMemo(
@@ -143,249 +105,194 @@ function Candidates() {
     [candidates],
   );
   const sessionOptions = useMemo(
-    () => [...new Set(candidates.filter(({ campaignId }) => campaign === "all" || campaignId === campaign).map(({ sessionName }) => sessionName))].sort().map((value) => ({ value, label: value })),
-    [campaign, candidates],
+    () => [...new Set(candidates.filter(({ campaignId }) => !filters.campaign || campaignId === filters.campaign).map(({ sessionName }) => sessionName))].sort().map((value) => ({ value, label: value })),
+    [candidates, filters.campaign],
   );
+  const interviewOptions = Object.entries(INTERVIEW_STAGES).map(([value, label]) => ({ value, label }));
+  const outcomeOptions = [{ value: "not_told", label: "Rejected, not told yet" }, ...HIRING_STEPS.map((step) => ({ value: step as string, label: HIRING_STEP_LABELS[step] }))];
+
+  const checkOptions = Object.entries(CHECKS).map(([value, label]) => ({ value, label }));
 
   const matching = useMemo(() => {
-    const wanted = search.trim().toLowerCase();
-    return candidates.filter((candidate) =>
-      (campaign === "all" || candidate.campaignId === campaign) &&
-      (session === "all" || candidate.sessionName === session) &&
-      (outcome === "all" || (outcome === "not_told" ? notToldYet(candidate) : candidate.hiring?.step === outcome)) &&
-      (interview === "all" || interviewStage(candidate.interview) === interview) &&
-      (!wanted || candidate.name.toLowerCase().includes(wanted) || (candidate.email ?? "").toLowerCase().includes(wanted)));
-  }, [campaign, candidates, interview, outcome, search, session]);
+    const { campaign, check, interview, outcome, session } = filters;
+    const words = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
+    return candidates.filter((candidate) => {
+      const about = `${candidate.name} ${candidate.email ?? ""}`.toLowerCase();
+      return (!campaign || candidate.campaignId === campaign) &&
+        (!session || candidate.sessionName === session) &&
+        (!outcome || (outcome === "not_told" ? notToldYet(candidate) : candidate.hiring?.step === outcome)) &&
+        (!(check in CHECKS) || hasCheck(candidate.scores, check as Check)) &&
+        (!interview || interviewStage(candidate.interview) === interview) &&
+        words.every((word) => about.includes(word));
+    });
+  }, [candidates, filters]);
 
-  const counts = useMemo(() => {
-    const result = { everyone: matching.length } as Record<Stage, number>;
-    for (const { id } of STAGES) if (id !== "everyone") result[id] = matching.filter(({ stage }) => stage === id).length;
-    return result;
-  }, [matching]);
   // Opens on the people who need them, if there are any.
   const stage: Stage = chosenStage ?? (candidates.some((candidate) => candidate.stage === "decide") ? "decide" : "everyone");
-
-  const shown = useMemo(() => {
-    const rows = matching.filter((candidate) => stage === "everyone" || candidate.stage === stage);
-    if (sort === "name") return rows.sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === "score") return rows.sort((a, b) => (b.overallScore ?? -1) - (a.overallScore ?? -1));
-    return rows.sort((a, b) => (a.finishedAt ?? "~").localeCompare(b.finishedAt ?? "~"));
-  }, [matching, sort, stage]);
-
+  const shown = useMemo(
+    () => sortCandidates(matching.filter((candidate) => stage === "everyone" || candidate.stage === stage), sort),
+    [matching, sort, stage],
+  );
   const notTold: RejectedCandidate[] = useMemo(
     () => candidates.filter(notToldYet).map(({ id, name, campaignName, role }) => ({ id, name, campaign: campaignName, role })),
     [candidates],
   );
 
-  const clearFilters = () => {
-    setCampaign("all");
-    setSession("all");
-    setOutcome("all");
-    setInterview("all");
-    setSearch("");
-  };
-  /** In the address, so going back from a report returns to the same list. */
-  const remember = (next: { stage?: Stage; campaign?: string }) => {
-    const query = new URLSearchParams();
-    const at = next.stage ?? chosenStage;
-    const from = next.campaign ?? campaign;
-    if (at) query.set("stage", at);
-    if (from !== "all") query.set("campaign", from);
-    const address = new URL(window.location.href);
-    address.search = query.toString();
-    window.history.replaceState(null, "", address);
-  };
-  const chooseStage = (next: Stage) => {
-    setChosenStage(next);
-    remember({ stage: next });
-  };
-  const toggleCompare = ({ id, campaignId }: CandidateRow, on: boolean) =>
-    setComparing((current) => {
-      const others = current.filter(({ candidateSessionId }) => candidateSessionId !== id);
-      return on ? [...others, { candidateSessionId: id, campaignId }] : others;
+  const setFilter = (next: Partial<Filters>, to: { stage?: Stage } = {}) => change({ ...to, filters: { ...filters, ...next } });
+  const clearFilters = () => change({ filters: NO_FILTERS });
+  const pick = (rows: readonly CandidateRow[], on: boolean) =>
+    setPicked((current) => {
+      const next = new Set(current);
+      for (const { id } of rows) if (on) next.add(id); else next.delete(id);
+      return next;
     });
 
-  const filtered = campaign !== "all" || session !== "all" || outcome !== "all" || interview !== "all" || search !== "";
   const firstLoad = lastRefreshAt === null && candidates.length === 0 && !error;
   /** Nothing has loaded, so don't say there's nobody. */
   const failed = Boolean(error) && candidates.length === 0;
-  const checkbox = (candidate: CandidateRow) => (
-    <label className="-ml-2.5 flex h-11 min-w-11 cursor-pointer items-center justify-center self-start">
-      <Checkbox
-        checked={comparing.some(({ candidateSessionId }) => candidateSessionId === candidate.id)}
-        onCheckedChange={(on) => toggleCompare(candidate, on === true)}
-        aria-label={`Select ${candidate.name} to compare`}
-        className="h-[1.375rem] w-[1.375rem] rounded-[0.375rem] border-input"
-      />
-    </label>
-  );
+  const chips = ([
+    ["check", "To check", checkOptions],
+    ["session", "Session", sessionOptions],
+    ["interview", "Interview", interviewOptions],
+    ["outcome", "Outcome", outcomeOptions],
+  ] as const).flatMap(([key, label, options]) => (filters[key] ? [{ key, label, value: options.find(({ value }) => value === filters[key])?.label ?? filters[key] }] : []));
+  const filtered = Object.values(filters).some(Boolean);
+
+  const chosen = candidates.filter(({ id }) => picked.has(id));
+  const blocker = compareSelectionBlocker(chosen.map(({ id, campaignId }) => ({ candidateSessionId: id, campaignId })));
+  const toEmail = chosen.filter(notToldYet);
+  const nameOf = (count: number) => (count === 1 ? "candidate" : "candidates");
 
   return (
     <>
-      <BriefPanel title="Candidates" lead="The number is the overall score out of 100. Scores aren't a recommendation to hire.">
-        <BriefPanelChoices
-          label="Show"
-          value={stage}
-          onChange={chooseStage}
-          choices={STAGES.filter(({ id }) => id !== "interview" || interviewsOn).map((choice) => ({ ...choice, count: failed ? undefined : counts[choice.id] }))}
-        />
-      </BriefPanel>
+      <PageHeader title="Candidates" lead="Scores are out of 100 and aren't a recommendation to hire." />
 
-      <div className="space-y-5">
-        {error ? <HmErrorBanner>{error}</HmErrorBanner> : null}
-        {hasRecruitment === false && candidates.some(({ hiring }) => hiring) ? <NoRecruitmentNotice /> : null}
-
-        {notTold.length ? (
-          <BriefCallout
-            title={`${notTold.length} rejected ${notTold.length === 1 ? "candidate hasn't" : "candidates haven't"} been told yet`}
-            action={
-              <>
-                <Button variant="outline" onClick={() => { clearFilters(); setOutcome("not_told"); setChosenStage("rejected"); }}>
-                  Show {notTold.length === 1 ? "candidate" : "candidates"}
-                </Button>
-                <Button onClick={() => setEmailing(notTold.length === 1 ? [notTold[0]!.id] : [])}>
-                  {notTold.length === 1 ? "Email candidate" : "Choose who to email"}
-                </Button>
-              </>
-            }
-          >
-            Rejecting doesn&apos;t email anyone. Send the emails when you&apos;re ready.
-          </BriefCallout>
-        ) : null}
-
-        <div className="grid gap-x-3.5 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
-          <div>
-            <label htmlFor={searchId} className="mb-1.5 block text-[1rem] font-semibold">Find a name</label>
-            <input
-              id={searchId}
-              type="search"
-              autoComplete="off"
-              placeholder="Name or email"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="h-12 w-full rounded-[0.625rem] border border-input bg-card px-3 text-[1rem] placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
-          <Filter label="Campaign" all="All campaigns" value={campaign} options={campaignOptions} onChange={(next) => { setCampaign(next); setSession("all"); remember({ campaign: next }); }} />
-          <Filter label="Session" all="Any session" value={session} options={sessionOptions} onChange={setSession} />
-          {interviewsOn ? (
-            <Filter label="Interview" all="All interviews" value={interview} onChange={setInterview} options={Object.entries(INTERVIEW_STAGES).map(([value, label]) => ({ value, label }))} />
-          ) : null}
-          <Filter
-            label="Outcome"
-            all="Any outcome"
-            value={outcome}
-            onChange={(next) => { setOutcome(next); if (next !== "all") chooseStage("everyone"); }}
-            options={[{ value: "not_told", label: "Rejected, not told yet" }, ...HIRING_STEPS.map((step) => ({ value: step, label: HIRING_STEP_LABELS[step] }))]}
+      {firstLoad ? <BriefLoading label="Loading candidates…" rows={6} /> : (
+        <div className="space-y-4">
+          <PageTabs
+            label="Show"
+            value={stage}
+            onChange={(next) => change({ stage: next })}
+            choices={STAGES
+              // An empty group is one more thing to read past.
+              .filter(({ id }) => id === stage || id === "everyone" || id === "decide" || candidates.some((candidate) => candidate.stage === id))
+              .map(({ id, label }) => ({ id, label, count: failed ? undefined : id === "everyone" ? matching.length : matching.filter((candidate) => candidate.stage === id).length }))}
           />
-        </div>
+          {error ? <HmErrorBanner>{error}</HmErrorBanner> : null}
+          {hasRecruitment === false && candidates.some(({ hiring }) => hiring) ? <NoRecruitmentNotice /> : null}
 
-        {firstLoad ? (
-          <BriefLoading label="Loading candidates…" rows={4} />
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="font-semibold" role="status">
-                {failed ? null : `${shown.length} ${shown.length === 1 ? "candidate" : "candidates"}`}
-                {filtered ? (
-                  <button type="button" onClick={clearFilters} className="ml-4 min-h-11 rounded-md font-semibold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Clear filters</button>
+          {candidates.length ? (
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative min-w-0 flex-1 basis-56 sm:max-w-xs">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <label htmlFor={searchId} className="sr-only">Find a name</label>
+                  <input
+                    id={searchId}
+                    type="search"
+                    autoComplete="off"
+                    placeholder="Name or email"
+                    value={filters.q}
+                    onChange={(event) => setFilter({ q: event.target.value })}
+                    className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-[0.9375rem] placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </div>
+                {campaignOptions.length > 1 || filters.campaign ? (
+                  <Choose label="Campaign" hideLabel all="All campaigns" className="w-auto min-w-[11rem] max-w-[18rem]" value={filters.campaign} options={campaignOptions} onChange={(campaign) => setFilter({ campaign, session: "" })} />
                 ) : null}
-              </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <label htmlFor={`${searchId}-sort`} className="font-semibold">Sort by</label>
-                <Select value={sort} onValueChange={(value) => setSort(value as Sort)}>
-                  <SelectTrigger id={`${searchId}-sort`} className="h-11 w-[13rem] rounded-[0.625rem] bg-card"><SelectValue /></SelectTrigger>
-                  <SelectContent>{Object.entries(SORTS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
-                </Select>
-                <div role="group" aria-label="Show as" className="flex rounded-[0.625rem] bg-[hsl(var(--brief-track))] p-1">
-                  {(["summary", "table"] as const).map((option) => (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="h-10 gap-2 px-3.5">
+                      <ListFilter className="h-4 w-4" aria-hidden="true" />Filter and sort
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-[19rem] max-w-[calc(100vw-2rem)] space-y-4">
+                    <Choose label="To check" all="Everyone" value={filters.check} options={checkOptions} onChange={(check) => setFilter({ check })} />
+                    <Choose label="Session" all="Any session" value={filters.session} options={sessionOptions} onChange={(session) => setFilter({ session })} />
+                    {interviewsOn ? <Choose label="Interview" all="Any" value={filters.interview} options={interviewOptions} onChange={(interview) => setFilter({ interview })} /> : null}
+                    <Choose label="Outcome" all="Any outcome" value={filters.outcome} options={outcomeOptions} onChange={(outcome) => setFilter({ outcome }, outcome ? { stage: "everyone" } : {})} />
+                    <Choose label="Sort by" value={sortToText(sort)} options={SORTS} onChange={(value) => change({ sort: sortFromText(value) })} />
+                  </PopoverContent>
+                </Popover>
+                <SavedFilters query={query} onOpen={openSaved} />
+                <p className="ml-auto text-[0.9375rem] text-muted-foreground" role="status">{failed ? null : `${shown.length} ${nameOf(shown.length)}`}</p>
+              </div>
+              {filtered ? (
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  {chips.map(({ key, label, value }) => (
                     <button
-                      key={option}
+                      key={key}
                       type="button"
-                      aria-pressed={view === option}
-                      onClick={() => setView(option)}
-                      className={cn("min-h-11 rounded-lg px-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", view === option ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground")}
+                      onClick={() => setFilter({ [key]: "" })}
+                      aria-label={`Remove filter: ${label}, ${value}`}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-card pl-3 pr-2 text-[0.875rem] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11"
                     >
-                      {option === "summary" ? "Summary" : "Table"}
+                      <span className="text-muted-foreground">{label}</span> <span className="font-semibold">{value}</span>
+                      <X className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                     </button>
                   ))}
+                  <button type="button" onClick={clearFilters} className="min-h-8 rounded-md px-1 text-[0.875rem] font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11">Clear filters</button>
                 </div>
-              </div>
+              ) : null}
             </div>
+          ) : null}
 
-            {shown.length === 0 ? (
-              failed ? null : candidates.length === 0 ? (
-                <BriefEmpty title="No candidates yet">Candidates show here once they join a session.</BriefEmpty>
-              ) : (
-                <BriefEmpty
-                  title={filtered ? "No matches" : "Nobody here now"}
-                  action={<Button variant="outline" onClick={() => { clearFilters(); chooseStage("everyone"); }}>Show everyone</Button>}
-                >
-                  {filtered ? "Change the filters, or clear them to see everyone." : "Choose another group to see more people."}
-                </BriefEmpty>
-              )
-            ) : view === "table" ? (
-              <CandidateTable rows={shown} checkbox={checkbox} />
-            ) : (
-              <BriefCard className="py-0 sm:py-0">
-                <ul className="divide-y divide-border">
-                  {shown.map((candidate) => {
-                    const marked = candidate.scores.some(({ status }) => status !== "pending");
-                    return (
-                      <li key={`${candidate.campaignId}-${candidate.id}`} className="grid grid-cols-[2.25rem_3.75rem_minmax(0,1fr)] gap-x-3 gap-y-4 py-6 sm:grid-cols-[2.25rem_3.75rem_minmax(0,1fr)_auto]">
-                        {checkbox(candidate)}
-                        <OverallScore className="pt-1.5" value={candidate.overallScore} />
-                        <div className="min-w-0">
-                          <h2 className="break-words text-[1.125rem] font-semibold leading-snug">{candidate.name}</h2>
-                          <CandidateFlag scores={candidate.scores} />
-                          <p className="break-words text-[0.9375rem] text-muted-foreground">
-                            {[
-                              stage === "everyone" ? STAGE_NAME[candidate.stage] : null,
-                              campaignOptions.length > 1 && campaign === "all" ? candidate.campaignName : null,
-                              candidate.sessionName,
-                            ].filter(Boolean).join(" · ")}
-                          </p>
-                          {candidate.stage === "doing" ? <p className="text-[0.9375rem] text-muted-foreground">{describeScores(candidate.scores)}</p> : null}
-                        </div>
-                        <BriefRowLink className="col-start-3 -mt-3 sm:col-start-4 sm:row-start-1 sm:mt-0 sm:self-start" href={candidateReportHref(candidate)} about={candidate.name}>
-                          {candidate.stage === "doing" || candidate.stage === "not_started" ? "See progress" : "Read report"}
-                        </BriefRowLink>
-                        <div className="col-span-full space-y-5 empty:hidden sm:col-span-2 sm:col-start-3">
-                          {marked ? <CandidateScoreBars scores={candidate.scores} /> : null}
-                          <Journey candidate={candidate} interviewsOn={interviewsOn} onEmail={() => setEmailing([candidate.id])} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </BriefCard>
-            )}
-          </>
-        )}
-        <BriefUpdated at={lastRefreshAt} loading={loading} onRefresh={() => void loadOverview(true)} />
-      </div>
+          {notTold.length && (stage === "rejected" || stage === "everyone") ? (
+            <BriefCallout
+              title={`${notTold.length} rejected ${notTold.length === 1 ? "candidate hasn't" : "candidates haven't"} been told yet`}
+              action={
+                <Button className="h-10" onClick={() => setEmailing(notTold.length === 1 ? [notTold[0]!.id] : [])}>
+                  {notTold.length === 1 ? "Email candidate" : "Choose who to email"}
+                </Button>
+              }
+            >
+              They won&apos;t know until you email them.
+            </BriefCallout>
+          ) : null}
+
+          {shown.length ? (
+            <CandidateTable
+              rows={shown}
+              interviewsOn={interviewsOn}
+              showCampaign={!filters.campaign}
+              sort={sort}
+              onSort={(next) => change({ sort: next })}
+              selected={picked}
+              onSelect={pick}
+              onEmail={({ id }) => setEmailing([id])}
+            />
+          ) : failed ? null : candidates.length === 0 ? (
+            <BriefEmpty title="No candidates yet">People appear here when they join a session.</BriefEmpty>
+          ) : (
+            <BriefEmpty
+              title={filtered ? "No matches" : "Nobody here now"}
+              action={<Button variant="outline" onClick={() => change({ stage: "everyone", filters: NO_FILTERS })}>Show everyone</Button>}
+            >
+              {filtered ? "Clear the filters to see everyone." : "Try another group."}
+            </BriefEmpty>
+          )}
+        </div>
+      )}
 
       {emailing ? (
         <RejectionEmailPanel candidates={notTold} initialIds={emailing} onClose={() => setEmailing(null)} onSent={() => void loadOverview(true)} />
       ) : null}
 
-      {comparing.length ? (
-        <div role="region" aria-label="Compare candidates" className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      {chosen.length ? (
+        <div role="region" aria-label="Selected candidates" className="ctrl-rise sticky bottom-4 z-20 mx-auto mt-4 flex w-full max-w-[44rem] flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-border bg-popover px-4 py-3 text-popover-foreground shadow-lg">
           <div className="min-w-0">
-            <p className="font-semibold">
-              {comparing.length} selected<span className="font-normal text-muted-foreground"> · up to {MAX_COMPARE} from one campaign</span>
-            </p>
-            <p id="hm-compare-reason" aria-live="polite" className="text-[0.9375rem] text-muted-foreground">{compareBlocker ?? "Ready to compare."}</p>
+            <p className="font-semibold tabular-nums">{chosen.length} selected</p>
+            <p id="hm-compare-reason" aria-live="polite" className="text-[0.875rem] text-muted-foreground">{blocker ?? `You can compare up to ${MAX_COMPARE}.`}</p>
           </div>
-          <div className="flex shrink-0 gap-3">
-            <Button variant="outline" onClick={() => setComparing([])}>Clear</Button>
-            <Button
-              disabled={compareBlocker !== null}
-              aria-describedby="hm-compare-reason"
-              onClick={() => router.push(compareHref(comparing.map(({ candidateSessionId }) => candidateSessionId)))}
-            >
-              <Columns3 className="h-4 w-4" aria-hidden="true" />
-              Compare
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="ghost" className="h-10" onClick={() => setPicked(new Set())}>Clear</Button>
+            {toEmail.length ? (
+              <Button variant="outline" className="h-10 gap-2" onClick={() => setEmailing(toEmail.map(({ id }) => id))}>
+                <Mail className="h-4 w-4" aria-hidden="true" />Email {toEmail.length} rejected
+              </Button>
+            ) : null}
+            <Button className="h-10 gap-2" disabled={blocker !== null} aria-describedby="hm-compare-reason" onClick={() => router.push(compareHref(chosen.map(({ id }) => id)))}>
+              <Columns3 className="h-4 w-4" aria-hidden="true" />Compare
             </Button>
           </div>
         </div>
@@ -394,57 +301,24 @@ function Candidates() {
   );
 }
 
-function CandidateTable({ rows, checkbox }: { rows: CandidateRow[]; checkbox: (candidate: CandidateRow) => React.ReactNode }) {
-  // Campaigns can use different assessments, so take every name there is.
-  const names = [...new Set(rows.flatMap(({ scores }) => scores.map(({ name }) => name)))];
-  return (
-    <BriefCard className="py-2 sm:py-4">
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Candidates table">
-        <table className={briefTable.table}>
-          <thead>
-            <tr>
-              <th scope="col" className={briefTable.head}><span className="sr-only">Compare</span></th>
-              {["Candidate", "Overall", ...names].map((heading) => <th key={heading} scope="col" className={briefTable.head}>{heading}</th>)}
-              <th scope="col" className={briefTable.head}><span className="sr-only">Report</span></th>
-            </tr>
-          </thead>
-          <tbody className="[&>tr:last-child>*]:border-0">
-            {rows.map((candidate) => (
-              <tr key={`${candidate.campaignId}-${candidate.id}`}>
-                <td className={briefTable.cell}>{checkbox(candidate)}</td>
-                <th scope="row" className={cn(briefTable.cell, "min-w-[11rem] font-semibold")}>
-                  {candidate.name}
-                  <span className="block text-[0.9375rem] font-normal"><CandidateFlag scores={candidate.scores} /></span>
-                </th>
-                <td className={cn(briefTable.cell, "text-[1.1875rem] font-semibold tabular-nums")}>{candidate.overallScore ?? "–"}</td>
-                {names.map((name) => {
-                  const item = candidate.scores.find((score) => score.name === name);
-                  return (
-                    <td key={name} className={cn(briefTable.cell, "tabular-nums", item?.metStandard === false && "font-semibold text-destructive", item?.score == null && "text-muted-foreground")}>
-                      {item ? scoreText(item) : "Not given"}
-                      {item?.metStandard === false ? <span className="sr-only">, below the standard</span> : null}
-                    </td>
-                  );
-                })}
-                <td className={briefTable.cell}><BriefRowLink href={candidateReportHref(candidate)} about={candidate.name}>Report</BriefRowLink></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </BriefCard>
-  );
-}
-
-function Filter({ label, all, value, onChange, options }: { label: string; all: string; value: string; onChange: (value: string) => void; options: { label: string; value: string }[] }) {
+/** A list to choose one from. An empty value means all of them. */
+function Choose({ label, hideLabel = false, all, value, onChange, options, className }: {
+  label: string;
+  hideLabel?: boolean;
+  all?: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { label: string; value: string }[];
+  className?: string;
+}) {
   const id = useId();
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 block text-[1rem] font-semibold">{label}</label>
-      <Select value={options.some((option) => option.value === value) ? value : "all"} onValueChange={onChange}>
-        <SelectTrigger id={id} className="h-12 rounded-[0.625rem] bg-card"><SelectValue /></SelectTrigger>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "mb-1.5 block text-[0.9375rem] font-semibold"}>{label}</label>
+      <Select value={options.some((option) => option.value === value) ? value : "all"} onValueChange={(next) => onChange(next === "all" ? "" : next)}>
+        <SelectTrigger id={id} className={`h-10 gap-2 rounded-lg bg-card text-[0.9375rem] [&>span]:truncate ${className ?? ""}`}><SelectValue /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">{all}</SelectItem>
+          {all ? <SelectItem value="all">{all}</SelectItem> : null}
           {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
         </SelectContent>
       </Select>

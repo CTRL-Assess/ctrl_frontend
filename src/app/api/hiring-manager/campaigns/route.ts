@@ -10,7 +10,7 @@ import {
   requireFirebaseRecruitmentSession,
   toHiringManagerCampaign,
 } from "@/lib/firebase-recruitment-bff";
-import { readAssessmentWeight } from "@/lib/hiring-manager/campaign-assessment-settings";
+import { readAssessmentThreshold, readAssessmentWeight } from "@/lib/hiring-manager/campaign-assessment-settings";
 import {
   readAssessmentSettingVersion,
   resolveCatalogueReleaseId,
@@ -98,6 +98,12 @@ function validateCreatePayload(
       error:
         "The assessment weights must add up to 100%. Change them before you create the campaign.",
     };
+  }
+  try {
+    // Before anything is saved, so a wrong one doesn't leave half a campaign.
+    for (const slug of Object.keys(weights)) readAssessmentThreshold(assessmentSettings, slug);
+  } catch (error) {
+    return { valid: false, error: error instanceof Error ? error.message : "Check the pass marks" };
   }
 
   return { valid: true, data: data as HiringManagerCampaignCreateInput };
@@ -258,6 +264,7 @@ export async function POST(request: NextRequest) {
           item.slug,
           selectedId,
         ),
+        threshold: readAssessmentThreshold(payload.assessmentSettings, item.slug),
       };
     });
     // Create stores the campaign at version 1. The stack write is optimistic

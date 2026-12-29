@@ -1,4 +1,5 @@
-import { isSameAssessment } from "@/lib/hiring-manager/assessment-matching";
+import { assessmentName, isSameAssessment } from "@/lib/hiring-manager/assessment-matching";
+import { passMarkProblem } from "@/lib/hiring-manager/pass-marks";
 
 /**
  * Weights are validated as totalling 100%. Resolve each one against the
@@ -19,6 +20,18 @@ export function readAssessmentWeight(
   );
   const value = entry ? Number(entry[1]) : Number.NaN;
   return Number.isFinite(value) ? Math.round(value) : null;
+}
+
+/** The pass mark a hiring manager set, or null to use CTRL's own. */
+export function readAssessmentThreshold(
+  assessmentSettings: Record<string, unknown> | undefined,
+  slug: string,
+): number | null {
+  const threshold = (assessmentSettings?.[slug] as { threshold?: unknown } | null | undefined)?.threshold;
+  if (threshold === undefined || threshold === null) return null;
+  const problem = typeof threshold === "number" ? passMarkProblem(slug, threshold) : "Enter a whole number.";
+  if (problem) throw new Error(`The pass mark for ${assessmentName(slug)} can't be used. ${problem}`);
+  return threshold as number;
 }
 
 export function validateAssessmentStackPayload(input: {

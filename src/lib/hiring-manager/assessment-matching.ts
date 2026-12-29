@@ -30,6 +30,15 @@ export function getAssessmentKey(value?: string | null, result?: unknown) {
   return "";
 }
 
+const SHORT_NAMES: Record<string, string> = {
+  typing: "Typing",
+  "situational-judgement": "Situational judgement",
+  prioritisation: "Prioritisation",
+  "call-simulation": "Call simulation",
+};
+/** What we call an assessment in lists and reports. Records hold longer names, or a slug. */
+export const assessmentName = (value: string) => SHORT_NAMES[getAssessmentKey(value)] ?? value;
+
 /** Fuzzy match between stack labels and persisted assessment result names. */
 export function isSameAssessment(expectedName?: string | null, resultName?: string | null) {
   const expectedKey = getAssessmentKey(expectedName);

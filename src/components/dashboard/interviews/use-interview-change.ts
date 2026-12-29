@@ -24,7 +24,7 @@ export function useInterviewChange(assignmentId: string, onChange: () => void) {
       return false;
     } finally {
       // Even if it was refused, because that means something changed.
-      HiringManagerPortalClientService.invalidate();
+      HiringManagerPortalClientService.invalidate(assignmentId);
       onChange();
       setBusy(false);
     }

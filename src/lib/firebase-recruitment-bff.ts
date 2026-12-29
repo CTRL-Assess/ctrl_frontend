@@ -257,6 +257,11 @@ export function toHiringManagerCampaignDetail(
         .filter((item) => item.status === "active")
         .map((item) => [item.slug, item.releaseId]),
     ),
+    assessmentPassMarks: Object.fromEntries(
+      workspace.assessmentStack
+        .filter((item) => item.status === "active")
+        .map((item) => [item.slug, item.threshold ?? null]),
+    ),
     linkedAssessmentSlugs: base.assessmentStack,
     assessmentSessions: sessions,
     joinedCandidates: assignments

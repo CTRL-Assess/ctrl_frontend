@@ -28,6 +28,26 @@ export function lengthGuide(count: number, minutes: number) {
   return { text: `${count} question${count === 1 ? "" : "s"}. At about ${MINUTES_EACH} minutes each, that's ${about} minutes of a ${minutes}-minute interview.`, tooMany: about > minutes };
 }
 
+/** What another campaign can use of a set. CTRL may have changed or taken out some of it since. */
+export function usableQuestions(set: QuestionSet, bank: CampaignQuestions["bank"]) {
+  const all = optionsIn(set);
+  const keep = all.filter(
+    ({ areaId, from, id, level }) =>
+      bank?.areas.some((area) => area.id === areaId) &&
+      (from === "own" || bank.questions.some((question) => question.id === id && question.level === level)),
+  );
+  const areas = set.areas.filter(({ id }) => keep.some(({ areaId }) => areaId === id));
+  const chosen: ChosenQuestions = {
+    areas: areas.map(({ id, level }) => ({ id, level })),
+    questions: areas.flatMap(({ id: area }) =>
+      keep
+        .filter(({ areaId }) => areaId === area)
+        .map(({ from, id, areaId, text, positive, negative }) => (from === "ctrl" ? { from, id } : { from, id, areaId, text, positive, negative })),
+    ),
+  };
+  return { chosen, left: all.length - keep.length };
+}
+
 /** Choosing areas, a level for each competency, then questions. */
 export function useQuestionChoice(data: Pick<CampaignQuestions, "bank" | "own">, start: QuestionSet | null) {
   const fromStart = useMemo(() => (start ? optionsIn(start) : []), [start]);

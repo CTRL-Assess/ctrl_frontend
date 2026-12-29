@@ -8,7 +8,7 @@ import {
   fetchSessionAccessMaterial,
   isSecureAccessCodePlaceholder,
 } from "@/lib/copy-share-links";
-import { BriefPanelActions, briefPanelMainClass, briefPanelQuietClass } from "@/components/dashboard/brief/brief-panel";
+import { PageHeaderActions, headerMainClass, headerQuietClass } from "@/components/dashboard/brief/page-header";
 import { cn } from "@/lib/utils";
 
 type CopiedField = "code" | "link" | null;
@@ -237,14 +237,14 @@ export function SessionAccessShare({
 
   if (layout === "brief") {
     return (
-      <div className={cn("space-y-6", className)}>
+      <div className={cn("space-y-3", className)}>
         <div>
-          <p className="font-medium text-muted-foreground">Access code</p>
+          <h2 className="text-[1.0625rem] font-semibold">Access code</h2>
           <div className="flex min-h-12 items-center justify-between gap-3">
             <p
               className={cn(
                 "min-w-0 break-all font-semibold tabular-nums leading-tight",
-                displayCode && displayCode.length > 12 ? "text-[1.5rem]" : "text-[2.25rem] tracking-[-0.01em]",
+                displayCode && displayCode.length > 12 ? "text-[1.125rem]" : "text-[1.625rem]",
               )}
               aria-live="polite"
             >
@@ -255,23 +255,23 @@ export function SessionAccessShare({
               onClick={isVisible ? hide : reveal}
               disabled={isLoading}
               aria-label={isVisible ? "Hide session access code" : "Reveal session access code"}
-              className="min-h-11 shrink-0 rounded-md px-1 font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="min-h-10 shrink-0 rounded-md px-1 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
               {isVisible ? "Hide" : "Show"}
             </button>
           </div>
-          <p className="text-muted-foreground">
-            Candidates enter this on the join page. We hide it again after 10 seconds.
+          <p className="text-[0.875rem] text-muted-foreground">
+            Candidates enter this on the join page.
           </p>
         </div>
-        <BriefPanelActions>
-          <button type="button" className={briefPanelMainClass} onClick={copyCode} onPointerEnter={prefetch} onFocus={prefetch} disabled={isLoading}>
+        <PageHeaderActions>
+          <button type="button" className={headerMainClass} onClick={copyCode} onPointerEnter={prefetch} onFocus={prefetch} disabled={isLoading}>
             {copied === "code" ? "Copied" : "Copy code"}
           </button>
-          <button type="button" className={briefPanelQuietClass} onClick={copyLink} onPointerEnter={prefetch} onFocus={prefetch} disabled={isLoading}>
+          <button type="button" className={headerQuietClass} onClick={copyLink} onPointerEnter={prefetch} onFocus={prefetch} disabled={isLoading}>
             {copied === "link" ? "Link copied" : "Copy join link"}
           </button>
-        </BriefPanelActions>
+        </PageHeaderActions>
         {error ? <p role="alert">{error}</p> : null}
       </div>
     );

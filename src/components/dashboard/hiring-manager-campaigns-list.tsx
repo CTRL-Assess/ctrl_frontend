@@ -1,128 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import { BriefPanel, BriefPanelActions, briefPanelMainClass } from "@/components/dashboard/brief/brief-panel";
-import { BriefBar, BriefCard, BriefEmpty, BriefLoading, BriefRowLink } from "@/components/dashboard/brief/brief-ui";
-import { BriefUpdated } from "@/components/dashboard/brief/brief-updated";
+import { useId, useState } from "react";
+import { Plus, Search } from "lucide-react";
+import { PageHeader, PageHeaderActions, PageTabs, headerMainClass } from "@/components/dashboard/brief/page-header";
+import { BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
+import { CampaignTable } from "@/components/dashboard/brief/campaign-table";
 import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
 import { Button } from "@/components/ui/button";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
-import { buildCandidateRows, numberWord } from "@/lib/hiring-manager/candidate-rows";
-import type { HiringManagerCampaignListItem } from "@/types/hiring-manager.types";
 
-const CAMPAIGNS = "/hiring-manager-dashboard/campaigns";
-const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" });
-const tag = "rounded-md bg-background px-2.5 py-1 text-[0.9375rem] font-medium";
+const GROUPS = [
+  { id: "all", label: "All" },
+  { id: "Live", label: "Live" },
+  { id: "Draft", label: "Drafts" },
+] as const;
+type Group = (typeof GROUPS)[number]["id"];
+/** Fewer than this and they can see them all, so there's nothing to search for. */
+const WORTH_SEARCHING = 6;
 
 export function HiringManagerCampaignsList() {
-  const { campaigns, campaignDetails, error, lastRefreshAt, loading, loadOverview } = useHiringManagerPortal();
+  const { campaigns, campaignDetails, error, lastRefreshAt } = useHiringManagerPortal();
+  const [group, setGroup] = useState<Group>("all");
+  const [typed, setTyped] = useState("");
+  const searchId = useId();
   const firstLoad = lastRefreshAt === null && campaigns.length === 0 && !error;
-  const shown = campaigns.filter(({ status }) => status !== "Archived");
-  const details = useMemo(
-    () => new Map(campaignDetails.map((campaign) => [campaign.id, {
-      ...campaign,
-      toDecide: buildCandidateRows([campaign]).filter(({ stage }) => stage === "decide").length,
-    }])),
-    [campaignDetails],
-  );
-
-  const live = shown.filter(({ status }) => status === "Live").length;
-  const drafts = shown.length - live;
-  const lead = firstLoad || (error && campaigns.length === 0)
-    ? "The roles you're hiring for."
-    : shown.length === 0
-      ? "Choose a role and its assessments, then invite people to a session."
-      : shown.length === 1
-        ? `You have 1 campaign. It's ${live ? "live" : "a draft"}.`
-        : drafts === 0
-          ? `You have ${shown.length} campaigns, all live.`
-          : live === 0
-            ? `You have ${shown.length} campaigns, all drafts.`
-            : `You have ${shown.length} campaigns: ${live} ${live === 1 ? "is" : "are"} live and ${drafts} ${drafts === 1 ? "is a draft" : "are drafts"}.`;
-
-  /** The most useful thing to know about it now. */
-  const situation = (campaign: HiringManagerCampaignListItem) => {
-    const detail = details.get(campaign.id);
-    const now = Date.now();
-    const next = detail?.assessmentSessions
-      .filter(({ status, startsAt }) => status !== "Closed" && status !== "Cancelled" && startsAt && new Date(startsAt).getTime() > now)
-      .sort((a, b) => a.startsAt!.localeCompare(b.startsAt!))[0];
-    const said: string[] = [];
-    if (detail?.toDecide) said.push(`${detail.toDecide === 1 ? "1 person is" : `${detail.toDecide} people are`} waiting for your decision.`);
-    if (next) said.push(`Next session is on ${day.format(new Date(next.startsAt!))}.`);
-    return said.length ? said.join(" ") : campaign.nextMilestone;
-  };
+  const kept = campaigns.filter(({ status }) => status !== "Archived");
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  const matching = kept.filter(({ name, role }) => words.every((word) => `${name} ${role}`.toLowerCase().includes(word)));
+  const shown = matching.filter(({ status }) => group === "all" || status === group);
+  const mixed = new Set(kept.map(({ status }) => status)).size > 1;
 
   return (
     <>
-      <BriefPanel title="Campaigns" lead={lead}>
-        <BriefPanelActions>
-          <Link className={briefPanelMainClass} href={`${CAMPAIGNS}/create`}>Create campaign</Link>
-        </BriefPanelActions>
-      </BriefPanel>
+      <PageHeader title="Campaigns">
+        <PageHeaderActions>
+          <Link className={headerMainClass} href="/hiring-manager-dashboard/campaigns/create"><Plus className="h-4 w-4" aria-hidden="true" />Create campaign</Link>
+        </PageHeaderActions>
+      </PageHeader>
 
-      <div className="space-y-5">
+      <div className="space-y-4">
         {error ? <HmErrorBanner>{error}</HmErrorBanner> : null}
         {firstLoad ? (
-          <BriefLoading label="Loading campaigns…" />
-        ) : shown.length === 0 ? (
+          <BriefLoading label="Loading campaigns…" rows={6} />
+        ) : kept.length === 0 ? (
           error ? null : (
-            <BriefEmpty title="No campaigns yet">Create one to choose assessments and get access codes for candidates.</BriefEmpty>
+            <BriefEmpty title="No campaigns yet">Create one to start inviting candidates.</BriefEmpty>
           )
         ) : (
-          <BriefCard className="py-1 sm:py-2">
-            <ul className="divide-y divide-border">
-              {shown.map((campaign) => {
-                const detail = details.get(campaign.id);
-                const expected = detail?.expectedCandidates;
-                const toDecide = detail?.toDecide ?? 0;
-                const href = `${CAMPAIGNS}/${campaign.id}`;
-                const place = detail?.location ?? campaign.deliveryMode;
-                const tests = campaign.assessmentStack.length;
-                return (
-                  <li key={campaign.id} className="grid items-center gap-x-8 gap-y-4 py-6 md:grid-cols-[minmax(0,1fr)_11.25rem_9.5rem]">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <h2 className="break-words text-[1.1875rem] font-semibold leading-snug">
-                          <Link className="underline-offset-4 hover:underline" href={href}>{campaign.name}</Link>
-                        </h2>
-                        <span className={tag}>{campaign.status}</span>
-                        {campaign.access === "helper" ? <span className={tag}>Helping</span> : null}
-                      </div>
-                      <p className="break-words text-muted-foreground">
-                        {campaign.role}, {place}. {tests === 0 ? "No assessments chosen yet." : `${numberWord(tests)[0]!.toUpperCase()}${numberWord(tests).slice(1)} assessment${tests === 1 ? "" : "s"}.`}
-                      </p>
-                      <p className="mt-1">{situation(campaign)}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">
-                        <strong className="font-semibold tabular-nums text-foreground">{campaign.candidateCount}{expected ? ` of ${expected}` : ""}</strong> joined
-                      </p>
-                      {expected ? <BriefBar className="mt-2" value={(campaign.candidateCount / expected) * 100} /> : null}
-                    </div>
-                    <div className="md:justify-self-end">
-                      {toDecide ? (
-                        <Button asChild className="min-h-12 px-6">
-                          <Link href={`/hiring-manager-dashboard/candidates?campaign=${encodeURIComponent(campaign.id)}&stage=decide`}>
-                            Decide on {toDecide}<span className="sr-only"> in {campaign.name}</span>
-                          </Link>
-                        </Button>
-                      ) : campaign.status === "Live" && campaign.sessions === 0 ? (
-                        <Button asChild variant="outline" className="min-h-12 px-5">
-                          <Link href={`${href}?create=1`}>Create session<span className="sr-only"> for {campaign.name}</span></Link>
-                        </Button>
-                      ) : (
-                        <BriefRowLink href={href} about={campaign.name}>{campaign.status === "Draft" ? "Check draft" : "Open campaign"}</BriefRowLink>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </BriefCard>
+          <>
+            {mixed ? (
+              <PageTabs
+                label="Show"
+                value={group}
+                onChange={setGroup}
+                choices={GROUPS.map(({ id, label }) => ({ id, label, count: matching.filter(({ status }) => id === "all" || status === id).length }))}
+              />
+            ) : null}
+            {kept.length >= WORTH_SEARCHING ? (
+              <div className="relative sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <label htmlFor={searchId} className="sr-only">Find a campaign</label>
+                <input
+                  id={searchId}
+                  type="search"
+                  autoComplete="off"
+                  placeholder="Campaign or role"
+                  value={typed}
+                  onChange={(event) => setTyped(event.target.value)}
+                  className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-[0.9375rem] placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </div>
+            ) : null}
+            {shown.length ? (
+              <CampaignTable campaigns={shown} details={campaignDetails} />
+            ) : (
+              <BriefEmpty title="No matches" action={<Button variant="outline" onClick={() => { setTyped(""); setGroup("all"); }}>Show all campaigns</Button>}>
+                Try part of the name or role.
+              </BriefEmpty>
+            )}
+          </>
         )}
-        <BriefUpdated at={lastRefreshAt} loading={loading} onRefresh={() => void loadOverview(true)} />
       </div>
     </>
   );

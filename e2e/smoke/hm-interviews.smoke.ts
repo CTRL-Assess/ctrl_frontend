@@ -297,14 +297,19 @@ test("a second interview keeps the first one's result", async ({ context, page, 
   await expect(decision.getByRole("button")).toHaveText(["Pass", "Reject"]);
 });
 
-test("on a phone the evidence comes before the decision, and the report prints on one page", async ({ context, page, baseURL }) => {
+test("the evidence is read before the decision, and the report prints on one page", async ({ context, page, baseURL }) => {
   const { decision } = await openCandidate(context, page, baseURL!, { interviews: null });
   const typing = page.getByRole("button", { name: /^Typing/ });
-  const comesFirst = async () => (await decision.evaluate((a, b) => a.compareDocumentPosition(b!), await typing.elementHandle())) & 4;
-  expect(await comesFirst()).toBeTruthy();
+  const evidence = (await typing.boundingBox())!;
+  const beside = (await decision.boundingBox())!;
+  expect(beside.x).toBeGreaterThan(evidence.x + evidence.width);
+  // The same order for a screen reader, whatever the width.
+  expect(await decision.evaluate((a, b) => a.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_PRECEDING, await typing.elementHandle())).toBeTruthy();
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(comesFirst).toBeFalsy();
-  await expect(decision).toHaveCount(1);
+  await expect.poll(async () => (await decision.boundingBox())!.y).toBeGreaterThan((await typing.boundingBox())!.y);
+  await page.getByRole("link", { name: "Go to your decision" }).click();
+  await expect(decision).toBeInViewport();
 
   const pages = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type \/Page\b(?!s)/g);
   expect(pages).toHaveLength(1);
@@ -341,21 +346,27 @@ test("the candidate list shows and filters by interview", async ({ context, page
   // Not the ones waiting on the candidate or the assessors.
   await expect(page.getByRole("button", { name: "To decide 3" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Everyone 5" }).click();
-  const journeys = page.getByRole("list", { name: "Where this candidate is" });
-  await expect(journeys).toHaveCount(5);
+  const names = page.getByRole("rowheader").getByRole("link");
   // In the order of their names.
+  await expect(names).toHaveText(["Bo Booked", "Nora New", "Rhea Result", "Tia Time", "Wes Waiting"]);
   for (const [index, text] of ["Interview bookedThu 7 Jan, 10:00", "Not sent to interview", "Result is inThe assessors didn't agree", "Needs another time", "Waiting for them to book"].entries()) {
-    await expect(journeys.nth(index).getByRole("listitem").first()).toContainText(`Interview${text}`);
+    await expect(page.getByRole("row").nth(index + 1)).toContainText(text);
   }
-  await page.getByRole("combobox").filter({ hasText: "All interviews" }).click();
+  const filters = page.getByRole("button", { name: "Filter and sort" });
+  await filters.click();
+  await page.getByRole("combobox", { name: "Interview" }).click();
   await page.getByRole("option", { name: "Needs another time" }).click();
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Tia Time"]);
+  await page.keyboard.press("Escape");
+  await expect(names).toHaveText(["Tia Time"]);
+  await page.getByRole("button", { name: "Remove filter: Interview, Needs another time" }).click();
 
   interviewsOn = false;
   await page.reload();
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(5);
-  await expect(journeys).toHaveCount(0);
-  await expect(page.getByRole("combobox").filter({ hasText: "All interviews" })).toHaveCount(0);
+  await expect(names).toHaveCount(5);
+  await expect(page.getByText("Not sent to interview")).toHaveCount(0);
+  await filters.click();
+  await expect(page.getByRole("combobox", { name: "Session" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Interview" })).toHaveCount(0);
 });
 
 /** A campaign's page, with assessors and what the hiring manager has added. */
@@ -381,7 +392,7 @@ async function openCampaign(context: BrowserContext, page: Page, baseURL: string
     },
     change: (call) => setup.change(call, now),
   });
-  await page.goto("/hiring-manager-dashboard/campaigns/k1");
+  await page.goto("/hiring-manager-dashboard/campaigns/k1?tab=setup");
   return { changes, panel: page.getByRole("region", { name: "Interview times" }) };
 }
 
@@ -398,7 +409,7 @@ test("a hiring manager adds times, and chooses who does them", async ({ context,
       return { body: { data: { saved: true, notFree: [] } } };
     },
   });
-  await expect(page.getByText("There are no free times for candidates to book. Add some below, or ask the assessors to.")).toBeVisible();
+  await expect(page.getByText("Candidates have no times to book yet. Add some below, or ask the assessors to.")).toBeVisible();
   const add = panel.getByRole(...button("Add this time"));
   await expect(add).toBeDisabled();
   await panel.getByLabel("Date").fill("2027-03-22");
@@ -600,7 +611,7 @@ test("a second interview can ask that candidate something else", async ({ contex
 
 test("a campaign's interviews can be made longer", async ({ context, page, baseURL }) => {
   const { changes } = await openCampaign(context, page, baseURL!, { change: ({ body }) => ({ body: { data: { ...body, freeTimes: 8 } } }) });
-  await expect(page.getByText("There are no free times for candidates to book.")).toBeVisible();
+  await expect(page.getByText("Candidates have no times to book yet.")).toBeVisible();
   const save = page.getByRole(...button("Save"));
   await expect(save).toBeDisabled();
   await page.getByLabel("Length in minutes").fill("60");

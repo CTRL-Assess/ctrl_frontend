@@ -1,46 +1,25 @@
-"use client";
+import { pointsFrom } from "@/lib/hiring-manager/report-points";
+import { PointList } from "./points";
 
-import { BreakdownSection } from "./breakdown-ui";
-
-type Insight = { id: string; kind: "strength" | "explore"; title: string; evidence: string; question?: string };
-
-function isInsight(value: unknown): value is Insight {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Record<string, unknown>;
-  return typeof item.id === "string" && typeof item.title === "string" &&
-    typeof item.evidence === "string" && (item.kind === "strength" || item.kind === "explore") &&
-    (item.question === undefined || typeof item.question === "string");
-}
-
+/** What they did well and what to ask about, side by side. */
 export function PerformanceInsights({ insights }: { insights: unknown }) {
-  const items = Array.isArray(insights) ? insights.filter(isInsight) : [];
-  if (!items.length) return (
-    <BreakdownSection title="Performance insights">
-      <p className="text-sm text-muted-foreground">There isn&apos;t enough detail to sum up strengths and areas to explore. You can still see the scores below.</p>
-    </BreakdownSection>
-  );
+  const points = pointsFrom(insights);
+  if (!points.length) {
+    return <p className="text-[0.9375rem] text-muted-foreground">There isn&apos;t enough detail to sum up strengths and areas to explore. You can still see the scores below.</p>;
+  }
+  const groups = [
+    { title: "Strengths", none: "Nothing stood out as a strength.", points: points.filter(({ tone }) => tone === "good") },
+    // The serious ones first.
+    { title: "Areas to explore", none: "Nothing stood out as an area to explore.", points: [...points.filter(({ tone }) => tone === "bad"), ...points.filter(({ tone }) => tone === "weaker")] },
+  ];
   return (
-    <section aria-label="Performance insights" className="space-y-3">
-      <p className="text-xs text-muted-foreground">These points are about this assessment only. Use the questions to find out how the candidate handles similar tasks.</p>
-      <div className="grid items-start gap-3 md:grid-cols-2">
-        {(["strength", "explore"] as const).map((kind) => {
-          const entries = items.filter((item) => item.kind === kind);
-          return (
-            <BreakdownSection key={kind} title={kind === "strength" ? "Strengths" : "Areas to explore"}>
-              {entries.length ? <ul className="space-y-4">
-                {entries.map((item) => <li key={item.id} className="min-w-0 space-y-1.5 break-words">
-                  <h4 className="text-sm font-semibold text-foreground">{item.title}</h4>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{item.evidence}</p>
-                  {item.question ? <details className="text-sm">
-                    <summary className="min-h-11 cursor-pointer rounded-sm py-3 font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">Ask them</summary>
-                    <p className="pb-2 leading-relaxed text-muted-foreground">{item.question}</p>
-                  </details> : null}
-                </li>)}
-              </ul> : <p className="text-sm text-muted-foreground">{kind === "strength" ? "Nothing stood out as a strength." : "Nothing stood out as an area to explore."}</p>}
-            </BreakdownSection>
-          );
-        })}
-      </div>
+    <section aria-label="Strengths and areas to explore" className="grid items-start gap-x-10 gap-y-7 md:grid-cols-2">
+      {groups.map((group) => (
+        <div key={group.title} className="min-w-0">
+          <h4 className="mb-3.5 text-[1.0625rem] font-semibold text-foreground">{group.title}</h4>
+          {group.points.length ? <PointList points={group.points} /> : <p className="text-[0.9375rem] text-muted-foreground">{group.none}</p>}
+        </div>
+      ))}
     </section>
   );
 }

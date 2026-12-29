@@ -1,7 +1,7 @@
 "use client";
-import { Fragment, type ReactNode } from "react";
-import { AlertTriangle } from "lucide-react";
-import { BriefBar, BriefCallout, BriefCard, BriefRowLink } from "@/components/dashboard/brief/brief-ui";
+import { Fragment, useState, type ReactNode } from "react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
+import { AssessmentMark, BriefBar, BriefCallout, BriefCard, BriefRowLink } from "@/components/dashboard/brief/brief-ui";
 import { CandidateFlag } from "@/components/dashboard/brief/candidate-row-parts";
 import { buildCandidateScores } from "@/lib/hiring-manager/candidate-rows";
 import {
@@ -9,6 +9,7 @@ import {
   type BestDirection,
   type ComparisonAssessmentCell,
 } from "@/lib/hiring-manager/candidate-comparison";
+import { assessmentName } from "@/lib/hiring-manager/assessment-matching";
 import { cn } from "@/lib/utils";
 import type { HiringManagerCandidateReport } from "@/types/hiring-manager.types";
 
@@ -41,7 +42,7 @@ function Row({ label, columns, warnings = [], children }: { label: ReactNode; co
         </th>
       </tr>
       <tr>
-        <th scope="row" className="sticky left-0 z-10 hidden w-52 border-b border-border bg-card py-4 pr-4 text-left align-middle font-medium sm:table-cell">
+        <th scope="row" className="sticky left-0 z-10 hidden w-52 border-b border-border bg-background py-4 pr-4 text-left align-middle font-medium sm:table-cell">
           {label}
           <Warnings items={warnings} />
         </th>
@@ -70,16 +71,16 @@ function ScoreCell({ cell, best }: { cell: ComparisonAssessmentCell; best: boole
     <td className="border-b border-border py-3 pr-5 align-middle tabular-nums last:pr-0 sm:py-4">
       <span className={cn((best || below) && "font-semibold", below && "text-destructive")}>
         {figure(score)}
-        {below ? <span className="sr-only">, below the standard</span> : null}
+        {below ? <span className="sr-only">, not passed</span> : null}
       </span>
       {best ? <span className="ml-1.5 text-[0.9375rem] text-muted-foreground">highest</span> : null}
       <BriefBar
         className="mt-2.5 max-w-[11rem]"
         value={score}
-        standard={threshold}
         below={below}
-        label={`${figure(score)} out of 100${threshold === null ? "" : `, the standard is ${figure(threshold)}`}`}
+        label={`${figure(score)} out of 100`}
       />
+      {threshold === null ? null : <span className={cn("mt-1.5 block text-[0.875rem]", below ? "text-destructive" : "text-muted-foreground")}>{!below ? `Pass mark ${figure(threshold)}` : score < threshold ? `Below the pass mark of ${figure(threshold)}` : "Not passed, despite the score"}</span>}
     </td>
   );
 }
@@ -96,9 +97,13 @@ export function CandidateComparisonView({
   const { candidates } = comparison;
   const columns = candidates.length;
   const differs = comparison.overall.warnings.length > 0 || comparison.assessments.some((row) => row.warnings.length > 0);
-  const standards = new Set(
-    comparison.assessments.flatMap(({ cells }) => cells.map(({ threshold }) => threshold)).filter((value): value is number => value !== null),
-  );
+  /** The assessments whose finer measures are showing. */
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (slug: string) => setOpened((now) => {
+    const next = new Set(now);
+    if (!next.delete(slug)) next.add(slug);
+    return next;
+  });
 
   return (
     <div className="space-y-5">
@@ -108,17 +113,17 @@ export function CandidateComparisonView({
         <BriefCallout title="Some rows don't compare like with like">Check the marked rows before you rely on them.</BriefCallout>
       ) : null}
 
-      <BriefCard className="overflow-x-auto">
+      <BriefCard className="relative overflow-x-auto">
         <table className="w-full table-fixed border-separate border-spacing-0" style={{ minWidth: `max(20rem, ${columns * 10}rem)` }}>
           <caption className="sr-only">Candidate comparison, one column per candidate</caption>
           <thead>
             <tr>
-              <td className="sticky left-0 z-10 hidden w-52 bg-card sm:table-cell" />
+              <td className="sticky left-0 z-10 hidden w-52 bg-background sm:table-cell" />
               {candidates.map((candidate, index) => {
                 const report = reports[index];
                 return (
                   <th key={candidate.sessionId} scope="col" className="pb-2 pr-5 text-left align-top last:pr-0">
-                    <span className="block break-words text-[1.1875rem] font-semibold">{candidate.name}</span>
+                    <span className="block break-words text-[1.0625rem] font-semibold">{candidate.name}</span>
                     <span className="block text-[0.9375rem] font-normal text-muted-foreground">{candidate.decisionLabel}</span>
                     {candidate.complete ? null : <span className="block text-[0.9375rem] font-normal text-muted-foreground">{candidate.progressLabel}</span>}
                     {reportHref && report ? <BriefRowLink href={reportHref(report)} about={candidate.name}>Read report</BriefRowLink> : null}
@@ -131,15 +136,45 @@ export function CandidateComparisonView({
             <Row label="Overall score" columns={columns} warnings={comparison.overall.warnings}>
               {comparison.overall.values.map((value, index) => (
                 <Cell key={candidates[index]?.sessionId} best={comparison.overall.best.includes(index)}>
-                  {value === null ? <span className="text-muted-foreground">Not ready</span> : <span className="text-[1.5rem] font-semibold">{figure(value)}</span>}
+                  {value === null ? <span className="text-muted-foreground">Not ready</span> : <span className="text-[1.25rem] font-semibold">{figure(value)}</span>}
                 </Cell>
               ))}
             </Row>
-            <Row label="Standards met" columns={columns}>
-              {comparison.standards.values.map((value, index) => (
-                <Cell key={candidates[index]?.sessionId} best={false}>{value.met} of {value.total}</Cell>
-              ))}
-            </Row>
+            {comparison.assessments.map((row) => {
+              const weight = row.cells[0]?.weight;
+              const sameWeight = typeof weight === "number" && row.cells.every((cell) => cell.weight === weight);
+              const name = assessmentName(row.title);
+              const open = opened.has(row.slug);
+              return (
+                <Fragment key={row.slug}>
+                  <Row
+                    columns={columns}
+                    warnings={row.warnings}
+                    label={
+                      <>
+                        <span className="flex items-center gap-2 font-semibold"><AssessmentMark name={name} />{name}</span>
+                        {sameWeight ? <span className="block text-[0.875rem] font-normal text-muted-foreground">Counts for {figure(weight)}%</span> : null}
+                        {row.metrics.length ? (
+                          <button type="button" aria-expanded={open} onClick={() => toggle(row.slug)} className="mt-0.5 inline-flex min-h-9 items-center gap-1 rounded-md text-[0.875rem] font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            {open ? "Hide detail" : "Show detail"}<span className="sr-only"> for {name}</span>
+                            <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
+                          </button>
+                        ) : null}
+                      </>
+                    }
+                  >
+                    {row.cells.map((cell, index) => <ScoreCell key={candidates[index]?.sessionId} cell={cell} best={row.scoreBest.includes(index)} />)}
+                  </Row>
+                  {open ? row.metrics.map((metric) => (
+                    <Row key={metric.key} label={<span className="font-normal text-muted-foreground sm:block sm:pl-[1.125rem]">{metric.label}</span>} columns={columns}>
+                      {metric.cells.map((cell, index) => (
+                        <Cell key={candidates[index]?.sessionId} best={metric.best.includes(index)} direction={metric.direction}>{cell.display}</Cell>
+                      ))}
+                    </Row>
+                  )) : null}
+                </Fragment>
+              );
+            })}
             <Row label="To check" columns={columns}>
               {reports.map((report) => (
                 <Cell key={report.sessionId} best={false}>
@@ -152,43 +187,20 @@ export function CandidateComparisonView({
                 </Cell>
               ))}
             </Row>
+            <Row label="Pass marks met" columns={columns}>
+              {comparison.standards.values.map((value, index) => (
+                <Cell key={candidates[index]?.sessionId} best={false}>{value.met} of {value.total}</Cell>
+              ))}
+            </Row>
             <Row label="Points to explore" columns={columns}>
               {comparison.risks.values.map((value, index) => (
                 <Cell key={candidates[index]?.sessionId} best={comparison.risks.best.includes(index)} direction="lower">{value}</Cell>
               ))}
             </Row>
-
-            {comparison.assessments.map((row) => {
-              const weight = row.cells[0]?.weight;
-              const sameWeight = typeof weight === "number" && row.cells.every((cell) => cell.weight === weight);
-              return (
-                <Fragment key={row.slug}>
-                  <tr>
-                    <th colSpan={columns + 1} scope="colgroup" className={cn("border-b border-border bg-muted px-3 py-2.5 text-left font-semibold", row.warnings.length > 0 && "bg-[hsl(var(--brief-callout))]")}>
-                      <div className={pinned}>
-                        {row.title}{sameWeight ? `, ${figure(weight)}%` : ""}
-                        <Warnings items={row.warnings} />
-                      </div>
-                    </th>
-                  </tr>
-                  <Row label="Score" columns={columns}>
-                    {row.cells.map((cell, index) => <ScoreCell key={candidates[index]?.sessionId} cell={cell} best={row.scoreBest.includes(index)} />)}
-                  </Row>
-                  {row.metrics.map((metric) => (
-                    <Row key={metric.key} label={metric.label} columns={columns}>
-                      {metric.cells.map((cell, index) => (
-                        <Cell key={candidates[index]?.sessionId} best={metric.best.includes(index)} direction={metric.direction}>{cell.display}</Cell>
-                      ))}
-                    </Row>
-                  ))}
-                </Fragment>
-              );
-            })}
           </tbody>
         </table>
         <p className="mt-5 text-[0.9375rem] text-muted-foreground">
-          {standards.size === 1 ? `The line on each bar is the standard, ${figure([...standards][0]!)}. ` : standards.size ? "The line on each bar is the standard. " : ""}
-          Red scores are below it. Points to explore don&apos;t mean a candidate has failed.
+          Red means they didn&apos;t pass. Points to explore aren&apos;t fails.
         </p>
       </BriefCard>
     </div>

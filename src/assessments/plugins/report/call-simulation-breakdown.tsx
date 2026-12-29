@@ -154,10 +154,10 @@ export function CallSimulationReportBreakdown({
             passed === null
               ? "Unavailable"
               : passed
-                ? "STANDARD MET"
+                ? "Pass mark met"
                 : awaitingReview
-                  ? "WAITING FOR REVIEW"
-                  : "STANDARD NOT MET"
+                  ? "Waiting for review"
+                  : "Pass mark not met"
           }
           valueClassName={cn(
             "text-lg",

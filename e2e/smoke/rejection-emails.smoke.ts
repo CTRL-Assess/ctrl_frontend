@@ -87,7 +87,8 @@ async function open(page: Page, options: { failFirstSend?: boolean } = {}) {
   test.skip(response?.status() === 404, "The candidate list preview is off here");
   // The storage notice sits over the bottom of the page until it's closed.
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Casey Morgan" })).toBeVisible();
+  await page.getByRole("button", { name: /^Everyone/ }).click();
+  await expect(page.getByRole("rowheader", { name: /Casey Morgan/ })).toBeVisible();
   return sent;
 }
 
@@ -123,12 +124,12 @@ test("a group is emailed only after the hiring manager picks them", async ({ pag
 
   await panel(page).getByRole("button", { name: "Close" }).first().click();
   await expect(page.getByText("1 rejected candidate hasn't been told yet")).toBeVisible();
-  await expect(page.getByText("Emailed 23 Dec 2026")).toHaveCount(2);
+  await expect(page.getByText("Emailed 23 Dec")).toHaveCount(2);
 });
 
-test("one candidate can be emailed from their own card, and a failed send can be retried", async ({ page }) => {
+test("one candidate can be emailed from their own row, and a failed send can be retried", async ({ page }) => {
   const sent = await open(page, { failFirstSend: true });
-  await page.getByRole("button", { name: "Email candidate" }).first().click();
+  await page.getByRole("button", { name: "Email Casey Morgan" }).click();
 
   await expect(panel(page).getByRole("checkbox", { name: /Casey Morgan/ })).toBeChecked();
   await panel(page).getByLabel("Subject").fill("My own subject");
@@ -143,12 +144,16 @@ test("one candidate can be emailed from their own card, and a failed send can be
 
 test("the list shows who has been told", async ({ page }) => {
   await open(page);
-  await expect(page.getByText("Emailed 20 Dec 2026")).toHaveCount(1);
-  await expect(page.getByText("The email couldn't be delivered.")).toHaveCount(1);
-  await expect(page.getByText("Not picked up yet")).toHaveCount(1);
+  await expect(page.getByText("Emailed 20 Dec")).toHaveCount(1);
+  await expect(page.getByText("The email didn't arrive.")).toHaveCount(1);
+  await expect(page.getByText("Waiting for recruitment")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Show candidates" }).click();
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Casey Morgan", "Sam Okafor", "Priya Shah"]);
+  await page.getByRole("button", { name: /^Rejected/ }).click();
+  await page.getByRole("button", { name: "Filter and sort" }).click();
+  await page.getByRole("combobox", { name: "Outcome" }).click();
+  await page.getByRole("option", { name: "Rejected, not told yet" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("rowheader").getByRole("link")).toHaveText(["Casey Morgan", "Priya Shah", "Sam Okafor"]);
 });
 
 test("a decision can be changed from the report", async ({ page }) => {

@@ -10,10 +10,12 @@ function hiringManagerEvidenceUrl(assignmentId: string, result: HiringManagerAss
   return `/api/hiring-manager/candidate-sessions/${encodeURIComponent(assignmentId)}/report/assessments/${encodeURIComponent(result.campaignAssessmentId ?? "")}/evidence`;
 }
 
-export function CandidateResponses({ assignmentId, result, onResultChanged, evidenceUrl = hiringManagerEvidenceUrl }: {
+export function CandidateResponses({ assignmentId, result, onResultChanged, evidenceUrl = hiringManagerEvidenceUrl, showAtOnce = false }: {
   assignmentId: string; result: HiringManagerAssessmentResult; onResultChanged: () => void;
   /** Overridden by the public demo report, which cannot reach an authenticated route. */
   evidenceUrl?: (assignmentId: string, result: HiringManagerAssessmentResult) => string;
+  /** Load the answers straight away, with no button to show or hide them. */
+  showAtOnce?: boolean;
 }) {
   const [data, setData] = useState<AssessmentReportEvidence | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,10 +42,13 @@ export function CandidateResponses({ assignmentId, result, onResultChanged, evid
     } catch (error) { if (!request.signal.aborted) setError(error instanceof Error ? error.message : "The candidate's answers aren't available."); }
     finally { if (!request.signal.aborted) setLoading(false); }
   }
-  return <section className="space-y-4 border-t border-border pt-4" aria-label="Candidate's answers">
-    <Button variant="outline" className="min-h-11" aria-expanded={open} onClick={() => open ? setOpen(false) : data ? setOpen(true) : void load()}>
+  const latest = useRef(load);
+  latest.current = load;
+  useEffect(() => { if (showAtOnce) void latest.current(); }, [showAtOnce, identity]);
+  return <section className={showAtOnce ? undefined : "space-y-4 border-t border-border pt-4"} aria-label="Candidate's answers">
+    {showAtOnce ? null : <Button variant="outline" className="min-h-11" aria-expanded={open} onClick={() => open ? setOpen(false) : data ? setOpen(true) : void load()}>
       {open ? "Hide the candidate's answers" : "See the candidate's answers"}
-    </Button>
+    </Button>}
     {open && <div className="space-y-5">
       {loading && <p role="status" className="text-sm text-muted-foreground">Loading the candidate&apos;s answers…</p>}
       {error && <div role="alert" className="space-y-2 text-sm"><p>{error}</p><Button variant="outline" onClick={() => void load()}>Retry</Button></div>}

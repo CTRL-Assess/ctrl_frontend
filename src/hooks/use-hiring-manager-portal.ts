@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   fetchPortalJson,
   getPortalCacheUpdatedAt,
-  invalidatePortalCache,
+  peekPortalCache,
   PORTAL_CACHE_TTL_MS,
 } from "@/lib/portal-fetch-cache";
 import { syncHiringManagerOverviewCache } from "@/services/hiring-manager-portal-client.service";
@@ -34,10 +34,6 @@ const EMPTY_OVERVIEW: HiringManagerOverviewData = {
 
 export const HM_OVERVIEW_CACHE_KEY = "hm:overview";
 
-export function invalidateHiringManagerOverviewCache() {
-  invalidatePortalCache(HM_OVERVIEW_CACHE_KEY);
-}
-
 async function fetchOverviewCached(force = false) {
   return fetchPortalJson<HiringManagerOverviewData>({
     key: HM_OVERVIEW_CACHE_KEY,
@@ -45,44 +41,69 @@ async function fetchOverviewCached(force = false) {
     fallback: EMPTY_OVERVIEW,
     force,
     transform: (body) => {
-      const record = body as { data?: HiringManagerOverviewData };
-      return record.data ?? EMPTY_OVERVIEW;
+      const { data } = body as { data?: HiringManagerOverviewData };
+      // Don't keep half an answer, or pages would say nobody is waiting.
+      if (!data?.campaigns || !data.campaignDetails || !data.sessions) throw new Error("We couldn't load the overview");
+      return data;
     },
   });
 }
 
+/** What was last loaded, unless something has changed it since. */
+const lastOverview = () => (getPortalCacheUpdatedAt(HM_OVERVIEW_CACHE_KEY) ? peekPortalCache<HiringManagerOverviewData>(HM_OVERVIEW_CACHE_KEY) ?? null : null);
+const never = () => () => undefined;
+
+/** The left column and the page each show this, so what one loads they all show. */
+const showing = new Set<(data: HiringManagerOverviewData) => void>();
+let lastReturn = 0;
+
 export function useHiringManagerPortal() {
-  const [overview, setOverview] = useState<HiringManagerOverviewData>(EMPTY_OVERVIEW);
+  // The first page has to match what the server sent. After that, start with what's already here.
+  const first = useSyncExternalStore(never, () => false, () => true);
+  const [overview, setOverview] = useState<HiringManagerOverviewData>(() => (first ? null : lastOverview()) ?? EMPTY_OVERVIEW);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(null);
+  const [lastRefreshAt, setLastRefreshAt] = useState<number | null>(() => (first ? null : getPortalCacheUpdatedAt(HM_OVERVIEW_CACHE_KEY)));
 
+  /** False if it couldn't be loaded. */
   const loadOverview = useCallback(async (force = false) => {
     setLoading(true);
     setError(null);
     try {
       const data = await fetchOverviewCached(force);
       syncHiringManagerOverviewCache(data);
-      setOverview(data);
-      setLastRefreshAt(getPortalCacheUpdatedAt(HM_OVERVIEW_CACHE_KEY));
+      for (const show of showing) show(data);
+      return true;
     } catch (loadError) {
       setError(
         loadError instanceof Error
           ? loadError.message
           : "We couldn't load the overview"
       );
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    const show = (data: HiringManagerOverviewData) => {
+      setOverview(data);
+      setLastRefreshAt(getPortalCacheUpdatedAt(HM_OVERVIEW_CACHE_KEY));
+      setError(null);
+    };
+    showing.add(show);
     void loadOverview();
+    return () => {
+      showing.delete(show);
+    };
   }, [loadOverview]);
 
   useEffect(() => {
     const onFocus = () => {
-      invalidateHiringManagerOverviewCache();
+      // One of them loads it for the rest.
+      if (Date.now() - lastReturn < 1_000) return;
+      lastReturn = Date.now();
       void loadOverview(true);
     };
     window.addEventListener("focus", onFocus);

@@ -73,14 +73,14 @@ export function CampaignInterviewSettings({ campaignId, timesChanged }: { campai
 
   return (
     <PortalPanel padding={false} className="overflow-hidden rounded-xl">
-      <div className="px-5 pt-6 sm:px-8 sm:pt-7">
-        <PortalSectionHeader title="Interview length" description="Changes are for new bookings. Interviews already booked keep their times." />
+      <div className="px-4 pt-5 sm:px-5">
+        <PortalSectionHeader title="Interview length" description="Changes only affect new bookings." />
       </div>
-      <div className="space-y-5 px-5 pb-6 pt-5 text-sm sm:px-8 sm:pb-7">
+      <div className="space-y-5 px-4 pb-5 pt-4 text-sm sm:px-5">
         {settings ? (
           <>
             <form
-              className="flex flex-col gap-4 sm:flex-row sm:items-end"
+              className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end"
               onSubmit={(event) => {
                 event.preventDefault();
                 void save();
@@ -113,7 +113,7 @@ export function CampaignInterviewSettings({ campaignId, timesChanged }: { campai
             <p role="status" className="text-muted-foreground">
               {saved ? "Saved. " : ""}
               {settings.freeTimes === 0
-                ? "There are no free times for candidates to book. Add some below, or ask the assessors to."
+                ? "Candidates have no times to book yet. Add some below, or ask the assessors to."
                 : `${settings.freeTimes} free ${settings.freeTimes === 1 ? "time" : "times"} for candidates to book.`}
             </p>
           </>

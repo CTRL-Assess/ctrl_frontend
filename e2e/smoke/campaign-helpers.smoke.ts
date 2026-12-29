@@ -83,7 +83,7 @@ async function openCampaign(
       helping = call.method === "PUT" ? [...helping, id] : helping.filter((item) => item !== id);
     },
   );
-  await open(page, "/demo/hiring-manager-campaigns?campaign=c1");
+  await open(page, "/demo/hiring-manager-campaigns?campaign=c1&tab=setup");
   return calls;
 }
 const people = (page: Page) => page.getByRole("list", { name: "People on this campaign" }).getByRole("listitem");
@@ -131,7 +131,7 @@ test("the owner's own campaigns aren't marked as helping, and can be deleted", a
   await expect(page.getByText("Your organisation has no other hiring managers to ask.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete" })).toBeVisible();
   await page.goto("/demo/hiring-manager-campaigns");
-  await expect(page.getByRole("heading", { name: "Night call handlers" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Night call handlers", exact: true })).toBeVisible();
   await expect(page.getByText("Helping")).toHaveCount(0);
 });
 

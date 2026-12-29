@@ -146,6 +146,7 @@ test.describe("campaigns without client approval", () => {
 
   test("puts a draft live, which unlocks sessions", async ({ page }) => {
     const calls = await open(page, "?campaign=c1");
+    await page.getByRole("button", { name: "Candidates 0" }).click();
     await expect(page.getByText("of 40 expected")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create session" })).toHaveCount(0);
     await page.getByRole("button", { name: "Go live" }).click();
@@ -196,16 +197,81 @@ test.describe("campaigns without client approval", () => {
     });
   });
 
+  test("saves a pass mark on its own, and shows the saved one", async ({ page }) => {
+    const calls = await open(page, "?edit=c1", campaign({ assessmentPassMarks: { typing: 80, prioritisation: null } }));
+    const typing = page.getByLabel("Pass mark for Typing");
+    await expect(typing).toHaveValue("80");
+    // CTRL's own, because nobody has set one.
+    const prioritisation = page.getByLabel("Pass mark for Prioritisation");
+    await expect(prioritisation).toHaveValue("65");
+    await prioritisation.fill("50");
+    await expect(page.getByText("Enter a whole number from 55 to 100.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await prioritisation.fill("60");
+    await expect(page.getByText("This is lower than CTRL's pass mark of 65.")).toBeVisible();
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    await expect.poll(() => calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      method: "PUT",
+      path: "/campaigns/c1/assessment-stack",
+      body: { assessmentSettings: { weights: { typing: 70, prioritisation: 30 }, typing: { threshold: 80 }, prioritisation: { threshold: 60 } } },
+    });
+  });
+
+  test("copies an earlier campaign and its interview setup, but not its name or dates", async ({ page }) => {
+    const area = { id: "a1", kind: "value", title: "Public service", level: null };
+    const question = (id: string) => ({ id, areaId: "a1", text: `Question ${id}`, from: "ctrl", positive: [], negative: [] });
+    const saved: { path: string; body: any }[] = [];
+    const calls = await open(
+      page,
+      "",
+      campaign({ status: "Live", assessmentsLocked: true, assessmentPassMarks: { typing: 75, prioritisation: 60 }, assessmentReleaseIds: { typing: "typing-0.9.0", prioritisation: "prioritisation-1.0.0" } }),
+    );
+    await page.route("**/api/hiring-manager/campaigns/*/interview-*", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (route.request().method() === "PUT") saved.push({ path, body: route.request().postDataJSON() });
+      return route.fulfill({
+        json: {
+          data: path.includes("settings")
+            ? { minutes: 50, gapMinutes: 10, freeTimes: 0, questionsChosen: true }
+            : { minutes: 50, bank: { areas: [area], questions: [{ ...question("q1"), level: null }] }, own: [], locked: false, copyFrom: [], set: { id: "s1", areas: [area], questions: [question("q1"), question("q2")] } },
+        },
+      });
+    });
+    await page.route("**/api/hiring-manager/overview", (route) =>
+      route.fulfill({ json: { data: { campaigns: [campaign()], campaignDetails: [campaign()], sessions: [], interviewsOn: true } } }));
+    await page.goto(`${SCREENS}?create=1&copy=c1`);
+    await expect(page.getByText("Copied from Night call handlers")).toBeVisible();
+    await expect(page.getByText(/The version of Typing it used is no longer available/)).toBeVisible();
+    await expect(page.getByLabel("Campaign name")).toHaveValue("");
+    await expect(page.getByLabel("Role title")).toHaveValue("Call handler");
+    await expect(page.getByLabel("Planned start date")).toHaveValue("");
+    await page.getByLabel("Campaign name").fill("Nights again");
+    await page.getByLabel("Planned start date").fill("2030-04-01");
+    await page.getByRole("button", { name: "Save as draft" }).click();
+
+    await expect.poll(() => calls.length).toBeGreaterThan(0);
+    expect(calls[0]).toMatchObject({
+      path: "/campaigns",
+      body: { name: "Nights again", jobRole: "Call handler", location: "Leeds", assessmentSettings: { weights: { typing: 70, prioritisation: 30 }, typing: { threshold: 75 }, prioritisation: { threshold: 60 } } },
+    });
+    await expect.poll(() => saved.length).toBe(2);
+    expect(saved.find(({ path }) => path.includes("questions"))!.body.chosen.questions).toEqual([{ from: "ctrl", id: "q1" }]);
+    expect(saved.find(({ path }) => path.includes("settings"))!.body).toEqual({ minutes: 50, gapMinutes: 10 });
+    await expect(page).toHaveURL(/interviews(=|%3D)1/);
+  });
+
   test("locks assessments once someone has started", async ({ page }) => {
     await open(page, "?edit=c1", campaign({ status: "Live", assessmentsLocked: true }));
-    await expect(page.getByText(/A candidate has started/)).toBeVisible();
+    await expect(page.getByText(/Someone has started/)).toBeVisible();
     await expect(page.getByLabel("Weighting")).toHaveCount(0);
   });
 
   test("says who is affected before deleting", async ({ page }) => {
     const calls = await open(
       page,
-      "?campaign=c1",
+      "?campaign=c1&tab=setup",
       campaign({ status: "Live", unfinishedCandidates: 3 }),
     );
     await page.getByRole("button", { name: "Delete", exact: true }).click();

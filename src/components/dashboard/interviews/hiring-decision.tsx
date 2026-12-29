@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { NoRecruitmentNotice } from "@/components/dashboard/no-recruitment-notice";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useHoldPortalRefresh } from "@/hooks/use-portal-refresh";
 import { HIRING_STEP_LABELS, hiringStepDetail } from "@/lib/hiring-steps";
 import { nameOf, outcomeOf } from "@/lib/interviews/form";
 import { currentInterview, hasResult, interviewWhen, latestResult, OUTCOME_LABEL } from "@/lib/interviews/progress";
@@ -31,6 +32,16 @@ function outcomeText(interview: ManagerInterview, result: NonNullable<ReturnType
   return OUTCOME_LABEL[status === "not_agreed" ? "not_agreed" : result.form.result!];
 }
 
+/** The latest result, even if they've been asked to come back since. */
+function lastInterview(interviews: readonly ManagerInterview[]) {
+  const { current, others } = currentInterview(interviews);
+  const interview = [current, ...others].find((one) => one && hasResult(one)) ?? null;
+  const result = interview && latestResult(interview);
+  return result ? { interview, result, outcome: outcomeText(interview, result) } : null;
+}
+/** Their interview result in words, such as PASS. Null if there isn't one yet. */
+export const interviewOutcome = (interviews: readonly ManagerInterview[]) => lastInterview(interviews)?.outcome ?? null;
+
 /** What to ask when passing someone on needs a reason. */
 const ASK_WHY = {
   not_interviewed: { button: "Pass without an interview", question: "Why are you passing them on without an interview?", saved: "Passed on without an interview" },
@@ -43,11 +54,14 @@ export function HiringDecision({
   complete,
   onDecided,
   onChange,
+  next,
 }: {
   report: Report;
   /** Every assessment is finished and scored. */
   complete: boolean;
   onDecided: (hmDecision: "approved" | "rejected" | "pending") => void;
+  /** Where to go once they've decided. */
+  next?: ReactNode;
   /** Loads the page again. */
   onChange: () => void;
 }) {
@@ -56,15 +70,15 @@ export function HiringDecision({
   const [submitting, setSubmitting] = useState<Decision | null>(null);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
+  useHoldPortalRefresh(asking !== null || submitting !== null);
 
   const { name } = report.candidate;
   const { hmDecision, hiring, interviews } = report;
   const { current, others } = currentInterview(interviews ?? []);
-  // The latest result, even if they've been asked to come back since.
-  const lastDone = [current, ...others].find((one) => one && hasResult(one)) ?? null;
-  const result = lastDone && latestResult(lastDone);
+  const last = lastInterview(interviews ?? []);
+  const result = last?.result ?? null;
   const interviewed = result !== null;
-  const outcome = result && outcomeText(lastDone, result);
+  const outcome = last?.outcome ?? null;
   const decided = hmDecision === "approved" || hmDecision === "rejected";
   const canDecide = complete && !decided;
   const waiting = current?.status === "to_book" || current?.status === "booked";
@@ -94,7 +108,7 @@ export function HiringDecision({
     }
   };
 
-  const wide = "min-h-[3.125rem] w-full whitespace-normal text-[1.0625rem]";
+  const wide = "min-h-11 w-full whitespace-normal";
   const sendButton = (main: boolean) => (
     <Button variant={main ? "default" : "outline"} className={wide} disabled={submitting !== null} onClick={() => setAsking("interview")}>
       {current ? "Ask for another interview" : "Send to interview"}
@@ -107,13 +121,13 @@ export function HiringDecision({
       {report.hasRecruitment === false && (canDecide || hmDecision === "approved") ? <NoRecruitmentNotice /> : null}
       {outcome ? (
         <dl className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg border border-border bg-card p-4">
+          <div className="rounded-lg bg-muted p-3">
             <dt className="text-muted-foreground">Assessments</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">
               {report.compositeScore === null ? "Not scored" : `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(report.compositeScore)} / 100`}
             </dd>
           </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          <div className="rounded-lg bg-muted p-3">
             <dt className="text-muted-foreground">Interview</dt>
             <dd className="mt-1 text-lg font-semibold">{outcome}</dd>
           </div>
@@ -132,7 +146,7 @@ export function HiringDecision({
         />
       ) : canDecide && asking === "reason" && needsReason ? (
         <form
-          className="space-y-3 rounded-lg border border-border bg-card p-4"
+          className="space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
             void decide("approve", reason);
@@ -152,7 +166,7 @@ export function HiringDecision({
             className="min-h-[72px] text-sm leading-6"
           />
           <p id={`${id}-help`} className="text-muted-foreground">
-            A sentence is enough. Hiring managers on this campaign can see it, but recruitment and the candidate can&apos;t.
+            Only this campaign&apos;s hiring managers can see this.
             {warning ? ` ${warning}` : ""}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -167,7 +181,7 @@ export function HiringDecision({
       ) : canDecide ? (
         <div className="space-y-4">
           <div>
-            <h2 className="text-[1.3125rem] font-semibold leading-snug">
+            <h2 className="text-[1.0625rem] font-semibold leading-snug">
               {canSend && !interviewed ? "What happens next?" : `Should ${name} go on to recruitment?`}
             </h2>
             <p className="mt-2 text-muted-foreground">
@@ -191,6 +205,11 @@ export function HiringDecision({
             </Button>
           </div>
         </div>
+      ) : !decided ? (
+        <div>
+          <h2 className="text-[1.0625rem] font-semibold leading-snug">Your decision</h2>
+          <p className="mt-2 text-muted-foreground">You can decide once every assessment is marked.</p>
+        </div>
       ) : null}
 
       {decided ? (
@@ -204,6 +223,7 @@ export function HiringDecision({
               <><strong className="font-semibold text-foreground">Passed on to recruitment.</strong> You can change your mind until they start checks. The candidate hasn&apos;t been told.</>
             )}
           </p>
+          {next}
           {pickedUp ? null : (
             <Button variant="outline" className={wide} disabled={submitting !== null} onClick={() => void decide("reopen")}>
               {submitting === "reopen" ? "Saving…" : "Change decision"}

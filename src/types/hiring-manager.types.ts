@@ -149,6 +149,8 @@ export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
   assessmentsLocked?: boolean;
   /** The release each assessment uses, by assessment. */
   assessmentReleaseIds?: Record<string, string>;
+  /** The pass mark each assessment was given. Null uses CTRL's own. */
+  assessmentPassMarks?: Record<string, number | null>;
   linkedAssessmentSlugs: string[];
   assessmentSessions: HiringManagerSessionListItem[];
   /** Had joined, and have since been deleted for being too old. */

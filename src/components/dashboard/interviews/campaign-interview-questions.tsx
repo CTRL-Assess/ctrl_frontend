@@ -76,10 +76,10 @@ export function CampaignInterviewQuestions({ campaignId }: { campaignId: string 
   return (
     <section ref={panel} id="interview-questions" aria-label="Interview questions" className="scroll-mt-24">
       <PortalPanel padding={false} className="overflow-hidden rounded-xl">
-        <div className="px-5 pt-6 sm:px-8 sm:pt-7">
-          <PortalSectionHeader title="Interview questions" description="Everyone on this campaign is asked the same questions. Choose them before you send anyone to interview. They can't change once the first interview starts." />
+        <div className="px-4 pt-5 sm:px-5">
+          <PortalSectionHeader title="Interview questions" description="Everyone is asked the same questions. Choose them before you send anyone to interview. They lock when the first one starts." />
         </div>
-        <div className="space-y-5 px-5 pb-6 pt-5 text-sm sm:px-8 sm:pb-7">
+        <div className="space-y-5 px-4 pb-5 pt-4 text-sm sm:px-5">
           {!data ? (
             error ? null : <p className="text-muted-foreground">Loading…</p>
           ) : editing ? (
@@ -95,7 +95,7 @@ export function CampaignInterviewQuestions({ campaignId }: { campaignId: string 
               ) : !data.bank ? (
                 <p className="text-muted-foreground">CTRL hasn&apos;t added its competencies and values yet, so you can&apos;t choose any questions.</p>
               ) : (
-                <p>None chosen yet. Choose from CTRL&apos;s questions, write your own, or do both.</p>
+                <p>None yet. Choose from CTRL&apos;s questions, or write your own.</p>
               )}
               {data.locked || !data.bank ? null : (
                 <Button type="button" variant={set ? "outline" : "default"} className="h-11" onClick={() => { setSaved(false); setEditing(true); }}>
