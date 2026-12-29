@@ -2,12 +2,10 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { signIn, type Answer, type Call } from "./support";
 
 /**
- * My assessments as it is before the redesign: what each state tells the
- * candidate, adding a session, the checks before an assessment opens, and the
- * links in emails. These are the real pages, signed in with a made-up session
- * and a made-up API, so nothing is saved.
- *
- * The redesign changes the wording on purpose. When it does, change the words
+ * My assessments: what each state tells the candidate, adding a session, the
+ * checks before an assessment opens, and the links in emails. These are the
+ * real pages, signed in with a made-up session and a made-up API, so nothing
+ * is saved. Written before the redesign; when the words change, change them
  * here, not what each test checks.
  */
 const HOUR = 3_600_000;
@@ -38,16 +36,17 @@ async function open(context: BrowserContext, page: Page, baseURL: string, setup:
   return { now, changes, main: page.locator("#main-content") };
 }
 
-const start = (page: Page) => page.getByRole("button", { name: "Start assessment" });
+/** The next step's Start, or a row's. */
+const start = (page: Page) => page.getByRole("button", { name: /^Start/ });
 
 test("an assessment that's ready says how long it takes, and Start opens the checks first", async ({ context, page, baseURL }) => {
   const { main } = await open(context, page, baseURL!, { sessions: [session("s1", [assessment("situational-judgement", "Situational judgement", "available")])] });
-  await expect(main.getByText("Ready", { exact: true })).toBeVisible();
-  await expect(main).toContainText("Estimated time:");
+  await expect(main).toContainText("Next: Situational judgement");
+  await expect(main).toContainText("About 30–40 minutes");
   // Nothing links straight to an assessment.
   await expect(main.locator('a[href*="/assessment"]')).toHaveCount(0);
 
-  await start(page).click();
+  await page.getByRole("button", { name: "Start assessment" }).click();
   const checks = page.getByRole("alertdialog", { name: "Situational judgement" });
   await expect(checks).toBeVisible();
   await checks.getByRole("button", { name: "Not now" }).click();
@@ -56,11 +55,12 @@ test("an assessment that's ready says how long it takes, and Start opens the che
 });
 
 const STATES: Array<[string, Assessment, string[]]> = [
-  ["interrupted", assessment("typing", "Typing", "abandoned"), ["Interrupted", "This assessment was interrupted.", "This is locked. Contact your hiring team"]],
-  ["waiting for the assessor", assessment("typing", "Typing", "locked"), ["Waiting for the assessor to unlock your session.", "The assessor needs to unlock this"]],
-  ["temporarily unavailable", assessment("typing", "Typing", "unavailable"), ["Temporarily unavailable", "We've told your hiring team.", "Contact your hiring team before you start"]],
-  ["being marked", assessment("typing", "Typing", "submitted"), ["Submitted, being marked…"]],
-  ["submitted", assessment("typing", "Typing", "completed", { completedAt: "2026-12-01T10:00:00Z" }), ["Submitted and marked. There's nothing else to do.", "Submitted 01 Dec 2026"]],
+  ["interrupted", assessment("typing", "Typing", "abandoned"), ["This stopped before you finished.", "Your hiring team can let you start again."]],
+  ["waiting for the assessor", assessment("typing", "Typing", "locked"), ["The assessor will unlock this in the room."]],
+  ["temporarily unavailable", assessment("typing", "Typing", "unavailable"), ["Don't start this yet.", "we've told your hiring team."]],
+  // Being marked is still just submitted, as far as they need to know.
+  ["being marked", assessment("typing", "Typing", "submitted"), ["Submitted"]],
+  ["submitted", assessment("typing", "Typing", "completed", { completedAt: "2026-12-01T10:00:00Z" }), ["Submitted on 1 Dec 2026"]],
 ];
 
 for (const [name, item, words] of STATES) {
@@ -75,14 +75,13 @@ const notOpen = () => session("s1", [assessment("typing", "Typing", "not_open", 
 
 test("an assessment that isn't open yet says when it opens", async ({ context, page, baseURL }) => {
   const { main } = await open(context, page, baseURL!, { sessions: [notOpen()] });
-  await expect(main).toContainText("Opens at 10 Jan 2030");
+  await expect(main).toContainText("Opens on Thu 10 Jan at 10:00, UK time");
 });
 
 test("an assessment that isn't open yet can't be started", async ({ context, page, baseURL }) => {
-  test.fail(true, "Today it still shows Start assessment. The redesign fixes this, and then this line comes out.");
   const { main } = await open(context, page, baseURL!, { sessions: [notOpen()] });
   // Wait for the page, so it can't pass before anything is drawn.
-  await expect(main).toContainText("Opens at 10 Jan 2030", { timeout: 15_000 });
+  await expect(main).toContainText("Opens on Thu 10 Jan", { timeout: 15_000 });
   await expect(start(page)).toHaveCount(0, { timeout: 5_000 });
 });
 
@@ -90,7 +89,7 @@ test("an assessment they can take again says so, and still goes through the chec
   const { main } = await open(context, page, baseURL!, {
     sessions: [session("s1", [assessment("typing", "Typing", "completed", { retakeAllowed: true })])],
   });
-  await expect(main).toContainText("You can take it again, and your new result will replace the old one.");
+  await expect(main).toContainText("You can take it again if you want to.");
   await main.getByRole("button", { name: "Take again" }).click();
   await expect(page.getByRole("alertdialog", { name: "Typing" })).toBeVisible();
 });
@@ -99,8 +98,8 @@ test("when everything is submitted, they're told there's nothing else to do", as
   const { main } = await open(context, page, baseURL!, {
     sessions: [session("s1", [assessment("typing", "Typing", "completed"), assessment("situational-judgement", "Situational judgement", "completed")], { portalStatus: "completed" })],
   });
-  await expect(main).toContainText("All assessments submitted");
-  await expect(main).toContainText("You don't need to do anything unless they contact you.");
+  await expect(main).toContainText("You've finished");
+  await expect(main).toContainText("The hiring team will contact you.");
   await expect(start(page)).toHaveCount(0);
 });
 
@@ -108,9 +107,8 @@ test("an in-person session that hasn't been unlocked says when it opens, and Sta
   const { main } = await open(context, page, baseURL!, {
     sessions: [session("s1", [assessment("typing", "Typing", "available")], { mode: "in_person", portalStatus: "soft_locked", sessionStartsAt: from(2) })],
   });
-  await expect(main).toContainText("Waiting for the assessor");
-  await expect(main).toContainText("unlocks in");
-  await expect(main.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
+  await expect(main).toContainText(/Opens (at|on) /);
+  await expect(main).toContainText("The assessor will unlock your assessments in the room.");
   await expect(start(page)).toHaveCount(0);
 });
 
@@ -124,11 +122,11 @@ test("if their assessments couldn't load, they can try again", async ({ context,
       : route.fallback(),
   );
   await page.goto("/candidate-dashboard");
-  await expect(main).toContainText("Assessments unavailable");
-  await expect(main).toContainText("We couldn't load your assessments. Try again shortly.");
+  await expect(main).toContainText("We couldn't load your assessments");
+  await expect(main).toContainText("Try again shortly.");
   refused = false;
-  await main.getByRole("button", { name: "Retry" }).click();
-  await expect(main).toContainText("No sessions yet");
+  await main.getByRole("button", { name: "Try again" }).click();
+  await expect(main).toContainText("Enter your access code");
 });
 
 test("someone with no session adds one with their access code", async ({ context, page, baseURL }) => {
@@ -142,22 +140,23 @@ test("someone with no session adds one with their access code", async ({ context
       return { body: { data: added } };
     },
   });
-  await expect(main).toContainText("No sessions yet");
-  const code = main.getByLabel("Session access code");
+  await expect(main).toContainText("Enter your access code");
+  const code = main.getByLabel("Access code", { exact: true });
   await code.fill("ctrl-wrong");
   await main.getByRole("button", { name: "Add session" }).click();
   await expect(main.getByRole("alert")).toHaveText("That access code didn't work. Check it and try again.");
 
   await code.fill("CTRL-GOOD");
   await main.getByRole("button", { name: "Add session" }).click();
-  await expect(main.getByRole("heading", { name: "Night call handlers s1", level: 2 })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Call handler", level: 1 })).toBeVisible();
+  await expect(main).toContainText("Night call handlers s1");
   await expect(page).toHaveURL(/\?session=s1$/);
   expect(changes.map(({ path, body }) => [path, body.accessCode])).toEqual([[JOIN, "ctrl-wrong"], [JOIN, "CTRL-GOOD"]]);
 });
 
 test("an access code in an email link is filled in for them", async ({ context, page, baseURL }) => {
   const { main } = await open(context, page, baseURL!, { sessions: [] }, "/candidate-dashboard?accessCode=CTRL-9A2X");
-  await expect(main.getByLabel("Session access code")).toHaveValue("CTRL-9A2X");
+  await expect(main.getByLabel("Access code", { exact: true })).toHaveValue("CTRL-9A2X");
 });
 
 test("with several sessions, a session link opens that one", async ({ context, page, baseURL }) => {
@@ -166,8 +165,9 @@ test("with several sessions, a session link opens that one", async ({ context, p
     session("s2", [assessment("situational-judgement", "Situational judgement", "completed")], { portalStatus: "completed" }),
   ];
   const { main } = await open(context, page, baseURL!, { sessions }, "/candidate-dashboard?session=s2");
-  await expect(main.getByRole("heading", { name: "Night call handlers s2", level: 2 })).toBeVisible();
-  await expect(main).toContainText("Sessions (2)");
+  await expect(main).toContainText("Night call handlers s2");
+  // The side bar lists both.
+  await expect(page.locator(".brief-panel").first().getByRole("region", { name: "Your sessions" }).getByRole("link")).toHaveCount(2);
 });
 
 test("the old My assessments address keeps the session", async ({ context, page, baseURL }) => {
@@ -187,7 +187,7 @@ test("a score or pass mark sent by mistake isn't shown", async ({ context, page,
   const { main } = await open(context, page, baseURL!, {
     sessions: [session("s1", [assessment("typing", "Typing", "completed", { score: 91, passMark: 70, passed: true })], { score: 91, passMark: 70 })],
   });
-  await expect(main.getByRole("heading", { name: "Night call handlers s1", level: 2 })).toBeVisible();
+  await expect(main).toContainText("Night call handlers s1");
   await expect(main).not.toContainText("91");
   await expect(main).not.toContainText(/score|pass mark/i);
 });

@@ -92,7 +92,7 @@ test("adding a session from the side bar opens it", async ({ context, page, base
   await page.goto("/candidate-dashboard");
   await page.locator(".brief-panel").first().getByRole("button", { name: "Add a session" }).click();
   const popUp = page.getByRole("dialog", { name: "Add a session" });
-  await popUp.getByLabel("Access code").fill("CTRL-NEW1");
+  await popUp.getByLabel("Access code", { exact: true }).fill("CTRL-NEW1");
   await popUp.getByRole("button", { name: "Add session" }).click();
   await expect(popUp).toBeHidden();
   await expect(page).toHaveURL(/\?session=s2$/);
