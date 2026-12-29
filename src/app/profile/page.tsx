@@ -27,7 +27,6 @@ import {
   Save,
   RefreshCw,
   ArrowLeft,
-  Download,
   Trash2,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
@@ -50,6 +49,7 @@ import {
 import { PortalStatusBadge } from "@/components/dashboard/portal/portal-data-ui";
 import { useAuthStore } from "@/store/auth.store";
 import { cn } from "@/lib/utils";
+import { UK_LEGAL } from "@/lib/legal/uk-compliance";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -94,7 +94,6 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
   const [isErasing, setIsErasing] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [accountFacts, setAccountFacts] = useState<{
@@ -282,26 +281,6 @@ export default function ProfilePage() {
           error instanceof Error ? error.message : "Try again.",
         variant: "destructive",
       });
-    }
-  };
-
-  const handleDataExport = async () => {
-    try {
-      setIsExporting(true);
-      await UserProfileService.downloadDataExport();
-      toast({
-        title: "Export ready",
-        description: "Your data has been downloaded.",
-      });
-    } catch (error: unknown) {
-      toast({
-        title: "Export failed",
-        description:
-          error instanceof Error ? error.message : "We couldn't export your data.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsExporting(false);
     }
   };
 
@@ -636,20 +615,18 @@ export default function ProfilePage() {
                   <div className="space-y-3.5">
                     <div className="flex items-center justify-between p-4 border border-border/60 rounded-xl bg-muted/10 hover:bg-muted/20 transition-colors">
                       <div className="mr-4">
-                        <p className="font-semibold text-sm">Download my data</p>
+                        <p className="font-semibold text-sm">A copy of my data</p>
                         <p className="text-xs text-muted-foreground">
-                          Get a copy of your account data from the platform
+                          Email{" "}
+                          <span className="break-words font-medium text-foreground">{UK_LEGAL.privacyEmail}</span>{" "}
+                          and we&apos;ll send you one, normally within a month
                         </p>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="rounded-lg shrink-0"
-                        onClick={() => void handleDataExport()}
-                        disabled={isExporting}
-                      >
-                        <Download className="mr-2 h-4 w-4" />
-                        {isExporting ? "Making…" : "Download"}
+                      <Button asChild variant="outline" size="sm" className="rounded-lg shrink-0">
+                        <a href={`mailto:${UK_LEGAL.privacyEmail}?subject=${encodeURIComponent("A copy of my data")}`}>
+                          <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                          Email us
+                        </a>
                       </Button>
                     </div>
 
