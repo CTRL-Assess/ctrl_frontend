@@ -38,6 +38,8 @@ import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
 import { HiringManagerCampaignTeamPanel } from "@/components/dashboard/hiring-manager-campaign-team";
 import { HiringManagerSessionCreatePanel } from "@/components/dashboard/hiring-manager-session-create-panel";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
+import { SetupSection, SetupSections } from "@/components/dashboard/brief/setup-menu";
+import { InviteByEmail } from "@/components/dashboard/brief/invite-by-email";
 import { SessionAccessShare } from "@/components/dashboard/session-access-share";
 import { getAssessmentSettingsSummary } from "@/lib/hiring-manager/assessment-settings-display";
 import { buildCandidateRows, candidateReportHref, notToldYet, type CandidateStage } from "@/lib/hiring-manager/candidate-rows";
@@ -50,6 +52,7 @@ import {
 import { ctrlPassMark } from "@/lib/hiring-manager/pass-marks";
 import { assessmentName, getAssessmentKey } from "@/lib/hiring-manager/assessment-matching";
 import { getHmSessionDisplayName, getHmSessionStatus } from "@/lib/hiring-manager/session-display";
+import { useFirstDraw } from "@/hooks/use-first-draw";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
 import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { cn } from "@/lib/utils";
@@ -69,7 +72,7 @@ const STAGES: readonly { id: CandidateStage; label: string }[] = [
   { id: "passed", label: "Passed on" },
   { id: "rejected", label: "Rejected" },
 ];
-type Tab = "candidates" | "sessions" | "setup";
+type Tab = "sessions" | "candidates" | "setup";
 /** What the address asks for. Links to the interview panels name the panel instead. */
 function tabFromAddress(asked: string | null): Tab | null {
   if (typeof window !== "undefined" && window.location.hash.startsWith("#interview-")) return "setup";
@@ -100,7 +103,8 @@ export function HiringManagerCampaignDetailView({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [campaign, setCampaign] = useState<HiringManagerCampaignDetail | null>(() => HiringManagerPortalClientService.peekCampaignDetail(campaignId));
+  const firstDraw = useFirstDraw();
+  const [campaign, setCampaign] = useState<HiringManagerCampaignDetail | null>(() => (firstDraw ? null : HiringManagerPortalClientService.peekCampaignDetail(campaignId)));
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGoingLive, setIsGoingLive] = useState(false);
@@ -248,8 +252,7 @@ export function HiringManagerCampaignDetailView({
   const shown = sortCandidates(candidates.filter((candidate) => !stage || candidate.stage === stage), sort);
   const first = sortCandidates(candidates.filter((candidate) => candidate.stage === "decide"), FIRST_FINISHED)[0];
   const sessions = [...campaign.assessmentSessions].sort((a, b) => Number(hasEnded(a)) - Number(hasEnded(b)));
-  // Open on what this campaign needs next.
-  const tab: Tab = chosenTab ?? (isDraft ? "setup" : candidates.length || deletedCandidates || !sessions.length ? "candidates" : "sessions");
+  const tab: Tab = chosenTab ?? "sessions";
   const listHref = (stage: string) => `${CANDIDATES}?campaign=${encodeURIComponent(campaign.id)}&stage=${stage}`;
   const startsOn = campaign.startsOn ? new Date(campaign.startsOn) : null;
   const starts = startsOn
@@ -326,8 +329,8 @@ export function HiringManagerCampaignDetailView({
           value={tab}
           onChange={chooseTab}
           choices={[
-            { id: "candidates", label: "Candidates", count: candidates.length },
             { id: "sessions", label: "Sessions", count: sessions.length },
+            { id: "candidates", label: "Candidates", count: candidates.length },
             { id: "setup", label: "Setup" },
           ]}
         />
@@ -403,7 +406,7 @@ export function HiringManagerCampaignDetailView({
                         <BriefBar className="mt-1.5" value={session.candidateLimit ? (session.candidateCount / session.candidateLimit) * 100 : 0} />
                       </div>
                       <BriefRowLink href={sessionHref(session.id)} about={name}>Open session</BriefRowLink>
-                      {hasEnded(session) ? null : <SessionAccessShare className="sm:col-span-3" sessionId={session.id} accessValue={session.accessValue} />}
+                      {hasEnded(session) ? null : <SessionAccessShare className="sm:col-span-3" sessionId={session.id} accessValue={session.accessValue} invite={<InviteByEmail session={session} onSent={() => loadCampaign(true, true)} />} />}
                     </li>
                   );
                 })}
@@ -413,9 +416,9 @@ export function HiringManagerCampaignDetailView({
         ) : null}
 
         {tab === "setup" ? (
-          <>
+          <SetupSections>
         {parts.length ? (
-          <BriefCard id="score" aria-labelledby="campaign-score" className="scroll-mt-6">
+          <SetupSection id="score"><BriefCard aria-labelledby="campaign-score">
             <BriefCardTitle id="campaign-score" className="mb-4">How candidates are scored</BriefCardTitle>
             <BriefParts
               label="How much each assessment counts, and its pass mark"
@@ -430,13 +433,13 @@ export function HiringManagerCampaignDetailView({
                 ? "Locked, because someone has started. Everyone is scored the same way."
                 : "You can change these until someone starts."}
             </p>
-          </BriefCard>
+          </BriefCard></SetupSection>
         ) : null}
 
         <div className="ctrl-plain"><HiringManagerCampaignTeamPanel campaignId={campaignId} readOnly={isDeleted} /></div>
 
         {isDeleted || campaign.access === "helper" ? null : (
-          <BriefCard aria-labelledby="campaign-delete" className="border-t border-border pt-7 flex flex-wrap items-center justify-between gap-4">
+          <SetupSection id="delete"><BriefCard aria-labelledby="campaign-delete" className="border-t border-border pt-7 flex flex-wrap items-center justify-between gap-4">
             <div className="max-w-[38rem]">
               <BriefCardTitle id="campaign-delete">Delete this campaign</BriefCardTitle>
               <p className="mt-1 text-muted-foreground">Its sessions will close and nobody else can start. We keep the results until their deletion date.</p>
@@ -444,9 +447,9 @@ export function HiringManagerCampaignDetailView({
             <Button type="button" variant="outline" className="h-10 text-destructive hover:text-destructive" onClick={() => setIsDeleteDialogOpen(true)}>
               Delete
             </Button>
-          </BriefCard>
+          </BriefCard></SetupSection>
         )}
-          </>
+          </SetupSections>
         ) : null}
       </div>
 

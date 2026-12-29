@@ -92,7 +92,7 @@ test.describe("a campaign's assessors", () => {
       change,
     });
     await page.goto("/hiring-manager-dashboard/campaigns/c1?tab=setup");
-    await expect(page.getByRole("list", { name: "People on this campaign" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Hiring managers on this campaign" })).toBeVisible();
     return { current, changes };
   }
   const people = (page: Page) => page.getByRole("list", { name: "Assessors on this campaign" }).getByRole("listitem");

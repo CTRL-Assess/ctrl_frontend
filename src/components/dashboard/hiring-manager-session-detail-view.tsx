@@ -24,8 +24,10 @@ import { CandidateEmailInvitesPanel } from "@/components/dashboard/candidate-ema
 import { SessionAccessShare } from "@/components/dashboard/session-access-share";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
-import { scoreText } from "@/components/dashboard/brief/candidate-row-parts";
+import { OverallScore, scoreText } from "@/components/dashboard/brief/candidate-row-parts";
 import { buildCandidateScores } from "@/lib/hiring-manager/candidate-rows";
+import { buildCompositeStackEntries } from "@/lib/hiring-manager/campaign-stack-score";
+import { computeDecisionReadyCompositeScore } from "@/lib/hiring-manager/composite-score";
 import { getHmSessionDisplayName, getHmSessionStatus } from "@/lib/hiring-manager/session-display";
 import { areAllSessionCandidatesComplete, getCandidateAssessmentProgress } from "@/lib/hiring-manager/session-completion";
 import { cn } from "@/lib/utils";
@@ -221,6 +223,7 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
                   <Progress
                     key={candidate.id}
                     candidate={candidate}
+                    weighted={campaign !== null}
                     campaign={campaign ?? { assessmentStack: candidate.results.map(({ assessment }) => assessment) }}
                     waiting={waiting.includes(candidate)}
                     reportHref={`/hiring-manager-dashboard/candidates/${candidate.id}/?sessionId=${session.id}&campaignId=${campaign?.id ?? ""}&from=session`}
@@ -300,9 +303,9 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
               <AlertDialogTitle>Remove {removing?.name ?? "them"} from this session?</AlertDialogTitle>
               <AlertDialogDescription className="sr-only">You can only do this before they start.</AlertDialogDescription>
             </AlertDialogHeader>
-            <div>
+            <div className="ctrl-field">
               <Label htmlFor="remove-reason" className="font-semibold">Why are you removing them?</Label>
-              <Input id="remove-reason" value={reason} onChange={(event) => setReason(event.target.value)} className="mt-2 h-10" />
+              <Input id="remove-reason" placeholder=" " value={reason} onChange={(event) => setReason(event.target.value)} className="mt-2 h-10" />
             </div>
             <AlertDialogFooter>
               <AlertDialogCancel type="button">Keep them</AlertDialogCancel>
@@ -390,15 +393,19 @@ function Confirm({ open, onOpenChange, title, children, keep, confirm, destructi
 }
 
 /** One person, and each assessment's score as soon as it's marked. */
-function Progress({ candidate, campaign, waiting, reportHref, busy, onRemove }: {
+function Progress({ candidate, campaign, weighted, waiting, reportHref, busy, onRemove }: {
   candidate: SessionCandidate;
   campaign: Parameters<typeof buildCandidateScores>[0];
+  /** Without the campaign's weights, an overall score could be wrong. */
+  weighted: boolean;
   waiting: boolean;
   reportHref: string;
   busy: boolean;
   onRemove: () => void;
 }) {
   const { completed, total } = getCandidateAssessmentProgress(candidate, campaign.assessmentStack.length);
+  // Null until everything is marked.
+  const overall = weighted ? computeDecisionReadyCompositeScore(buildCompositeStackEntries(campaign), candidate.results) : null;
   return (
     <li className="relative border-b border-border py-4 last:border-b-0">
       <div className="flex items-start justify-between gap-4">
@@ -415,7 +422,12 @@ function Progress({ candidate, campaign, waiting, reportHref, busy, onRemove }: 
           </p>
         </div>
         {candidate.hasStartedAssessment
-          ? <ChevronRight aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+          ? (
+            <span className="flex shrink-0 items-center gap-2">
+              {overall === null ? null : <><span aria-hidden="true" className="text-[0.875rem] text-muted-foreground">Overall</span><OverallScore value={overall} /></>}
+              <ChevronRight aria-hidden="true" className="h-5 w-5 text-muted-foreground" />
+            </span>
+          )
           : <Button variant="outline" className="relative z-10 h-10 shrink-0" disabled={busy} onClick={onRemove}>Remove<span className="sr-only"> {candidate.name}</span></Button>}
       </div>
       {candidate.hasStartedAssessment ? (

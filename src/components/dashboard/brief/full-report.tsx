@@ -14,6 +14,7 @@ import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/use-auth";
+import { useFirstDraw } from "@/hooks/use-first-draw";
 import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { candidateReportHref } from "@/lib/hiring-manager/candidate-rows";
 import { againstPassMark, amount, countErrors, errorsIn, finite, headline, isMarked, resultId, resultName, type ReportResult } from "@/lib/hiring-manager/report-facts";
@@ -26,9 +27,10 @@ const DECISIONS = { approved: "Passed on to recruitment", rejected: "Rejected", 
 
 /** The whole report on a white page, as it will look when it's saved or printed. */
 export function FullReportPage({ sessionId }: { sessionId: string }) {
-  const [report, setReport] = useState<Report | null>(() => HiringManagerPortalClientService.peekCandidateReport(sessionId)?.report ?? null);
+  const firstDraw = useFirstDraw();
+  const [report, setReport] = useState<Report | null>(() => (firstDraw ? null : HiringManagerPortalClientService.peekCandidateReport(sessionId)?.report ?? null));
   /** Whether this is the latest, so nobody sends an old one. */
-  const [checked, setChecked] = useState(() => HiringManagerPortalClientService.peekCandidateReport(sessionId)?.isNew ?? false);
+  const [checked, setChecked] = useState(() => !firstDraw && (HiringManagerPortalClientService.peekCandidateReport(sessionId)?.isNew ?? false));
   const [error, setError] = useState<string | null>(null);
   const [withDecision, setWithDecision] = useState(false);
   const campaignId = useSearchParams().get("campaignId");
@@ -47,7 +49,11 @@ export function FullReportPage({ sessionId }: { sessionId: string }) {
     }
   }, [sessionId]);
   useEffect(() => {
-    if (!HiringManagerPortalClientService.peekCandidateReport(sessionId)?.isNew) void load();
+    const kept = HiringManagerPortalClientService.peekCandidateReport(sessionId);
+    if (kept?.isNew) {
+      setReport(kept.report);
+      setChecked(true);
+    } else void load();
   }, [load, sessionId]);
   usePortalReload(load);
 

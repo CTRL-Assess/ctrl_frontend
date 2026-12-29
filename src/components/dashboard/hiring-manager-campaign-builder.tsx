@@ -507,11 +507,12 @@ export function HiringManagerCampaignBuilder({
   const place = onSite && draft.location.trim() ? `${delivery.label}, ${draft.location.trim()}` : delivery.label;
 
   const jobFields = (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <div className="space-y-2 sm:col-span-2">
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ctrl-field sm:col-span-2">
         <Label htmlFor="campaignName" className={labelClass}>Campaign name</Label>
         <Input
           id="campaignName"
+          placeholder=" "
           name="campaignName"
           autoComplete="off"
           value={draft.campaignName}
@@ -519,10 +520,11 @@ export function HiringManagerCampaignBuilder({
           className={fieldClass}
         />
       </div>
-      <div className="space-y-2">
+      <div className="ctrl-field">
         <Label htmlFor="roleTitle" className={labelClass}>Role title</Label>
         <Input
           id="roleTitle"
+          placeholder=" "
           name="roleTitle"
           autoComplete="off"
           value={draft.roleTitle}
@@ -530,10 +532,11 @@ export function HiringManagerCampaignBuilder({
           className={fieldClass}
         />
       </div>
-      <div className="space-y-2">
+      <div className="ctrl-field">
         <Label htmlFor="candidateVolume" className={labelClass}>Expected candidates</Label>
         <Input
           id="candidateVolume"
+          placeholder=" "
           name="candidateVolume"
           autoComplete="off"
           inputMode="numeric"
@@ -605,15 +608,18 @@ export function HiringManagerCampaignBuilder({
       ) : null}
       {onSite ? (
         <div className="space-y-2">
+          <div className="ctrl-field">
           <Label htmlFor="location" className={labelClass}>Site or location</Label>
           <Input
             id="location"
+            placeholder=" "
             name="location"
             autoComplete="off"
             value={draft.location}
             onChange={(event) => updateDraft("location", event.target.value)}
             className={fieldClass}
           />
+          </div>
           <p className={hintClass}>We&apos;ll fill this in when you add in-person sessions.</p>
         </div>
       ) : null}

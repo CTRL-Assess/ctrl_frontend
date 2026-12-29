@@ -112,7 +112,7 @@ export function HiringManagerAssessmentLibrary({
               </DialogHeader>
               <div className="flex-1 space-y-6 overflow-y-auto px-6 pb-8 sm:px-6">
                 {selected.availableVersions.length > 0 ? (
-                  <div className="space-y-2">
+                  <div className="ctrl-field space-y-2">
                     <Label htmlFor="library-version" className="text-[1rem] font-semibold">Version</Label>
                     <Select value={previewVersion} onValueChange={setPreviewVersion}>
                       <SelectTrigger id="library-version" className={cn(portalInputClass, "h-11 text-[1rem]")}>

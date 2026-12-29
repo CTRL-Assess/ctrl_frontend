@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useFirstDraw } from "@/hooks/use-first-draw";
 import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { PageHeader, headerQuietClass } from "@/components/dashboard/brief/page-header";
 import { BriefCard, BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
@@ -44,9 +45,10 @@ function Entry({ log }: { log: AuditLogRow }) {
 }
 
 export default function HiringManagerActivityLogsPage() {
-  const [logs, setLogs] = useState<AuditLogRow[]>(() => lastActivityLog() ?? []);
+  const firstDraw = useFirstDraw();
+  const [logs, setLogs] = useState<AuditLogRow[]>(() => (firstDraw ? null : lastActivityLog()) ?? []);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(() => !lastActivityLog());
+  const [loading, setLoading] = useState(() => firstDraw || !lastActivityLog());
   const [error, setError] = useState("");
 
   const load = useCallback(async (quiet = false, force = true) => {

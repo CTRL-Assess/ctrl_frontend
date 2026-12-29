@@ -134,9 +134,8 @@ test("a campaign still counts people whose records were deleted", async ({ conte
       return undefined;
     },
   });
-  await page.goto("/hiring-manager-dashboard/campaigns/k1");
-  await expect(page.getByText("of 5 expected, 4 since deleted")).toBeVisible();
   await page.goto("/hiring-manager-dashboard/campaigns/k1?tab=candidates");
+  await expect(page.getByText("of 5 expected, 4 since deleted")).toBeVisible();
   await expect(page.getByText("4 older records have been deleted.")).toBeVisible();
   await expect(page.getByText("No records left")).toBeVisible();
 });

@@ -409,11 +409,13 @@ export function HiringManagerSessionCreatePanel({
           </div>
 
           <div className="space-y-2">
+            <div className="ctrl-field">
             <Label htmlFor="campaignSessionCapacity" className="text-[1rem] font-semibold text-foreground">
               Places
             </Label>
             <Input
               id="campaignSessionCapacity"
+              placeholder=" "
               name="campaignSessionCapacity"
               autoComplete="off"
               inputMode="numeric"
@@ -423,6 +425,7 @@ export function HiringManagerSessionCreatePanel({
               }
               className={cn(portalInputClass, "h-11 text-[1rem]")}
             />
+            </div>
             <div className="flex flex-wrap gap-2" aria-label="Suggested numbers of candidates">
               {CAPACITY_PRESETS.map((value) => (
                 <Button
@@ -439,7 +442,7 @@ export function HiringManagerSessionCreatePanel({
           </div>
 
           {isHybrid ? (
-            <div className="space-y-2">
+            <div className="ctrl-field">
               <Label htmlFor="campaignSessionMode" className="text-[1rem] font-semibold text-foreground">
                 Delivery
               </Label>
@@ -464,7 +467,7 @@ export function HiringManagerSessionCreatePanel({
           )}
 
           {mode === "in_person" ? (
-            <div className="space-y-2">
+            <div className="ctrl-field">
               <Label htmlFor="campaignSessionLocation" className="text-[1rem] font-semibold text-foreground">
                 Room or location
               </Label>
@@ -482,6 +485,7 @@ export function HiringManagerSessionCreatePanel({
           ) : null}
 
           <div className="space-y-2">
+            <div className="ctrl-field">
             <Label htmlFor="campaignSessionName" className="text-[1rem] font-semibold text-foreground">
               Session name (optional)
             </Label>
@@ -495,6 +499,7 @@ export function HiringManagerSessionCreatePanel({
               placeholder={autoSessionName(campaign.name, date)}
               className={cn(portalInputClass, "h-11 text-[1rem]")}
             />
+            </div>
             <p className="text-xs leading-5 text-muted-foreground">
               Leave it blank and we&apos;ll name it for you.
             </p>

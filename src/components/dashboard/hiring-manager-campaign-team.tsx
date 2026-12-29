@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SetupSection } from "@/components/dashboard/brief/setup-menu";
 import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
 import {
   portalInputClass,
@@ -49,7 +50,7 @@ export function HiringManagerCampaignTeamPanel({
       setError(
         problem instanceof Error
           ? problem.message
-          : "We couldn't load the people on this campaign.",
+          : "We couldn't load this campaign's hiring managers.",
       );
     }
   }, [campaignId]);
@@ -82,10 +83,11 @@ export function HiringManagerCampaignTeamPanel({
 
   return (
     <>
+      <SetupSection id="hiring-managers">
       <PortalPanel padding={false} className="overflow-hidden rounded-xl">
         <div className="px-4 pt-5 sm:px-5">
           <PortalSectionHeader
-            title="People"
+            title="Hiring managers"
             description="Helpers can do everything except delete the campaign or choose helpers. Other hiring managers can't see it."
           />
         </div>
@@ -97,7 +99,7 @@ export function HiringManagerCampaignTeamPanel({
           ) : null}
           {team ? (
             <>
-              <ul className="divide-y divide-border" aria-label="People on this campaign">
+              <ul className="divide-y divide-border" aria-label="Hiring managers on this campaign">
                 {team.owner ? (
                   <Person person={team.owner} part="Owner" />
                 ) : (
@@ -165,28 +167,29 @@ export function HiringManagerCampaignTeamPanel({
               Try again
             </Button>
           ) : (
-            <p className="text-sm text-muted-foreground">Loading people…</p>
+            <p className="text-sm text-muted-foreground">Loading hiring managers…</p>
           )}
         </div>
       </PortalPanel>
+      </SetupSection>
       {team?.interviews ? (
         <>
-          <CampaignAssessors
+          <SetupSection id="assessors"><CampaignAssessors
             campaignId={campaignId}
             interviews={team.interviews}
             readOnly={readOnly}
             onChange={load}
-          />
+          /></SetupSection>
           {readOnly ? null : (
             <>
-              <CampaignInterviewQuestions campaignId={campaignId} />
-              <CampaignInterviewSettings campaignId={campaignId} timesChanged={timesChanged} />
-              <CampaignInterviewTimes
+              <SetupSection id="questions"><CampaignInterviewQuestions campaignId={campaignId} /></SetupSection>
+              <SetupSection id="length"><CampaignInterviewSettings campaignId={campaignId} timesChanged={timesChanged} /></SetupSection>
+              <SetupSection id="times"><CampaignInterviewTimes
                 // Someone added or removed changes who can be chosen.
                 key={team.interviews.assessors.map(({ id }) => id).join()}
                 campaignId={campaignId}
                 onChange={() => setTimesChanged((count) => count + 1)}
-              />
+              /></SetupSection>
             </>
           )}
         </>

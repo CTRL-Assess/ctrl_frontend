@@ -86,7 +86,7 @@ async function openCampaign(
   await open(page, "/demo/hiring-manager-campaigns?campaign=c1&tab=setup");
   return calls;
 }
-const people = (page: Page) => page.getByRole("list", { name: "People on this campaign" }).getByRole("listitem");
+const people = (page: Page) => page.getByRole("list", { name: "Hiring managers on this campaign" }).getByRole("listitem");
 const choose = async (page: Page, label: string | RegExp, option: RegExp | string) => {
   await page.getByLabel(label).click();
   await page.getByRole("option", { name: option }).click();

@@ -41,9 +41,9 @@ export function QuestionFields({ draft, onChange }: { draft: QuestionDraft; onCh
   const id = useId();
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="ctrl-field space-y-1.5">
         <Label htmlFor={`${id}-text`}>Question</Label>
-        <Textarea id={`${id}-text`} maxLength={LIMITS.question} value={draft.text} onChange={(event) => onChange({ ...draft, text: event.target.value })} className="min-h-[72px] bg-card text-sm leading-6" />
+        <Textarea id={`${id}-text`} placeholder=" " maxLength={LIMITS.question} value={draft.text} onChange={(event) => onChange({ ...draft, text: event.target.value })} className="min-h-[72px] bg-card text-sm leading-6" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {SIGNS.map(({ field, label }) => (

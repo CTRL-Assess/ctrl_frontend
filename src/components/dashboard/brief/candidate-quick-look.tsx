@@ -7,7 +7,9 @@ import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
 import { PointList } from "@/assessments/plugins/report/points";
 import { AssessmentMark, BriefBar, BriefFlag, StagePill } from "@/components/dashboard/brief/brief-ui";
 import { CandidateFlag, OverallScore, scoreText } from "@/components/dashboard/brief/candidate-row-parts";
+import { QuickNotes } from "@/components/dashboard/brief/candidate-notes";
 import { headerMainClass } from "@/components/dashboard/brief/page-header";
+import { SheetOverlay } from "@/components/ui/sheet";
 import type { CandidateRow } from "@/lib/hiring-manager/candidate-rows";
 import { countErrors, errorsIn } from "@/lib/hiring-manager/report-facts";
 import { pointsFrom, type ReportPoint } from "@/lib/hiring-manager/report-points";
@@ -48,7 +50,7 @@ function CopyEmail({ email }: { email: string }) {
 }
 
 /**
- * One person's results beside the list. It has no way to pass or reject, so
+ * One person's results over the list. It has no way to pass or reject, so
  * nobody is decided from a glance. The full evidence is one click away.
  */
 export function CandidateQuickLook({ rows, id, onChange, hrefFor, interviewsOn, standing }: {
@@ -103,19 +105,16 @@ export function CandidateQuickLook({ rows, id, onChange, hrefFor, interviewsOn, 
     return <button type="button" aria-disabled={!other} onClick={() => move(by)} aria-label={other ? `${label}, ${other.name}` : label} className={iconButton}><Icon className="h-5 w-5" aria-hidden="true" /></button>;
   };
   return (
-    <Dialog.Root open={open} modal={false} onOpenChange={(next) => !next && onChange(null)}>
+    <Dialog.Root open={open} onOpenChange={(next) => !next && onChange(null)}>
       <Dialog.Portal>
+        <SheetOverlay className="print:hidden" />
         <Dialog.Content
-          // Choosing someone else in the list changes who's shown, so it stays open.
-          onInteractOutside={(event) => {
-            if ((event.target as HTMLElement).closest?.("[data-quick-look-list]")) event.preventDefault();
-          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             // Not if they've already moved on to something else.
             if (last.current && (document.activeElement === document.body || !document.activeElement)) document.getElementById(`candidate-${last.current.id}`)?.focus();
           }}
-          className="ctrl-slide fixed inset-y-0 right-0 z-40 flex w-[27rem] max-w-full flex-col border-l border-border bg-card text-card-foreground shadow-[0_0_3rem_rgb(0_0_0/0.16)] focus:outline-none print:hidden"
+          className="ctrl-slide fixed inset-y-0 right-0 z-50 flex w-[27rem] max-w-full flex-col border-l border-border bg-card text-card-foreground shadow-[0_0_3rem_rgb(0_0_0/0.16)] focus:outline-none print:hidden"
         >
           <div className="shrink-0 border-b border-border px-6 pb-5 pt-3">
             <div className="-mx-2 mb-2 flex items-center justify-between text-[0.9375rem] text-muted-foreground">
@@ -172,6 +171,7 @@ export function CandidateQuickLook({ rows, id, onChange, hrefFor, interviewsOn, 
             {interviewsOn && shown.interview ? (
               <Part title="Interview"><p className="text-[0.9375rem]">{INTERVIEW_STAGES[interviewStage(shown.interview)]}{interviewDetail(shown.interview) ? <span className="text-muted-foreground">, {interviewDetail(shown.interview)}</span> : null}</p></Part>
             ) : null}
+            <Part title="Notes"><QuickNotes candidateId={shown.id} /></Part>
             {shown.email ? <Part title="Email"><CopyEmail email={shown.email} /></Part> : null}
           </div>
 

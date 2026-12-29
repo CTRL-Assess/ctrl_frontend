@@ -18,6 +18,8 @@ type PendingInvite = {
 
 type CandidateEmailInvitesPanelProps = {
   show: "email" | "slips";
+  /** The pop-up has its own heading. */
+  inPopup?: boolean;
   sessionId: string;
   deliveryMode: "In-person" | "Remote";
   candidateCount: number;
@@ -163,6 +165,7 @@ function printOfflineSheets(material: OfflineSheetMaterial) {
 
 export function CandidateEmailInvitesPanel({
   show,
+  inPopup = false,
   sessionId,
   deliveryMode,
   candidateCount,
@@ -382,7 +385,7 @@ export function CandidateEmailInvitesPanel({
           {disabledReason ?? "Every slip is the same: the join link and this session's access code."}
         </p>
         <div className="mt-5 flex flex-wrap items-end gap-3">
-          <div className="space-y-2">
+          <div className="ctrl-field space-y-2">
             <Label htmlFor="slip-count" className={label}>How many</Label>
             <Input
               id="slip-count"
@@ -422,8 +425,8 @@ export function CandidateEmailInvitesPanel({
   return (
     <div className="space-y-5">
       <BriefCard aria-labelledby="invite">
-        <BriefCardTitle id="invite">Invite people by email</BriefCardTitle>
-        <p className="mt-2 text-muted-foreground">
+        <BriefCardTitle id="invite" className={inPopup ? "sr-only" : undefined}>Invite people by email</BriefCardTitle>
+        <p className={inPopup ? "text-muted-foreground" : "mt-2 text-muted-foreground"}>
           {disabledReason ?? (remainingSeats > 0
             ? `${remainingSeats} ${remainingSeats === 1 ? "place" : "places"} left. Put a comma between addresses.`
             : "This session is full.")}
@@ -435,9 +438,11 @@ export function CandidateEmailInvitesPanel({
             void sendCandidateInvites();
           }}
         >
+          <div className="ctrl-field">
           <Label htmlFor="invite-emails" className={label}>Email addresses</Label>
           <Input
             id="invite-emails"
+            placeholder="ana@example.com, ben@example.com"
             // Several addresses go in one box, so the browser can't check it.
             type="text"
             inputMode="email"
@@ -459,6 +464,7 @@ export function CandidateEmailInvitesPanel({
             aria-invalid={Boolean(inviteError)}
             className={`${field} mt-2`}
           />
+          </div>
           {inviteEmails.length > 0 ? (
             <ul className="mt-3 flex flex-wrap gap-2" aria-label="Emails to invite">
               {inviteEmails.map((email) => (

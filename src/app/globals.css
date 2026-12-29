@@ -757,6 +757,26 @@ html[data-ctrl-portal="hiring-manager"] .h-2 > .bg-primary.rounded-full { backgr
 @keyframes ctrl-swap { from { opacity: 0; transform: translateY(0.375rem); } }
 @keyframes ctrl-drop { from { height: 0; opacity: 0; } to { height: var(--radix-collapsible-content-height); } }
 
+/* Shows which part of Setup the menu just went to. With motion off it's a still tint. */
+.ctrl-ping { position: relative; }
+.ctrl-ping[data-ping]::after {
+  content: "";
+  position: absolute;
+  inset: 0.25rem -0.75rem -0.25rem;
+  border-radius: 0.75rem;
+  background: hsl(var(--primary) / 0.12);
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.85);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ctrl-ping[data-ping]::after { animation: ctrl-ping 1500ms 150ms ease-out both; }
+}
+@keyframes ctrl-ping {
+  from { opacity: 0; }
+  15%, 45% { opacity: 1; }
+  to { opacity: 0; }
+}
+
 /* Light and dark fade into each other across the whole page. */
 html[data-ctrl-portal="hiring-manager"]::view-transition-old(root),
 html[data-ctrl-portal="hiring-manager"]::view-transition-new(root) { animation-duration: 480ms; animation-timing-function: ease-in-out; }
@@ -967,6 +987,76 @@ html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role=
 html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input:hover { background-color: hsl(var(--muted)); }
 html[data-ctrl-portal="hiring-manager"] :is(button, a).inline-flex.font-medium { font-weight: 600; }
 html[data-ctrl-portal="hiring-manager"] :is(input, textarea, button[role="combobox"]).bg-background { background-color: hsl(var(--card)); }
+
+/*
+ * A field's title sits inside its box, then shrinks and moves up once it's
+ * clicked or filled in. It's still a real label. Put .ctrl-field on the element
+ * around a label and its input, with placeholder=" " if it has no other. Other
+ * portals share some of these forms and keep the title above.
+ */
+html[data-ctrl-portal="hiring-manager"] .ctrl-field { position: relative; }
+html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > * { margin-top: 0; }
+html[data-ctrl-portal="hiring-manager"] .ctrl-field > label {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(0.75rem + 1px);
+  max-width: calc((100% - 1.5rem) / 0.8125);
+  margin: 0;
+  overflow: hidden;
+  color: hsl(var(--muted-foreground));
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 3.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-0.7rem) scale(0.8125);
+  transform-origin: left;
+}
+html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > :is(input, button[role="combobox"], .ctrl-field-box) {
+  height: 3.25rem;
+  min-height: 3.25rem;
+  padding: 1.3rem 0.75rem 0.25rem;
+  font-size: 1rem;
+}
+html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > .ctrl-field-box > div[aria-hidden] { height: 100%; padding: 1.3rem 0.75rem 0.25rem; }
+html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box > div[aria-hidden] > svg,
+html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box > svg,
+html[data-ctrl-portal="hiring-manager"] .ctrl-field > button[role="combobox"] > svg { transform: translateY(-0.5rem); }
+html[data-ctrl-portal="hiring-manager"] .ctrl-field > :is(input, textarea):not(:focus)::placeholder { color: transparent; }
+html[data-ctrl-portal="hiring-manager"] .ctrl-field > button[data-placeholder][data-state="closed"] > span { opacity: 0; }
+html[data-ctrl-portal="hiring-manager"] .ctrl-field > [data-empty]:not(:focus-within) .ctrl-field-hint { opacity: 0; }
+/* Empty, so the title is full size. */
+html[data-ctrl-portal="hiring-manager"] .ctrl-field:is(
+  :has(> :is(input, textarea):placeholder-shown:not(:focus)),
+  :has(> button[data-placeholder][data-state="closed"]),
+  :has(> [data-empty]:not(:focus-within))
+) > label { max-width: calc(100% - 1.5rem); transform: none; }
+/* The box is drawn around a long answer, so its text scrolls below the title. */
+html[data-ctrl-portal="hiring-manager"] .ctrl-field:has(> textarea) {
+  padding-top: 1.45rem;
+  overflow: hidden;
+  border: 1px solid hsl(var(--input));
+  border-radius: 0.5rem;
+  background: hsl(var(--card));
+}
+html[data-ctrl-portal="hiring-manager"] .ctrl-field:has(> textarea:focus) { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > textarea {
+  display: block;
+  padding-top: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1rem;
+}
+/* Two small menus for a time, each easy to press across the whole height. */
+html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > .ctrl-field-box button[role="combobox"] { position: relative; height: 1.5rem; min-height: 1.5rem; }
+html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box button[role="combobox"]::before { content: ""; position: absolute; inset: -1.3rem 0 -0.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ctrl-portal="hiring-manager"]:not([data-ctrl-motion="reduced"]) .ctrl-field > label { transition: transform 180ms var(--glide), color 180ms; }
+}
 
 /* Landing page theme normalization */
 .ctrl-landing-page {

@@ -74,7 +74,7 @@ export function CampaignInterviewQuestions({ campaignId }: { campaignId: string 
   };
 
   return (
-    <section ref={panel} id="interview-questions" aria-label="Interview questions" className="scroll-mt-24">
+    <section ref={panel} id="interview-questions" aria-label="Interview questions" className="scroll-mt-32 min-[860px]:scroll-mt-20">
       <PortalPanel padding={false} className="overflow-hidden rounded-xl">
         <div className="px-4 pt-5 sm:px-5">
           <PortalSectionHeader title="Interview questions" description="Everyone is asked the same questions. Choose them before you send anyone to interview. They lock when the first one starts." />
