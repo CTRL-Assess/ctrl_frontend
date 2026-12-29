@@ -63,5 +63,6 @@ export function CandidateDashboardContent() {
     );
   }
 
-  return <SessionView application={shown} />;
+  // Another session starts afresh, so nothing typed or open carries over.
+  return <SessionView key={shown.key} application={shown} />;
 }

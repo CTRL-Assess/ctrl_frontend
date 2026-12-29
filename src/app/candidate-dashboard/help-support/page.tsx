@@ -54,8 +54,13 @@ function HelpSupportContent() {
   const [adjustmentOpen, setAdjustmentOpen] = useState(() => action === "reasonable-adjustment");
   const [ticketRefreshKey, setTicketRefreshKey] = useState(0);
   const { applications } = useCandidatePortal();
-  // Messages to the hiring team are about a session: the one that needs them most.
-  const session = pickPrioritySession(applications.filter(({ status }) => isActiveStatus(status))) ?? applications[0] ?? null;
+  // Messages to the hiring team are about a session: the one they choose, or the one that needs them most.
+  const [chosen, setChosen] = useState("");
+  const session =
+    applications.find(({ key }) => key === chosen) ??
+    pickPrioritySession(applications.filter(({ status }) => isActiveStatus(status))) ??
+    applications[0] ??
+    null;
 
   useEffect(() => {
     if (action === "new-ticket") setTicketOpen(true);
@@ -99,7 +104,7 @@ function HelpSupportContent() {
                 onSuccess={created}
                 defaultCategory="reasonable_adjustment"
                 defaultSubject="Reasonable adjustment request"
-                defaultDescription="Tell us what you need for your assessment, such as extra time, screen reader support or another format."
+                descriptionHint="Tell us what you need for your assessment, such as extra time, screen reader support or another format."
               >
                 <button type="button" className={headerQuietClass}>Ask for an adjustment</button>
               </CreateTicketDialog>
@@ -121,6 +126,19 @@ function HelpSupportContent() {
             }
           >
             Dates, interviews, the role or what happens next.
+            {session && applications.length > 1 ? (
+              <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <label htmlFor="message-session" className="font-medium text-foreground">Which session?</label>
+                <select
+                  id="message-session"
+                  value={session.key}
+                  onChange={(event) => setChosen(event.target.value)}
+                  className="h-10 min-w-0 max-w-full rounded-lg border border-border bg-background px-3 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {applications.map(({ key, campaign }) => <option key={key} value={key}>{campaign}</option>)}
+                </select>
+              </span>
+            ) : null}
           </Choice>
         </ul>
       </BriefCard>

@@ -3,22 +3,25 @@
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Laptop } from "lucide-react";
-import { MIN_ASSESSMENT_SCREEN, ReadinessChecksDialog } from "@/components/assessment/lockdown/assessment-lockdown";
+import { detectScreen, ReadinessChecksDialog } from "@/components/assessment/lockdown/assessment-lockdown";
 import { headerMainClass, headerQuietClass } from "@/components/dashboard/brief/page-header";
 import { useHoldPortalRefresh } from "@/hooks/use-portal-refresh";
 import { cn } from "@/lib/utils";
 import { needsAudio, type AssessmentItem } from "./items";
 
-const QUERY = `(min-width: ${MIN_ASSESSMENT_SCREEN.width}px) and (min-height: ${MIN_ASSESSMENT_SCREEN.height}px)`;
+/** Moving the window to another screen resizes it, or brings it back into focus. */
 const subscribe = (change: () => void) => {
-  const media = window.matchMedia(QUERY);
-  media.addEventListener("change", change);
-  return () => media.removeEventListener("change", change);
+  window.addEventListener("resize", change);
+  window.addEventListener("focus", change);
+  return () => {
+    window.removeEventListener("resize", change);
+    window.removeEventListener("focus", change);
+  };
 };
 
 /** Big enough for an assessment, by the same measure the checks use. */
 export function useBigEnoughScreen() {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => true);
+  return useSyncExternalStore(subscribe, () => detectScreen().supported, () => true);
 }
 
 export function NeedsComputer() {
@@ -34,7 +37,7 @@ export function NeedsComputer() {
  * Opens the checks first; passing them puts the browser into fullscreen and
  * opens the assessment. Never link straight to one.
  */
-export function StartButton({ item, label = "Start assessment", quiet = false }: { item: AssessmentItem; label?: string; quiet?: boolean }) {
+export function StartButton({ item, label = item.started ? "Carry on" : "Start assessment", quiet = false }: { item: AssessmentItem; label?: string; quiet?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   // New data mustn't redraw the page while they're going through the checks.

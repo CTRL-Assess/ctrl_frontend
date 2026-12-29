@@ -259,8 +259,10 @@ export function compareText(left: string, right: string) {
   return left.localeCompare(right, undefined, { sensitivity: "base" });
 }
 
-/** An assessment they can start now. */
+/** An assessment they can start now, or carry on with. */
 export function isOpenToStart(assessment: CandidatePortalAssessment) {
+  // Started and not handed in. The server only marks new ones as available.
+  if (assessment.status === "in_progress") return true;
   return (
     assessment.status !== "completed" &&
     assessment.status !== "submitted" &&

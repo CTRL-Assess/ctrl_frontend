@@ -80,7 +80,7 @@ function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: P
   const { size, toggle } = useColumnSize(parts.startFull);
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const display = useAccessibilitySettings({ enabled: true, portal: !themes, defaultTheme: parts.defaultTheme });
+  const display = useAccessibilitySettings({ enabled: true, saveDefault: true, portal: !themes, defaultTheme: parts.defaultTheme });
   useBriefColours(portal);
   useLeaveOnRoleChange();
   usePortalMinuteCheck();

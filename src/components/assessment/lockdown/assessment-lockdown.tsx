@@ -55,7 +55,8 @@ export const AssessmentLockdownPolicy = createContext({ enforceFullscreen: true 
 
 type ScreenEligibility = { supported: boolean; detail: string };
 
-function detectScreen(): ScreenEligibility {
+/** Judges the screen, not the window: the assessment opens in fullscreen. */
+export function detectScreen(): ScreenEligibility {
   if (typeof window === "undefined") return { supported: false, detail: "Checking your screen…" };
   const width = Math.max(window.screen.width, window.screen.height);
   const height = Math.min(window.screen.width, window.screen.height);

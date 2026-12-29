@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { CANDIDATE_THEMES } from "@/components/accessibility/accessibility-dropdown";
 import { BriefShell, type PortalParts } from "@/components/dashboard/brief/brief-shell";
+import { sessionGate } from "@/components/dashboard/candidate/assessments/items";
 import { CandidateColumnSections } from "@/components/dashboard/candidate/column-sections";
 import { CandidateInterviewsProvider, useCandidateInterviews } from "@/context/candidate-interviews-provider";
 import { CandidatePortalProvider, useCandidatePortal } from "@/context/candidate-portal-provider";
@@ -24,7 +25,10 @@ function useCandidateSource() {
     return loaded;
   }, [refresh, reload]);
   const left = useMemo(
-    () => applications.reduce((sum, { assessments }) => sum + assessments.filter(({ status }) => !isCandidateAssessmentSubmitted(status)).length, 0),
+    // Nothing in a closed or cancelled session is left to do.
+    () => applications
+      .filter((application) => sessionGate(application).kind !== "ended")
+      .reduce((sum, { assessments }) => sum + assessments.filter(({ status }) => !isCandidateAssessmentSubmitted(status)).length, 0),
     [applications],
   );
   return { lastRefreshAt, load, counts: { [MY_ASSESSMENTS.href]: { value: left, label: "left to do" } } };

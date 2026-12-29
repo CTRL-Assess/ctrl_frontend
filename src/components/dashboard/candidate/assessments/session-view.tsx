@@ -27,10 +27,10 @@ function WhatToExpect({ item }: { item: AssessmentItem }) {
 }
 
 /** What each state tells them, in a few words. Nothing hints at how they did. */
-function StateWords({ item }: { item: AssessmentItem }) {
+function StateWords({ item, gate, inRoom }: { item: AssessmentItem; gate: SessionGate; inRoom: boolean }) {
   switch (item.state) {
     case "ready":
-      return <>{item.next ? "Next" : "Ready"}{item.duration ? ` · about ${item.duration}` : null}</>;
+      return <>{item.started ? "Started, not submitted" : item.next ? "Next" : "Ready"}{item.duration ? ` · about ${item.duration}` : null}</>;
     case "submitted":
       return <>Submitted{formatDay(item.completedAt) ? ` on ${formatDay(item.completedAt)}` : null}</>;
     case "retake":
@@ -38,7 +38,9 @@ function StateWords({ item }: { item: AssessmentItem }) {
     case "interrupted":
       return <>This stopped before you finished. Your hiring team can let you start again.</>;
     case "waiting":
-      return <>The assessor will unlock this in the room.</>;
+      if (gate.kind === "ended") return <>Not submitted</>;
+      if (gate.kind === "closed") return <>You can&apos;t start this now.</>;
+      return inRoom ? <>The assessor will unlock this in the room.</> : <>Your hiring team will unlock this.</>;
     case "not_open":
       return item.availableFrom ? <OpensIn at={item.availableFrom} /> : <>Opens soon</>;
     case "unavailable":
@@ -46,7 +48,7 @@ function StateWords({ item }: { item: AssessmentItem }) {
   }
 }
 
-function Row({ item, place }: { item: AssessmentItem; place: number }) {
+function Row({ item, place, gate, inRoom }: { item: AssessmentItem; place: number; gate: SessionGate; inRoom: boolean }) {
   const done = item.state === "submitted" || item.state === "retake";
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border py-4 last:border-b-0">
@@ -56,13 +58,13 @@ function Row({ item, place }: { item: AssessmentItem; place: number }) {
       </span>
       <div className="min-w-0 flex-1 basis-56">
         <p className="font-semibold">{item.title}</p>
-        <p className="text-[0.9375rem] text-muted-foreground"><StateWords item={item} /></p>
+        <p className="text-[0.9375rem] text-muted-foreground"><StateWords item={item} gate={gate} inRoom={inRoom} /></p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {item.state === "ready" && !item.next ? <StartButton item={item} quiet label="Start" /> : null}
+        {item.state === "ready" && !item.next ? <StartButton item={item} quiet label={item.started ? "Carry on" : "Start"} /> : null}
         {item.state === "retake" ? <StartButton item={item} quiet label="Take again" /> : null}
         {/* The next one has it in its own box. */}
-        {canStillTake(item) && !item.next ? <WhatToExpect item={item} /> : null}
+        {canStillTake(item) && !item.next && gate.kind !== "ended" ? <WhatToExpect item={item} /> : null}
       </div>
     </li>
   );
@@ -83,17 +85,21 @@ function Where({ application }: { application: CandidateApplicationView }) {
   );
 }
 
-/** Before they can start: in person, the assessor unlocks it. */
-function GateCallout({ gate }: { gate: SessionGate }) {
+/** Why they can't start: who unlocks it, or that the session is over. */
+function GateCallout({ gate, inRoom }: { gate: SessionGate; inRoom: boolean }) {
   useMinute();
   if (gate.kind === "opens") {
-    return <BriefCallout title={<OpensIn at={gate.at} />}>The assessor will unlock your assessments in the room. You don&apos;t need to do anything until then.</BriefCallout>;
+    return <BriefCallout title={<OpensIn at={gate.at} />}>{inRoom ? "The assessor will unlock your assessments in the room." : "Your hiring team will unlock your assessments."} You don&apos;t need to do anything until then.</BriefCallout>;
   }
   if (gate.kind === "waiting") {
+    if (!inRoom) return <BriefCallout title="Waiting for your hiring team">They&apos;ll unlock your assessments. If you expected to start by now, send them a message.</BriefCallout>;
     return <BriefCallout title="Waiting for the assessor">They&apos;ll unlock your assessments in the room. Tell them when you&apos;re ready.</BriefCallout>;
   }
   if (gate.kind === "closed") {
     return <BriefCallout title="You can't start these at the moment">Message your hiring team to find out when you can.</BriefCallout>;
+  }
+  if (gate.kind === "ended") {
+    return <BriefCallout title={gate.cancelled ? "This session was cancelled" : "This session has closed"}>You can&apos;t start or carry on with assessments in it. If you didn&apos;t expect this, message your hiring team.</BriefCallout>;
   }
   return null;
 }
@@ -101,7 +107,7 @@ function GateCallout({ gate }: { gate: SessionGate }) {
 function NextStep({ item }: { item: AssessmentItem }) {
   return (
     <BriefCard boxed aria-labelledby="next-step">
-      <BriefCardTitle id="next-step">Next: {item.title}</BriefCardTitle>
+      <BriefCardTitle id="next-step">{item.started ? "Carry on" : "Next"}: {item.title}</BriefCardTitle>
       {item.duration ? <p className="mt-1 text-muted-foreground">About {item.duration}</p> : null}
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         <StartButton item={item} />
@@ -123,6 +129,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** One session: what's next, how far they are, and every assessment in it. */
 export function SessionView({ application }: { application: CandidateApplicationView }) {
   const gate = sessionGate(application);
+  const inRoom = application.mode === "in_person";
   const items = assessmentItems(application, gate);
   const next = items.find((item) => item.next);
   const done = items.filter(({ state }) => state === "submitted" || state === "retake").length;
@@ -156,7 +163,7 @@ export function SessionView({ application }: { application: CandidateApplication
           <p className="mt-1 text-muted-foreground">The hiring team will contact you.</p>
         </BriefCard>
       ) : gate.kind !== "open" ? (
-        <GateCallout gate={gate} />
+        <GateCallout gate={gate} inRoom={inRoom} />
       ) : next ? (
         <NextStep item={next} />
       ) : null}
@@ -168,7 +175,7 @@ export function SessionView({ application }: { application: CandidateApplication
             <span className="text-[0.9375rem] font-medium tabular-nums">{done} of {items.length} done</span>
           </div>
           <ol className="mt-2">
-            {items.map((item, index) => <Row key={item.key} item={item} place={index + 1} />)}
+            {items.map((item, index) => <Row key={item.key} item={item} place={index + 1} gate={gate} inRoom={inRoom} />)}
           </ol>
         </Section>
       ) : (
@@ -177,7 +184,7 @@ export function SessionView({ application }: { application: CandidateApplication
         </Section>
       )}
 
-      {finished ? null : (
+      {finished || gate.kind === "ended" ? null : (
         <p className="text-[0.9375rem] text-muted-foreground">
           Need extra time or another adjustment?{" "}
           <Link href={ADJUSTMENT} className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Ask for an adjustment</Link>

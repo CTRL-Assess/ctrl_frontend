@@ -81,7 +81,7 @@ export function useCandidateApplications(): UseCandidateApplicationsResult {
     const startTime = Date.now();
     if (isManualRefresh) setIsRefreshing(true);
     else setIsLoading(true);
-    setError("");
+    // An error stays until something loads, or the page would say they have no sessions.
     let loaded = true;
 
     try {
@@ -91,6 +91,7 @@ export function useCandidateApplications(): UseCandidateApplicationsResult {
       setRawApplications(portalApplications);
       setApplications(portalApplications.map((app, index) => mapApplication(app, index)));
       setLastRefreshAt(CandidateSessionService.getMyApplicationsLastRefresh());
+      setError("");
     } catch (err) {
       loaded = false;
       console.error("[CandidateDashboard] Failed to load applications:", err);

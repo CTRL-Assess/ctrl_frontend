@@ -78,6 +78,7 @@ export function ContactFormDialog({
   const handleOpenChange = (nextOpen: boolean) => {
     if (!isControlled) setUncontrolledOpen(nextOpen);
     onOpenChange?.(nextOpen);
+    if (nextOpen) setSubject(defaultSubject);
     if (!nextOpen) {
       setTimeout(resetForm, 300);
     }
@@ -131,7 +132,7 @@ export function ContactFormDialog({
         )}
       </DialogTrigger>
 
-      <DialogContent className="overflow-hidden sm:max-w-[480px]">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-[480px]">
         <DialogHeader className="pr-10">
           <div className="flex items-start gap-3">
             <span

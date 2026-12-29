@@ -332,7 +332,7 @@ export function PortalShell({
     updateSettings: updateAccessibilitySettings,
     resetSettings: resetAccessibilitySettings,
     themeClassName,
-  } = useAccessibilitySettings({ enabled: true });
+  } = useAccessibilitySettings({ enabled: true, saveDefault: true });
 
   const navItems = navGroups.flatMap((g) => g.items);
   const breadcrumbs = getBreadcrumbs(pathname);

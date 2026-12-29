@@ -160,11 +160,12 @@ function readStoredSettings(defaultTheme: AccessibilityTheme, storageKey: string
   }
 }
 
-export function useAccessibilitySettings(options?: { enabled?: boolean; defaultTheme?: AccessibilityTheme; storageKey?: string; /** The hiring manager portal: two themes, which fade into each other. */ portal?: boolean }) {
+export function useAccessibilitySettings(options?: { enabled?: boolean; defaultTheme?: AccessibilityTheme; storageKey?: string; /** Signed-in frames: keep how the portal starts, so their other pages match. */ saveDefault?: boolean; /** The hiring manager portal: two themes, which fade into each other. */ portal?: boolean }) {
   const enabled = options?.enabled ?? true;
   const defaultTheme = options?.defaultTheme ?? defaultAccessibilitySettings.theme;
   const storageKey = options?.storageKey ?? ACCESSIBILITY_STORAGE_KEY;
   const portal = options?.portal ?? false;
+  const saveDefault = options?.saveDefault ?? false;
   const [settings, setSettings] = useState<AccessibilitySettings>(() => ({ ...defaultAccessibilitySettings, theme: defaultTheme }));
   const [storageReady, setStorageReady] = useState(false);
   const prefersReducedMotion = useReducedMotion();
@@ -186,7 +187,11 @@ export function useAccessibilitySettings(options?: { enabled?: boolean; defaultT
   useEffect(() => {
     if (!enabled || !storageReady) return;
 
-    window.localStorage.setItem(storageKey, JSON.stringify(settings));
+    // Public pages save only a change. Otherwise the sign-in page's dark default
+    // would be kept as their choice, and the candidate portal starts light.
+    const saved = window.localStorage.getItem(storageKey) !== null;
+    const defaults = JSON.stringify({ ...defaultAccessibilitySettings, theme: defaultTheme });
+    if (saveDefault || saved || JSON.stringify(settings) !== defaults) window.localStorage.setItem(storageKey, JSON.stringify(settings));
 
     const root = document.documentElement;
 
@@ -230,7 +235,7 @@ export function useAccessibilitySettings(options?: { enabled?: boolean; defaultT
       });
       return () => window.cancelAnimationFrame(id);
     }
-  }, [enabled, storageReady, settings, reduceMotion, storageKey]);
+  }, [defaultTheme, enabled, storageReady, settings, reduceMotion, saveDefault, storageKey]);
 
   // Handle Speech Hover Reader
   useEffect(() => {

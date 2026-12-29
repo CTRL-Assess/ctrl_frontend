@@ -54,18 +54,19 @@ test("an assessment that's ready says how long it takes, and Start opens the che
   await expect(page).toHaveURL(/\/candidate-dashboard\?session=s1$/);
 });
 
-const STATES: Array<[string, Assessment, string[]]> = [
+const STATES: Array<[string, Assessment, string[], Record<string, unknown>?]> = [
   ["interrupted", assessment("typing", "Typing", "abandoned"), ["This stopped before you finished.", "Your hiring team can let you start again."]],
-  ["waiting for the assessor", assessment("typing", "Typing", "locked"), ["The assessor will unlock this in the room."]],
+  ["waiting for the assessor", assessment("typing", "Typing", "locked"), ["The assessor will unlock this in the room."], { mode: "in_person" }],
+  ["waiting for the hiring team, online", assessment("typing", "Typing", "locked"), ["Your hiring team will unlock this."]],
   ["temporarily unavailable", assessment("typing", "Typing", "unavailable"), ["Don't start this yet.", "we've told your hiring team."]],
   // Being marked is still just submitted, as far as they need to know.
   ["being marked", assessment("typing", "Typing", "submitted"), ["Submitted"]],
   ["submitted", assessment("typing", "Typing", "completed", { completedAt: "2026-12-01T10:00:00Z" }), ["Submitted on 1 Dec 2026"]],
 ];
 
-for (const [name, item, words] of STATES) {
+for (const [name, item, words, more] of STATES) {
   test(`an assessment that's ${name} says so, and can't be started`, async ({ context, page, baseURL }) => {
-    const { main } = await open(context, page, baseURL!, { sessions: [session("s1", [item, assessment("situational-judgement", "Situational judgement", "completed")])] });
+    const { main } = await open(context, page, baseURL!, { sessions: [session("s1", [item, assessment("situational-judgement", "Situational judgement", "completed")], more)] });
     for (const text of words) await expect(main).toContainText(text);
     await expect(start(page)).toHaveCount(0);
   });

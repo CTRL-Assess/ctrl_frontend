@@ -19,7 +19,9 @@ export type AssessmentItem = {
   /** From the catalogue, never written by hand. */
   duration?: string;
   state: ItemState;
-  /** The first one they can start. */
+  /** They've begun this one and haven't submitted it. */
+  started: boolean;
+  /** The first one they can start or carry on with. */
   next: boolean;
   /** Opens the checks first, then this. */
   href: string;
@@ -29,18 +31,22 @@ export type AssessmentItem = {
 };
 
 /**
- * Whether they can start anything in this session yet. In person, the
- * assessor unlocks it in the room.
+ * Whether they can start anything in this session yet. Every session is
+ * unlocked for them: in the room in person, by the hiring team online.
  */
 export type SessionGate =
   | { kind: "open" }
   | { kind: "opens"; at: string }
   | { kind: "waiting" }
-  | { kind: "closed" };
+  | { kind: "closed" }
+  /** The session itself is over, so there's nothing to wait for. */
+  | { kind: "ended"; cancelled: boolean };
 
 export function sessionGate(application: CandidateApplicationView, now = Date.now()): SessionGate {
   const status = application.raw.portalStatus;
   if (status === "contract_locked") return { kind: "closed" };
+  const sessionStatus = application.raw.assessmentSession?.sessionStatus;
+  if (sessionStatus === "closed" || sessionStatus === "cancelled") return { kind: "ended", cancelled: sessionStatus === "cancelled" };
   const startsAt = application.sessionStartsAt;
   const starts = startsAt ? Date.parse(startsAt) : NaN;
   if (startsAt && starts > now) return { kind: "opens", at: startsAt };
@@ -61,6 +67,7 @@ export function assessmentItems(application: CandidateApplicationView, gate: Ses
       : status === "locked" ? "waiting"
       : !isOpenToStart(assessment) ? "unavailable"
       : gate.kind === "open" ? "ready"
+      : gate.kind === "opens" ? "not_open"
       : "waiting";
     const next = state === "ready" && !nextGiven;
     if (next) nextGiven = true;
@@ -71,10 +78,11 @@ export function assessmentItems(application: CandidateApplicationView, gate: Ses
       about: catalogue?.description,
       duration: catalogue?.duration,
       state,
+      started: status === "in_progress",
       next,
       href: `${getAssessmentPagePath(resolvedSlug)}?candidateSessionDocumentId=${encodeURIComponent(application.key)}`,
       slug: resolvedSlug,
-      availableFrom: assessment.availableFrom,
+      availableFrom: assessment.availableFrom ?? (gate.kind === "opens" ? gate.at : null),
       completedAt: assessment.completedAt,
     };
   });

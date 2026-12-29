@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { columnIconButton, rise, row, Section } from "@/components/dashboard/brief/left-column";
 import { AddSessionDialog } from "@/components/dashboard/candidate/add-session";
+import { sessionGate } from "@/components/dashboard/candidate/assessments/items";
 import { useCandidateInterviews } from "@/context/candidate-interviews-provider";
 import { useCandidatePortal } from "@/context/candidate-portal-provider";
 import { isOpenToStart, sortApplications, type CandidateApplicationView } from "@/lib/candidate/portal";
@@ -31,7 +32,7 @@ export function nextForYou(applications: CandidateApplicationView[], interviews:
   const toBook = interviews?.find(({ status }) => status === "to_book");
   if (toBook) return { href: INTERVIEWS, title: "Choose an interview time", detail: toBook.role };
   for (const application of sortApplications(applications, "attention")) {
-    if (application.raw.portalStatus === "contract_locked") continue;
+    if (sessionGate(application).kind !== "open") continue;
     const assessment = application.assessments.find(isOpenToStart);
     if (assessment) return { href: sessionHref(application.key), title: assessment.name ?? "Your next assessment", detail: application.role };
   }
