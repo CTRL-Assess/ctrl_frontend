@@ -1014,7 +1014,7 @@ export function TrackedAssessmentShell<TContent, TState>(
         open={locked}
         tone="destructive"
         title="This attempt is locked"
-        description={`${LOCK_DESCRIPTIONS[lockReason === "deadline_auto_submit" ? "locked" : lockReason]} You can't carry on or restart it yourself. Your hiring manager has to approve a new attempt. Contact them or CTRL Support, using Support in your candidate portal.`}
+        description={`${LOCK_DESCRIPTIONS[lockReason === "deadline_auto_submit" ? "locked" : lockReason]} You can't carry on or restart it yourself. Your hiring team can give you another go. Message them from Support, and say what happened.`}
         actionLabel="Exit"
         actionIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
         onAction={async () => {

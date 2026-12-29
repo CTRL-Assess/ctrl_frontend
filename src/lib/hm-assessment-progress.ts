@@ -1,4 +1,5 @@
 import { parseReportMetrics, REPORT_VERSION } from "@/lib/assessment-report-contract";
+import type { AnotherGo } from "@/lib/hiring-manager/another-go";
 import type { HiringManagerAssessmentResult } from "@/types/hiring-manager.types";
 
 export type FirebaseAssignmentAssessmentReport = Readonly<{
@@ -37,6 +38,9 @@ export type FirebaseAssignmentAssessmentReport = Readonly<{
   };
   /** Scoring keeps failing; surfaced so a stuck attempt is not invisible. */
   scoringStalled?: boolean;
+  /** Why it stopped, and each other go they were given. Only sent to hiring managers. */
+  stoppedReason?: string | null;
+  anotherGoes?: AnotherGo[];
   competencyScores?: ReadonlyArray<{
     id: string;
     label: string;
@@ -61,6 +65,8 @@ export function mapFirebaseReportToHmResult(
   const isScored = result.status === "scored";
   const isSubmitted =
     result.status === "submitted" || result.status === "scoring";
+  // They can take it again, so it counts as not started until they do.
+  const canStartAgain = (result.status === "abandoned" || result.status === "failed") && result.anotherGoes?.some(({ attemptId }) => attemptId === result.attemptId) === true;
   const isAbandoned = result.status === "abandoned";
 
   const reportMetrics = parseReportMetrics(result.assessmentSlug, result.reportMetrics) ?? {};
@@ -112,7 +118,9 @@ export function mapFirebaseReportToHmResult(
     score:
       isScored && result.overallScore !== null ? `${result.overallScore}%` : "—",
     numericScore: isScored ? result.overallScore : null,
-    assessmentStatus: isAbandoned
+    assessmentStatus: canStartAgain
+      ? "not-started"
+      : isAbandoned
       ? "abandoned"
       : result.status === "failed"
         ? "marking-failed"
@@ -135,6 +143,7 @@ export function mapFirebaseReportToHmResult(
         ? result.integrityEventCount
         : null,
     integritySignals: result.integritySignals ?? null,
+    ...(result.anotherGoes ? { stoppedReason: result.stoppedReason ?? null, anotherGoes: result.anotherGoes } : {}),
     metrics,
     rawData: null,
   };

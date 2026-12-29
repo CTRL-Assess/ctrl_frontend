@@ -52,15 +52,15 @@ export type TicketHistoryLabels = {
 };
 
 const DEFAULT_LABELS: TicketHistoryLabels = {
-  sectionEyebrow: "Your tickets",
-  sectionTitle: "Messages and tickets",
+  sectionEyebrow: "CTRL Support",
+  sectionTitle: "Your tickets",
   sectionDescriptionOpen: (count) =>
     `${count} still open. Choose one to see the details.`,
   sectionDescriptionEmpty:
-    "Your support requests and messages to the hiring team.",
+    "Problems and adjustments you've told CTRL about.",
   emptyTitle: "No tickets yet",
   emptyDescription:
-    "Your support requests and messages to the hiring team show here, with any replies.",
+    "When you tell CTRL about a problem or ask for an adjustment, it shows here with any replies.",
   historyLabel: "History",
   contactBadgeLabel: "Hiring team",
 };

@@ -2,7 +2,7 @@ import { BriefFlag } from "@/components/dashboard/brief/brief-ui";
 import { describeFlags, type CandidateScore } from "@/lib/hiring-manager/candidate-rows";
 import { cn } from "@/lib/utils";
 
-const PENDING = { abandoned: "Abandoned", submitted: "Being marked", pending: "Not finished", completed: "No score" } as const;
+const PENDING = { abandoned: "Stopped", submitted: "Being marked", pending: "Not finished", completed: "No score" } as const;
 
 export const scoreText = ({ score, status }: CandidateScore) => (score === null ? PENDING[status] : String(Math.round(score)));
 

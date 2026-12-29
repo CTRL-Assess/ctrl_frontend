@@ -8,7 +8,9 @@ import { BriefCard, BriefCardTitle, BriefLoading } from "@/components/dashboard/
 import { ContactFormDialog } from "@/components/dashboard/contact-form-dialog";
 import { CreateTicketDialog } from "@/components/dashboard/create-ticket-dialog";
 import { TicketDetailDialog } from "@/components/dashboard/candidate/ticket-detail-dialog";
+import { TeamMessages } from "@/components/dashboard/messages/team-messages";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
+import { useCandidatesWaiting } from "@/hooks/use-candidate-messages";
 import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { SupportTicketService, type SupportTicket } from "@/services/support-ticket.service";
 
@@ -29,6 +31,7 @@ const updated = ({ updatedAt, createdAt }: SupportTicket) => {
 const ANSWERS = [
   ["A candidate can't get into a session", "Check they have the right access code. It's on the session's page, with a join link you can copy. Codes stop working when a session is full or has ended."],
   ["Someone joined but can't start", "If it's in person, you need to let them in. Open the session and choose Unlock assessments. You can do this from the start time."],
+  ["A candidate's assessment stopped", "Open their report and choose Give another go. You'll need to say why, and they can start again when they're ready."],
   ["Can I change the weights?", "Yes, until the first candidate starts. After that they lock, so everyone is scored the same way."],
   ["Can I change a decision?", "Yes. Open the candidate's report and choose Change decision. If you passed them on, you can do this until recruitment starts checks."],
   ["Does rejecting someone email them?", "No. You choose when to tell them, from the Candidates page."],
@@ -56,6 +59,11 @@ export function HiringManagerSupport() {
   const reload = () => void load(true);
 
   const forYou = tickets?.filter((ticket) => statusOf(ticket) === "awaiting_user").length ?? 0;
+  const writing = useCandidatesWaiting();
+  const waiting = [
+    writing ? `${writing} ${writing === 1 ? "candidate" : "candidates"}` : null,
+    forYou ? `${forYou} ${forYou === 1 ? "ticket" : "tickets"}` : null,
+  ].filter(Boolean).join(" and ");
   const open = tickets?.filter((ticket) => ["open", "in_progress"].includes(statusOf(ticket))).length ?? 0;
 
   return (
@@ -63,7 +71,7 @@ export function HiringManagerSupport() {
       <PageHeader
         title="Support"
         lead={
-          forYou ? `${forYou} ${forYou === 1 ? "ticket is" : "tickets are"} waiting for your reply.`
+          waiting ? `${waiting} ${writing + forYou === 1 ? "is" : "are"} waiting for your reply.`
             : open ? `${open} open ${open === 1 ? "ticket" : "tickets"}.`
               : undefined
         }
@@ -79,6 +87,7 @@ export function HiringManagerSupport() {
       </PageHeader>
 
       <div className="space-y-5">
+        <TeamMessages />
         {error ? <PortalAlert><p>{error}</p><Button variant="outline" className="mt-3 min-h-10 px-4" onClick={reload}>Try again</Button></PortalAlert> : null}
         {tickets ? (
           <BriefCard aria-labelledby="tickets">

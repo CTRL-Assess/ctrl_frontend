@@ -184,7 +184,7 @@ function Scores({ scores, error, onRetry }: { scores: FinalScores | null; error:
             <li key={resultId(result)} className="grid grid-cols-[minmax(6.75rem,1fr)_minmax(2rem,7rem)_2.25rem] items-center gap-3 text-[0.9375rem]">
               <span className="flex items-center gap-2"><AssessmentMark name={name} /><span className="min-w-0">{name}</span></span>
               {score === null
-                ? <span className="col-span-2 text-right text-muted-foreground">{isAbandonedAssessmentResult(result.assessmentStatus) ? "Abandoned" : "No score yet"}</span>
+                ? <span className="col-span-2 text-right text-muted-foreground">{isAbandonedAssessmentResult(result.assessmentStatus) ? "Stopped" : "No score yet"}</span>
                 : <><BriefBar value={score} /><span className="text-right font-semibold tabular-nums">{amount(score)}</span></>}
             </li>
           );

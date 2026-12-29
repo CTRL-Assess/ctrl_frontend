@@ -12,18 +12,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { MapPin, ExternalLink, Copy, Check } from "lucide-react";
 import { portalIconWrapLgClass } from "@/components/dashboard/portal/portal-design-tokens";
-import { ContactFormDialog } from "@/components/dashboard/contact-form-dialog";
 
 interface LocationMapDialogProps {
   address: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Opens a message to the hiring team, once this has closed. */
+  onMessage: () => void;
 }
 
 export function LocationMapDialog({
   address,
   open,
   onOpenChange,
+  onMessage,
 }: LocationMapDialogProps) {
   const [copied, setCopied] = useState(false);
   const hasAddress = address.trim().length > 0;
@@ -145,16 +147,11 @@ export function LocationMapDialog({
                 No address yet
               </p>
               <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-                Your hiring manager hasn&apos;t added the venue yet. Check again nearer the date, or
+                Your hiring team hasn&apos;t added the venue yet. Check again nearer the date, or
                 message them if you need to plan your journey.
               </p>
             </div>
-            <ContactFormDialog
-              recipient="Hiring manager"
-              defaultSubject="Question about the assessment location"
-              triggerLabel="Contact hiring manager"
-              triggerVariant="outline"
-            />
+            <Button type="button" variant="outline" onClick={() => { onOpenChange(false); onMessage(); }}>Message the hiring team</Button>
           </div>
         )}
       </DialogContent>

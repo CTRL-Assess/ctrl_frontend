@@ -391,6 +391,22 @@ export class HiringManagerPortalClientService {
     return { hmDecision: body.data.hmDecision };
   }
 
+  /** Lets them take an assessment again after it stopped. */
+  static async giveAnotherGo({ candidateSessionId, ...body }: { candidateSessionId: string; attemptId: string; reason: string }): Promise<void> {
+    try {
+      await readJson<{ error?: string }>(
+        await fetch(`/api/hiring-manager/candidate-sessions/${encodeURIComponent(candidateSessionId)}/another-go`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+    } finally {
+      // A refusal usually means the page was out of date.
+      this.invalidate(candidateSessionId);
+    }
+  }
+
   static async getRejectionEmailTemplate(): Promise<RejectionMessage> {
     const body = await readJson<{ data: RejectionMessage; error?: string }>(
       await fetch("/api/hiring-manager/rejection-emails"),

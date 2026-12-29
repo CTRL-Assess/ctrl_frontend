@@ -41,6 +41,7 @@ const SENTENCES: Record<string, string> = {
   "candidate-assignment.access-code-claim": "joined with an access code",
   "candidate-decision.create": "recorded a decision about {candidate|a candidate}",
   "candidate.hiring-step": "moved {candidate|a candidate} to another step",
+  "candidate.another-go": "gave {candidate|a candidate} another go at an assessment",
   "candidate.outreach.requested": "sent {candidate|a candidate} a message",
   "interview.send": "invited {candidate|a candidate} to an interview",
   "organization.member-access.change": "changed what {person|someone} can open",

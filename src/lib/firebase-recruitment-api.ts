@@ -391,6 +391,13 @@ export function createFirebaseRecruitmentApi(
         { method: "POST", body },
       );
     },
+    /** Lets them take an assessment again after it stopped. */
+    giveAnotherGo(assignmentId: string, body: { attemptId: string; reason: string }) {
+      return request<{ given: true }>(
+        `/v1/assignments/${encodeURIComponent(assignmentId)}/another-go`,
+        { method: "POST", body },
+      );
+    },
     getRejectionEmailTemplate() {
       return request<RejectionMessage>("/v1/rejection-emails/template");
     },

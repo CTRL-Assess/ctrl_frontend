@@ -103,7 +103,7 @@ export function AssessmentOverallScoreCell({
   const statusLabel = (status: string) => {
     if (status === "completed") return "Completed";
     if (status === "submitted") return "Submitted";
-    if (status === "abandoned") return "Abandoned";
+    if (status === "abandoned") return "Stopped";
     return "Pending";
   };
 

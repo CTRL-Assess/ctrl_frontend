@@ -37,7 +37,7 @@ export const candidateGuidanceItems: Array<{
   },
   {
     title: "What if I've lost my access code?",
-    body: "If you've lost your code, or it won't work, raise a support request on this page. The team can give you a new one.",
+    body: "If you've lost your code, ask the hiring team who invited you. If you have it and it won't work, tell us on this page.",
     icon: RefreshCw,
   },
   {
@@ -52,7 +52,7 @@ export const candidateGuidanceItems: Array<{
   },
   {
     title: "Who can I talk to about the role?",
-    body: "If you have a question about interviews, the role or your application, open your session in My assessments and choose Message hiring team. We'll include your session details.",
+    body: "If you have a question about interviews, the role or your application, open your session in My assessments and choose Message the hiring team. They'll reply on the Support page, and we'll email you when they do.",
     icon: Headphones,
   },
 ];

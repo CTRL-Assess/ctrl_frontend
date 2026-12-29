@@ -492,15 +492,3 @@ export type CandidateSessionContext = {
   sessionKey?: string;
   role?: string;
 };
-
-export function buildSessionContext(
-  app: CandidateApplicationView
-): CandidateSessionContext {
-  return {
-    campaign: app.campaign,
-    accessCode: app.code,
-    sessionName: app.assessmentSessionName ?? undefined,
-    sessionKey: app.key,
-    role: app.role,
-  };
-}

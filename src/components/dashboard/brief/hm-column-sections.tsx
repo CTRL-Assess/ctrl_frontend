@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import { Plus } from "lucide-react";
 import { columnIconButton, columnRow, Count, rise, Section } from "@/components/dashboard/brief/left-column";
+import { useCandidatesWaiting } from "@/hooks/use-candidate-messages";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
 import { buildCandidateRows, candidateReportHref, notToldYet } from "@/lib/hiring-manager/candidate-rows";
 import { cn } from "@/lib/utils";
 
 export const CAMPAIGNS = "/hiring-manager-dashboard/campaigns";
 export const CANDIDATES = "/hiring-manager-dashboard/candidates";
+export const SUPPORT = "/hiring-manager-dashboard/support";
 /** More than this and the rest are a click away on Campaigns. */
 const SHOWN = 6;
 
@@ -33,12 +35,14 @@ export function HmColumnSections({ onGo }: { onGo?: () => void }) {
   const { campaigns } = useHiringManagerPortal();
   const { deciding, notTold } = useDeciding();
   const open = campaigns.filter(({ status }) => status !== "Archived");
-  const waitingRows = Math.min(deciding.length, 3) + (notTold ? 1 : 0);
+  const writing = useCandidatesWaiting();
+  const writingAt = Math.min(deciding.length, 3) + (writing ? 1 : 0);
+  const waitingRows = writingAt + (notTold ? 1 : 0);
   const campaignsAt = waitingRows ? waitingRows + 1 : 0;
 
   return (
     <>
-      {deciding.length || notTold ? (
+      {waitingRows ? (
         <Section title="Waiting for you" place={0}>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {deciding.slice(0, 3).map((candidate, index) => (
@@ -49,6 +53,7 @@ export function HmColumnSections({ onGo }: { onGo?: () => void }) {
                 </Link>
               </li>
             ))}
+            {writing ? <li className="ctrl-column-row" style={rise(writingAt)}><Link onClick={onGo} href={SUPPORT} className={columnRow}><span className="truncate">Messages to answer</span><Count>{writing}</Count></Link></li> : null}
             {notTold ? <li className="ctrl-column-row" style={rise(waitingRows)}><Link onClick={onGo} href={`${CANDIDATES}?stage=rejected&outcome=not_told`} className={columnRow}><span className="truncate">Rejected, not told yet</span><Count>{notTold}</Count></Link></li> : null}
           </ul>
         </Section>

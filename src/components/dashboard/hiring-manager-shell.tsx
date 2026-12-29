@@ -1,10 +1,11 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { BriefShell, type PortalParts } from "@/components/dashboard/brief/brief-shell";
-import { CANDIDATES, HmColumnSections, useDeciding } from "@/components/dashboard/brief/hm-column-sections";
+import { CANDIDATES, HmColumnSections, SUPPORT, useDeciding } from "@/components/dashboard/brief/hm-column-sections";
 import { PortalSearch } from "@/components/dashboard/brief/portal-search";
+import { loadTeamMessages, useCandidatesWaiting } from "@/hooks/use-candidate-messages";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
 import type { PortalPagePreload } from "@/hooks/use-portal-preload";
 import { loadActivityLog } from "@/lib/hiring-manager/activity-log";
@@ -18,9 +19,17 @@ function useHiringManagerSource() {
   const pathname = usePathname();
   const { lastRefreshAt, loadOverview } = useHiringManagerPortal();
   // The column stays while pages change, so pick up anything they've changed.
-  useEffect(() => void loadOverview(), [loadOverview, pathname]);
+  useEffect(() => {
+    void loadOverview();
+    void loadTeamMessages();
+  }, [loadOverview, pathname]);
+  const load = useCallback(async (force: boolean) => {
+    const [loaded] = await Promise.all([loadOverview(force), loadTeamMessages(force)]);
+    return loaded;
+  }, [loadOverview]);
   const { deciding } = useDeciding();
-  return { lastRefreshAt, load: loadOverview, counts: { [CANDIDATES]: { value: deciding.length, label: "to decide" } } };
+  const writing = useCandidatesWaiting();
+  return { lastRefreshAt, load, counts: { [CANDIDATES]: { value: deciding.length, label: "to decide" }, [SUPPORT]: { value: writing, label: "to answer" } } };
 }
 
 const getPageReady: PortalPagePreload = (pathname, link, touching) => {

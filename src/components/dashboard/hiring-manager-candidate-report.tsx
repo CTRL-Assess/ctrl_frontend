@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { HiringManagerPortalClientService, type HiringManagerCandidateReport as Report } from "@/services/hiring-manager-portal-client.service";
 import { CandidateResultsView } from "./candidate-results-view";
+import { StoppedAssessments } from "./brief/another-go";
 import { NotesTray } from "./brief/candidate-notes";
 import { headerMainClass, headerQuietClass, PageHeader, useInPortal } from "./brief/page-header";
 import { BriefCard, BriefLoading } from "./brief/brief-ui";
@@ -17,13 +18,11 @@ import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
 import { useFirstDraw } from "@/hooks/use-first-draw";
 import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { buildCandidateRows, buildCandidateScores, candidateReportHref, describeScores, fullReportHref } from "@/lib/hiring-manager/candidate-rows";
-import { assessmentName } from "@/lib/hiring-manager/assessment-matching";
 import { reportIsPending } from "@/lib/hiring-manager/report-presentation";
 import { currentInterview, INTERVIEW_STAGES, interviewWhen, stageOf } from "@/lib/interviews/progress";
 import { CandidateInterviews } from "./interviews/candidate-interviews";
 import { HiringDecision } from "./interviews/hiring-decision";
 import { PortalAlert } from "./portal/portal-ui";
-import { AssessmentAbandonedActions } from "@/components/dashboard/assessment-abandoned-actions";
 
 const finishedOn = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
 
@@ -215,22 +214,9 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
       {interview && stage && !interview.decidedAt ? <PortalAlert tone={stage === "needs_time" || stage === "no_show" ? "warning" : "info"}>
         {INTERVIEW_STAGES[stage]}{interview.startsAt && stage === "booked" ? ` for ${interviewWhen(interview.startsAt)}` : ""}. <a href="#interview" className="underline underline-offset-4">Go to the interview</a>
       </PortalAlert> : null}
+      <StoppedAssessments report={report} onChange={refresh} />
       <ReportAssessments key={report.sessionId} report={report} onOpen={popup.show} />
       {report.interviews ? <CandidateInterviews assignmentId={report.sessionId} candidateName={candidate.name} interviews={report.interviews} onChange={refresh} /> : null}
-      {results.filter((result) => result.assessmentStatus === "abandoned").map((result) =>
-        <AssessmentAbandonedActions
-          key={result.campaignAssessmentId ?? result.id}
-          candidateSessionDocumentId={report.sessionId}
-          assessmentSlug={result.assessment}
-          assessmentLabel={assessmentName(result.title ?? result.assessment)}
-          candidateName={candidate.name}
-          candidateEmail={candidate.email}
-          campaignName={campaign.name}
-          snapshot={null}
-          contentVersion={typeof result.metrics?.releaseVersion === "string" ? result.metrics.releaseVersion : null}
-          onRecovered={refresh}
-        />
-      )}
         <p className="max-w-[42rem] text-[0.9375rem] text-muted-foreground">
           {complete && finishedAt ? `Finished ${finishedOn.format(new Date(finishedAt))}. ` : ""}Scores aren&apos;t a recommendation to hire. Only compare candidates who took the same assessments with the same weights.
         </p>

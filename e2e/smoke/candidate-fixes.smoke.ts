@@ -26,7 +26,7 @@ async function open(context: BrowserContext, page: Page, baseURL: string, sessio
     role: "candidate",
     read: (asked) => (asked === WORKSPACE ? sessions : undefined),
     change: (call) => {
-      if (call.path === "/support-tickets") changes.push(call);
+      if (["/support-tickets", "/candidate/messages"].includes(call.path)) changes.push(call);
       return undefined;
     },
   });
@@ -137,11 +137,11 @@ test("a message is about the session they're looking at", async ({ context, page
   await expect(main).toContainText("Night call handlers s2");
   await main.getByRole("button", { name: "Message the hiring team" }).click();
   const form = page.getByRole("dialog");
-  await expect(form.getByLabel("Subject")).toHaveValue("Query: Night call handlers s2");
-  await form.getByLabel(/Message/).fill("Can I start a little later?");
+  await expect(form).toContainText("Night call handlers s2");
+  await form.getByLabel("Your message").fill("Can I start a little later?");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect.poll(() => changes.length).toBe(1);
-  expect(changes[0].body.metadata.campaign).toBe("Night call handlers s2");
+  expect(changes[0].body.assignmentId).toBe("s2");
 });
 
 test("with several sessions, Support asks which one the message is about", async ({ context, page, baseURL }) => {
@@ -149,11 +149,11 @@ test("with several sessions, Support asks which one the message is about", async
   await main.getByLabel("Which session?").selectOption({ label: "Night call handlers s2" });
   await main.getByRole("button", { name: "Message the hiring team" }).click();
   const form = page.getByRole("dialog");
-  await expect(form.getByLabel("Subject")).toHaveValue("Query: Night call handlers s2");
-  await form.getByLabel(/Message/).fill("Can I start a little later?");
+  await expect(form).toContainText("Night call handlers s2");
+  await form.getByLabel("Your message").fill("Can I start a little later?");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect.poll(() => changes.length).toBe(1);
-  expect(changes[0].body.metadata.sessionKey).toBe("s2");
+  expect(changes[0].body.assignmentId).toBe("s2");
 });
 
 test("the portal is light on a first visit, even after the sign-in page, and so is their profile", async ({ context, page, baseURL }) => {

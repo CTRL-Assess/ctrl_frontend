@@ -213,7 +213,7 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, labe
 
       <div className="shrink-0 border-t border-border pt-2">
         <nav aria-label="More" className={cn("grid gap-0.5", moreInPairs && "ctrl-column-pairs")}>
-          {moreNav.map((item) => <NavLink key={item.href} item={item} onGo={onGo} />)}
+          {moreNav.map((item) => <NavLink key={item.href} item={item} onGo={onGo} count={counts?.[item.href]} />)}
           <AccessibilityDropdown
             settings={settings}
             updateSettings={updateSettings}

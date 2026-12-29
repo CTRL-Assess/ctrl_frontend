@@ -6,9 +6,8 @@ import { Check, MapPin } from "lucide-react";
 import { BriefBar, BriefCallout, BriefCard, BriefCardTitle } from "@/components/dashboard/brief/brief-ui";
 import { headerQuietClass, PageHeader, PageHeaderActions } from "@/components/dashboard/brief/page-header";
 import { AssessmentBriefDialog } from "@/components/dashboard/candidate/assessment-brief-dialog";
-import { buildSessionContext } from "@/components/dashboard/candidate/candidate-portal-ui";
-import { ContactFormDialog } from "@/components/dashboard/contact-form-dialog";
 import { LocationMapDialog } from "@/components/dashboard/location-map-dialog";
+import { MyMessagePanel } from "@/components/dashboard/messages/my-messages";
 import type { CandidateApplicationView } from "@/lib/candidate/portal";
 import { cn } from "@/lib/utils";
 import { assessmentItems, canStillTake, needsAudio, sessionGate, type AssessmentItem, type SessionGate } from "./items";
@@ -70,7 +69,7 @@ function Row({ item, place, gate, inRoom }: { item: AssessmentItem; place: numbe
   );
 }
 
-function Where({ application }: { application: CandidateApplicationView }) {
+function Where({ application, onMessage }: { application: CandidateApplicationView; onMessage: () => void }) {
   const [open, setOpen] = useState(false);
   if (application.mode !== "in_person") return <>{application.modeLabel}</>;
   const address = application.raw.campaign?.location ?? "";
@@ -80,7 +79,7 @@ function Where({ application }: { application: CandidateApplicationView }) {
         <MapPin className="h-4 w-4" aria-hidden="true" />
         {address || "In person"}
       </button>
-      <LocationMapDialog address={address} open={open} onOpenChange={setOpen} />
+      <LocationMapDialog address={address} open={open} onOpenChange={setOpen} onMessage={onMessage} />
     </>
   );
 }
@@ -128,6 +127,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** One session: what's next, how far they are, and every assessment in it. */
 export function SessionView({ application }: { application: CandidateApplicationView }) {
+  const [messaging, setMessaging] = useState(false);
   const gate = sessionGate(application);
   const inRoom = application.mode === "in_person";
   const items = assessmentItems(application, gate);
@@ -144,17 +144,16 @@ export function SessionView({ application }: { application: CandidateApplication
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>{application.campaign}</span>
             <span aria-hidden="true">·</span>
-            <Where application={application} />
+            <Where application={application} onMessage={() => setMessaging(true)} />
             {due ? <><span aria-hidden="true">·</span><span>{due}</span></> : null}
           </span>
         }
       >
         <PageHeaderActions>
-          <ContactFormDialog recipient="Hiring manager" defaultSubject={`Query: ${application.campaign}`} sessionContext={buildSessionContext(application)}>
-            <button type="button" className={headerQuietClass}>Message the hiring team</button>
-          </ContactFormDialog>
+          <button id="message-team" type="button" className={headerQuietClass} onClick={() => setMessaging(true)}>Message the hiring team</button>
         </PageHeaderActions>
       </PageHeader>
+      {messaging ? <MyMessagePanel assignmentId={application.key} campaign={application.campaign} returnTo="message-team" onClose={() => setMessaging(false)} /> : null}
 
       {finished ? (
         // Calm, not the amber of something that needs them.

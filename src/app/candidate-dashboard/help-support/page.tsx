@@ -4,11 +4,10 @@ import { Suspense, useCallback, useEffect, useState, type ReactNode } from "reac
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BriefCard, BriefCardTitle, BriefLoading } from "@/components/dashboard/brief/brief-ui";
 import { headerMainClass, headerQuietClass, PageHeader } from "@/components/dashboard/brief/page-header";
-import { buildSessionContext } from "@/components/dashboard/candidate/candidate-portal-ui";
 import { candidateGuidanceItems } from "@/components/dashboard/candidate-dashboard-data";
 import { CandidateTicketHistory } from "@/components/dashboard/candidate-ticket-history";
-import { ContactFormDialog } from "@/components/dashboard/contact-form-dialog";
 import { CreateTicketDialog } from "@/components/dashboard/create-ticket-dialog";
+import { MyMessagePanel, MyMessages } from "@/components/dashboard/messages/my-messages";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useCandidatePortal } from "@/context/candidate-portal-provider";
 import { isActiveStatus, pickPrioritySession } from "@/lib/candidate/portal";
@@ -56,6 +55,7 @@ function HelpSupportContent() {
   const { applications } = useCandidatePortal();
   // Messages to the hiring team are about a session: the one they choose, or the one that needs them most.
   const [chosen, setChosen] = useState("");
+  const [messaging, setMessaging] = useState(false);
   const session =
     applications.find(({ key }) => key === chosen) ??
     pickPrioritySession(applications.filter(({ status }) => isActiveStatus(status))) ??
@@ -117,9 +117,7 @@ function HelpSupportContent() {
             to={session ? `your hiring team, about ${session.campaign}` : "your hiring team"}
             action={
               session ? (
-                <ContactFormDialog recipient="Hiring manager" defaultSubject={`Query: ${session.campaign}`} sessionContext={buildSessionContext(session)}>
-                  <button type="button" className={headerQuietClass}>Message the hiring team</button>
-                </ContactFormDialog>
+                <button id="message-team" type="button" className={headerQuietClass} onClick={() => setMessaging(true)}>Message the hiring team</button>
               ) : (
                 <span className="text-[0.9375rem] text-muted-foreground">Add your session first, in My assessments.</span>
               )
@@ -142,6 +140,10 @@ function HelpSupportContent() {
           </Choice>
         </ul>
       </BriefCard>
+
+      {messaging && session ? <MyMessagePanel assignmentId={session.key} campaign={session.campaign} returnTo="message-team" onClose={() => setMessaging(false)} /> : null}
+
+      <MyMessages />
 
       <CandidateTicketHistory refreshKey={ticketRefreshKey} />
 

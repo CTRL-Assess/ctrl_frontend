@@ -160,7 +160,7 @@ const inOrder = (names: string[]) => list.format(names.map(inSentence));
 /** One line on how someone did. It never says whether to hire them. */
 export function describeScores(scores: CandidateScore[]): string {
   const abandoned = scores.filter(({ status }) => status === "abandoned");
-  if (abandoned.length) return `Left ${inOrder(abandoned.map(({ name }) => name))} unfinished.`;
+  if (abandoned.length) return `Stopped before finishing ${inOrder(abandoned.map(({ name }) => name))}.`;
   const finished = scores.filter(({ status }) => status === "completed" || status === "submitted").length;
   if (finished < scores.length) return finished === 0 ? "Hasn't finished an assessment yet." : `Finished ${finished} of ${scores.length} assessments.`;
   const marked = scores.filter((item): item is CandidateScore & { score: number } => item.score !== null);
@@ -180,7 +180,7 @@ const count = (value: number, one: string, many: string) => `${value} ${value ==
 /** What to look at first. Null while there's nothing marked to say it about. */
 export function describeFlags(scores: CandidateScore[]): { tone: "ok" | "warn" | "bad"; text: string } | null {
   const abandoned = scores.filter(({ status }) => status === "abandoned").length;
-  if (abandoned) return { tone: "bad", text: count(abandoned, "abandoned assessment", "abandoned assessments") };
+  if (abandoned) return { tone: "bad", text: count(abandoned, "stopped assessment", "stopped assessments") };
   const done = scores.filter(({ status }) => status === "completed");
   if (!done.length) return null;
   const missed = done.filter(({ metStandard }) => metStandard === false);

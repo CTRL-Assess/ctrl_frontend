@@ -24,7 +24,6 @@ import {
 import { Mail, Send, CheckCircle, Loader2 } from "lucide-react";
 import { portalIconWrapLgClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { SupportTicketService } from "@/services/support-ticket.service";
-import type { CandidateSessionContext } from "@/components/dashboard/candidate/candidate-portal-ui";
 
 interface ContactFormDialogProps {
   recipient: string;
@@ -38,8 +37,6 @@ interface ContactFormDialogProps {
   onOpenChange?: (open: boolean) => void;
   /** Called after a message is submitted successfully. */
   onSuccess?: () => void;
-  /** Optional session context attached to the ticket. */
-  sessionContext?: CandidateSessionContext;
 }
 
 export function ContactFormDialog({
@@ -52,7 +49,6 @@ export function ContactFormDialog({
   open: controlledOpen,
   onOpenChange,
   onSuccess,
-  sessionContext,
 }: ContactFormDialogProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
@@ -103,7 +99,6 @@ export function ContactFormDialog({
         priority,
         metadata: {
           recipient,
-          ...(sessionContext ?? {}),
         },
       });
 
@@ -146,8 +141,7 @@ export function ContactFormDialog({
                 Send a message
               </DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">
-                We&apos;ll send this to the hiring team and give you a reference number. You can
-                follow it up in your tickets.
+                We&apos;ll give you a reference number. You can follow it up in your tickets.
               </DialogDescription>
             </div>
           </div>
@@ -198,26 +192,7 @@ export function ContactFormDialog({
                 >
                   {recipient}
                 </Badge>
-                {sessionContext?.campaign ? (
-                  <Badge
-                    variant="outline"
-                    className="pointer-events-none max-w-full truncate rounded-lg px-3 py-1 text-xs"
-                  >
-                    {sessionContext.campaign}
-                  </Badge>
-                ) : null}
               </div>
-              {sessionContext?.accessCode ? (
-                <p className="text-xs text-muted-foreground">
-                  Access code{" "}
-                  <span className="font-mono font-semibold text-foreground">
-                    {sessionContext.accessCode}
-                  </span>
-                  {sessionContext.sessionName
-                    ? ` · ${sessionContext.sessionName}`
-                    : null}
-                </p>
-              ) : null}
             </div>
 
             {/* Subject */}
