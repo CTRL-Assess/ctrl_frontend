@@ -2,27 +2,62 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { Menu, Search } from "lucide-react";
 import { AuthProvider } from "@/components/auth/auth-provider";
-import { columnIconButton, LeftColumn, PortalMark, type Display } from "@/components/dashboard/brief/left-column";
+import { columnIconButton, LeftColumn, PortalMark, type ColumnSections, type NavCount, type PortalNavItem } from "@/components/dashboard/brief/left-column";
 import { PortalPageProvider } from "@/components/dashboard/brief/page-header";
-import { PortalSearch } from "@/components/dashboard/brief/portal-search";
 import { PortalEqualityNudge } from "@/components/dashboard/portal/portal-equality-nudge";
 import { PortalMfaNudge } from "@/components/dashboard/portal/portal-mfa-nudge";
 import { useLeaveOnRoleChange } from "@/components/dashboard/portal/portal-role-switcher";
+import type { ThemeOption } from "@/components/accessibility/accessibility-dropdown";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
-import { useColumnSize, type ColumnSize } from "@/hooks/use-column-size";
-import { HM_PRELOAD, usePortalPreload, type PortalToPreload } from "@/hooks/use-portal-preload";
-import { usePortalMinuteCheck, usePortalRefresh, type PortalRefresh } from "@/hooks/use-portal-refresh";
-import { HM_MAIN_NAV, type HmNavItem } from "@/lib/hm-nav";
+import { useAccessibilitySettings, type AccessibilityTheme } from "@/hooks/use-accessibility-settings";
+import { useColumnSize } from "@/hooks/use-column-size";
+import { usePortalPreload, type PortalPagePreload } from "@/hooks/use-portal-preload";
+import { PortalSourceContext, usePortalMinuteCheck, type PortalSource } from "@/hooks/use-portal-refresh";
 import { cn } from "@/lib/utils";
 
-type PortalName = "hiring-manager" | "client";
+/**
+ * What makes one portal's frame its own. Keep it outside the component, or in
+ * useMemo, so every part stays the same from one draw to the next.
+ */
+export type PortalParts = {
+  /** Its colours in globals.css, under html[data-ctrl-portal="…"]. */
+  portal: string;
+  home: string;
+  mainNav: readonly PortalNavItem[];
+  moreNav: readonly PortalNavItem[];
+  /** The links at the foot of the column sit two side by side. */
+  moreInPairs?: boolean;
+  /** Loads what the column shows, says when it last did, and gives any counts for the menu. Called once, by the frame. */
+  useSource: () => PortalSource & { counts?: Partial<Record<string, NavCount>> };
+  Sections?: ColumnSections;
+  /** Left out, there's no search. */
+  Search?: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>;
+  getPageReady?: PortalPagePreload;
+  /** Whether this page reminds them to turn on two-step sign-in. */
+  mfaNudge: (pathname: string) => boolean;
+  /** For screen readers: what's in the phone menu. */
+  menuDescription: string;
+  /** Beside the mark. Left out, the organisation they're in. */
+  label?: string;
+  /** A second line, under the name. */
+  under?: string;
+  /** Links in the phone's top bar. Left out, the main menu. */
+  phoneNav?: readonly PortalNavItem[];
+  /** The phone's menu button says "Menu", for people who don't know the icon. */
+  menuInWords?: boolean;
+  /** In Accessibility. Left out, one light and one dark, which fade into each other. */
+  themes?: ThemeOption[];
+  /** For someone who hasn't chosen. Must match the start-up script in app/layout.tsx. */
+  defaultTheme?: AccessibilityTheme;
+  /** The column starts at full size in any window, until they choose. Must match app/layout.tsx too. */
+  startFull?: boolean;
+};
 
 /** Colours the whole document, because menus and dialogs open outside the page. */
-export function useBriefColours(portal: PortalName = "hiring-manager") {
+export function useBriefColours(portal: string) {
   useLayoutEffect(() => {
     const { dataset } = document.documentElement;
     dataset.ctrlPortal = portal;
@@ -32,46 +67,35 @@ export function useBriefColours(portal: PortalName = "hiring-manager") {
   }, [portal]);
 }
 
-export type ColumnProps = {
-  /** Null in the phone menu, which has one size. */
-  size: ColumnSize | null;
-  onToggle?: () => void;
-  onSearch: () => void;
-  /** Closes the phone menu when they choose something. */
-  onGo?: () => void;
-  display: Display;
-};
+/** For a portal that already has AuthProvider around it. */
+export function BriefFrame({ parts, children }: { parts: PortalParts; children: ReactNode }) {
+  const { lastRefreshAt, load, counts } = parts.useSource();
+  const source = useMemo(() => ({ lastRefreshAt, load }), [lastRefreshAt, load]);
+  return (
+    <PortalSourceContext.Provider value={source}>
+      <BriefPage parts={parts} counts={counts}>{children}</BriefPage>
+    </PortalSourceContext.Provider>
+  );
+}
 
-/** A navy column beside the page, or a bar across the top on a phone. Each portal brings its own column and search. */
-export function PortalFrame({ portal, home, bar, menuAbout, refresh, preload, column, search: searchBox, children }: {
-  portal: PortalName;
-  home: string;
-  /** The pages across the top on a phone. */
-  bar: readonly HmNavItem[];
-  /** What the phone menu holds, for screen readers. */
-  menuAbout: string;
-  refresh: PortalRefresh;
-  /** Pass the same one each time. */
-  preload: PortalToPreload;
-  column: (props: ColumnProps) => ReactNode;
-  search: (props: { open: boolean; onOpenChange: (open: boolean) => void }) => ReactNode;
-  children: ReactNode;
-}) {
+function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: Partial<Record<string, NavCount>>; children: ReactNode }) {
+  const { portal, home, mainNav, moreNav, Sections, Search: PortalSearch, label, under, moreInPairs, themes } = parts;
+  const phoneNav = parts.phoneNav ?? mainNav;
   const pathname = usePathname();
-  const { size, toggle } = useColumnSize();
+  const { size, toggle } = useColumnSize(parts.startFull);
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const display = useAccessibilitySettings({ enabled: true, portal: true });
+  const display = useAccessibilitySettings({ enabled: true, saveDefault: true, portal: !themes, defaultTheme: parts.defaultTheme });
   useBriefColours(portal);
   useLeaveOnRoleChange();
-  usePortalMinuteCheck(refresh);
-  usePortalPreload(preload);
+  usePortalMinuteCheck();
+  usePortalPreload(home, mainNav, parts.getPageReady);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
-      if (key === "k") {
+      if (key === "k" && PortalSearch) {
         event.preventDefault();
         setSearching((open) => !open);
       } else if (key === "b") {
@@ -81,12 +105,15 @@ export function PortalFrame({ portal, home, bar, menuAbout, refresh, preload, co
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle]);
+  }, [toggle, PortalSearch]);
 
-  const search = () => {
-    setMenuOpen(false);
-    setSearching(true);
-  };
+  const search = PortalSearch
+    ? () => {
+        setMenuOpen(false);
+        setSearching(true);
+      }
+    : undefined;
+  const column = { display, home, label, under, mainNav, moreNav, moreInPairs, counts, Sections, themes };
 
   return (
     <PortalPageProvider value={true}>
@@ -100,14 +127,14 @@ export function PortalFrame({ portal, home, bar, menuAbout, refresh, preload, co
 
         <div className="brief-panel hidden min-w-0 min-[860px]:block print:hidden">
           <div className="sticky top-0 h-screen overflow-hidden">
-            {column({ size, onToggle: toggle, onSearch: search, display })}
+            <LeftColumn size={size} onToggle={toggle} onSearch={search} {...column} />
           </div>
         </div>
 
         <div className="brief-panel sticky top-0 z-30 flex items-center gap-0.5 px-2 py-1.5 min-[860px]:hidden print:hidden">
-          <PortalMark href={home} className="max-[430px]:hidden" />
+          <PortalMark home={home} className="max-[430px]:hidden" />
           <nav aria-label="Main" className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
-            {bar.map((item) => {
+            {phoneNav.map((item) => {
               const current = item.isActive(pathname);
               return (
                 <Link
@@ -124,14 +151,18 @@ export function PortalFrame({ portal, home, bar, menuAbout, refresh, preload, co
               );
             })}
           </nav>
-          <button type="button" onClick={search} aria-label="Search" className={cn(columnIconButton, "h-11 w-9 shrink-0")}><Search className="h-5 w-5" aria-hidden="true" /></button>
-          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" aria-haspopup="dialog" className={cn(columnIconButton, "h-11 w-9 shrink-0")}><Menu className="h-5 w-5" aria-hidden="true" /></button>
+          {search ? <button type="button" onClick={search} aria-label="Search" className={cn(columnIconButton, "h-11 w-9 shrink-0")}><Search className="h-5 w-5" aria-hidden="true" /></button> : null}
+          {parts.menuInWords ? (
+            <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" className={cn(columnIconButton, "h-11 w-auto shrink-0 gap-1.5 px-2 text-[0.9375rem] font-semibold")}><Menu className="h-5 w-5" aria-hidden="true" />Menu</button>
+          ) : (
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" aria-haspopup="dialog" className={cn(columnIconButton, "h-11 w-9 shrink-0")}><Menu className="h-5 w-5" aria-hidden="true" /></button>
+          )}
         </div>
 
         <main id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
           <div className="mx-auto w-full max-w-[84rem] px-4 pb-16 pt-5 sm:px-6 min-[1100px]:px-8 min-[1100px]:pt-7 print:max-w-none print:p-0">
             {/* On every page this got in the way of the work. */}
-            {pathname.replace(/\/+$/, "") === home ? <PortalMfaNudge /> : null}
+            {parts.mfaNudge(pathname) ? <PortalMfaNudge /> : null}
             <div className="print:hidden"><PortalEqualityNudge /></div>
             {children}
           </div>
@@ -141,37 +172,20 @@ export function PortalFrame({ portal, home, bar, menuAbout, refresh, preload, co
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="brief-panel w-[20rem] max-w-[88vw] border-0 p-0 [&>button]:right-2 [&>button]:top-3">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <SheetDescription className="sr-only">{menuAbout}</SheetDescription>
-          {column({ size: null, onSearch: search, onGo: () => setMenuOpen(false), display })}
+          <SheetDescription className="sr-only">{parts.menuDescription}</SheetDescription>
+          <LeftColumn size={null} onSearch={search} onGo={() => setMenuOpen(false)} {...column} />
         </SheetContent>
       </Sheet>
-      {searchBox({ open: searching, onOpenChange: setSearching })}
+      {PortalSearch ? <PortalSearch open={searching} onOpenChange={setSearching} /> : null}
     </PortalPageProvider>
   );
 }
 
-function HiringManagerFrame({ children }: { children: ReactNode }) {
-  return (
-    <PortalFrame
-      portal="hiring-manager"
-      home="/hiring-manager-dashboard"
-      bar={HM_MAIN_NAV}
-      menuAbout="Pages, campaigns and your account."
-      refresh={usePortalRefresh()}
-      preload={HM_PRELOAD}
-      column={(props) => <LeftColumn {...props} />}
-      search={(props) => <PortalSearch {...props} />}
-    >
-      {children}
-    </PortalFrame>
-  );
-}
-
-/** The hiring manager portal: a navy column beside the page. */
-export function BriefShell({ children }: ComponentPropsWithoutRef<"div">) {
+/** A portal with the navy column beside the page. Each portal passes in its own parts. */
+export function BriefShell({ parts, children }: { parts: PortalParts; children: ReactNode }) {
   return (
     <AuthProvider>
-      <HiringManagerFrame>{children}</HiringManagerFrame>
+      <BriefFrame parts={parts}>{children}</BriefFrame>
     </AuthProvider>
   );
 }

@@ -8,27 +8,30 @@ const KEY = "ctrl-portal-column";
 /** Narrower than this and the page needs the room, so it opens at half size. */
 const ROOMY = 1360;
 
-function remembered(): ColumnSize {
+function remembered(startFull: boolean): ColumnSize {
   try {
     const saved = window.localStorage.getItem(KEY);
     if (saved === "full" || saved === "half") return saved;
   } catch {
     // Storage is off, so go by the window.
   }
-  return window.innerWidth < ROOMY ? "half" : "full";
+  return startFull || window.innerWidth >= ROOMY ? "full" : "half";
 }
 
 /** Long enough for the last row to rise into place, or the last area to fold away. */
 const MOVING_MS = { full: 1_100, half: 520 } as const;
 
-/** The left column's size: full, or half for more room. Kept between visits. */
-export function useColumnSize() {
+/**
+ * The left column's size: full, or half for more room. Kept between visits.
+ * Start full for people new to it, whatever the window, until they choose.
+ */
+export function useColumnSize(startFull = false) {
   const [size, setSize] = useState<ColumnSize>("full");
   useLayoutEffect(() => {
-    const at = remembered();
+    const at = remembered(startFull);
     document.documentElement.dataset.ctrlColumn = at;
     setSize(at);
-  }, []);
+  }, [startFull]);
   const moving = useRef<number>();
   const toggle = useCallback(() => {
     const next: ColumnSize = document.documentElement.dataset.ctrlColumn === "half" ? "full" : "half";

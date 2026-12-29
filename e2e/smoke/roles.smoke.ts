@@ -147,8 +147,9 @@ test("roles that can't be loaded don't block the rest of the menu", async ({ con
 });
 
 const invite = async (page: Page, email: string) => {
-  await page.getByRole("button", { name: "Invite hiring manager" }).click();
-  await page.getByLabel("Hiring manager email").fill(email);
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("checkbox", { name: "Assessment team" }).click();
   await page.getByRole("button", { name: "Send invite" }).click();
 };
 const conflict = (canAllow: boolean) => ({
@@ -165,13 +166,13 @@ test("the owner can let one person be a hiring manager and see final candidates"
   });
   await open(page);
   await invite(page, "ada@example.test");
-  await expect(page.getByText("ada@example.test already sees final candidates.")).toBeVisible();
+  await expect(page.getByText("ada@example.test would be a hiring manager and see final candidates.")).toBeVisible();
 
   // Changing the address drops the answer about the old one.
   const allow = page.getByRole("button", { name: "Allow both and send invite" });
-  await page.getByLabel("Hiring manager email").fill("someone@example.test");
+  await page.getByLabel("Email address").fill("someone@example.test");
   await expect(allow).toHaveCount(0);
-  await page.getByLabel("Hiring manager email").fill("ada@example.test");
+  await page.getByLabel("Email address").fill("ada@example.test");
   await page.getByRole("button", { name: "Send invite" }).click();
   await allow.click();
 
@@ -188,7 +189,7 @@ test("anyone else is told only the owner can allow it", async ({ context, page }
   await signIn(context, { answer: () => conflict(false) });
   await open(page);
   await invite(page, "ada@example.test");
-  await expect(page.getByText(/Only the owner of this client account/)).toBeVisible();
+  await expect(page.getByText(/Only an owner can allow that\. Nothing was sent\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Allow both and send invite" })).toHaveCount(0);
 });
 
@@ -196,7 +197,7 @@ test("an invite that fails says why next to the address", async ({ context, page
   await signIn(context, { answer: () => ({ status: 409, body: { error: "This email belongs to a candidate." } }) });
   await open(page);
   await invite(page, "cara@example.test");
-  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("This email belongs to a candidate.");
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("This email belongs to a candidate.");
 });
 
 test("a role this website doesn't know has to sign in again", async ({ context, page, baseURL }) => {

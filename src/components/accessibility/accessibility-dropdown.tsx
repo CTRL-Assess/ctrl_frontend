@@ -19,7 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { AccessibilitySettings } from "@/hooks/use-accessibility-settings";
 import { cn } from "@/lib/utils";
 
-type ThemeOption = {
+export type ThemeOption = {
   label: string;
   description: string;
   value: AccessibilitySettings["theme"];
@@ -30,6 +30,14 @@ type ThemeOption = {
 export const PORTAL_THEMES: ThemeOption[] = [
   { label: "Light", description: "White and navy", value: "daylight", swatches: ["#ffffff", "#edf1f8", "#1a2c51"] },
   { label: "Dark", description: "Charcoal and pale blue", value: "slate", swatches: ["#111418", "#1c1f26", "#a6c8ff"] },
+];
+
+/** Candidates keep four, because some people read more easily on the warm or the deeper one. */
+export const CANDIDATE_THEMES: ThemeOption[] = [
+  PORTAL_THEMES[0]!,
+  { label: "Warm light", description: "Cream and navy", value: "parchment", swatches: ["#f8f4ec", "#fffdf8", "#1a2c51"] },
+  PORTAL_THEMES[1]!,
+  { label: "Deep dark", description: "Black and pale blue", value: "obsidian", swatches: ["#0e0f11", "#17191c", "#a9c4e8"] },
 ];
 
 const themeOptions: ThemeOption[] = [

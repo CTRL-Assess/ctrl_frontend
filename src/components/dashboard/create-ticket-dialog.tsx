@@ -37,6 +37,8 @@ interface CreateTicketDialogProps {
   defaultSubject?: string;
   /** Pre-fill the description field when the dialog opens. */
   defaultDescription?: string;
+  /** An example shown in the empty description field, never sent. */
+  descriptionHint?: string;
   /** Pre-fill the category field when the dialog opens. */
   defaultCategory?: string;
   /** Called after a ticket is submitted successfully. */
@@ -68,6 +70,7 @@ export function CreateTicketDialog({
   defaultOpen = false,
   defaultSubject = "",
   defaultDescription = "",
+  descriptionHint = "Tell us what happened (at least 20 characters)",
   defaultCategory = "",
   onSuccess,
   sessionContext,
@@ -75,9 +78,9 @@ export function CreateTicketDialog({
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(defaultCategory);
   const [subject, setSubject] = useState(defaultSubject);
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(defaultDescription);
   const [priority, setPriority] = useState("normal");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -172,7 +175,7 @@ export function CreateTicketDialog({
         )}
       </DialogTrigger>
 
-      <DialogContent className="overflow-hidden sm:max-w-[520px]">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-[520px]">
         <DialogHeader className="pr-10">
           <div className="flex items-start gap-3">
             <span
@@ -288,7 +291,7 @@ export function CreateTicketDialog({
                 maxLength={5000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Tell us what happened (at least 20 characters)"
+                placeholder={descriptionHint}
                 rows={5}
                 className="resize-none rounded-lg border-border bg-background focus-visible:ring-primary"
               />

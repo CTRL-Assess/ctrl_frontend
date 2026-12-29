@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type CSSProperties, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronsUpDown, LogOut, PanelLeft, Plus, RefreshCw, Search, SlidersHorizontal, UserCircle } from "lucide-react";
-import { AccessibilityDropdown, PORTAL_THEMES } from "@/components/accessibility/accessibility-dropdown";
+import { type ComponentType, type CSSProperties, useEffect, useState, type ReactNode } from "react";
+import { ChevronsUpDown, LogOut, PanelLeft, RefreshCw, Search, SlidersHorizontal, UserCircle, type LucideIcon } from "lucide-react";
+import { AccessibilityDropdown, PORTAL_THEMES, type ThemeOption } from "@/components/accessibility/accessibility-dropdown";
 import { DayNightSwitch } from "@/components/dashboard/brief/day-night";
 import { PortalRoleSwitcher } from "@/components/dashboard/portal/portal-role-switcher";
 import {
@@ -18,17 +18,22 @@ import {
 import { isLightAccessibilityTheme, type useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
 import { useAuth } from "@/hooks/use-auth";
 import type { ColumnSize } from "@/hooks/use-column-size";
-import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
-import { usePortalRefresh, type PortalRefresh } from "@/hooks/use-portal-refresh";
-import { HM_MAIN_NAV, HM_MORE_NAV, type HmNavItem } from "@/lib/hm-nav";
-import { buildCandidateRows, candidateReportHref, notToldYet } from "@/lib/hiring-manager/candidate-rows";
+import { usePortalRefresh } from "@/hooks/use-portal-refresh";
 import { formatPortalUserLabel } from "@/lib/portal-user-label";
 import { cn } from "@/lib/utils";
 
-const CAMPAIGNS = "/hiring-manager-dashboard/campaigns";
-const CANDIDATES = "/hiring-manager-dashboard/candidates";
-/** More than this and the rest are a click away on Campaigns. */
-const SHOWN = 6;
+export type PortalNavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  isActive: (pathname: string) => boolean;
+};
+
+/** A number beside a link, and what it counts, for screen readers. */
+export type NavCount = { value: number; label: string };
+
+/** What's listed under the main menu, which differs by portal. */
+export type ColumnSections = ComponentType<{ onGo?: () => void }>;
 
 /** Its place in line when the column opens. */
 export const rise = (place: number) => ({ "--rise": place }) as CSSProperties;
@@ -40,9 +45,9 @@ export const columnRow = cn(
 );
 export const columnIconButton = cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-white/[0.07] hover:text-foreground", focus);
 
-export function PortalMark({ href = "/hiring-manager-dashboard", className }: { href?: string; className?: string }) {
+export function PortalMark({ home, className }: { home: string; className?: string }) {
   return (
-    <Link href={href} aria-label="CTRL home" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", focus, className)}>
+    <Link href={home} aria-label="CTRL home" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", focus, className)}>
       <img src="/assets/ctrl-mark.png" width={26} height={26} alt="" className="h-[1.625rem] w-[1.625rem] object-contain brightness-0 invert" />
     </Link>
   );
@@ -56,14 +61,14 @@ export function Count({ children, label }: { children: number; label?: string })
   );
 }
 
-export function NavLink({ item, count, counted = "to decide", onGo }: { item: HmNavItem; count?: number; /** What the count is of. */ counted?: string; onGo?: () => void }) {
+function NavLink({ item, count, onGo }: { item: PortalNavItem; count?: NavCount; onGo?: () => void }) {
   const current = item.isActive(usePathname());
   const Icon = item.icon;
   return (
     <Link href={item.href} onClick={onGo} aria-current={current ? "page" : undefined} className={cn(columnRow, current && "bg-card font-semibold text-foreground hover:bg-card")}>
       <Icon className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />
       <span className="truncate">{item.label}</span>
-      {count ? <Count label={counted}>{count}</Count> : null}
+      {count?.value ? <Count label={count.label}>{count.value}</Count> : null}
     </Link>
   );
 }
@@ -83,7 +88,7 @@ export function Section({ title, action, place, children }: { title: string; act
   );
 }
 
-export function AccountMenu() {
+function AccountMenu() {
   const { user, logout } = useAuth();
   const name = formatPortalUserLabel(user);
   const initials = name.replace(/\(.*?\)/g, "").trim().split(/[\s@.]+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
@@ -115,7 +120,8 @@ export function AccountMenu() {
 const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 /** Loads the page they're on again, whichever it is. */
-export function RefreshButton({ at, loading, failed, refresh }: PortalRefresh) {
+function RefreshButton() {
+  const { at, loading, failed, refresh } = usePortalRefresh();
   const last = at ? time.format(new Date(at)) : null;
   const said = loading ? "Updating…" : failed ? "Couldn't update" : last ? `Updated ${last}` : "Not updated yet";
   return (
@@ -131,21 +137,53 @@ export function RefreshButton({ at, loading, failed, refresh }: PortalRefresh) {
   );
 }
 
-export type Display = Pick<ReturnType<typeof useAccessibilitySettings>, "settings" | "updateSettings" | "resetSettings">;
+type Display = Pick<ReturnType<typeof useAccessibilitySettings>, "settings" | "updateSettings" | "resetSettings">;
 
-/** Whose portal it is, how wide the column is, and search. */
-export function ColumnTop({ home, name, under, size, onToggle, onSearch }: { home?: string; name: string; /** A second line, under the name. */ under?: string; size: ColumnSize | null; onToggle?: () => void; onSearch: () => void }) {
+/**
+ * The menu, search and what's waiting. At half size it's the menu alone, for
+ * people who want the room. Parts marked ctrl-column-full show at full size only.
+ * Each portal gives its own menu and sections; this is the same for all of them.
+ */
+export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, label, under, mainNav, moreNav, moreInPairs = false, counts, Sections, themes = PORTAL_THEMES }: {
+  /** Null in the phone menu, which has one size. */
+  size: ColumnSize | null;
+  onToggle?: () => void;
+  /** Left out, there's no search. */
+  onSearch?: () => void;
+  /** Closes the phone menu when they choose something. */
+  onGo?: () => void;
+  display: Display;
+  home: string;
+  /** Beside the mark. Left out, the organisation they're in. */
+  label?: string;
+  /** A second line, under the name. */
+  under?: string;
+  mainNav: readonly PortalNavItem[];
+  moreNav: readonly PortalNavItem[];
+  /** The links at the foot sit two side by side at full size, to leave more room above. */
+  moreInPairs?: boolean;
+  /** By link address. */
+  counts?: Partial<Record<string, NavCount>>;
+  Sections?: ColumnSections;
+  /** In Accessibility. Left out, one light and one dark. */
+  themes?: ThemeOption[];
+}) {
+  // So someone who works for two clients can see which one they're in.
+  const organization = useAuth().user?.roleOrganizationName;
+  const { settings, updateSettings, resetSettings } = display;
+  const light = isLightAccessibilityTheme(settings.theme);
   // The server can't tell which keyboard they have.
   const [key, setKey] = useState("Ctrl ");
   useEffect(() => {
     if (/mac|iphone|ipad/i.test(navigator.platform)) setKey("⌘");
   }, []);
+
   return (
-    <>
+    <div className="flex h-full flex-col px-2.5 py-3">
       <div className="flex shrink-0 items-center gap-1">
-        <PortalMark href={home} />
+        <PortalMark home={home} />
         <p className="ctrl-column-full min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">
-          {name}
+          {label ?? organization ?? "CTRL"}
           {under ? <span className="block truncate text-[0.8125rem] font-medium leading-tight text-muted-foreground">{under}</span> : null}
         </p>
         {size && onToggle ? (
@@ -155,112 +193,33 @@ export function ColumnTop({ home, name, under, size, onToggle, onSearch }: { hom
         ) : null}
       </div>
 
-      <button type="button" onClick={onSearch} aria-keyshortcuts="Meta+K Control+K" className={cn(columnRow, "mt-3 shrink-0 border border-border")}>
-        <Search className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />
-        Search
-        {size ? <kbd aria-hidden="true" className="ml-auto font-sans text-[0.8125rem] font-medium">{key}K</kbd> : null}
-      </button>
-    </>
-  );
-}
-
-/**
- * The menu, search and what's waiting. At half size it's the menu alone, for
- * people who want the room. Parts marked ctrl-column-full show at full size only.
- */
-export function LeftColumn({ size, onToggle, onSearch, onGo, display }: {
-  /** Null in the phone menu, which has one size. */
-  size: ColumnSize | null;
-  onToggle?: () => void;
-  onSearch: () => void;
-  /** Closes the phone menu when they choose something. */
-  onGo?: () => void;
-  display: Display;
-}) {
-  const pathname = usePathname();
-  // So someone who works for two clients can see which one they're in.
-  const organization = useAuth().user?.roleOrganizationName;
-  const { campaigns, campaignDetails, loadOverview, rejectionEmailsOn } = useHiringManagerPortal();
-  // It stays while pages change, so pick up anything they've changed.
-  useEffect(() => void loadOverview(), [loadOverview, pathname]);
-  const refresh = usePortalRefresh();
-  const candidates = useMemo(() => buildCandidateRows(campaignDetails), [campaignDetails]);
-  const deciding = candidates.filter(({ stage }) => stage === "decide").sort((a, b) => (a.finishedAt ?? "~").localeCompare(b.finishedAt ?? "~"));
-  const notTold = rejectionEmailsOn ? candidates.filter(notToldYet).length : 0;
-  const open = campaigns.filter(({ status }) => status !== "Archived");
-  const waitingRows = Math.min(deciding.length, 3) + (notTold ? 1 : 0);
-  const campaignsAt = waitingRows ? waitingRows + 1 : 0;
-  return (
-    <div className="flex h-full flex-col px-2.5 py-3">
-      <ColumnTop name={organization ?? "CTRL"} size={size} onToggle={onToggle} onSearch={onSearch} />
+      {onSearch ? (
+        <button type="button" onClick={onSearch} aria-keyshortcuts="Meta+K Control+K" className={cn(columnRow, "mt-3 shrink-0 border border-border")}>
+          <Search className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />
+          Search
+          {size ? <kbd aria-hidden="true" className="ml-auto font-sans text-[0.8125rem] font-medium">{key}K</kbd> : null}
+        </button>
+      ) : null}
 
       {/* A little room at the sides, so a focus ring isn't cut off. */}
       <div className="ctrl-fade-down -mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-4 pt-1">
       <nav aria-label="Main" className="mt-2 grid gap-0.5">
-        {HM_MAIN_NAV.map((item) => <NavLink key={item.href} item={item} onGo={onGo} count={item.href === CANDIDATES ? deciding.length : undefined} />)}
+        {mainNav.map((item) => <NavLink key={item.href} item={item} onGo={onGo} count={counts?.[item.href]} />)}
       </nav>
 
-      {deciding.length || notTold ? (
-        <Section title="Waiting for you" place={0}>
-          <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
-            {deciding.slice(0, 3).map((candidate, index) => (
-              <li key={candidate.id} className="ctrl-column-row" style={rise(index + 1)}>
-                <Link prefetch={false} onClick={onGo} href={candidateReportHref(candidate)} className={cn(columnRow, "min-h-9", pathname.includes(`/candidates/${candidate.id}`) && "bg-card font-semibold text-foreground hover:bg-card")}>
-                  <span className="truncate">{candidate.name}</span>
-                  {candidate.overallScore === null ? null : <span className="ml-auto tabular-nums"><span className="sr-only">, overall score </span>{candidate.overallScore}</span>}
-                </Link>
-              </li>
-            ))}
-            {notTold ? <li className="ctrl-column-row" style={rise(waitingRows)}><Link onClick={onGo} href={`${CANDIDATES}?stage=rejected&outcome=not_told`} className={columnRow}><span className="truncate">Rejected, not told yet</span><Count>{notTold}</Count></Link></li> : null}
-          </ul>
-        </Section>
-      ) : null}
-
-      {open.length ? (
-        <Section
-          title="Campaigns"
-          place={campaignsAt}
-          action={<Link href={`${CAMPAIGNS}/create`} onClick={onGo} aria-label="Create campaign" className={cn(columnIconButton, "h-8 w-8")}><Plus className="h-4 w-4" aria-hidden="true" /></Link>}
-        >
-          <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
-            {open.slice(0, SHOWN).map((campaign, index) => {
-              const waiting = deciding.filter(({ campaignId }) => campaignId === campaign.id).length;
-              const current = pathname.startsWith(`${CAMPAIGNS}/${campaign.id}`);
-              return (
-                <li key={campaign.id} className="ctrl-column-row" style={rise(campaignsAt + index + 1)}>
-                  <Link prefetch={false} href={`${CAMPAIGNS}/${campaign.id}`} onClick={onGo} aria-current={current ? "true" : undefined} className={cn(columnRow, "min-h-9", current && "bg-card font-semibold text-foreground hover:bg-card")}>
-                    <span className="truncate">{campaign.name}</span>
-                    {waiting ? <Count label="to decide">{waiting}</Count> : campaign.status === "Draft" ? <span className="ml-auto text-[0.875rem]">Draft</span> : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {open.length > SHOWN ? <Link href={CAMPAIGNS} onClick={onGo} style={rise(campaignsAt + SHOWN + 1)} className={cn(columnRow, "ctrl-column-row min-h-9")}>See all {open.length}</Link> : null}
-        </Section>
-      ) : null}
+      {Sections ? <Sections onGo={onGo} /> : null}
 
       </div>
 
-      <ColumnFoot items={HM_MORE_NAV} onGo={onGo} display={display} refresh={refresh} />
-    </div>
-  );
-}
-
-/** The rest of the pages, how it looks, their account and the refresh button. */
-export function ColumnFoot({ items, inPairs = false, onGo, display, refresh }: { items: readonly HmNavItem[]; /** Two side by side at full size, to leave more room above. */ inPairs?: boolean; onGo?: () => void; display: Display; refresh: PortalRefresh }) {
-  const { settings, updateSettings, resetSettings } = display;
-  const light = isLightAccessibilityTheme(settings.theme);
-  return (
       <div className="shrink-0 border-t border-border pt-2">
-        <nav aria-label="More" className={cn("grid gap-0.5", inPairs && "ctrl-column-pairs")}>
-          {items.map((item) => <NavLink key={item.href} item={item} onGo={onGo} />)}
+        <nav aria-label="More" className={cn("grid gap-0.5", moreInPairs && "ctrl-column-pairs")}>
+          {moreNav.map((item) => <NavLink key={item.href} item={item} onGo={onGo} />)}
           <AccessibilityDropdown
             settings={settings}
             updateSettings={updateSettings}
             resetSettings={resetSettings}
             description=""
-            themes={PORTAL_THEMES}
+            themes={themes}
             trigger={<button type="button" className={columnRow}><SlidersHorizontal className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />Accessibility</button>}
           />
         </nav>
@@ -268,9 +227,10 @@ export function ColumnFoot({ items, inPairs = false, onGo, display, refresh }: {
           <AccountMenu />
         </div>
         <div className="mt-1 flex items-center justify-between gap-1 pr-1">
-          <RefreshButton {...refresh} />
+          <RefreshButton />
           <DayNightSwitch dark={!light} onChange={() => updateSettings({ theme: light ? "slate" : "daylight", contrast: "default" })} className={cn("flex h-10 shrink-0 items-center rounded-full px-0.5 [@media(pointer:coarse)]:h-11", focus)} />
         </div>
       </div>
+    </div>
   );
 }

@@ -554,7 +554,7 @@ html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
   scroll-margin-block: 5rem;
 }
 
-/* ===== PORTALS WITH A LEFT COLUMN: hiring manager and client =====
+/* ===== PORTALS WITH A LEFT COLUMN: hiring manager, client and candidate =====
    A navy column holds the menu, search and what's waiting. The work sits
    beside it on a quiet page. Set on <html>, so dialogs and menus (which
    render outside the page) match. Display settings still win. */
@@ -640,6 +640,62 @@ html[data-ctrl-portal][data-ctrl-theme="slate"]:not([data-ctrl-contrast="high"])
   --warning-foreground: 43.8 43.3% 11.8%;
   --success-foreground: 160.0 55.6% 10.6%;
   --info-foreground: 218.0 42.9% 13.7%;
+}
+/* Candidates keep four themes, so the new colours have a deeper dark and a warm light too. */
+html[data-ctrl-portal][data-ctrl-theme="obsidian"]:not([data-ctrl-contrast="high"]) {
+  --background: 220.0 9.1% 6.5%;
+  --foreground: 0.0 0.0% 96.1%;
+  --card: 216.0 9.8% 10.0%;
+  --popover: 216.0 9.8% 10.0%;
+  --primary: 214.6 57.7% 78.6%;
+  --secondary: 216.0 8.5% 16.1%;
+  --muted: 216.0 8.8% 13.9%;
+  --accent: 216.0 8.5% 16.1%;
+  --destructive: 7.2 100.0% 78.6%;
+  --warning: 37.6 88.0% 67.3%;
+  --success: 156.3 52.9% 70.0%;
+  --info: 214.6 57.7% 78.6%;
+  --border: 216.0 8.5% 18.4%;
+  --input: 216.0 7.0% 46.0%;
+  --ring: 214.6 57.7% 78.6%;
+  --card-foreground: 0.0 0.0% 96.1%;
+  --popover-foreground: 0.0 0.0% 96.1%;
+  --primary-foreground: 218.0 42.9% 10.0%;
+  --secondary-foreground: 0.0 0.0% 96.1%;
+  --muted-foreground: 216.0 9.0% 72.0%;
+  --accent-foreground: 0.0 0.0% 96.1%;
+  --destructive-foreground: 7.3 64.7% 10.0%;
+  --warning-foreground: 43.8 43.3% 11.8%;
+  --success-foreground: 160.0 55.6% 10.6%;
+  --info-foreground: 218.0 42.9% 10.0%;
+}
+html[data-ctrl-portal][data-ctrl-theme="parchment"]:not([data-ctrl-contrast="high"]) {
+  --background: 40.0 45.5% 95.7%;
+  --foreground: 30.0 20.0% 11.8%;
+  --card: 43.3 100.0% 98.6%;
+  --popover: 43.3 100.0% 98.6%;
+  --primary: 219.3 51.4% 21.0%;
+  --secondary: 38.6 35.0% 90.0%;
+  --muted: 38.6 35.0% 91.5%;
+  --accent: 38.6 35.0% 90.0%;
+  --destructive: 4.9 67.7% 38.8%;
+  --warning: 35.6 100.0% 26.5%;
+  --success: 161.9 79.0% 20.6%;
+  --info: 219.0 44.2% 44.3%;
+  --border: 37.5 25.0% 84.3%;
+  --input: 33.0 12.0% 52.0%;
+  --ring: 219.3 51.4% 21.0%;
+  --card-foreground: 30.0 20.0% 11.8%;
+  --popover-foreground: 30.0 20.0% 11.8%;
+  --primary-foreground: 0.0 0.0% 100.0%;
+  --secondary-foreground: 30.0 20.0% 11.8%;
+  --muted-foreground: 30.0 12.0% 33.0%;
+  --accent-foreground: 30.0 20.0% 11.8%;
+  --destructive-foreground: 0.0 0.0% 100.0%;
+  --warning-foreground: 0.0 0.0% 100.0%;
+  --success-foreground: 0.0 0.0% 100.0%;
+  --info-foreground: 0.0 0.0% 100.0%;
+  --brief-side: 40.0 45.0% 93.0%;
 }
 html[data-ctrl-portal] .brief-panel,
 .brief-panel {

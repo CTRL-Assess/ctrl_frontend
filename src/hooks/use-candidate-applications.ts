@@ -26,7 +26,8 @@ export type UseCandidateApplicationsResult = {
   isRefreshing: boolean;
   error: string;
   lastRefreshAt: number | null;
-  refresh: (options?: RefreshOptions) => Promise<void>;
+  /** False if it couldn't load. */
+  refresh: (options?: RefreshOptions) => Promise<boolean>;
 };
 
 function hydrateFromCache(
@@ -63,7 +64,7 @@ export function useCandidateApplications(): UseCandidateApplicationsResult {
     CandidateSessionService.getMyApplicationsLastRefresh()
   );
 
-  const refresh = useCallback(async (options?: RefreshOptions) => {
+  const refresh = useCallback(async (options?: RefreshOptions): Promise<boolean> => {
     const isManualRefresh = !!options?.force;
 
     if (!isManualRefresh && CandidateSessionService.hasFreshApplicationsCache()) {
@@ -74,13 +75,14 @@ export function useCandidateApplications(): UseCandidateApplicationsResult {
       setError("");
       setIsLoading(false);
       setIsRefreshing(false);
-      return;
+      return true;
     }
 
     const startTime = Date.now();
     if (isManualRefresh) setIsRefreshing(true);
     else setIsLoading(true);
-    setError("");
+    // An error stays until something loads, or the page would say they have no sessions.
+    let loaded = true;
 
     try {
       const portalApplications = await CandidateSessionService.getMyApplications({
@@ -89,7 +91,9 @@ export function useCandidateApplications(): UseCandidateApplicationsResult {
       setRawApplications(portalApplications);
       setApplications(portalApplications.map((app, index) => mapApplication(app, index)));
       setLastRefreshAt(CandidateSessionService.getMyApplicationsLastRefresh());
+      setError("");
     } catch (err) {
+      loaded = false;
       console.error("[CandidateDashboard] Failed to load applications:", err);
       if (!options?.preserveOnError) {
         setError(
@@ -109,6 +113,7 @@ export function useCandidateApplications(): UseCandidateApplicationsResult {
       setIsLoading(false);
       setIsRefreshing(false);
     }
+    return loaded;
   }, []);
 
   useEffect(() => {

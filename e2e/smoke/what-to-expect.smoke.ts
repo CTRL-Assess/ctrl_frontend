@@ -51,9 +51,14 @@ for (const [device, width, height] of [["desktop", 1280, 900], ["phone", 390, 70
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    // Start still goes through the checks.
-    await page.getByRole("button", { name: "Start assessment" }).click();
-    await expect(page.getByRole("alertdialog", { name: "Situational judgement" })).toBeVisible();
+    // Start still goes through the checks. A phone can't take one, so it says so instead.
+    if (device === "phone") {
+      await expect(page.getByText("You'll need a laptop or desktop computer.")).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Start/ })).toHaveCount(0);
+    } else {
+      await page.getByRole("button", { name: "Start assessment" }).click();
+      await expect(page.getByRole("alertdialog", { name: "Situational judgement" })).toBeVisible();
+    }
   });
 }
 

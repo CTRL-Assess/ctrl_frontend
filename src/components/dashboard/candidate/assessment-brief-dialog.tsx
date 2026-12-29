@@ -1,8 +1,7 @@
 "use client";
 
-import { Clock, Info } from "lucide-react";
-import { portalDialogShellClass } from "@/components/dashboard/portal/portal-design-tokens";
-import { Button } from "@/components/ui/button";
+import { Clock } from "lucide-react";
+import { headerMainClass, headerQuietClass } from "@/components/dashboard/brief/page-header";
 import {
   Dialog,
   DialogClose,
@@ -13,13 +12,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 
 function List({ title, items }: { title: string; items: string[] }) {
   return (
     <section aria-label={title}>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-primary">
+      <h3 className="font-semibold">{title}</h3>
+      <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[0.9375rem] leading-relaxed text-muted-foreground">
         {items.map((item) => <li key={item}>{item}</li>)}
       </ul>
     </section>
@@ -40,23 +38,22 @@ export function AssessmentBriefDialog({ title, about, duration, needsAudio }: {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-10 gap-2 font-semibold" aria-label={`What to expect: ${title}`}>
-          <Info className="h-4 w-4" aria-hidden="true" />
+        <button type="button" className={headerQuietClass} aria-label={`What to expect: ${title}`}>
           What to expect
-        </Button>
+        </button>
       </DialogTrigger>
-      <DialogContent className={cn(portalDialogShellClass, "max-h-[90dvh] overflow-y-auto sm:max-w-[480px]")}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[480px]">
         <DialogHeader className="pr-10 text-left">
-          <DialogTitle className="font-display text-lg font-bold tracking-tight">{title}</DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed">
+          <DialogTitle className="text-[1.25rem] font-semibold">{title}</DialogTitle>
+          <DialogDescription className="text-[0.9375rem] leading-relaxed">
             {about ?? "What you need, and what happens when you start."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
           {duration ? (
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
+            <p className="flex items-center gap-2 font-semibold">
+              <Clock className="h-4 w-4" aria-hidden="true" />
               Takes about {duration}
             </p>
           ) : null}
@@ -82,7 +79,7 @@ export function AssessmentBriefDialog({ title, about, duration, needsAudio }: {
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button type="button" className="h-10 font-semibold">Close</Button>
+            <button type="button" className={headerMainClass}>Close</button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>
