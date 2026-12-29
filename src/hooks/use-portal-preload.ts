@@ -2,21 +2,20 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { HM_MAIN_NAV } from "@/lib/hm-nav";
-import { loadActivityLog } from "@/lib/hiring-manager/activity-log";
-import { HiringManagerPortalClientService } from "@/services/hiring-manager-portal-client.service";
 
-const PORTAL = "/hiring-manager-dashboard";
-const REPORT = new RegExp(`^${PORTAL}/candidates/([^/]+)(?:/full-report)?/?$`);
+/** Gets a portal's own data ready for a page, as well as the page itself. Touching means not a mouse. */
+export type PortalPagePreload = (pathname: string, link: HTMLAnchorElement, touching: boolean) => void;
+
 /** Long enough that moving the mouse across the page doesn't load everything it passes. */
 const PAUSE = 80;
 
 /**
  * Gets a page ready while someone's pointer or keyboard is on its link, so it
- * opens at once when they choose it. Covers every link in the portal.
- * Lists turn off Next's own preloading, which asks for every row on the screen.
+ * opens at once when they choose it. Covers every link in the portal, which is
+ * every address under `home`. Lists turn off Next's own preloading, which asks
+ * for every row on the screen.
  */
-export function usePortalPreload() {
+export function usePortalPreload(home: string, mainNav: readonly { href: string }[], getPageReady?: PortalPagePreload) {
   const router = useRouter();
 
   useEffect(() => {
@@ -27,18 +26,13 @@ export function usePortalPreload() {
       const { pathname, search } = new URL(link.href);
       if (pathname === window.location.pathname) return;
       router.prefetch(pathname + search);
-      const id = REPORT.exec(pathname)?.[1];
-      // With a mouse, a name in the list opens the quick look, not the report.
-      if (id && id !== "compare" && (touching || !link.closest("[data-quick-look-list]"))) {
-        HiringManagerPortalClientService.preloadCandidateReport(decodeURIComponent(id));
-      }
-      if (pathname.startsWith(`${PORTAL}/activity`)) void loadActivityLog().catch(() => undefined);
+      getPageReady?.(pathname, link, touching);
     };
     const stop = () => {
       window.clearTimeout(timer);
       on = null;
     };
-    const linkAt = ({ target }: Event) => (target instanceof Element ? target.closest<HTMLAnchorElement>(`a[href^="${PORTAL}"]`) : null);
+    const linkAt = ({ target }: Event) => (target instanceof Element ? target.closest<HTMLAnchorElement>(`a[href^="${home}"]`) : null);
     const start = (event: Event) => {
       const link = linkAt(event);
       if (link === on) return;
@@ -69,13 +63,13 @@ export function usePortalPreload() {
       document.removeEventListener("focusin", start);
       document.removeEventListener("pointercancel", stop);
     };
-  }, [router]);
+  }, [router, home, getPageReady]);
 
   // The main pages are always one click away.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      for (const { href } of HM_MAIN_NAV) if (href !== window.location.pathname) router.prefetch(href);
+      for (const { href } of mainNav) if (href !== window.location.pathname) router.prefetch(href);
     }, 1_500);
     return () => window.clearTimeout(timer);
-  }, [router]);
+  }, [router, mainNav]);
 }

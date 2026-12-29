@@ -548,7 +548,7 @@ html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
    A navy column holds the menu, search and what's waiting. The work sits
    beside it on a quiet page. Set on <html>, so dialogs and menus (which
    render outside the page) match. Display settings still win. */
-html[data-ctrl-portal="hiring-manager"],
+html[data-ctrl-portal],
 .ctrl-paper {
   --brief-button-border: 218.2 22.0% 80.4%;
   --brief-track: 217.5 33.3% 90.6%;
@@ -563,7 +563,7 @@ html[data-ctrl-portal="hiring-manager"],
   --brief-as-call-simulation: 217 67.1% 51.2%;
   --brief-as-other: 217.8 14.3% 45%;
 }
-html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) {
+html[data-ctrl-portal]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) {
   --brief-button-border: 217.8 15.3% 34.7%;
   --brief-track: 217.1 16.3% 25.3%;
   --brief-fill: 156 48% 58%;
@@ -576,7 +576,7 @@ html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl
   --brief-as-call-simulation: 217.4 83.2% 65%;
   --brief-as-other: 218.4 17% 60%;
 }
-html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="daylight"]:not([data-ctrl-contrast="high"]),
+html[data-ctrl-portal][data-ctrl-theme="daylight"]:not([data-ctrl-contrast="high"]),
 .ctrl-paper {
   --background: 0.0 0.0% 100.0%;
   --foreground: 218.8 27.0% 12.4%;
@@ -604,7 +604,7 @@ html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="daylight"]:not([data-ct
   --success-foreground: 0.0 0.0% 100.0%;
   --info-foreground: 0.0 0.0% 100.0%;
 }
-html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="slate"]:not([data-ctrl-contrast="high"]) {
+html[data-ctrl-portal][data-ctrl-theme="slate"]:not([data-ctrl-contrast="high"]) {
   --background: 214.3 17.1% 8.0%;
   --foreground: 216.0 41.7% 95.3%;
   --card: 222.0 15.2% 12.9%;
@@ -631,7 +631,7 @@ html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="slate"]:not([data-ctrl-
   --success-foreground: 160.0 55.6% 10.6%;
   --info-foreground: 218.0 42.9% 13.7%;
 }
-html[data-ctrl-portal="hiring-manager"] .brief-panel,
+html[data-ctrl-portal] .brief-panel,
 .brief-panel {
   --background: 219.3 51.4% 21.0%;
   --card: 219.5 59.5% 14.5%;
@@ -659,7 +659,7 @@ html[data-ctrl-portal="hiring-manager"] .brief-panel,
   --ring: 0.0 0.0% 100.0%;
   --brief-callout: 219.5 59.5% 14.5%;
 }
-html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) .brief-panel {
+html[data-ctrl-portal]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) .brief-panel {
   --background: 219.5 57.9% 14.9%;
   --card: 219.4 72.7% 8.6%;
   --primary: 217.5 100.0% 82.7%;
@@ -687,7 +687,7 @@ html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl
   --brief-callout: 219.4 72.7% 8.6%;
 }
 
-html[data-ctrl-portal="hiring-manager"] {
+html[data-ctrl-portal] {
   --radius: 0.625rem;
   /* Quick to leave, soft to land. */
   --glide: cubic-bezier(0.32, 0.72, 0, 1);
@@ -739,7 +739,7 @@ html[data-ctrl-portal="hiring-manager"] {
 .ctrl-plain .ctrl-panel > * { padding-left: 0; padding-right: 0; }
 
 /* Bars shared with other portals. Here green is what they earned and red is below the mark. */
-html[data-ctrl-portal="hiring-manager"] .h-2 > .bg-primary.rounded-full { background-color: hsl(var(--brief-fill)); }
+html[data-ctrl-portal] .h-2 > .bg-primary.rounded-full { background-color: hsl(var(--brief-fill)); }
 
 /* The detail behind a score: headings and space, not a box around everything. */
 .ctrl-breakdown .bg-muted\/20:not(li, button) { border: 0; background: none; padding: 0; border-radius: 0; box-shadow: none; }
@@ -778,8 +778,8 @@ html[data-ctrl-portal="hiring-manager"] .h-2 > .bg-primary.rounded-full { backgr
 }
 
 /* Light and dark fade into each other across the whole page. */
-html[data-ctrl-portal="hiring-manager"]::view-transition-old(root),
-html[data-ctrl-portal="hiring-manager"]::view-transition-new(root) { animation-duration: 480ms; animation-timing-function: ease-in-out; }
+html[data-ctrl-portal]::view-transition-old(root),
+html[data-ctrl-portal]::view-transition-new(root) { animation-duration: 480ms; animation-timing-function: ease-in-out; }
 /* Kept out of the page's fade, so it's seen moving, unless Display is open over it. */
 html[data-ctrl-fading]:not(:has([data-radix-popper-content-wrapper])) .ctrl-day { view-transition-name: ctrl-day; }
 ::view-transition-old(ctrl-day) { display: none; }
@@ -953,8 +953,8 @@ html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
 @keyframes ctrl-rise { from { opacity: 0; transform: translateY(1rem); } }
 
 @media screen {
-  html[data-ctrl-portal="hiring-manager"][data-ctrl-font-family="default"] body,
-  html[data-ctrl-portal="hiring-manager"]:not([data-ctrl-font-family]) body {
+  html[data-ctrl-portal][data-ctrl-font-family="default"] body,
+  html[data-ctrl-portal]:not([data-ctrl-font-family]) body {
     font-size: 1rem;
     line-height: 1.5;
   }
@@ -963,30 +963,30 @@ html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
 /* Older parts were drawn for a denser page. Half a step up keeps them in scale.
    Paper keeps its own sizes, so a printed report still fits a page. */
 @media screen {
-  html[data-ctrl-portal="hiring-manager"] .text-xs { font-size: 0.875rem; line-height: 1.45; }
-  html[data-ctrl-portal="hiring-manager"] .text-sm { font-size: 0.9375rem; line-height: 1.5; }
-  html[data-ctrl-portal="hiring-manager"] :is([class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[0.625rem]"], [class~="text-[0.6875rem]"]) {
+  html[data-ctrl-portal] .text-xs { font-size: 0.875rem; line-height: 1.45; }
+  html[data-ctrl-portal] .text-sm { font-size: 0.9375rem; line-height: 1.5; }
+  html[data-ctrl-portal] :is([class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[0.625rem]"], [class~="text-[0.6875rem]"]) {
     font-size: 0.875rem;
     line-height: 1.4;
   }
-  html[data-ctrl-portal="hiring-manager"] :is(.font-bold, .font-extrabold, .font-black) { font-weight: 600; }
-  html[data-ctrl-portal="hiring-manager"] .uppercase { text-transform: none; letter-spacing: 0; }
+  html[data-ctrl-portal] :is(.font-bold, .font-extrabold, .font-black) { font-weight: 600; }
+  html[data-ctrl-portal] .uppercase { text-transform: none; letter-spacing: 0; }
 }
 /* 2.5rem for a mouse, 2.75rem for a finger. */
-html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11):not(.ctrl-compact) { height: auto; min-height: 2.5rem; }
-html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.w-8, .w-9, .w-10).justify-center:not(.ctrl-compact) { min-width: 2.5rem; }
+html[data-ctrl-portal] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11):not(.ctrl-compact) { height: auto; min-height: 2.5rem; }
+html[data-ctrl-portal] :is(button, a, input):is(.w-8, .w-9, .w-10).justify-center:not(.ctrl-compact) { min-width: 2.5rem; }
 @media (pointer: coarse) {
-  html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11, .min-h-10) { min-height: 2.75rem; }
+  html[data-ctrl-portal] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11, .min-h-10) { min-height: 2.75rem; }
   /* Under 16px and an iPhone zooms the page when a field is tapped. */
-  html[data-ctrl-portal="hiring-manager"] :is(input, textarea, select) { font-size: max(16px, 1em); }
+  html[data-ctrl-portal] :is(input, textarea, select) { font-size: max(16px, 1em); }
 }
-html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input {
+html[data-ctrl-portal] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input {
   border-color: hsl(var(--brief-button-border));
   background-color: hsl(var(--card));
 }
-html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input:hover { background-color: hsl(var(--muted)); }
-html[data-ctrl-portal="hiring-manager"] :is(button, a).inline-flex.font-medium { font-weight: 600; }
-html[data-ctrl-portal="hiring-manager"] :is(input, textarea, button[role="combobox"]).bg-background { background-color: hsl(var(--card)); }
+html[data-ctrl-portal] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input:hover { background-color: hsl(var(--muted)); }
+html[data-ctrl-portal] :is(button, a).inline-flex.font-medium { font-weight: 600; }
+html[data-ctrl-portal] :is(input, textarea, button[role="combobox"]).bg-background { background-color: hsl(var(--card)); }
 
 /*
  * A field's title sits inside its box, then shrinks and moves up once it's
@@ -994,9 +994,9 @@ html[data-ctrl-portal="hiring-manager"] :is(input, textarea, button[role="combob
  * around a label and its input, with placeholder=" " if it has no other. Other
  * portals share some of these forms and keep the title above.
  */
-html[data-ctrl-portal="hiring-manager"] .ctrl-field { position: relative; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > * { margin-top: 0; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > label {
+html[data-ctrl-portal] .ctrl-field { position: relative; }
+html[data-ctrl-portal] .ctrl-field.ctrl-field > * { margin-top: 0; }
+html[data-ctrl-portal] .ctrl-field > label {
   position: absolute;
   z-index: 1;
   top: 0;
@@ -1014,35 +1014,35 @@ html[data-ctrl-portal="hiring-manager"] .ctrl-field > label {
   transform: translateY(-0.7rem) scale(0.8125);
   transform-origin: left;
 }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > :is(input, button[role="combobox"], .ctrl-field-box) {
+html[data-ctrl-portal] .ctrl-field.ctrl-field > :is(input, button[role="combobox"], .ctrl-field-box) {
   height: 3.25rem;
   min-height: 3.25rem;
   padding: 1.3rem 0.75rem 0.25rem;
   font-size: 1rem;
 }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > .ctrl-field-box > div[aria-hidden] { height: 100%; padding: 1.3rem 0.75rem 0.25rem; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box > div[aria-hidden] > svg,
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box > svg,
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > button[role="combobox"] > svg { transform: translateY(-0.5rem); }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > :is(input, textarea):not(:focus)::placeholder { color: transparent; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > button[data-placeholder][data-state="closed"] > span { opacity: 0; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > [data-empty]:not(:focus-within) .ctrl-field-hint { opacity: 0; }
+html[data-ctrl-portal] .ctrl-field.ctrl-field > .ctrl-field-box > div[aria-hidden] { height: 100%; padding: 1.3rem 0.75rem 0.25rem; }
+html[data-ctrl-portal] .ctrl-field > .ctrl-field-box > div[aria-hidden] > svg,
+html[data-ctrl-portal] .ctrl-field > .ctrl-field-box > svg,
+html[data-ctrl-portal] .ctrl-field > button[role="combobox"] > svg { transform: translateY(-0.5rem); }
+html[data-ctrl-portal] .ctrl-field > :is(input, textarea):not(:focus)::placeholder { color: transparent; }
+html[data-ctrl-portal] .ctrl-field > button[data-placeholder][data-state="closed"] > span { opacity: 0; }
+html[data-ctrl-portal] .ctrl-field > [data-empty]:not(:focus-within) .ctrl-field-hint { opacity: 0; }
 /* Empty, so the title is full size. */
-html[data-ctrl-portal="hiring-manager"] .ctrl-field:is(
+html[data-ctrl-portal] .ctrl-field:is(
   :has(> :is(input, textarea):placeholder-shown:not(:focus)),
   :has(> button[data-placeholder][data-state="closed"]),
   :has(> [data-empty]:not(:focus-within))
 ) > label { max-width: calc(100% - 1.5rem); transform: none; }
 /* The box is drawn around a long answer, so its text scrolls below the title. */
-html[data-ctrl-portal="hiring-manager"] .ctrl-field:has(> textarea) {
+html[data-ctrl-portal] .ctrl-field:has(> textarea) {
   padding-top: 1.45rem;
   overflow: hidden;
   border: 1px solid hsl(var(--input));
   border-radius: 0.5rem;
   background: hsl(var(--card));
 }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field:has(> textarea:focus) { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > textarea {
+html[data-ctrl-portal] .ctrl-field:has(> textarea:focus) { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+html[data-ctrl-portal] .ctrl-field.ctrl-field > textarea {
   display: block;
   padding-top: 0;
   border: 0;
@@ -1052,10 +1052,10 @@ html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > textarea {
   font-size: 1rem;
 }
 /* Two small menus for a time, each easy to press across the whole height. */
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > .ctrl-field-box button[role="combobox"] { position: relative; height: 1.5rem; min-height: 1.5rem; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box button[role="combobox"]::before { content: ""; position: absolute; inset: -1.3rem 0 -0.25rem; }
+html[data-ctrl-portal] .ctrl-field.ctrl-field > .ctrl-field-box button[role="combobox"] { position: relative; height: 1.5rem; min-height: 1.5rem; }
+html[data-ctrl-portal] .ctrl-field > .ctrl-field-box button[role="combobox"]::before { content: ""; position: absolute; inset: -1.3rem 0 -0.25rem; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-ctrl-portal="hiring-manager"]:not([data-ctrl-motion="reduced"]) .ctrl-field > label { transition: transform 180ms var(--glide), color 180ms; }
+  html[data-ctrl-portal]:not([data-ctrl-motion="reduced"]) .ctrl-field > label { transition: transform 180ms var(--glide), color 180ms; }
 }
 
 /* Landing page theme normalization */

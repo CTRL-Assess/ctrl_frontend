@@ -2,50 +2,83 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { Menu, Search } from "lucide-react";
 import { AuthProvider } from "@/components/auth/auth-provider";
-import { columnIconButton, LeftColumn, PortalMark } from "@/components/dashboard/brief/left-column";
+import { columnIconButton, LeftColumn, PortalMark, type ColumnSections, type NavCount, type PortalNavItem } from "@/components/dashboard/brief/left-column";
 import { PortalPageProvider } from "@/components/dashboard/brief/page-header";
-import { PortalSearch } from "@/components/dashboard/brief/portal-search";
 import { PortalEqualityNudge } from "@/components/dashboard/portal/portal-equality-nudge";
 import { PortalMfaNudge } from "@/components/dashboard/portal/portal-mfa-nudge";
 import { useLeaveOnRoleChange } from "@/components/dashboard/portal/portal-role-switcher";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
 import { useColumnSize } from "@/hooks/use-column-size";
-import { usePortalPreload } from "@/hooks/use-portal-preload";
-import { usePortalMinuteCheck } from "@/hooks/use-portal-refresh";
-import { HM_MAIN_NAV } from "@/lib/hm-nav";
+import { usePortalPreload, type PortalPagePreload } from "@/hooks/use-portal-preload";
+import { PortalSourceContext, usePortalMinuteCheck, type PortalSource } from "@/hooks/use-portal-refresh";
 import { cn } from "@/lib/utils";
 
+/**
+ * What makes one portal's frame its own. Keep it outside the component, so
+ * every part stays the same from one draw to the next.
+ */
+export type PortalParts = {
+  /** Its colours in globals.css, under html[data-ctrl-portal="…"]. */
+  portal: string;
+  home: string;
+  mainNav: readonly PortalNavItem[];
+  moreNav: readonly PortalNavItem[];
+  /** Loads what the column shows, says when it last did, and gives any counts for the menu. Called once, by the frame. */
+  useSource: () => PortalSource & { counts?: Partial<Record<string, NavCount>> };
+  Sections?: ColumnSections;
+  /** Left out, there's no search. */
+  Search?: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>;
+  getPageReady?: PortalPagePreload;
+  /** Whether this page reminds them to turn on two-step sign-in. */
+  mfaNudge: (pathname: string) => boolean;
+  /** For screen readers: what's in the phone menu. */
+  menuDescription: string;
+  /** Beside the mark. Left out, the organisation they're in. */
+  label?: string;
+};
+
 /** Colours the whole document, because menus and dialogs open outside the page. */
-export function useBriefColours() {
+export function useBriefColours(portal: string) {
   useLayoutEffect(() => {
     const { dataset } = document.documentElement;
-    dataset.ctrlPortal = "hiring-manager";
+    dataset.ctrlPortal = portal;
     return () => {
       delete dataset.ctrlPortal;
     };
-  }, []);
+  }, [portal]);
 }
 
-function BriefFrame({ children }: { children: ReactNode }) {
+function BriefFrame({ parts, children }: { parts: PortalParts; children: ReactNode }) {
+  const { lastRefreshAt, load, counts } = parts.useSource();
+  const source = useMemo(() => ({ lastRefreshAt, load }), [lastRefreshAt, load]);
+  return (
+    <PortalSourceContext.Provider value={source}>
+      <BriefPage parts={parts} counts={counts}>{children}</BriefPage>
+    </PortalSourceContext.Provider>
+  );
+}
+
+function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: Partial<Record<string, NavCount>>; children: ReactNode }) {
+  const { portal, home, mainNav, moreNav, Sections, Search: PortalSearch, label } = parts;
   const pathname = usePathname();
   const { size, toggle } = useColumnSize();
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const display = useAccessibilitySettings({ enabled: true, portal: true });
-  useBriefColours();
+  useBriefColours(portal);
   useLeaveOnRoleChange();
   usePortalMinuteCheck();
-  usePortalPreload();
+  usePortalPreload(home, mainNav, parts.getPageReady);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
-      if (key === "k") {
+      if (key === "k" && PortalSearch) {
         event.preventDefault();
         setSearching((open) => !open);
       } else if (key === "b") {
@@ -55,12 +88,15 @@ function BriefFrame({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle]);
+  }, [toggle, PortalSearch]);
 
-  const search = () => {
-    setMenuOpen(false);
-    setSearching(true);
-  };
+  const search = PortalSearch
+    ? () => {
+        setMenuOpen(false);
+        setSearching(true);
+      }
+    : undefined;
+  const column = { display, home, label, mainNav, moreNav, counts, Sections };
 
   return (
     <PortalPageProvider value={true}>
@@ -74,14 +110,14 @@ function BriefFrame({ children }: { children: ReactNode }) {
 
         <div className="brief-panel hidden min-w-0 min-[860px]:block print:hidden">
           <div className="sticky top-0 h-screen overflow-hidden">
-            <LeftColumn size={size} onToggle={toggle} onSearch={search} display={display} />
+            <LeftColumn size={size} onToggle={toggle} onSearch={search} {...column} />
           </div>
         </div>
 
         <div className="brief-panel sticky top-0 z-30 flex items-center gap-0.5 px-2 py-1.5 min-[860px]:hidden print:hidden">
-          <PortalMark className="max-[430px]:hidden" />
+          <PortalMark home={home} className="max-[430px]:hidden" />
           <nav aria-label="Main" className="flex min-w-0 flex-1">
-            {HM_MAIN_NAV.map((item) => {
+            {mainNav.map((item) => {
               const current = item.isActive(pathname);
               return (
                 <Link
@@ -98,14 +134,14 @@ function BriefFrame({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
-          <button type="button" onClick={search} aria-label="Search" className={cn(columnIconButton, "h-11 w-9")}><Search className="h-5 w-5" aria-hidden="true" /></button>
+          {search ? <button type="button" onClick={search} aria-label="Search" className={cn(columnIconButton, "h-11 w-9")}><Search className="h-5 w-5" aria-hidden="true" /></button> : null}
           <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" aria-haspopup="dialog" className={cn(columnIconButton, "h-11 w-9")}><Menu className="h-5 w-5" aria-hidden="true" /></button>
         </div>
 
         <main id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
           <div className="mx-auto w-full max-w-[84rem] px-4 pb-16 pt-5 sm:px-6 min-[1100px]:px-8 min-[1100px]:pt-7 print:max-w-none print:p-0">
             {/* On every page this got in the way of the work. */}
-            {pathname.replace(/\/+$/, "") === "/hiring-manager-dashboard" ? <PortalMfaNudge /> : null}
+            {parts.mfaNudge(pathname) ? <PortalMfaNudge /> : null}
             <div className="print:hidden"><PortalEqualityNudge /></div>
             {children}
           </div>
@@ -115,20 +151,20 @@ function BriefFrame({ children }: { children: ReactNode }) {
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="brief-panel w-[20rem] max-w-[88vw] border-0 p-0 [&>button]:right-2 [&>button]:top-3">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <SheetDescription className="sr-only">Pages, campaigns and your account.</SheetDescription>
-          <LeftColumn size={null} onSearch={search} onGo={() => setMenuOpen(false)} display={display} />
+          <SheetDescription className="sr-only">{parts.menuDescription}</SheetDescription>
+          <LeftColumn size={null} onSearch={search} onGo={() => setMenuOpen(false)} {...column} />
         </SheetContent>
       </Sheet>
-      <PortalSearch open={searching} onOpenChange={setSearching} />
+      {PortalSearch ? <PortalSearch open={searching} onOpenChange={setSearching} /> : null}
     </PortalPageProvider>
   );
 }
 
-/** The hiring manager portal: a navy column beside the page. */
-export function BriefShell({ children }: ComponentPropsWithoutRef<"div">) {
+/** A portal with the navy column beside the page. Each portal passes in its own parts. */
+export function BriefShell({ parts, children }: { parts: PortalParts; children: ReactNode }) {
   return (
     <AuthProvider>
-      <BriefFrame>{children}</BriefFrame>
+      <BriefFrame parts={parts}>{children}</BriefFrame>
     </AuthProvider>
   );
 }

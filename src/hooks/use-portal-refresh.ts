@@ -1,9 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
+import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 
 const MINUTE = 60_000;
+
+/** What the whole portal shows, and how to load it again. Each portal's frame gives its own. */
+export type PortalSource = { lastRefreshAt: number | null; load: (force: boolean) => Promise<boolean> };
+export const PortalSourceContext = createContext<PortalSource>({ lastRefreshAt: null, load: async () => true });
 
 /** Loads a page's own data again. False if it couldn't. Quiet means nobody asked, so don't show an error. */
 type Reload = (quiet: boolean) => Promise<boolean>;
@@ -56,15 +59,15 @@ const isTyping = () => {
 
 /** When the portal last heard from CTRL, and a way to check again now. */
 export function usePortalRefresh() {
-  const { lastRefreshAt, loadOverview } = useHiringManagerPortal();
+  const { lastRefreshAt, load } = useContext(PortalSourceContext);
   const { at, loading, failed } = useSyncExternalStore(subscribe, () => state, () => START);
   const refresh = useCallback(async (quiet = false) => {
     if (state.loading) return;
     setState({ loading: true });
-    const done = await Promise.all([loadOverview(true), ...[...reloads].map((reload) => reload(quiet).catch(() => false))]);
+    const done = await Promise.all([load(true), ...[...reloads].map((reload) => reload(quiet).catch(() => false))]);
     const failed = done.includes(false);
     setState({ loading: false, failed, ...(failed ? {} : { at: Date.now() }) });
-  }, [loadOverview]);
+  }, [load]);
   return { at: Math.max(at ?? 0, lastRefreshAt ?? 0) || null, loading, failed, refresh };
 }
 
