@@ -101,7 +101,7 @@ test("the portal has one light and one dark, and the switch changes and keeps th
   await page.reload();
   await expect(html).toHaveAttribute("data-ctrl-theme", "slate");
   await expect(dark).toBeChecked();
-  await page.getByRole("button", { name: "Display", exact: true }).click();
+  await page.getByRole("button", { name: "Accessibility", exact: true }).click();
   await expect(page.getByRole("radiogroup", { name: "Colour theme" }).getByRole("radio")).toHaveText([/^Light/, /^Dark/]);
 });
 

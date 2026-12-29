@@ -205,23 +205,29 @@ test.describe("assessors on the client's Team page", () => {
       },
     });
     await page.goto("/client-dashboard/team");
-    await expect(page.getByRole("heading", { name: "Hiring managers" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Team" })).toBeVisible();
     return changes;
   }
 
   test("can be removed, and their invitations cancelled", async ({ context, page, baseURL }) => {
     const changes = await openTeam(context, page, baseURL!, [person("Ana"), person("Ina", { invited: true })]);
-    const list = page.getByRole("list", { name: "Assessors" });
-    await expect(list.getByRole("listitem")).toHaveText([/Ana\s*ana@/, /Ina\s*Invited/]);
-    await expect(page.getByRole("list", { name: "Client portal users" })).not.toContainText("Ana");
+    const tab = page.getByRole("button", { name: /^Assessors/ });
+    const table = page.getByRole("table", { name: "Team" });
+    await page.getByRole("button", { name: /^Account team/ }).click();
+    await expect(table).toContainText("Olive");
+    await expect(table).not.toContainText("Ana");
+    await tab.click();
+    await expect(table.getByRole("rowheader")).toHaveText([/Ana\s*ana@/, /Ina\s*Invited/]);
     const dialog = page.getByRole("alertdialog");
-    await list.getByRole("button", { name: "Remove Ana" }).click();
+    await table.getByRole("link", { name: "Ana" }).click();
+    await page.getByRole("button", { name: "Remove as assessor" }).click();
     await expect(dialog).toContainText("They'll come off every campaign they interview for.");
     await dialog.getByRole("button", { name: "Remove" }).click();
-    await expect(list.getByRole("listitem")).toHaveCount(1);
-    await list.getByRole("button", { name: "Cancel the invitation to Ina" }).click();
+    await expect(table.getByRole("rowheader")).toHaveCount(1);
+    await table.getByRole("link", { name: "Ina" }).click();
+    await page.getByRole("button", { name: "Cancel invitation" }).click();
     await dialog.getByRole("button", { name: "Cancel invitation" }).click();
-    await expect(page.getByRole("heading", { name: "Assessors" })).toHaveCount(0);
+    await expect(tab).toHaveCount(0);
     expect(changes.map(({ method, path }) => `${method} ${path}`)).toEqual([
       "DELETE /client/users/m-Ana",
       "DELETE /client/users/invitations/m-Ina",
@@ -230,7 +236,7 @@ test.describe("assessors on the client's Team page", () => {
 
   test("don't show when there are none, and an invitation that ran out says so", async ({ context, page, baseURL }) => {
     await openTeam(context, page, baseURL!, []);
-    await expect(page.getByRole("heading", { name: "Assessors" })).toHaveCount(0);
-    await expect(page.getByRole("list", { name: "Client portal users" })).toContainText("Invitation expired");
+    await expect(page.getByRole("button", { name: /^Assessors/ })).toHaveCount(0);
+    await expect(page.getByRole("table", { name: "Team" })).toContainText("Invitation expired");
   });
 });

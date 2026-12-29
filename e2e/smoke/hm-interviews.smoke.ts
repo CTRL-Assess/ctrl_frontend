@@ -384,7 +384,7 @@ async function openCampaign(context: BrowserContext, page: Page, baseURL: string
       if (path.endsWith("/k2/interview-questions")) return { ...now.questions, set: { ...now.questions.set, ...EARLIER } };
       if (path.endsWith("/interview-questions")) return now.questions;
       if (path.endsWith("/interview-times")) {
-        return { times: now.times, assessors: [{ id: "ana", name: "Ana Assessor", free }, { id: "ben", name: "Ben Assessor", free: [] }, { id: "cat", name: "Cat Assessor", free: [] }, { id: "dan", name: "Dan Assessor", free: [] }] };
+        return { times: now.times, assessors: [{ id: "ana", name: "Ana Assessor", free }, { id: "ben", name: "Ben Assessor", free: [] }, { id: "cat", name: "Cat Assessor", free: [] }, { id: "dan", name: "Dan Assessor", free: [] }, ...["Eve", "Fay", "Gus"].map((name) => ({ id: name.toLowerCase(), name: `${name} Assessor`, free: [] }))] };
       }
       if (path.endsWith("/team")) return { access: "owner", owner: null, helpers: [], available: [], interviews: { assessors: [], available: [] } };
       if (path.endsWith("/overview")) return { campaigns: [campaign], campaignDetails: [campaign], sessions: [] };
@@ -419,15 +419,22 @@ test("a hiring manager adds times, and chooses who does them", async ({ context,
   await expect(row).toContainText("Anyone on this campaign");
   await expect(page.getByText("1 free time for candidates to book.")).toBeVisible();
 
-  // Two or three, and a warning about someone who hasn't said they're free.
-  await panel.getByRole("radio", { name: /Two or three people I choose/ }).check();
+  // Two or more, and a warning about someone who hasn't said they're free.
+  await panel.getByRole("radio", { name: /People I choose, two or more/ }).check();
   await panel.getByLabel("Date").fill("2027-03-29");
   await panel.getByRole("checkbox", { name: "Ana Assessor" }).check();
   await expect(add).toBeDisabled();
   await panel.getByRole("checkbox", { name: "Ben Assessor" }).check();
-  await panel.getByRole("checkbox", { name: "Cat Assessor" }).check();
-  await expect(panel.getByRole("checkbox", { name: "Dan Assessor" })).toBeDisabled();
-  await panel.getByRole("checkbox", { name: "Cat Assessor" }).uncheck();
+  // Six at most, which is only said once there are six.
+  const more = ["Cat", "Dan", "Eve", "Fay"].map((name) => panel.getByRole("checkbox", { name: `${name} Assessor` }));
+  const most = panel.getByText("That's the most one interview can have.");
+  for (const one of more) {
+    await expect(most).toHaveCount(0);
+    await one.check();
+  }
+  await expect(most).toBeVisible();
+  await expect(panel.getByRole("checkbox", { name: "Gus Assessor" })).toBeDisabled();
+  for (const one of more) await one.uncheck();
   await add.click();
   await expect(panel).toContainText("Ben Assessor hasn't said they're free then.");
   await panel.getByRole(...button("Go ahead anyway")).click();

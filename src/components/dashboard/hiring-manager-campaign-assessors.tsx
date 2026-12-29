@@ -185,7 +185,7 @@ export function CampaignAssessors({
               </Button>
             </div>
             <p id={`${id}-help`} className="text-sm text-muted-foreground">
-              If they&apos;re new, we&apos;ll email them a link to join.
+              Choose anyone from your organisation, or type a new address. If they aren&apos;t an assessor yet, we&apos;ll email them a link to join.
             </p>
           </form>
         )}

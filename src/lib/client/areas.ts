@@ -52,6 +52,9 @@ export const CLIENT_PRESETS: ReadonlyArray<{
   { label: "Full access", areas: ALL },
 ];
 
+/** One main owner, who can change the sub-owners. */
+export const ownerTitle = ({ isMainOwner }: { isMainOwner: boolean }) => (isMainOwner ? "Main owner" : "Sub-owner");
+
 export const areaLabel = (area: ClientArea) =>
   CLIENT_AREAS.find(({ key }) => key === area)?.label ?? area;
 

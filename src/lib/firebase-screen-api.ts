@@ -39,6 +39,8 @@ export type FirebaseHiringManagerOverview = Readonly<{
   screening?: Readonly<Record<string, FirebaseScreeningOutcome>>;
   /** Whether anyone at the client can see candidates who are passed on. */
   hasRecruitment: boolean;
+  /** Whether they can email candidates they've rejected. Not sent by older servers. */
+  rejectionEmailsOn?: boolean;
   /**
    * Where candidates are with their interviews, by assignment. Null if the
    * client doesn't have them.
@@ -97,6 +99,7 @@ export type FirebaseAdminOverviewOrganizationCard = Readonly<{
     deliveryHybrid?: boolean;
     assessmentRecovery?: boolean;
     interviews?: boolean;
+    rejectionEmails?: boolean;
     additionalAssessmentSlugs?: readonly string[];
   } | null;
 }>;

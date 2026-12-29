@@ -85,7 +85,9 @@ const openMenu = (page: Page) => page.getByRole("button", { name: /Olive O\./ })
 test("someone with several roles can switch, and their other tabs follow", async ({ context, page }) => {
   const { calls, looked } = await signIn(context);
   await open(page);
-  await expect(page.getByRole("link", { name: /CTRL.*Client portal.*Northshire Control/ })).toBeVisible();
+  // The left column says which organisation and portal this is.
+  await page.getByRole("button", { name: "Make the menu bigger" }).click();
+  await expect(page.getByRole("paragraph").filter({ hasText: /Northshire Control\s*Client portal/ })).toBeVisible();
   const otherTab = await context.newPage();
   await otherTab.goto(SCREEN);
   await expect(otherTab.getByRole("heading", { name: "Team" })).toBeVisible();
@@ -118,7 +120,7 @@ test("someone with one role sees no switcher", async ({ context, page }) => {
   await openMenu(page);
   await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
   await expect(page.getByText("Switch role")).toHaveCount(0);
-  await expect(page.getByText(NORTH.organizationName)).toHaveCount(0);
+  await expect(page.getByRole("menu").getByText(NORTH.organizationName)).toHaveCount(0);
   expect(looked()).toBe(0);
 });
 

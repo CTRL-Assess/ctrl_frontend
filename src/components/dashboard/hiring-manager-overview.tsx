@@ -42,7 +42,7 @@ const waitingToStart = (session: Session) =>
     : [];
 
 export function HiringManagerOverview() {
-  const { campaigns, campaignDetails, interviewsOn, sessions, error, lastRefreshAt } = useHiringManagerPortal();
+  const { campaigns, campaignDetails, interviewsOn, rejectionEmailsOn, sessions, error, lastRefreshAt } = useHiringManagerPortal();
   const firstLoad = lastRefreshAt === null && campaigns.length === 0 && !error;
   /** Nothing has loaded, so don't say what there is or isn't. */
   const failed = Boolean(error) && campaigns.length === 0;
@@ -54,7 +54,7 @@ export function HiringManagerOverview() {
       .sort((a, b) => (a.finishedAt ?? "~").localeCompare(b.finishedAt ?? "~")),
     [candidates],
   );
-  const notTold = candidates.filter(notToldYet);
+  const notTold = rejectionEmailsOn ? candidates.filter(notToldYet) : [];
 
   const { running, next } = useMemo(() => {
     const now = Date.now();

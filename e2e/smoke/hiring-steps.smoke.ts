@@ -91,24 +91,34 @@ async function recruitment(context: BrowserContext, page: Page, baseURL: string,
     },
   });
   await page.goto("/client-dashboard/candidates");
-  const card = (name: string) => page.getByRole("list", { name: "Final candidates" }).getByRole("listitem", { name });
-  await expect(card("Paula Pass")).toBeVisible();
-  return { card, changes };
+  const table = page.getByRole("table", { name: "Final candidates" });
+  const row = (name: string) => table.getByRole("row", { name });
+  const panel = (name: string) => page.getByRole("dialog", { name });
+  const show = (name: string) => page.getByRole("group", { name: "Show" }).getByRole("button", { name });
+  await expect(row("Paula Pass")).toBeVisible();
+  return { row, panel, show, changes };
 }
 
-test("recruitment takes someone from passed on to hired", async ({ context, page, baseURL }) => {
-  const { card, changes } = await recruitment(context, page, baseURL!);
-  const paula = card("Paula Pass");
-  const history = paula.getByRole("list", { name: "What has happened" });
-  await expect(history).toHaveText("Ready for recruitment · Harry Manager · 20 Dec 2026");
+test("recruitment takes someone from passed on to hired without leaving them", async ({ context, page, baseURL }) => {
+  const { row, panel, show, changes } = await recruitment(context, page, baseURL!);
+  await row("Paula Pass").getByRole("link").click();
+  const paula = panel("Paula Pass");
+  const history = paula.getByRole("list", { name: "History" });
+  await expect(history).toHaveText("Passed onHarry Manager, 20 Dec 2026");
   await expect(paula.getByRole("button", { name: "Mark as hired" })).toHaveCount(0);
 
   await paula.getByRole("button", { name: "Start checks" }).click();
   await paula.getByRole("button", { name: "Mark as hired" }).click();
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toContainText("The candidate isn't told");
+  expect(changes).toHaveLength(1);
+  await ask.getByRole("button", { name: "Mark as hired" }).click();
+  await expect(ask).toContainText("Paula Pass is marked as hired");
+  await ask.getByRole("button", { name: "Not now" }).click();
   await expect(history.getByRole("listitem")).toHaveText([
-    /^Ready for recruitment/,
-    "Checks in progress · Rita Recruiter · 20 Dec 2026",
-    "Hired · Rita Recruiter · 20 Dec 2026",
+    "HiredRita Recruiter, 20 Dec 2026",
+    "Checks startedRita Recruiter, 20 Dec 2026",
+    /^Passed on/,
   ]);
   await expect(paula.getByRole("button", { name: "Not proceeding" })).toHaveCount(0);
   expect(changes.map(({ body }) => body)).toEqual([{ step: "checks_in_progress" }, { step: "hired" }]);
@@ -118,11 +128,64 @@ test("recruitment takes someone from passed on to hired", async ({ context, page
   await paula.getByRole("button", { name: "Stop checks" }).click();
   await expect(history).toContainText("Checks stopped");
   await expect(paula.getByRole("button", { name: "Start checks" })).toBeVisible();
+  await paula.getByRole("button", { name: "Close" }).click();
+  await expect(paula).toHaveCount(0);
+  await expect(show("Passed on 1")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("checks can be started from the list", async ({ context, page, baseURL }) => {
+  const { row, panel, show, changes } = await recruitment(context, page, baseURL!);
+  await row("Paula Pass").getByRole("button", { name: /^Start checks/ }).click();
+  await expect(page.getByText("Checks started for Paula Pass.")).toBeVisible();
+  expect(changes).toEqual([{ path: "/client/shared-candidates/a1/step", body: { step: "checks_in_progress" } }]);
+  // Finishing the last one doesn't change which list they're looking at.
+  await expect(show("Passed on 0")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Nobody is at this step")).toBeVisible();
+  await page.getByRole("button", { name: /^Open their details/ }).click();
+  await expect(panel("Paula Pass")).toContainText("Checks in progress");
+});
+
+test("after hiring someone there's a blank message ready", async ({ context, page, baseURL }) => {
+  const { row, show, changes } = await recruitment(context, page, baseURL!);
+  await show("Checks in progress 1").click();
+  await row("Quinn Quick").getByRole("button", { name: /^Mark as hired/ }).click();
+  const ask = page.getByRole("alertdialog");
+  await ask.getByRole("button", { name: "Mark as hired" }).click();
+  await ask.getByRole("button", { name: "Send message" }).click();
+  const message = page.getByRole("dialog", { name: "Message Quinn Quick" });
+  await expect(message.getByRole("button", { name: "Blank" })).toHaveAttribute("aria-pressed", "true");
+  await expect(message.getByLabel("Subject")).toHaveValue("");
+  await message.getByLabel("Subject").fill("Welcome");
+  await message.getByLabel("Message").fill("You start in January.");
+  await message.getByRole("button", { name: "Send email" }).click();
+  expect(changes.at(-1)).toEqual({ path: "/client/shared-candidates/a2/message", body: { subject: "Welcome", body: "You start in January." } });
+});
+
+test("each ready-made message keeps what was changed", async ({ context, page, baseURL }) => {
+  const { row, panel, changes } = await recruitment(context, page, baseURL!);
+  await row("Paula Pass").getByRole("link").click();
+  await panel("Paula Pass").getByRole("button", { name: "Send message" }).click();
+  const message = page.getByRole("dialog", { name: "Message Paula Pass" });
+  const subject = message.getByLabel("Subject");
+  await expect(subject).toHaveValue("Come in");
+  await subject.fill("Come in on Monday");
+  await message.getByRole("button", { name: "Phone call" }).click();
+  await expect(subject).toHaveValue("A call");
+  await message.getByRole("button", { name: "In-person interview" }).click();
+  await expect(subject).toHaveValue("Come in on Monday");
+  await message.getByRole("button", { name: "Send email" }).click();
+  expect(changes.at(-1)?.body).toEqual({ subject: "Come in on Monday", body: "Dear Paula Pass", templateKey: "inperson" });
+  await expect(message).toContainText("Check the candidate's email address");
+  // The panel is still there underneath.
+  await message.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("alertdialog", { name: "Leave without sending?" }).getByRole("button", { name: "Leave" }).click();
+  await expect(panel("Paula Pass")).toBeVisible();
 });
 
 test("closing someone needs a reason, and offers a message for them", async ({ context, page, baseURL }) => {
-  const { card, changes } = await recruitment(context, page, baseURL!);
-  await card("Paula Pass").getByRole("button", { name: "Not proceeding" }).click();
+  const { row, panel, changes } = await recruitment(context, page, baseURL!);
+  await row("Paula Pass").getByRole("link").click();
+  await panel("Paula Pass").getByRole("button", { name: "Not proceeding" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("The candidate isn't told");
   // A fixed list, so nobody can write down what a background check found.
@@ -134,32 +197,76 @@ test("closing someone needs a reason, and offers a message for them", async ({ c
   expect(changes).toEqual([
     { path: "/client/shared-candidates/a1/step", body: { step: "not_proceeding", reason: "candidate_withdrew" } },
   ]);
-  await expect(card("Paula Pass")).toContainText("Not proceeding · The candidate withdrew · Rita Recruiter");
+  await expect(panel("Paula Pass").getByRole("list", { name: "History" })).toContainText("Not proceedingThe candidate withdrew, Rita Recruiter");
 
-  await card("Paula Pass").getByRole("button", { name: "Send message" }).click();
+  await panel("Paula Pass").getByRole("button", { name: "Send message" }).click();
   await expect(page.getByLabel("Subject")).toHaveValue("Your application");
 });
 
-test("the list can be narrowed to one step", async ({ context, page, baseURL }) => {
-  const { card } = await recruitment(context, page, baseURL!);
-  const show = page.getByRole("group", { name: "Show" });
-  await show.getByRole("button", { name: "Hired 1" }).click();
-  await expect(card("Holly Hired")).toBeVisible();
-  await expect(card("Paula Pass")).toHaveCount(0);
-  await show.getByRole("button", { name: "Not proceeding 0" }).click();
-  await expect(page.getByText("Nobody is at this step.")).toBeVisible();
+test("the list can be narrowed to one step, and searched", async ({ context, page, baseURL }) => {
+  const { row, show } = await recruitment(context, page, baseURL!);
+  await show("Hired 1").click();
+  await expect(row("Holly Hired")).toBeVisible();
+  await expect(row("Paula Pass")).toHaveCount(0);
+  await expect(page).toHaveURL(/step=hired/);
+  await show("Not proceeding 0").click();
+  await expect(page.getByText("Nobody is at this step")).toBeVisible();
+  await show("All 3").click();
+  await page.getByLabel("Find a candidate").fill("a2@example");
+  await expect(page.getByText("1 match")).toBeVisible();
+  await expect(row("Quinn Quick")).toBeVisible();
+  await expect(row("Holly Hired")).toHaveCount(0);
+});
+
+test("the arrows go through the list, and Back closes the panel", async ({ context, page, baseURL }) => {
+  const { row, panel, show } = await recruitment(context, page, baseURL!);
+  await show("All 3").click();
+  await row("Paula Pass").getByRole("link").click();
+  await expect(panel("Paula Pass")).toContainText("1 of 3");
+  await page.keyboard.press("ArrowDown");
+  await expect(panel("Quinn Quick")).toContainText("2 of 3");
+  // A half-written note is still there after looking at someone else.
+  await panel("Quinn Quick").getByLabel("Write a note").fill("Ring on");
+  await panel("Quinn Quick").getByRole("button", { name: /^Next/ }).click();
+  await expect(panel("Holly Hired").getByLabel("Write a note")).toHaveValue("");
+  await panel("Holly Hired").getByRole("button", { name: /^Previous/ }).click();
+  await expect(panel("Quinn Quick").getByLabel("Write a note")).toHaveValue("Ring on");
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/candidates\/?\?step=all$/);
+  await expect(row("Quinn Quick")).toBeVisible();
+});
+
+test("the left column counts everyone and opens each step", async ({ context, page, baseURL }) => {
+  const { row, panel } = await recruitment(context, page, baseURL!);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => localStorage.setItem("ctrl-portal-column", "full"));
+  await page.reload();
+  const steps = page.getByRole("region", { name: "Final candidates" });
+  await steps.getByRole("link", { name: "Hired 1" }).click();
+  await expect(row("Holly Hired")).toBeVisible();
+  await page.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: /^Paula Pass/ }).click();
+  await expect(panel("Paula Pass")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Hiring manager seats" })).toHaveCount(0);
 });
 
 test("someone the hiring manager took back leaves the list", async ({ context, page, baseURL }) => {
-  const { card } = await recruitment(context, page, baseURL!, "Candidate not found");
-  await card("Paula Pass").getByRole("button", { name: "Not proceeding" }).click();
+  const { row, panel, show } = await recruitment(context, page, baseURL!, "Candidate not found");
+  await show("All 3").click();
+  await row("Paula Pass").getByRole("link").click();
+  await panel("Paula Pass").getByRole("button", { name: "Not proceeding" }).click();
   const dialog = page.getByRole("alertdialog");
   await dialog.getByRole("radio", { name: "Another reason" }).check();
   await dialog.getByRole("button", { name: "Not proceeding" }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Candidate not found");
   await dialog.getByRole("button", { name: "Go back" }).click();
-  await expect(card("Paula Pass")).toHaveCount(0);
-  await expect(card("Quinn Quick")).toBeVisible();
+  await expect(row("Paula Pass")).toHaveCount(0);
+  await expect(row("Quinn Quick")).toBeVisible();
+
+  // The same, when a step is refused rather than a reason.
+  await row("Quinn Quick").getByRole("link").click();
+  await panel("Quinn Quick").getByRole("button", { name: "Stop checks" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Quinn Quick: Candidate not found" })).toBeVisible();
 });
 
 /** The hiring manager's report on someone they passed. */

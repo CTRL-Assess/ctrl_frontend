@@ -102,6 +102,8 @@ export type ClientPerson = {
 
 export type ClientPortalUser = ClientPerson & {
   isOwner: boolean;
+  /** The only one who can change the other owners, called sub-owners. */
+  isMainOwner: boolean;
   areas: ClientArea[];
 };
 
@@ -110,8 +112,10 @@ export type ClientOverviewData = {
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
   portalUsers: ClientPortalUser[];
-  /** Who interviews candidates. Hiring managers add them, campaign by campaign. */
+  /** Who interviews candidates. Hiring managers put them on campaigns. */
   assessors: ClientPerson[];
+  /** CTRL has switched interviews on for this client, so it can have assessors. */
+  canHaveAssessors: boolean;
 };
 
 export type ClientAuditLog = {

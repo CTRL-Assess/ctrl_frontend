@@ -1,406 +1,216 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Mail,
-  RefreshCw,
-  Users,
-  UserPlus,
-  XCircle,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  MoveCampaigns,
-  ReleaseSeatDialog,
-} from "@/components/dashboard/client/client-campaign-handover";
-import { ClientAssessors } from "@/components/dashboard/client/client-assessors";
-import { BothRolesAlert, InviteLink } from "@/components/dashboard/client/client-invite-parts";
-import {
-  ClientErrorBanner,
-  ClientPageHeader,
-  ClientRefreshButton,
-} from "@/components/dashboard/client/client-portal-ui";
-import { ClientPortalUsers } from "@/components/dashboard/client/client-portal-users";
-import {
-  PortalEmptyState,
-  PortalPanel,
-  PortalSectionHeader,
-} from "@/components/dashboard/portal/portal-ui";
-import {
-  PortalSkeletonRegion,
-  SeatCardSkeleton,
-} from "@/components/dashboard/portal/portal-skeletons";
-import {
-  portalBadgeClass,
-  portalCardClass,
-} from "@/components/dashboard/portal/portal-design-tokens";
-import { PortalSidePanel } from "@/components/dashboard/portal/portal-workspace-ui";
-import type { BothRolesQuestion, SeatSlot } from "@/hooks/use-client-portal";
+import { Suspense, useState } from "react";
+import { Check } from "lucide-react";
+import { BriefEmpty, BriefFlag, BriefLoading } from "@/components/dashboard/brief/brief-ui";
+import { headerMainClass, PageHeader, PageTabs } from "@/components/dashboard/brief/page-header";
+import { accessText } from "@/components/dashboard/client/client-portal-users";
+import { InvitePanel } from "@/components/dashboard/client/portal/invite-panel";
+import { campaignCount, LeftPanel, MemberPanel } from "@/components/dashboard/client/portal/member-panel";
+import { InvitedPill, type RoleLine, RoleLines, TeamTable } from "@/components/dashboard/client/portal/team-table";
+import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { useClientPortal } from "@/context/client-portal-provider";
-import type { ClientHiringManagerSeat } from "@/types/client-portal";
+import { addressOf, usePageAddress } from "@/hooks/use-page-address";
+import { ownerTitle } from "@/lib/client/areas";
+import { type EmptySeat, openSeats, seatKey, type TeamMember, teamMembers } from "@/lib/client/team";
 import { cn } from "@/lib/utils";
+import type { ClientHiringManagerSeat } from "@/types/client-portal";
 
-type EmptySeat = Extract<SeatSlot, { type: "empty" }>;
+const TEAM = "/client-dashboard/team";
+type Tab = "everyone" | "hiring-managers" | "account-team" | "assessors";
+const INVITE = "team-invite";
 
-const openCampaigns = ({ openCampaigns: count }: ClientHiringManagerSeat) =>
-  `${count} open campaign${count === 1 ? "" : "s"}`;
+const ABOUT: Record<Tab, string | null> = {
+  everyone: null,
+  "hiring-managers": "Hiring managers, who run campaigns in their own portal and pass people on. Each one takes a seat.",
+  "account-team": "They use this portal to look after final candidates, the team or billing.",
+  assessors: "They interview candidates. Hiring managers choose which campaigns, and they don't take a seat.",
+};
 
-/** The Team page: who can open this portal, who has a seat, and who interviews. */
+/** The Team page: everyone once, with everything they do. */
 export function ClientHiringManagersContent() {
-  const {
-    summary,
-    seatSlots,
-    activeHiringManagers,
-    previousHiringManagers,
-    loading,
-    error,
-    inviteBusy,
-    releasingManagerId,
-    loadOverview,
-    sendSeatInvite,
-    releaseHiringManager,
-    moveCampaigns,
-  } = useClientPortal();
-  // Placeholders only before the first response; refreshes keep the seats.
-  const isFirstLoad = loading && !summary;
+  return (
+    <Suspense fallback={<BriefLoading label="Loading your team…" rows={5} />}>
+      <Team />
+    </Suspense>
+  );
+}
 
-  const [selectedSeat, setSelectedSeat] = useState<EmptySeat | null>(null);
-  const [releasing, setReleasing] = useState<ClientHiringManagerSeat | null>(null);
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [lastInviteAcceptUrl, setLastInviteAcceptUrl] = useState<string | null>(null);
-  const [inviteError, setInviteError] = useState<string | null>(null);
-  const [bothRoles, setBothRoles] = useState<BothRolesQuestion | null>(null);
+function rolesOf({ assessor, invited, manager, seatInvite, user }: TeamMember): RoleLine[] {
+  // It says so by their name if they haven't joined at all.
+  const waiting = (yes: boolean) => (yes && !invited ? "Invited. " : "");
+  return [
+    ...(manager ? [{ role: "Assessment team", about: `${manager.seatLabel ?? "No seat"}. ${campaignCount(manager.openCampaigns)}` }] : []),
+    ...(seatInvite ? [{ role: "Assessment team", about: `${waiting(true)}${seatInvite.label}` }] : []),
+    ...(user ? [{ role: user.isOwner ? ownerTitle(user) : "Account team", about: `${waiting(user.invited)}${accessText(user)}` }] : []),
+    ...(assessor ? [{ role: "Assessor", about: waiting(assessor.invited) || undefined }] : []),
+  ];
+}
 
-  const clearInviteResult = () => {
-    setLastInviteAcceptUrl(null);
-    setInviteError(null);
-    setBothRoles(null);
+function Team() {
+  const { access, activeHiringManagers, assessors, canHaveAssessors, error, loading, portalUsers, previousHiringManagers, seatSlots, summary } = useClientPortal();
+  // `invite` is a role, or the seat to invite them to. With `person`, it's for someone who's here already.
+  const { settings, change } = usePageAddress(["tab", "person", "invite"], ["person", "invite"]);
+  const [said, setSaid] = useState<string | null>(null);
+
+  const members = teamMembers({ managers: activeHiringManagers, seats: seatSlots, users: portalUsers, assessors });
+  const inTab: Record<Tab, TeamMember[]> = {
+    everyone: members,
+    "hiring-managers": members.filter(({ manager, seatInvite }) => manager || seatInvite),
+    "account-team": members.filter(({ user }) => user),
+    assessors: members.filter(({ assessor }) => assessor),
+  };
+  const tabs: { id: Tab; label: string; count: number }[] = [
+    { id: "everyone", label: "Everyone", count: members.length },
+    { id: "hiring-managers", label: "Assessment team", count: inTab["hiring-managers"].length },
+    { id: "account-team", label: "Account team", count: inTab["account-team"].length },
+    // Only clients with interviews have them.
+    ...(canHaveAssessors || assessors.length ? [{ id: "assessors" as const, label: "Assessors", count: inTab.assessors.length }] : []),
+  ];
+  const tab = tabs.find(({ id }) => id === settings.tab)?.id ?? "everyone";
+
+  const { free, pending } = openSeats(seatSlots);
+  const leftBehind = (seat: EmptySeat) => previousHiringManagers.find(({ openCampaigns, seatNumber }) => openCampaigns > 0 && seatNumber === seat.seatNumber);
+  const othersThan = (id?: string) => activeHiringManagers.filter(({ documentId, seatId }) => documentId !== id && seatId);
+
+  const look = (id: string) => { setSaid(null); change({ tab, person: id, invite: "" }); };
+  const invite = (what: string, person = "") => { setSaid(null); change({ tab, person, invite: what }); };
+  const close = () => change({ person: "", invite: "" });
+  const table = {
+    looking: settings.person,
+    hrefFor: (id: string) => `${TEAM}?${addressOf({ tab, person: id, invite: "" })}`,
+    onLook: look,
   };
 
-  const openEmptySeat = (seat: EmptySeat) => {
-    setInviteEmail(seat.accessCode?.invitedEmail ?? "");
-    setSelectedSeat(seat);
-    clearInviteResult();
-  };
-
-  const othersThan = (manager: ClientHiringManagerSeat) =>
-    activeHiringManagers.filter(
-      ({ documentId, seatId }) => documentId !== manager.documentId && seatId,
-    );
-
-  const handleSendInvite = async (
-    seat: EmptySeat,
-    allowBothRoles = false,
-  ) => {
-    const email = inviteEmail.trim();
-    if (!email) return;
-
-    clearInviteResult();
-    try {
-      const result = await sendSeatInvite(
-        seat.label,
-        email,
-        seat.accessCode?.status === "reserved"
-          ? seat.accessCode.documentId
-          : undefined,
-        allowBothRoles,
-      );
-      if (result.bothRoles) setBothRoles(result.bothRoles);
-      else setLastInviteAcceptUrl(result.inviteAcceptUrl);
-    } catch (problem) {
-      setInviteError(
-        problem instanceof Error ? problem.message : "We couldn't send the invite",
-      );
-    }
-  };
+  const member = members.find(({ ids }) => ids.includes(settings.person));
+  const left = previousHiringManagers.find(({ documentId }) => documentId === settings.person);
+  const oldSeat = left && free.find((seat) => leftBehind(seat) === left);
+  const panel = { returnTo: `team-${member?.id ?? settings.person}`, onClose: close, onDone: (what: string) => { setSaid(what); close(); } };
 
   return (
-    <div className="relative mx-auto max-w-7xl space-y-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
-      <ClientPageHeader
-        title="Team"
-        description="Everyone at your organisation who uses CTRL."
-        action={<ClientRefreshButton onClick={() => void loadOverview(true)} loading={loading} />}
-        notice={error ? <ClientErrorBanner message={error} /> : null}
-      />
+    <>
+      <PageHeader title="Team" lead="Everyone at your organisation who uses CTRL.">
+        {summary ? <button type="button" id={INVITE} className={headerMainClass} onClick={() => invite(tab === "everyone" ? "someone" : tab.replace(/s$/, ""))}>Invite someone</button> : null}
+      </PageHeader>
 
-      {isFirstLoad ? null : <ClientPortalUsers />}
-
-      <PortalPanel>
-        <div className="space-y-6 p-6">
-          <PortalSectionHeader
-            title="Hiring managers"
-            description="They run campaigns in their own portal. Each one takes a seat."
-            action={
-              summary?.seats ? (
-                <Badge variant="outline" className="font-medium">
-                  {summary.seats.available} open seat{summary.seats.available === 1 ? "" : "s"}
-                </Badge>
-              ) : null
-            }
-          />
-
-          {isFirstLoad && (
-            <PortalSkeletonRegion
-              label="Loading hiring manager seats…"
-              className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
-            >
-              <SeatCardSkeleton />
-              <SeatCardSkeleton />
-              <SeatCardSkeleton />
-            </PortalSkeletonRegion>
-          )}
-
-          {!isFirstLoad && seatSlots.length === 0 && (
-            <PortalEmptyState
-              icon={Users}
-              title="No seats yet"
-              description="Your contract doesn't include any hiring manager seats."
-            />
-          )}
-
-          {!isFirstLoad && seatSlots.length > 0 && (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {seatSlots.map((seat) => (
-                <SeatCard
-                  key={seat.label}
-                  seat={seat}
-                  releasingManagerId={releasingManagerId}
-                  onOpenEmpty={() => {
-                    if (seat.type === "empty") openEmptySeat(seat);
-                  }}
-                  onRelease={setReleasing}
-                />
-              ))}
+      <div className="space-y-4">
+        {error ? <PortalAlert><p>{error}</p></PortalAlert> : null}
+        {!summary ? (loading ? <BriefLoading label="Loading your team…" rows={5} /> : error ? null : (
+          <BriefEmpty title="Your account isn't open yet">Overview says what needs doing first.</BriefEmpty>
+        )) : (
+          <>
+            <PageTabs label="Show" choices={tabs} value={tab} onChange={(next) => { setSaid(null); change({ tab: next, person: "", invite: "" }); }} />
+            <div role="status" className={said ? "ctrl-swap flex items-center gap-3 rounded-lg bg-success/10 px-4 py-3 text-[0.9375rem]" : "sr-only"}>
+              {said ? <><Check className="h-4 w-4 shrink-0 text-success" aria-hidden="true" /><span className="min-w-0 break-words">{said}</span></> : null}
             </div>
-          )}
-
-          {!isFirstLoad && previousHiringManagers.length > 0 && (
-            <div className="border-t border-border/50 pt-6">
-              <PortalSectionHeader
-                title="Previous hiring managers"
-                action={
-                  <Badge variant="outline" className="rounded-lg border-border bg-card text-muted-foreground">
-                    {previousHiringManagers.length} previous
-                  </Badge>
-                }
-                className="mb-4"
-              />
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {previousHiringManagers.map((manager) => (
-                  <div key={manager.documentId} className={cn(portalCardClass, "space-y-3 p-4")}>
-                    <div className="min-w-0">
-                      <p className="break-words text-sm font-semibold text-foreground">{manager.name}</p>
-                      <p className="break-all text-[0.8125rem] leading-relaxed text-muted-foreground">{manager.email}</p>
-                    </div>
-                    {manager.openCampaigns > 0 ? (
-                      <MoveCampaigns
-                        from={manager}
-                        others={othersThan(manager)}
-                        onMove={(newOwner) => moveCampaigns(manager, newOwner)}
-                      />
-                    ) : null}
-                  </div>
-                ))}
+            <div className="space-y-8">
+              <div className="space-y-2">
+                {ABOUT[tab] ? <p className="text-[0.9375rem] text-muted-foreground">{ABOUT[tab]}</p> : null}
+                {seatSlots.length && (tab === "everyone" || tab === "hiring-managers") ? <SeatLine total={seatSlots.length} invited={pending.length} free={free.length} /> : null}
+                {inTab[tab].length ? (
+                  <TeamTable
+                    label="Team"
+                    headings={["Name", "What they do"]}
+                    {...table}
+                    looking={member?.id ?? ""}
+                    rows={inTab[tab].map((one) => ({
+                      id: one.id,
+                      name: one.name,
+                      email: one.email === one.name ? undefined : one.email,
+                      mark: (
+                        <>
+                          {one.user && !one.user.invited && one.user.id === access?.membershipId ? <span className="text-[0.875rem] text-muted-foreground">You</span> : null}
+                          {one.invited || one.expired ? <InvitedPill person={one} /> : null}
+                        </>
+                      ),
+                      cells: [<RoleLines key="roles" roles={rolesOf(one)} />],
+                    }))}
+                  />
+                ) : tab === "account-team" ? <BriefEmpty title="Nobody here yet">Invite someone to look after final candidates or billing.</BriefEmpty>
+                  : tab === "assessors" ? <BriefEmpty title="No assessors yet">Invite someone to interview candidates. Hiring managers can also add them from a campaign.</BriefEmpty>
+                  : <BriefEmpty title="No hiring managers yet">Invite someone to run your campaigns. They pass the best people on to you.</BriefEmpty>}
               </div>
+
+              {previousHiringManagers.length && (tab === "everyone" || tab === "hiring-managers") ? (
+                <section aria-labelledby="team-left">
+                  <h2 id="team-left" className="mb-1 text-[1.0625rem] font-semibold">People who&apos;ve left</h2>
+                  <TeamTable
+                    label="People who've left"
+                    headings={["Name", "Open campaigns"]}
+                    {...table}
+                    rows={previousHiringManagers.map((one) => ({
+                      id: one.documentId,
+                      name: one.name,
+                      email: one.email === one.name ? undefined : one.email,
+                      cells: [
+                        one.openCampaigns
+                          ? <BriefFlag key="campaigns" tone="warn">{one.openCampaigns} with nobody running {one.openCampaigns === 1 ? "it" : "them"}</BriefFlag>
+                          : <span key="campaigns" className="text-muted-foreground">None</span>,
+                      ],
+                    }))}
+                  />
+                </section>
+              ) : null}
             </div>
-          )}
-        </div>
-      </PortalPanel>
+          </>
+        )}
+      </div>
 
-      <ClientAssessors />
-
-      <PortalSidePanel
-        open={Boolean(selectedSeat)}
-        onOpenChange={(open) => !open && setSelectedSeat(null)}
-        eyebrow="Seat invite"
-        title={`Invite to ${selectedSeat?.label ?? "a seat"}`}
-        description="They get an email with a link to join. You can also copy the link and send it yourself."
-        icon={UserPlus}
-        width="md"
-      >
-          {selectedSeat && (
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <label htmlFor="hm-invite-email" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Hiring manager email
-                  </label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="hm-invite-email"
-                      type="email"
-                      placeholder="name@company.com"
-                      value={inviteEmail}
-                      onChange={(event) => {
-                        setInviteEmail(event.target.value);
-                        // The answer was about the address they've just changed.
-                        clearInviteResult();
-                      }}
-                      className="rounded-md"
-                    />
-                    <Button
-                      type="button"
-                      className="shrink-0 gap-2 rounded-md"
-                      onClick={() => void handleSendInvite(selectedSeat)}
-                      disabled={!inviteEmail.trim() || inviteBusy === selectedSeat.label}
-                    >
-                      <Mail className={cn("h-4 w-4", inviteBusy === selectedSeat.label && "motion-safe:animate-pulse")} aria-hidden="true" />
-                      {inviteBusy === selectedSeat.label ? "Sending…" : "Send invite"}
-                    </Button>
-                  </div>
-                  {inviteError ? (
-                    <p role="alert" className="text-sm text-destructive">
-                      {inviteError}
-                    </p>
-                  ) : null}
-                  {bothRoles ? (
-                    <BothRolesAlert
-                      title={`${inviteEmail.trim()} already sees final candidates.`}
-                      allowText="Hiring managers don't usually see them too, because that person would decide on candidates they put forward. You can allow it, and it will show on their record."
-                      refuseText="Only the owner of this client account can also make them a hiring manager. Nothing was sent."
-                      action="Allow both and send invite"
-                      canAllow={bothRoles.canAllow}
-                      busy={inviteBusy === selectedSeat.label}
-                      onAllow={() => void handleSendInvite(selectedSeat, true)}
-                    />
-                  ) : null}
-                  {selectedSeat.accessCode?.invitedEmail ? (
-                    <p className="text-xs text-muted-foreground">
-                      Pending invite: {selectedSeat.accessCode.invitedEmail}
-                    </p>
-                  ) : null}
-                  {lastInviteAcceptUrl ? <InviteLink url={lastInviteAcceptUrl} /> : null}
-                </div>
-              </div>
-          )}
-      </PortalSidePanel>
-
-      {releasing ? (
-        <ReleaseSeatDialog
-          manager={releasing}
-          others={othersThan(releasing)}
-          onRelease={(newOwner) => releaseHiringManager(releasing, newOwner)}
-          onClose={() => setReleasing(null)}
+      {!summary ? null : settings.invite ? (
+        <Inviting
+          key={`${settings.invite} ${settings.person}`}
+          start={settings.invite}
+          person={member}
+          members={members}
+          seatSlots={seatSlots}
+          left={previousHiringManagers}
+          others={othersThan()}
+          returnTo={member ? `team-${member.id}` : INVITE}
+          onClose={close}
         />
-      ) : null}
+      )
+        : member ? <MemberPanel key={member.id} member={member} others={othersThan(member.manager?.documentId)} onAddRole={(role) => invite(role, member.id)} {...panel} />
+        : left ? <LeftPanel key={left.documentId} manager={left} others={othersThan(left.documentId)} onInvite={oldSeat ? () => invite(seatKey(oldSeat)) : undefined} {...panel} />
+        : null}
+    </>
+  );
+}
+
+/** Any more than this and the pieces are too thin to count. */
+const SEATS_DRAWN = 20;
+
+/** One piece of the line for each seat: taken, invited, then free. */
+function SeatLine({ total, invited, free }: { total: number; invited: number; free: number }) {
+  const joined = total - invited - free;
+  const parts = [
+    { id: "joined", count: joined, className: "bg-[hsl(var(--brief-fill))]" },
+    { id: "invited", count: invited, className: "bg-[hsl(var(--brief-fill)/0.45)]" },
+    { id: "free", count: free, className: "bg-[hsl(var(--brief-track))]" },
+  ];
+  return (
+    <div className="max-w-md py-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-5 text-[0.9375rem]">
+        <p className="font-semibold">Hiring manager seats</p>
+        <p className="tabular-nums text-muted-foreground">{total - free} of {total} used{invited ? `, ${invited} invited` : ""}</p>
+      </div>
+      <div aria-hidden="true" className="mt-2 flex h-2 gap-1">
+        {parts.flatMap(({ id, count, className }) => (total > SEATS_DRAWN
+          ? count ? [<span key={id} className={cn("rounded-full", className)} style={{ flexGrow: count }} />] : []
+          : Array.from({ length: count }, (_, index) => <span key={`${id}-${index}`} className={cn("flex-1 rounded-full", className)} />)))}
+      </div>
     </div>
   );
 }
 
-function SeatCard({
-  seat,
-  releasingManagerId,
-  onOpenEmpty,
-  onRelease,
-}: {
-  seat: SeatSlot;
-  releasingManagerId: string | null;
-  onOpenEmpty: () => void;
-  onRelease: (manager: ClientHiringManagerSeat) => void;
-}) {
+/** Goes by how the team was when it opened: sending an invitation changes who's here and which seats are free. */
+function Inviting({ start, person, members, seatSlots, left, others, returnTo, onClose }: Pick<React.ComponentProps<typeof InvitePanel>, "start" | "person" | "members" | "seatSlots" | "others" | "returnTo" | "onClose"> & { left: readonly ClientHiringManagerSeat[] }) {
+  const [opened] = useState({ person, members, seatSlots, left, others, returnTo });
   return (
-    <div
-      className={cn(
-        "relative flex min-h-[200px] flex-col justify-between overflow-hidden p-5 transition-colors duration-150",
-        seat.type === "occupied"
-          ? portalCardClass
-          : "rounded-lg border-2 border-dashed border-border bg-transparent shadow-none"
-      )}
-    >
-      {seat.type === "occupied" ? (
-        <div className="flex h-full flex-col justify-between space-y-4">
-          <div className="flex min-w-0 items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-primary/25 bg-primary/10 text-xs font-bold text-foreground">
-                {seat.manager.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <h3 className="break-words text-sm font-semibold leading-snug text-foreground">
-                  {seat.manager.name}
-                </h3>
-                <p className="break-all text-[0.8125rem] leading-relaxed text-muted-foreground">{seat.manager.email}</p>
-              </div>
-            </div>
-            <Badge className="shrink-0 rounded-lg border-primary/15 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-              {seat.label}
-            </Badge>
-          </div>
-
-          <div className="space-y-3 border-t border-border pt-3">
-            <p className="text-sm text-muted-foreground">{openCampaigns(seat.manager)}</p>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 w-full rounded-md sm:h-9"
-              onClick={() => onRelease(seat.manager)}
-              disabled={releasingManagerId === seat.manager.documentId}
-              aria-label={`Release seat for ${seat.manager.name}`}
-            >
-              {releasingManagerId === seat.manager.documentId ? (
-                <RefreshCw className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-              ) : (
-                <XCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-              )}
-              Release seat
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex h-full flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Open seat
-            </span>
-            <Badge className="rounded-lg border-border bg-card px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-              {seat.label}
-            </Badge>
-          </div>
-
-          {seat.accessCode?.invitedEmail ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className={cn("flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest", portalBadgeClass)}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  Invite pending
-                </span>
-              </div>
-              <p className="break-all text-sm font-medium text-foreground">
-                {seat.accessCode.invitedEmail}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full rounded-xl text-xs font-semibold"
-                onClick={onOpenEmpty}
-              >
-                Resend or copy link
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-2 text-center">
-              <UserPlus className="mb-2.5 h-7 w-7 text-muted-foreground" />
-              <p className="text-xs font-semibold text-foreground">Available seat</p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                Invite a hiring manager by email.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-4 w-full rounded-xl text-xs font-semibold hover:border-primary/50"
-                onClick={onOpenEmpty}
-              >
-                Invite hiring manager
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+    <InvitePanel
+      start={start}
+      {...opened}
+      leftBehind={(seat) => opened.left.find(({ openCampaigns, seatNumber }) => openCampaigns > 0 && seatNumber === seat.seatNumber)}
+      onClose={onClose}
+    />
   );
 }

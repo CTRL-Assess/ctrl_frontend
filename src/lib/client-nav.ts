@@ -98,58 +98,22 @@ export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
   },
 ];
 
-/** The menu for someone with these areas. */
-export const clientNavGroups = (areas: readonly ClientArea[]) =>
-  CLIENT_NAV_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter(({ area }) => !area || areas.includes(area)),
-  }));
+const [MAIN, MORE] = CLIENT_NAV_GROUPS.map(({ items }) => items) as [ClientNavItem[], ClientNavItem[]];
+const allowed = (areas: readonly ClientArea[]) => ({ area }: ClientNavItem) => !area || areas.includes(area);
 
-export const CLIENT_NAV_ITEMS = CLIENT_NAV_GROUPS.flatMap((group) => group.items);
+/** The menu for someone with these areas: first in the left column, and at its foot. */
+export const clientNav = (areas: readonly ClientArea[]) => ({
+  main: MAIN.filter(allowed(areas)),
+  more: MORE.filter(allowed(areas)),
+});
 
-export type ClientBreadcrumb = { label: string; href?: string };
-
-const SEGMENT_LABELS: Record<string, string> = {
-  "client-dashboard": "Client",
-  team: "Team",
-  "hiring-managers": "Team",
-  candidates: "Candidates",
-  "client-approved-candidates": "Candidates",
-  "candidate-approvals": "Candidates",
-  agreement: "Agreement",
-  billing: "Billing",
-  "upgrade-requests": "Billing",
-  "assessment-recovery": "Assessment recovery",
-  activity: "Activity",
-  "activity-logs": "Activity",
-  support: "Support",
-  messages: "Support",
-};
-
-export function getClientBreadcrumbs(pathname: string): ClientBreadcrumb[] {
-  const path = normalizePath(pathname);
-  const segments = path.split("/").filter(Boolean);
-
-  if (segments.length <= 1) {
-    return [{ label: "Overview" }];
-  }
-
-  const crumbs: ClientBreadcrumb[] = [
-    { label: "Client", href: "/client-dashboard" },
-  ];
-
-  for (let index = 1; index < segments.length; index += 1) {
-    const segment = segments[index];
-    const label = SEGMENT_LABELS[segment] ?? segment;
-    const isLast = index === segments.length - 1;
-    const href = isLast
-      ? undefined
-      : `/client-dashboard/${segments.slice(1, index + 1).join("/")}`;
-    crumbs.push({ label, href });
-  }
-
-  return crumbs;
+/** Across the top on a phone, where there's room for three. */
+export function clientBar(areas: readonly ClientArea[]) {
+  const billing = MORE.filter(({ area }) => area === "billing");
+  return [...MAIN, ...billing].filter(allowed(areas)).slice(0, 3);
 }
+
+export const CLIENT_NAV_ITEMS = [...MAIN, ...MORE];
 
 export function getActiveClientNavItem(pathname: string): ClientNavItem | undefined {
   return CLIENT_NAV_ITEMS.find((item) => item.isActive(pathname));

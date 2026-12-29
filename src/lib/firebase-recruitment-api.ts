@@ -339,6 +339,8 @@ export function createFirebaseRecruitmentApi(
         hiring: HiringStepRecord | null;
         /** Whether anyone at the client can see final candidates. For hiring managers. */
         hasRecruitment?: boolean;
+        /** Whether they can email candidates they've rejected. For hiring managers. */
+        rejectionEmailsOn?: boolean;
         /** Every assessment in the campaign. Only for clients who can see reports. */
         assessmentStack?: FirebaseCampaignWorkspace["assessmentStack"];
       }>(`/v1/assignments/${encodeURIComponent(assignmentId)}`);

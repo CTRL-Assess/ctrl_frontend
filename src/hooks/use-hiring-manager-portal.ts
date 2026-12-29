@@ -23,6 +23,8 @@ export type HiringManagerOverviewData = {
   hasRecruitment: boolean;
   /** Whether CTRL has switched interviews on for this client. */
   interviewsOn: boolean;
+  /** Whether CTRL lets hiring managers at this client email candidates they've rejected. */
+  rejectionEmailsOn: boolean;
 };
 
 const EMPTY_OVERVIEW: HiringManagerOverviewData = {
@@ -31,6 +33,7 @@ const EMPTY_OVERVIEW: HiringManagerOverviewData = {
   sessions: [],
   hasRecruitment: true,
   interviewsOn: false,
+  rejectionEmailsOn: false,
 };
 
 export const HM_OVERVIEW_CACHE_KEY = "hm:overview";
@@ -116,6 +119,7 @@ export function useHiringManagerPortal() {
     sessions: overview.sessions,
     hasRecruitment: overview.hasRecruitment,
     interviewsOn: overview.interviewsOn,
+    rejectionEmailsOn: overview.rejectionEmailsOn === true,
     loading,
     error,
     lastRefreshAt,

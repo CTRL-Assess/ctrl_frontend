@@ -58,19 +58,19 @@ export function computePendingChanges(input: {
   const changes: string[] = [];
 
   if (input.draft.requestedSeats > input.currentSeats) {
-    changes.push(`Hiring manager seats: ${input.currentSeats} → ${input.draft.requestedSeats}`);
+    changes.push(`Hiring manager seats: ${input.currentSeats} to ${input.draft.requestedSeats}`);
   }
 
   for (const feature of CLIENT_DELIVERY_FEATURES) {
     const before = input.activeDeliveryFeatures[feature.key] === true;
     const after = before || input.draft.deliveryFeatures[feature.key] === true;
     if (!before && after) {
-      changes.push(`Enable ${feature.label}`);
+      changes.push(`Turn on ${feature.label.toLowerCase()}`);
     }
   }
 
   for (const assessment of input.draft.queuedAddonAssessments) {
-    changes.push(`Add assessment: ${assessment.label}`);
+    changes.push(assessment.label);
   }
 
   return changes;

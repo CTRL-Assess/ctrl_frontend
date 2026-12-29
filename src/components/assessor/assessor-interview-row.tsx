@@ -43,7 +43,7 @@ export function AssessorInterviewRow({
   const { label, icon: MethodIcon } = INTERVIEW_METHODS[method];
   const conducting = myStatus === "conducting";
   const ahead = interview.status === "booked" && new Date(endsAt) > new Date();
-  // It started without them. Once there are two, a third is up to the hiring manager.
+  // It started without them. Once there are two, any more are up to the hiring manager.
   const absent = myStatus === "absent";
   const full = !conducting && !absent && interview.conducting.length >= ASSESSORS_NEEDED;
   const badge = ahead ? null : finishedBadge(interview);

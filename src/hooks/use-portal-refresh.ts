@@ -54,23 +54,32 @@ const isTyping = () => {
   return active instanceof HTMLElement && (active.isContentEditable || active.matches("input:not([type=checkbox], [type=radio]), textarea, select"));
 };
 
-/** When the portal last heard from CTRL, and a way to check again now. */
-export function usePortalRefresh() {
-  const { lastRefreshAt, loadOverview } = useHiringManagerPortal();
+/**
+ * When the portal last heard from CTRL, and a way to check again now. `load`
+ * gets what every page of that portal shares, and is false if it couldn't.
+ */
+export function useRefreshOf(load: () => Promise<boolean>, loadedAt: number | null) {
   const { at, loading, failed } = useSyncExternalStore(subscribe, () => state, () => START);
   const refresh = useCallback(async (quiet = false) => {
     if (state.loading) return;
     setState({ loading: true });
-    const done = await Promise.all([loadOverview(true), ...[...reloads].map((reload) => reload(quiet).catch(() => false))]);
+    const done = await Promise.all([load(), ...[...reloads].map((reload) => reload(quiet).catch(() => false))]);
     const failed = done.includes(false);
     setState({ loading: false, failed, ...(failed ? {} : { at: Date.now() }) });
-  }, [loadOverview]);
-  return { at: Math.max(at ?? 0, lastRefreshAt ?? 0) || null, loading, failed, refresh };
+  }, [load]);
+  return { at: Math.max(at ?? 0, loadedAt ?? 0) || null, loading, failed, refresh };
+}
+export type PortalRefresh = ReturnType<typeof useRefreshOf>;
+
+/** For the hiring manager portal. */
+export function usePortalRefresh() {
+  const { lastRefreshAt, loadOverview } = useHiringManagerPortal();
+  const load = useCallback(() => loadOverview(true), [loadOverview]);
+  return useRefreshOf(load, lastRefreshAt);
 }
 
 /** Checks for news once a minute while they're looking. Used once, by the page frame. */
-export function usePortalMinuteCheck() {
-  const { at, refresh } = usePortalRefresh();
+export function usePortalMinuteCheck({ at, refresh }: PortalRefresh) {
   const last = useRef(at);
   last.current = at;
   useEffect(() => {

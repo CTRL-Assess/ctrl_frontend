@@ -192,7 +192,12 @@ async function openTeam(
   // Signing in reports itself; only the changes to the team matter here.
   return () => calls.filter(({ path }) => path.startsWith("/client/")).map(({ path, body }) => [path, body]);
 }
-const release = (page: Page) => page.getByRole("button", { name: "Release seat for Harry" }).click();
+const look = (page: Page, name: string) => page.getByRole("link", { name, exact: true }).click();
+const release = async (page: Page, name = "Harry") => {
+  await look(page, name);
+  await page.getByRole("button", { name: "Release seat" }).click();
+};
+const pick = (page: Page, question: string, answer: RegExp | string) => page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
 
 test("removing someone asks who takes over their campaigns, and moves them first", async ({ context, page }) => {
   const calls = await openTeam(context, page, [seat("Harry", 1, 2), seat("Hana", 2, 0)]);
@@ -201,7 +206,7 @@ test("removing someone asks who takes over their campaigns, and moves them first
   await expect(dialog.getByRole("heading")).toHaveText("Remove Harry from Seat 1?");
   const remove = dialog.getByRole("button", { name: "Remove from seat" });
   await expect(remove).toBeDisabled();
-  await choose(page, "Who takes over their 2 campaigns?", /Hana/);
+  await pick(page, "Who takes over their 2 campaigns?", /Hana/);
   await remove.click();
   await expect(dialog).toBeHidden();
   expect(calls()).toEqual([
@@ -217,7 +222,7 @@ test("nobody is removed if their campaigns can't be moved", async ({ context, pa
     ({ path }) => path.endsWith("move-campaigns") ? { status: 409, body: { error: "Nobody has that seat." } } : undefined,
   );
   await release(page);
-  await choose(page, "Who takes over their campaign?", /Hana/);
+  await pick(page, "Who takes over their campaign?", /Hana/);
   await page.getByRole("button", { name: "Remove from seat" }).click();
   await expect(page.getByRole("alertdialog").getByRole("alert")).toHaveText("Nobody has that seat.");
   expect(calls().map(([path]) => path)).toEqual(["/client/seats/seat-1/move-campaigns"]);
@@ -226,20 +231,22 @@ test("nobody is removed if their campaigns can't be moved", async ({ context, pa
 test("the decision can wait, and nothing is asked when there's nothing to move", async ({ context, page }) => {
   const calls = await openTeam(context, page, [seat("Harry", 1, 1), seat("Hana", 2, 0)]);
   await release(page);
-  await choose(page, "Who takes over their campaign?", "Decide later");
+  await pick(page, "Who takes over their campaign?", "Decide later");
   await page.getByRole("button", { name: "Remove from seat" }).click();
   await expect(page.getByRole("alertdialog")).toBeHidden();
   expect(calls().map(([path]) => path)).toEqual(["/client/hiring-managers/m-Harry/release"]);
 
-  await page.getByRole("button", { name: "Release seat for Hana" }).click();
-  await expect(page.getByRole("alertdialog").getByRole("combobox")).toHaveCount(0);
+  await release(page, "Hana");
+  await expect(page.getByRole("alertdialog").getByRole("radiogroup")).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel" }).click();
   expect(calls()).toHaveLength(1);
 });
 
 test("campaigns someone left behind can be moved later", async ({ context, page }) => {
   const calls = await openTeam(context, page, [seat("Harry", 1, 1, "previous"), seat("Hana", 2, 0)]);
-  await choose(page, /Nobody can open this campaign/, /Hana/);
+  await look(page, "Harry");
+  await expect(page.getByText("Nobody can open this campaign.")).toBeVisible();
+  await pick(page, "Who takes over?", /Hana/);
   await page.getByRole("button", { name: "Move campaigns" }).click();
   await expect.poll(calls).toEqual([["/client/seats/seat-1/move-campaigns", { toSeatId: "seat-2" }]]);
 });
@@ -249,6 +256,6 @@ test("with nobody to take over, it says what to do instead", async ({ context, p
   await release(page);
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Nobody can open their campaign until you invite someone to Seat 1");
-  await expect(dialog.getByRole("combobox")).toHaveCount(0);
+  await expect(dialog.getByRole("radiogroup")).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Remove from seat" })).toBeEnabled();
 });
