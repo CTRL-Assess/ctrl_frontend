@@ -46,6 +46,8 @@ const waitingToStart = (session: Session) =>
 export function HiringManagerOverview() {
   const { campaigns, campaignDetails, sessions, loading, error, lastRefreshAt, loadOverview } = useHiringManagerPortal();
   const firstLoad = lastRefreshAt === null && campaigns.length === 0 && !error;
+  /** Nothing has loaded, so don't say what there is or isn't. */
+  const failed = Boolean(error) && campaigns.length === 0;
 
   const candidates = useMemo(() => buildCandidateRows(campaignDetails), [campaignDetails]);
   const deciding = useMemo(
@@ -75,13 +77,15 @@ export function HiringManagerOverview() {
   const first = deciding[0];
   const from = new Set(deciding.map(({ campaignName }) => campaignName));
   const nobodyYet = candidates.length === 0;
-  const title = firstLoad
+  const title = firstLoad || failed
     ? "Overview"
     : first
       ? `${people(deciding.length)} ${deciding.length === 1 ? "needs" : "need"} your decision`
-      : campaigns.length === 0 && !error ? "Create your first campaign" : "Nobody is waiting for your decision";
+      : campaigns.length === 0 ? "Create your first campaign" : "Nobody is waiting for your decision";
   const lead = firstLoad
     ? "Your campaigns, sessions and who needs a decision."
+    : failed
+      ? "We couldn't load your campaigns."
     : first
       ? from.size === 1
         ? `${deciding.length === 1 ? "From" : "All from"} ${first.campaignName}.${deciding.length === 1 && first.finishedAt ? ` They finished on ${dayAndMonth.format(new Date(first.finishedAt))}.` : ""}`

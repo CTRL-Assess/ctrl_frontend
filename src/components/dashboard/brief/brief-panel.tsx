@@ -100,7 +100,7 @@ export function BriefPanelChoices<Id extends string>({
   onChange,
 }: {
   label: string;
-  choices: readonly { id: Id; label: string; count: number }[];
+  choices: readonly { id: Id; label: string; count?: number }[];
   value: Id;
   onChange: (id: Id) => void;
 }) {
