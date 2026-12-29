@@ -42,11 +42,18 @@ test("someone's results open beside the list, with no way to decide from there",
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("dialog", { name: "Ben Below" })).toContainText("Didn't pass typing");
   await expect(page.getByRole("dialog", { name: "Ben Below" }).getByRole("link", { name: "Open report" })).toHaveAttribute("href", /candidates\/p2/);
-  await page.getByRole("link", { name: "Cy Checked" }).click();
+  await page.getByRole("button", { name: "Next, Cy Checked" }).click();
   await expect(page.getByRole("dialog", { name: "Cy Checked" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Cy Checked" })).toBeFocused();
+
+  // The page behind is darkened, and clicking it closes the panel.
+  await page.getByRole("link", { name: "Ana Able" }).click();
+  await expect(look).toBeVisible();
+  await page.mouse.click(300, 400);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`${LIST}/?$`));
 });
 
 test("on a phone a name goes straight to the report", async ({ page, baseURL }) => {
@@ -153,4 +160,25 @@ test("making the left column smaller folds its lists away, and making it bigger 
   await expect(waiting.getByRole("link", { name: /Ana Able/ })).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-ctrl-column-moving", /./);
   await expect(waiting).toBeVisible();
+});
+
+test("the newest notes can be read beside the list, but not written", async ({ page, baseURL }) => {
+  const note = (id: string, content: string) => ({ documentId: id, content, authorRole: "hiring_manager", authorName: "Harry Manager", createdAt: "2026-12-20T10:00:00Z", editedAt: null, earlier: [], canEdit: true });
+  await open(page, baseURL!, (path) => {
+    if (path.endsWith("/p1/notes")) return [note("n3", "Newest note"), note("n2", "The one before"), note("n1", "Oldest note")];
+    if (path.endsWith("/p2/notes")) return new Error("We couldn't load the notes");
+    return undefined;
+  });
+  await page.getByRole("link", { name: "Ana Able" }).click();
+  const notes = page.getByRole("dialog").getByRole("region", { name: "Notes" });
+  await expect(notes.getByRole("listitem")).toHaveText([/Newest note/, /The one before/]);
+  await expect(notes).toContainText("1 more in the report.");
+  await expect(notes.getByRole("textbox")).toHaveCount(0);
+  await expect(notes.getByRole("button")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Next, Ben Below" }).click();
+  await expect(notes).toContainText("We couldn't load the notes");
+  await expect(page.getByRole("dialog")).toContainText("p2@example.test");
+  await page.getByRole("button", { name: "Next, Cy Checked" }).click();
+  await expect(notes).toContainText("No notes yet.");
 });

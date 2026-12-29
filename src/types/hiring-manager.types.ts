@@ -217,7 +217,6 @@ export type HiringManagerCandidateReport = {
   hmDecision: "pending" | "approved" | "rejected" | null;
   hmDecisionAt?: string | null;
   hmDecisionNote?: string | null;
-  sharedCandidateDocumentId?: string | null;
   /** Where recruitment is with them, once they were passed on. */
   hiring?: HiringStepRecord | null;
   /** Whether anyone at the client can see candidates who are passed on. */

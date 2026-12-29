@@ -619,3 +619,24 @@ test("a campaign's interviews can be made longer", async ({ context, page, baseU
   await expect(page.getByText("Saved. 8 free times for candidates to book.")).toBeVisible();
   expect(changes).toEqual([{ method: "PUT", path: "/hiring-manager/campaigns/k1/interview-settings", body: { minutes: 60, gapMinutes: 15 } }]);
 });
+
+test("a campaign opens on its sessions, and Setup has a menu that stays in view", async ({ context, page, baseURL }) => {
+  await openCampaign(context, page, baseURL!, { change: () => undefined });
+  const menu = page.getByRole("navigation", { name: "Setup" });
+  await expect(menu.getByRole("link")).toHaveText(["Hiring managers", "Assessors", "Interview questions", "Interview length", "Interview times", "Delete"]);
+  await menu.getByRole("link", { name: "Interview length" }).click();
+  await expect(menu.getByRole("link", { name: "Interview length" })).toHaveAttribute("aria-current", "location");
+  await expect(page.getByRole("heading", { name: "Interview length" })).toBeInViewport();
+  await expect(menu).toBeInViewport();
+  // It's highlighted for a moment, so they can see where they've landed.
+  await expect(page.locator("#setup-length[data-ping]")).toBeVisible();
+  await expect(page.locator("[data-ping]")).toHaveCount(0);
+  // Scrolling marks where they are.
+  await page.mouse.wheel(0, -5000);
+  await expect(menu.getByRole("link", { name: "Hiring managers" })).toHaveAttribute("aria-current", "location");
+
+  await page.goto("/hiring-manager-dashboard/campaigns/k1");
+  const tabs = page.getByRole("group", { name: "Show" }).getByRole("button");
+  await expect(tabs).toHaveText([/^Sessions/, /^Candidates/, "Setup"]);
+  await expect(tabs.first()).toHaveAttribute("aria-pressed", "true");
+});

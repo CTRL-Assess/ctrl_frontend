@@ -93,10 +93,6 @@ export async function GET(
           )
             ? null
             : (latestDecision?.rationale ?? null),
-          sharedCandidateDocumentId:
-            detail.assignment.visibility === "released"
-              ? detail.assignment.id
-              : null,
           hiring: detail.hiring,
           hasRecruitment: detail.hasRecruitment,
           interviews: dataFrom(interviews),

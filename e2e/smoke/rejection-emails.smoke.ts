@@ -53,7 +53,7 @@ const campaign = (name: string, candidates: Candidate[]) => ({
 type Sent = { assignmentIds: string[]; subject: string; body: string };
 
 /** Answers the page's requests, remembering what it was asked to send. */
-async function open(page: Page, options: { failFirstSend?: boolean } = {}) {
+async function open(page: Page, options: { failFirstSend?: boolean; skip?: string[] } = {}) {
   const candidates = people();
   const sent: Sent[] = [];
   let failNext = options.failFirstSend ?? false;
@@ -76,12 +76,14 @@ async function open(page: Page, options: { failFirstSend?: boolean } = {}) {
     }
     const message = route.request().postDataJSON() as Sent;
     sent.push(message);
+    const skipped = message.assignmentIds.filter((id) => options.skip?.includes(id));
+    const emailed = message.assignmentIds.filter((id) => !skipped.includes(id));
     for (const candidate of candidates) {
-      if (message.assignmentIds.includes(candidate.id)) {
+      if (emailed.includes(candidate.id)) {
         candidate.rejectionEmail = { sentAt: "2026-12-23T10:00:00Z", status: "sending" };
       }
     }
-    return route.fulfill({ json: { data: { sent: message.assignmentIds, skipped: [] } } });
+    return route.fulfill({ json: { data: { sent: emailed, skipped } } });
   });
   const response = await page.goto(LIST);
   test.skip(response?.status() === 404, "The candidate list preview is off here");
@@ -93,6 +95,7 @@ async function open(page: Page, options: { failFirstSend?: boolean } = {}) {
 }
 
 const panel = (page: Page) => page.getByRole("dialog");
+const notice = (page: Page) => page.getByRole("region", { name: /Notifications/ });
 
 test("a group is emailed only after the hiring manager picks them", async ({ page }) => {
   const sent = await open(page);
@@ -113,7 +116,9 @@ test("a group is emailed only after the hiring manager picks them", async ({ pag
   expect(sent).toHaveLength(0);
 
   await panel(page).getByRole("button", { name: "Email 2 people" }).click();
-  await expect(panel(page).getByText("Emails are on their way to 2 people.")).toBeVisible();
+  // The panel closes by itself, and a small message says it worked.
+  await expect(notice(page)).toContainText("Emails are on their way to 2 people.");
+  await expect(panel(page)).toHaveCount(0);
   expect(sent).toEqual([
     {
       assignmentIds: ["c1", "c2"],
@@ -122,7 +127,6 @@ test("a group is emailed only after the hiring manager picks them", async ({ pag
     },
   ]);
 
-  await panel(page).getByRole("button", { name: "Close" }).first().click();
   await expect(page.getByText("1 rejected candidate hasn't been told yet")).toBeVisible();
   await expect(page.getByText("Emailed 23 Dec")).toHaveCount(2);
 });
@@ -138,8 +142,22 @@ test("one candidate can be emailed from their own row, and a failed send can be 
   await expect(panel(page).getByLabel("Subject")).toHaveValue("My own subject");
 
   await panel(page).getByRole("button", { name: "Email 1 person" }).click();
-  await expect(panel(page).getByText("Emails are on their way to 1 person.")).toBeVisible();
+  await expect(notice(page)).toContainText("Emails are on their way to 1 person.");
+  await expect(panel(page)).toHaveCount(0);
   expect(sent.map(({ assignmentIds }) => assignmentIds)).toEqual([["c1"]]);
+});
+
+test("it says who was skipped, and stays open if nobody could be emailed", async ({ page }) => {
+  await open(page, { skip: ["c1"] });
+  await page.getByRole("button", { name: "Email Casey Morgan" }).click();
+  await panel(page).getByRole("button", { name: "Email 1 person" }).click();
+  await expect(panel(page).getByRole("alert")).toHaveText("Nobody was emailed. They've already been told, or they're no longer rejected.");
+
+  await panel(page).getByRole("checkbox", { name: /Sam Okafor/ }).check();
+  await panel(page).getByRole("button", { name: "Email 2 people" }).click();
+  await expect(notice(page)).toContainText("Emails are on their way to 1 person.");
+  await expect(notice(page)).toContainText("1 person skipped.");
+  await expect(panel(page)).toHaveCount(0);
 });
 
 test("the list shows who has been told", async ({ page }) => {

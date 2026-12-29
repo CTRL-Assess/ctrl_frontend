@@ -173,7 +173,7 @@ export function CampaignAssessmentChoice({ assessment, draft, chosen, fixed, can
 function Choice({ label, value, options, onChange }: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void }) {
   const id = useId();
   return (
-    <div className="max-w-md">
+    <div className="ctrl-field max-w-md">
       <Label htmlFor={id} className={fieldLabel}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger id={id} className={cn(portalInputClass, "h-11 text-[1rem]")}><SelectValue /></SelectTrigger>

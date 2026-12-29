@@ -75,6 +75,7 @@ export function OptionalDateField({
 }: OptionalDateFieldProps) {
   return (
     <div className="space-y-2">
+      <div className="ctrl-field space-y-2">
       {label ? (
         <Label htmlFor={id} className={"text-[1rem] font-semibold text-foreground"}>
           {label}
@@ -82,9 +83,10 @@ export function OptionalDateField({
       ) : null}
       <div
         className={cn(
-          "group relative h-10 w-full [@media(pointer:coarse)]:h-11",
+          "group ctrl-field-box relative h-10 w-full [@media(pointer:coarse)]:h-11",
           disabled && "cursor-not-allowed opacity-50"
         )}
+        data-empty={value ? undefined : ""}
       >
         <div
           className={cn(
@@ -94,10 +96,10 @@ export function OptionalDateField({
           )}
           aria-hidden="true"
         >
-          <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className={value ? valueClass : placeholderClass}>
+          <span className={value ? valueClass : cn(placeholderClass, "ctrl-field-hint")}>
             {value ? formatDateLabel(value) : "dd/mm/yyyy"}
           </span>
+          <CalendarIcon className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
         </div>
         <input
           id={id}
@@ -118,6 +120,7 @@ export function OptionalDateField({
             "[color-scheme:light] dark:[color-scheme:dark]"
           )}
         />
+      </div>
       </div>
       {error ? <p className="text-[0.9375rem] font-medium text-destructive">{error}</p> : null}
     </div>
@@ -147,9 +150,10 @@ function NativeTimeField({
   return (
     <div
       className={cn(
-        "group relative h-10 w-full [@media(pointer:coarse)]:h-11",
+        "group ctrl-field-box relative h-10 w-full [@media(pointer:coarse)]:h-11",
         disabled && "cursor-not-allowed opacity-50"
       )}
+      data-empty={displayValue ? undefined : ""}
     >
       <div
         className={cn(
@@ -159,10 +163,10 @@ function NativeTimeField({
         )}
         aria-hidden="true"
       >
-        <Clock3 className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <span className={displayValue ? valueClass : placeholderClass}>
+        <span className={displayValue ? valueClass : cn(placeholderClass, "ctrl-field-hint")}>
           {displayValue || "--:--"}
         </span>
+        <Clock3 className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
       </div>
       <input
         id={id}
@@ -220,12 +224,11 @@ function SelectTimeField({
     <div
       className={cn(
         fieldTriggerClass,
-        "group px-2.5",
+        "group ctrl-field-box px-2.5",
         error && "border-destructive/50",
         disabled && "cursor-not-allowed opacity-50"
       )}
     >
-      <Clock3 className="h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="flex flex-1 items-center gap-1.5">
         <Select
           value={hour || undefined}
@@ -237,7 +240,7 @@ function SelectTimeField({
         >
           <SelectTrigger
             id={id}
-            className={cn(portalInputClass, "h-8 flex-1 border-0 bg-transparent px-2 text-xs shadow-none focus:ring-primary/50")}
+            className={cn(portalInputClass, "h-8 flex-1 border-0 bg-transparent px-1 text-xs shadow-none focus:ring-primary/50")}
           >
             <SelectValue placeholder="--" />
           </SelectTrigger>
@@ -258,7 +261,7 @@ function SelectTimeField({
           }}
           disabled={disabled}
         >
-          <SelectTrigger className={cn(portalInputClass, "h-8 flex-1 border-0 bg-transparent px-2 text-xs shadow-none focus:ring-primary/50")}>
+          <SelectTrigger className={cn(portalInputClass, "h-8 flex-1 border-0 bg-transparent px-1 text-xs shadow-none focus:ring-primary/50")}>
             <SelectValue placeholder="--" />
           </SelectTrigger>
           <SelectContent className="z-[200] max-h-56">
@@ -270,6 +273,7 @@ function SelectTimeField({
           </SelectContent>
         </Select>
       </div>
+      <Clock3 className="h-4 w-4 shrink-0 text-muted-foreground" />
     </div>
   );
 }
@@ -291,6 +295,7 @@ export function OptionalTimeField({
 
   return (
     <div className="space-y-2">
+      <div className="ctrl-field space-y-2">
       {label ? (
         <Label htmlFor={id} className={"text-[1rem] font-semibold text-foreground"}>
           {label}
@@ -314,6 +319,7 @@ export function OptionalTimeField({
           step={step}
         />
       )}
+      </div>
       {error ? <p className="text-[0.9375rem] font-medium text-destructive">{error}</p> : null}
     </div>
   );

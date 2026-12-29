@@ -22,19 +22,19 @@ export function TimeFields({ time, onChange }: { time: TimeDraft; onChange: (tim
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1.5">
+        <div className="ctrl-field space-y-1.5">
           <Label htmlFor={`${id}-date`}>Date</Label>
           <Input id={`${id}-date`} type="date" required min={ukDate(new Date())} className={field} value={time.date} onChange={(event) => onChange({ ...time, date: event.target.value })} />
         </div>
-        <div className="space-y-1.5">
+        <div className="ctrl-field space-y-1.5">
           <Label htmlFor={`${id}-from`}>From</Label>
           <Input id={`${id}-from`} type="time" required step={300} className={field} value={time.from} onChange={(event) => onChange({ ...time, from: event.target.value })} />
         </div>
-        <div className="space-y-1.5">
+        <div className="ctrl-field space-y-1.5">
           <Label htmlFor={`${id}-to`}>To</Label>
           <Input id={`${id}-to`} type="time" required step={300} className={field} value={time.to} onChange={(event) => onChange({ ...time, to: event.target.value })} />
         </div>
-        <div className="space-y-1.5">
+        <div className="ctrl-field space-y-1.5">
           <Label htmlFor={`${id}-weeks`}>Repeat</Label>
           <Select value={String(time.weeks)} onValueChange={(weeks) => onChange({ ...time, weeks: Number(weeks) })}>
             <SelectTrigger id={`${id}-weeks`} className={field}><SelectValue /></SelectTrigger>

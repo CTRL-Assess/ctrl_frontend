@@ -245,10 +245,7 @@ function CandidateCard({
       {can("reports") ? (
         <ClientCandidateAssessmentPanel sharedCandidateDocumentId={candidate.documentId} />
       ) : null}
-      <SharedCandidateNotesPanel
-        sharedCandidateDocumentId={candidate.documentId}
-        portal="client"
-      />
+      <SharedCandidateNotesPanel candidateId={candidate.documentId} />
     </li>
   );
 }

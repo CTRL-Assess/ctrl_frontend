@@ -87,11 +87,12 @@ export function CampaignInterviewSettings({ campaignId, timesChanged }: { campai
               }}
             >
               {FIELDS.map(({ key, label, min, max }) => (
-                <div key={key} className="space-y-2">
+                <div key={key} className="ctrl-field space-y-2">
                   <Label htmlFor={`${id}-${key}`}>{label}</Label>
                   <Input
                     id={`${id}-${key}`}
                     type="number"
+                    placeholder=" "
                     inputMode="numeric"
                     required
                     min={min}

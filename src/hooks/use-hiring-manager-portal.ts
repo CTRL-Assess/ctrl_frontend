@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useFirstDraw } from "@/hooks/use-first-draw";
 import {
   fetchPortalJson,
   getPortalCacheUpdatedAt,
@@ -51,7 +52,6 @@ async function fetchOverviewCached(force = false) {
 
 /** What was last loaded, unless something has changed it since. */
 const lastOverview = () => (getPortalCacheUpdatedAt(HM_OVERVIEW_CACHE_KEY) ? peekPortalCache<HiringManagerOverviewData>(HM_OVERVIEW_CACHE_KEY) ?? null : null);
-const never = () => () => undefined;
 
 /** The left column and the page each show this, so what one loads they all show. */
 const showing = new Set<(data: HiringManagerOverviewData) => void>();
@@ -59,7 +59,7 @@ let lastReturn = 0;
 
 export function useHiringManagerPortal() {
   // The first page has to match what the server sent. After that, start with what's already here.
-  const first = useSyncExternalStore(never, () => false, () => true);
+  const first = useFirstDraw();
   const [overview, setOverview] = useState<HiringManagerOverviewData>(() => (first ? null : lastOverview()) ?? EMPTY_OVERVIEW);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

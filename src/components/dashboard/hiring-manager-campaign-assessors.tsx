@@ -150,20 +150,23 @@ export function CampaignAssessors({
               void add(email.trim().toLowerCase());
             }}
           >
-            <Label htmlFor={`${id}-email`}>Email address</Label>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="ctrl-field space-y-2 sm:w-full sm:max-w-sm">
+              <Label htmlFor={`${id}-email`}>Email address</Label>
               <Input
                 id={`${id}-email`}
+                placeholder=" "
                 type="email"
                 required
                 autoComplete="off"
                 list={`${id}-known`}
                 aria-describedby={`${id}-help`}
-                className={cn(portalInputClass, "h-11 text-foreground sm:max-w-sm")}
+                className={cn(portalInputClass, "h-11 text-foreground")}
                 value={email}
                 disabled={busy !== null}
                 onChange={(event) => setEmail(event.target.value)}
               />
+              </div>
               <datalist id={`${id}-known`}>
                 {available.map((person) => (
                   <option key={person.email} value={person.email}>

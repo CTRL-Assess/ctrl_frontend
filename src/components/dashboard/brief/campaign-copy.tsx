@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Copy } from "lucide-react";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { portalInputClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { Button } from "@/components/ui/button";
@@ -68,11 +67,13 @@ export function CampaignCopy({ copied, onCopy, onClear }: {
   if (!campaigns.length && !error && !busy) return null;
   return (
     <div className="mb-7 border-b border-border pb-7">
-      <Label htmlFor="copy-from" className="mb-2 flex items-center gap-2 text-[1rem] font-semibold"><Copy className="h-4 w-4 text-muted-foreground" aria-hidden="true" />Copy an earlier campaign (optional)</Label>
+      <div className="ctrl-field">
+      <Label htmlFor="copy-from">{busy ? "Copying…" : "Copy an earlier campaign (optional)"}</Label>
       <Select value="" onValueChange={(id) => void copy(id)} disabled={busy}>
-        <SelectTrigger id="copy-from" className={cn(portalInputClass, "h-11 text-[1rem]")}><SelectValue placeholder={busy ? "Copying…" : "Choose a campaign, or start empty"} /></SelectTrigger>
+        <SelectTrigger id="copy-from" className={cn(portalInputClass, "h-11 text-[1rem]")}><SelectValue placeholder="Choose a campaign" /></SelectTrigger>
         <SelectContent>{campaigns.map(({ id, name, role }) => <SelectItem key={id} value={id}>{name}, {role}</SelectItem>)}</SelectContent>
       </Select>
+      </div>
       <p className="mt-2 text-[0.9375rem] text-muted-foreground">We don&apos;t copy names, dates or candidates.</p>
       {error ? <p role="alert" className="mt-2 text-destructive">{error}</p> : null}
     </div>

@@ -209,7 +209,7 @@ export function CampaignInterviewTimes({ campaignId, onChange }: { campaignId: s
   };
 
   return (
-    <section ref={panel} id="interview-times" aria-label="Interview times" className="scroll-mt-24">
+    <section ref={panel} id="interview-times" aria-label="Interview times" className="scroll-mt-32 min-[860px]:scroll-mt-20">
       <PortalPanel padding={false} className="overflow-hidden rounded-xl">
         <div className="px-4 pt-5 sm:px-5">
           <PortalSectionHeader title="Interview times" description="Candidates can book these up to 24 hours before. All times are UK time." />

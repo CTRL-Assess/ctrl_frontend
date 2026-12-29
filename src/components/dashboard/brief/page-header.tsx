@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -70,8 +70,8 @@ export function PageHeaderActions({ children }: { children: ReactNode }) {
 }
 
 /** Keeps a line under the chosen tab. It glides to a new choice and jumps on a resize. */
-function useGlidingLine(value: string) {
-  const list = useRef<HTMLDivElement>(null);
+export function useGlidingLine<List extends HTMLElement = HTMLDivElement>(value: string) {
+  const list = useRef<List>(null);
   const line = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const place = () => {
@@ -101,6 +101,17 @@ function chosenIntoView(list: HTMLElement | null) {
   list.scrollLeft = chosen.offsetLeft - (list.clientWidth - chosen.offsetWidth) / 2;
 }
 
+export const tabClass = (chosen: boolean) => cn(
+  "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-md px-3 text-[0.9375rem] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  chosen ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+);
+export const tabListClass = "ctrl-tabs flex gap-0.5 overflow-x-auto border-b border-border print:hidden";
+
+/** The line under the chosen tab, moved by useGlidingLine. */
+export const TabLine = forwardRef<HTMLSpanElement>(function TabLine(_props, ref) {
+  return <span ref={ref} aria-hidden="true" className="ctrl-glide pointer-events-none absolute bottom-0 left-0 h-0.5 bg-primary transition-[transform,width]" />;
+});
+
 /** Chooses what the page shows, with how many there are of each. */
 export function PageTabs<Id extends string>({
   label,
@@ -117,7 +128,7 @@ export function PageTabs<Id extends string>({
 }) {
   const { list, line } = useGlidingLine(value);
   return (
-    <div ref={list} role="group" aria-label={label} className={cn("ctrl-tabs relative flex gap-0.5 overflow-x-auto border-b border-border print:hidden", className)}>
+    <div ref={list} role="group" aria-label={label} className={cn(tabListClass, "relative", className)}>
       {choices.map((choice) => {
         const chosen = choice.id === value;
         return (
@@ -127,10 +138,7 @@ export function PageTabs<Id extends string>({
             aria-pressed={chosen}
             data-chosen={chosen}
             onClick={() => onChange(choice.id)}
-            className={cn(
-              "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-md px-3 text-[0.9375rem] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              chosen ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
+            className={tabClass(chosen)}
           >
             {choice.label}
             {choice.count === undefined ? null : (
@@ -139,7 +147,7 @@ export function PageTabs<Id extends string>({
           </button>
         );
       })}
-      <span ref={line} aria-hidden="true" className="ctrl-glide pointer-events-none absolute bottom-0 left-0 h-0.5 bg-primary transition-[transform,width]" />
+      <TabLine ref={line} />
     </div>
   );
 }

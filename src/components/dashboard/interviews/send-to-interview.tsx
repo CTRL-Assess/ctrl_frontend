@@ -138,10 +138,11 @@ export function SendToInterview({
         </p>
       </div>
       {method === "face_to_face" ? (
-        <div>
+        <div className="ctrl-field">
           <Label htmlFor={`${id}-address`}>Address</Label>
           <Textarea
             id={`${id}-address`}
+            placeholder=" "
             required
             value={address}
             maxLength={500}

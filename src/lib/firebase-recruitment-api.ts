@@ -330,6 +330,9 @@ export function createFirebaseRecruitmentApi(
           visibility: "organization" | "internal";
           content: string;
           createdAt: string;
+          /** Neither is sent by servers from before notes could be edited. */
+          editedAt?: string | null;
+          earlier?: Array<{ content: string; createdAt: string }>;
         }>;
         adjustment: unknown | null;
         /** Where recruitment is with them. Null unless they were passed on. */
@@ -398,6 +401,12 @@ export function createFirebaseRecruitmentApi(
     addNote(assignmentId: string, body: Record<string, unknown>) {
       return request<{ noteId: string; alreadyCreated: boolean }>(
         `/v1/assignments/${encodeURIComponent(assignmentId)}/notes`,
+        { method: "POST", body },
+      );
+    },
+    editNote(assignmentId: string, noteId: string, body: { content: string }) {
+      return request<{ noteId: string; editedAt: string }>(
+        `/v1/assignments/${encodeURIComponent(assignmentId)}/notes/${encodeURIComponent(noteId)}/edits`,
         { method: "POST", body },
       );
     },

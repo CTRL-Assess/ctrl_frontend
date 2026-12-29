@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { HiringManagerPortalClientService, type HiringManagerCandidateReport as Report } from "@/services/hiring-manager-portal-client.service";
 import { CandidateResultsView } from "./candidate-results-view";
-import { SharedCandidateNotesPanel } from "./shared-candidate-notes-panel";
+import { NotesTray } from "./brief/candidate-notes";
 import { headerMainClass, headerQuietClass, PageHeader, useInPortal } from "./brief/page-header";
 import { BriefCard, BriefLoading } from "./brief/brief-ui";
 import { AssessmentPopup, useAssessmentPopup } from "./brief/assessment-popup";
@@ -14,6 +14,7 @@ import { ReportAssessments } from "./brief/report-assessments";
 import { AreasTray, ErrorsTray } from "./brief/report-tray";
 import { useCameFrom } from "@/hooks/use-came-from";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
+import { useFirstDraw } from "@/hooks/use-first-draw";
 import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { buildCandidateRows, buildCandidateScores, candidateReportHref, describeScores, fullReportHref } from "@/lib/hiring-manager/candidate-rows";
 import { assessmentName } from "@/lib/hiring-manager/assessment-matching";
@@ -83,7 +84,8 @@ function NextCandidate({ sessionId, campaignId }: { sessionId: string; campaignI
 type CandidateReportProps = {candidateId: string; candidateSessionId?: string; embedded?: boolean};
 export function HiringManagerCandidateReport({candidateId, candidateSessionId, embedded = false}: CandidateReportProps) {
   const assignmentId = candidateSessionId ?? candidateId;
-  const [report, setReport] = useState<Report | null>(() => HiringManagerPortalClientService.peekCandidateReport(assignmentId)?.report ?? null);
+  const firstDraw = useFirstDraw();
+  const [report, setReport] = useState<Report | null>(() => (firstDraw ? null : HiringManagerPortalClientService.peekCandidateReport(assignmentId)?.report ?? null));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const current = useRef<Report | null>(null);
@@ -100,7 +102,7 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
     }
     if (fromParam === "campaign" && campaignIdParam) {
       return {
-        href: `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignIdParam)}`,
+        href: `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignIdParam)}?tab=candidates`,
         label: "Campaign",
       };
     }
@@ -118,7 +120,7 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
     }
     if (campaignIdParam) {
       return {
-        href: `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignIdParam)}`,
+        href: `/hiring-manager-dashboard/campaigns/${encodeURIComponent(campaignIdParam)}?tab=candidates`,
         label: "Campaign",
       };
     }
@@ -229,7 +231,6 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
           onRecovered={refresh}
         />
       )}
-      {report.sharedCandidateDocumentId ? <SharedCandidateNotesPanel sharedCandidateDocumentId={report.sharedCandidateDocumentId} portal="hiring_manager" /> : null}
         <p className="max-w-[42rem] text-[0.9375rem] text-muted-foreground">
           {complete && finishedAt ? `Finished ${finishedOn.format(new Date(finishedAt))}. ` : ""}Scores aren&apos;t a recommendation to hire. Only compare candidates who took the same assessments with the same weights.
         </p>
@@ -241,6 +242,7 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
       <HiringDecision report={report} complete={complete} onChange={refresh} onDecided={hmDecision => setReport(value => value ? {...value, hmDecision} : value)}
         next={inShell && !embedded ? <NextCandidate sessionId={report.sessionId} campaignId={campaign.documentId} /> : null} />
     </BriefCard>
+    <NotesTray key={`notes-${report.sessionId}`} candidateId={report.sessionId} name={candidate.name} decision={report.hmDecision} />
     <AreasTray key={`areas-${report.sessionId}`} results={results} onOpen={popup.show} />
     </aside>
     </div></div>
