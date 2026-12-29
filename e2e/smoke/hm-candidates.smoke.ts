@@ -138,3 +138,19 @@ test("the link back goes to the list they came from, however many people they've
   await expect(page.getByRole("rowheader", { name: /Ana Able/ })).toBeVisible();
   expect(page.url()).toBe(list);
 });
+
+test("making the left column smaller folds its lists away, and making it bigger brings them back", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, baseURL!);
+  const waiting = page.getByRole("region", { name: "Waiting for you" });
+  await expect(waiting).toBeVisible();
+  await page.getByRole("button", { name: "Make the menu smaller" }).click();
+  await expect(waiting).toBeHidden();
+  // Straight back again, part way through closing.
+  await page.getByRole("button", { name: "Make the menu bigger" }).click();
+  await page.getByRole("button", { name: "Make the menu smaller" }).click();
+  await page.getByRole("button", { name: "Make the menu bigger" }).click();
+  await expect(waiting.getByRole("link", { name: /Ana Able/ })).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-ctrl-column-moving", /./);
+  await expect(waiting).toBeVisible();
+});

@@ -71,11 +71,14 @@ function NavLink({ item, count, onGo }: { item: HmNavItem; count?: number; onGo?
 function Section({ title, action, place, children }: { title: string; action?: ReactNode; place: number; children: ReactNode }) {
   return (
     <section aria-label={title} className="ctrl-column-full mt-5">
-      <div className="ctrl-rise mb-1 flex min-h-8 items-center justify-between pl-2" style={rise(place)}>
-        <h2 className="text-[0.875rem] font-medium text-muted-foreground">{title}</h2>
-        {action}
+      {/* One child, so the whole area can fold. */}
+      <div>
+        <div className="ctrl-column-row mb-1 flex min-h-8 items-center justify-between pl-2" style={rise(place)}>
+          <h2 className="text-[0.875rem] font-medium text-muted-foreground">{title}</h2>
+          {action}
+        </div>
+        {children}
       </div>
-      {children}
     </section>
   );
 }
@@ -117,7 +120,7 @@ function RefreshButton() {
   const last = at ? time.format(new Date(at)) : null;
   const said = loading ? "Updating…" : failed ? "Couldn't update" : last ? `Updated ${last}` : "Not updated yet";
   return (
-    <button type="button" onClick={() => void refresh()} aria-disabled={loading} title={`${said}. Refresh this page`} className={cn(row, "ml-auto w-auto")}>
+    <button type="button" onClick={() => void refresh()} aria-disabled={loading} title={`${said}. Refresh this page`} className={cn(row, "w-auto")}>
       <RefreshCw className={cn("h-[1.125rem] w-[1.125rem] shrink-0", loading && "motion-safe:animate-spin")} aria-hidden="true" />
       <span className="sr-only">Refresh. {said}</span>
       <span aria-hidden="true" className={cn("truncate tabular-nums", failed && !loading && "text-warning")}>
@@ -192,14 +195,14 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display }: {
         <Section title="Waiting for you" place={0}>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {deciding.slice(0, 3).map((candidate, index) => (
-              <li key={candidate.id} className="ctrl-rise" style={rise(index + 1)}>
+              <li key={candidate.id} className="ctrl-column-row" style={rise(index + 1)}>
                 <Link prefetch={false} onClick={onGo} href={candidateReportHref(candidate)} className={cn(row, "min-h-9", pathname.includes(`/candidates/${candidate.id}`) && "bg-card font-semibold text-foreground hover:bg-card")}>
                   <span className="truncate">{candidate.name}</span>
                   {candidate.overallScore === null ? null : <span className="ml-auto tabular-nums"><span className="sr-only">, overall score </span>{candidate.overallScore}</span>}
                 </Link>
               </li>
             ))}
-            {notTold ? <li className="ctrl-rise" style={rise(waitingRows)}><Link onClick={onGo} href={`${CANDIDATES}?stage=rejected&outcome=not_told`} className={row}><span className="truncate">Rejected, not told yet</span><Count>{notTold}</Count></Link></li> : null}
+            {notTold ? <li className="ctrl-column-row" style={rise(waitingRows)}><Link onClick={onGo} href={`${CANDIDATES}?stage=rejected&outcome=not_told`} className={row}><span className="truncate">Rejected, not told yet</span><Count>{notTold}</Count></Link></li> : null}
           </ul>
         </Section>
       ) : null}
@@ -215,7 +218,7 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display }: {
               const waiting = deciding.filter(({ campaignId }) => campaignId === campaign.id).length;
               const current = pathname.startsWith(`${CAMPAIGNS}/${campaign.id}`);
               return (
-                <li key={campaign.id} className="ctrl-rise" style={rise(campaignsAt + index + 1)}>
+                <li key={campaign.id} className="ctrl-column-row" style={rise(campaignsAt + index + 1)}>
                   <Link prefetch={false} href={`${CAMPAIGNS}/${campaign.id}`} onClick={onGo} aria-current={current ? "true" : undefined} className={cn(row, "min-h-9", current && "bg-card font-semibold text-foreground hover:bg-card")}>
                     <span className="truncate">{campaign.name}</span>
                     {waiting ? <Count label="to decide">{waiting}</Count> : campaign.status === "Draft" ? <span className="ml-auto text-[0.875rem]">Draft</span> : null}
@@ -224,7 +227,7 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display }: {
               );
             })}
           </ul>
-          {open.length > SHOWN ? <Link href={CAMPAIGNS} onClick={onGo} style={rise(campaignsAt + SHOWN + 1)} className={cn(row, "ctrl-rise min-h-9")}>See all {open.length}</Link> : null}
+          {open.length > SHOWN ? <Link href={CAMPAIGNS} onClick={onGo} style={rise(campaignsAt + SHOWN + 1)} className={cn(row, "ctrl-column-row min-h-9")}>See all {open.length}</Link> : null}
         </Section>
       ) : null}
 
@@ -245,9 +248,9 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display }: {
         <div className="mt-2 border-t border-border pt-2">
           <AccountMenu />
         </div>
-        <div className="mt-1 flex items-center gap-1 pl-1.5">
-          <DayNightSwitch dark={!light} onChange={() => updateSettings({ theme: light ? "slate" : "daylight", contrast: "default" })} className={cn("flex h-10 shrink-0 items-center rounded-full px-0.5 [@media(pointer:coarse)]:h-11", focus)} />
+        <div className="mt-1 flex items-center justify-between gap-1 pr-1">
           <RefreshButton />
+          <DayNightSwitch dark={!light} onChange={() => updateSettings({ theme: light ? "slate" : "daylight", contrast: "default" })} className={cn("flex h-10 shrink-0 items-center rounded-full px-0.5 [@media(pointer:coarse)]:h-11", focus)} />
         </div>
       </div>
     </div>

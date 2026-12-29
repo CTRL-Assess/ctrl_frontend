@@ -18,8 +18,8 @@ function remembered(): ColumnSize {
   return window.innerWidth < ROOMY ? "half" : "full";
 }
 
-/** Long enough for the last row to rise into place. */
-const OPENING_MS = 1_100;
+/** Long enough for the last row to rise into place, or the last area to fold away. */
+const MOVING_MS = { full: 1_100, half: 520 } as const;
 
 /** The left column's size: full, or half for more room. Kept between visits. */
 export function useColumnSize() {
@@ -29,17 +29,14 @@ export function useColumnSize() {
     document.documentElement.dataset.ctrlColumn = at;
     setSize(at);
   }, []);
-  const opening = useRef<number>();
+  const moving = useRef<number>();
   const toggle = useCallback(() => {
     const next: ColumnSize = document.documentElement.dataset.ctrlColumn === "half" ? "full" : "half";
     const { dataset } = document.documentElement;
     dataset.ctrlColumn = next;
-    window.clearTimeout(opening.current);
-    delete dataset.ctrlColumnOpening;
-    if (next === "full") {
-      dataset.ctrlColumnOpening = "";
-      opening.current = window.setTimeout(() => delete dataset.ctrlColumnOpening, OPENING_MS);
-    }
+    dataset.ctrlColumnMoving = next === "full" ? "opening" : "closing";
+    window.clearTimeout(moving.current);
+    moving.current = window.setTimeout(() => delete dataset.ctrlColumnMoving, MOVING_MS[next]);
     try {
       window.localStorage.setItem(KEY, next);
     } catch {
