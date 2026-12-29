@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { portalPanelBorderClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { PortalAlert, PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,7 +8,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { interviewRequest, messageFrom, type InterviewRequest } from "@/lib/interviews/client";
 import { ASSESSORS_NEEDED } from "@/lib/interviews/form";
 import { byDay, formatInterviewDate, formatInterviewDay, formatTimeRange } from "@/lib/interviews/times";
-import { cn } from "@/lib/utils";
 import type { InterviewTime, InterviewTimes } from "@/types/interview.types";
 import { useScrollHere } from "./campaign-interview-link";
 import { isWholeTime, TimeFields, type TimeDraft } from "./time-fields";
@@ -212,11 +210,11 @@ export function CampaignInterviewTimes({ campaignId, onChange }: { campaignId: s
 
   return (
     <section ref={panel} id="interview-times" aria-label="Interview times" className="scroll-mt-24">
-      <PortalPanel padding={false} className="overflow-hidden">
-        <div className={cn("border-b p-4", portalPanelBorderClass)}>
+      <PortalPanel padding={false} className="overflow-hidden rounded-xl">
+        <div className="px-5 pt-6 sm:px-8 sm:pt-7">
           <PortalSectionHeader title="Interview times" description="Add times for candidates to book, up to 24 hours before. Assessors can add their own too. All times are UK time." />
         </div>
-        <div className="space-y-5 p-4 text-sm">
+        <div className="space-y-5 px-5 pb-6 pt-5 text-sm sm:px-8 sm:pb-7">
           {error ? <p role="alert" className="text-destructive">{error}</p> : null}
           {!data ? (
             error ? <Button type="button" variant="outline" className="h-11" onClick={() => void load()}>Try again</Button> : <p className="text-muted-foreground">Loading…</p>

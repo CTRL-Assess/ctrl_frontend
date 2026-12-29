@@ -79,61 +79,24 @@ export const HM_NAV_GROUPS: HmNavGroup[] = [
   },
 ];
 
+const byHref = (href: string) =>
+  HM_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.href === href)!;
+
+/** Across the top of the navy panel. */
+export const HM_MAIN_NAV = [
+  byHref("/hiring-manager-dashboard"),
+  byHref("/hiring-manager-dashboard/campaigns"),
+  byHref("/hiring-manager-dashboard/candidates"),
+];
+
+/** At the foot of the navy panel. */
+export const HM_MORE_NAV = [
+  byHref("/hiring-manager-dashboard/support"),
+  { ...byHref("/hiring-manager-dashboard/activity"), label: "Activity log" },
+  byHref("/hiring-manager-dashboard/assessments"),
+];
+
 export const HM_NAV_ITEMS = HM_NAV_GROUPS.flatMap((g) => g.items);
-
-export function getHmBreadcrumbs(pathname: string) {
-  const path = normalizePath(pathname);
-  if (path === "/hiring-manager-dashboard") return [{ label: "Overview" }];
-  const crumbs: Array<{ label: string; href?: string }> = [
-    { label: "Hiring manager", href: "/hiring-manager-dashboard" },
-  ];
-  const segments = path.split("/").filter(Boolean);
-  const hmIndex = segments.indexOf("hiring-manager-dashboard");
-  const routeSegments = hmIndex >= 0 ? segments.slice(hmIndex + 1) : segments;
-
-  const labels: Record<string, string> = {
-    campaigns: "Campaigns",
-    sessions: "Campaigns",
-    candidates: "Candidates",
-    assessments: "Assessments",
-    "assessment-recovery": "Assessment recovery",
-    support: "Support",
-    activity: "Activity",
-    "activity-logs": "Activity",
-    create: "Create campaign",
-    edit: "Edit campaign",
-  };
-
-  if (routeSegments.length === 0) {
-    crumbs.push({ label: "Overview" });
-    return crumbs;
-  }
-
-  const [section, detailId] = routeSegments;
-  const sectionLabel = labels[section] ?? section;
-
-  if (detailId && (section === "sessions" || section === "campaigns" || section === "candidates")) {
-    crumbs.push({
-      label: sectionLabel,
-      href:
-        section === "sessions"
-          ? "/hiring-manager-dashboard/campaigns"
-          : `/hiring-manager-dashboard/${section}`,
-    });
-    crumbs.push({
-      label:
-        section === "sessions"
-          ? "Session details"
-          : section === "campaigns"
-            ? "Campaign details"
-            : "Candidate report",
-    });
-    return crumbs;
-  }
-
-  crumbs.push({ label: labels[section] ?? section });
-  return crumbs;
-}
 
 export function getActiveHmNavItem(pathname: string) {
   return HM_NAV_ITEMS.find((item) => item.isActive(pathname));

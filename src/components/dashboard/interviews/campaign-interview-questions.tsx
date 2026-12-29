@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { portalInputClass, portalPanelBorderClass } from "@/components/dashboard/portal/portal-design-tokens";
+import { portalInputClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { PortalAlert, PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -75,11 +75,11 @@ export function CampaignInterviewQuestions({ campaignId }: { campaignId: string 
 
   return (
     <section ref={panel} id="interview-questions" aria-label="Interview questions" className="scroll-mt-24">
-      <PortalPanel padding={false} className="overflow-hidden">
-        <div className={cn("border-b p-4", portalPanelBorderClass)}>
+      <PortalPanel padding={false} className="overflow-hidden rounded-xl">
+        <div className="px-5 pt-6 sm:px-8 sm:pt-7">
           <PortalSectionHeader title="Interview questions" description="Everyone on this campaign is asked the same questions. Choose them before you send anyone to interview. They can't change once the first interview starts." />
         </div>
-        <div className="space-y-5 p-4 text-sm">
+        <div className="space-y-5 px-5 pb-6 pt-5 text-sm sm:px-8 sm:pb-7">
           {!data ? (
             error ? null : <p className="text-muted-foreground">Loading…</p>
           ) : editing ? (

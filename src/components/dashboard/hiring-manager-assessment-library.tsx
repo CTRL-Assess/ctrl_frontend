@@ -1,8 +1,7 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -10,33 +9,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Library } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { getAssessmentCatalogueIcon } from "@/assessments/plugins/display";
 import { AssessmentPremiumBadge } from "@/components/dashboard/assessment-premium-badge";
 import { AssessmentVersionPreview } from "@/components/dashboard/assessment-version-preview";
-import {
-  PortalEmptyState,
-  PortalPanel,
-} from "@/components/dashboard/portal/portal-ui";
-import {
-  PortalDetailHeader,
-  portalDetailDialogContentClass,
-} from "@/components/dashboard/portal/portal-dialog-ui";
-import {
-  portalBadgeClass,
-  portalIconWrapLgClass,
-  portalInputClass,
-  portalLabelClass,
-  portalPanelNestedClass,
-} from "@/components/dashboard/portal/portal-design-tokens";
-import { dashboardInfoPillClassName } from "@/components/dashboard/dashboard-info-card";
+import { BriefPanel, BriefPanelActions, briefPanelMainClass } from "@/components/dashboard/brief/brief-panel";
+import { BriefCard, BriefCardTitle, BriefEmpty } from "@/components/dashboard/brief/brief-ui";
+import { portalDetailDialogContentClass } from "@/components/dashboard/portal/portal-dialog-ui";
+import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
+import { portalInputClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { preferredAssessmentReleaseVersion } from "@/lib/assessment-platform-registry";
 import type { HiringManagerAssessment } from "@/services/hiring-manager-assessments.service";
 import { cn } from "@/lib/utils";
 
 type HiringManagerAssessmentLibraryProps = {
   assessments: HiringManagerAssessment[];
+  /** Why they couldn't be loaded. */
+  notice?: string | null;
 };
 
 function defaultVersionFor(assessment: HiringManagerAssessment): string {
@@ -50,6 +40,7 @@ function defaultVersionFor(assessment: HiringManagerAssessment): string {
 
 export function HiringManagerAssessmentLibrary({
   assessments,
+  notice,
 }: HiringManagerAssessmentLibraryProps) {
   const [selected, setSelected] = useState<HiringManagerAssessment | null>(null);
   const [previewVersion, setPreviewVersion] = useState<string>("");
@@ -71,106 +62,59 @@ export function HiringManagerAssessmentLibrary({
     );
   }, [previewVersion, selected]);
 
-  if (assessments.length === 0) {
-    return (
-      <PortalEmptyState
-        icon={Library}
-        title="No assessments available"
-        description="Assessments show here once CTRL switches them on for your organisation."
-      />
-    );
-  }
-
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-2">
-        {assessments.map((assessment) => {
-          const Icon = getAssessmentCatalogueIcon(assessment.slug);
-          return (
-            <PortalPanel key={assessment.id} className="space-y-4">
-              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <span className={portalIconWrapLgClass} aria-hidden="true">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <Badge
-                  className={cn(
-                    "pointer-events-none rounded-md border-none px-2 py-0.5 text-[10px] font-semibold",
-                    portalBadgeClass,
-                  )}
-                >
-                  {assessment.duration}
-                </Badge>
-              </div>
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="break-words text-lg font-semibold leading-snug tracking-tight text-foreground">
-                    {assessment.title}
-                  </h3>
-                  <AssessmentPremiumBadge entitlementTier={assessment.entitlementTier} />
-                </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {assessment.summary}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {assessment.skills.map((skill) => (
-                  <span key={skill} className={dashboardInfoPillClassName}>
-                    {skill}
-                  </span>
-                ))}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-9 rounded-lg px-4 text-xs font-semibold"
+      <BriefPanel title="Assessment library" lead="What each assessment covers and which versions you can use in a campaign.">
+        <BriefPanelActions>
+          <Link className={briefPanelMainClass} href="/hiring-manager-dashboard/campaigns/create">Create campaign</Link>
+        </BriefPanelActions>
+      </BriefPanel>
+      {notice ? <PortalAlert className="mb-5"><p>{notice}</p></PortalAlert> : null}
+      {assessments.length === 0 && !notice ? (
+        <BriefEmpty title="No assessments yet">
+          Assessments show here once CTRL switches them on for your organisation.
+        </BriefEmpty>
+      ) : null}
+      <ul className="grid gap-5 xl:grid-cols-2">
+        {assessments.map((assessment) => (
+          <li key={assessment.id}>
+            <BriefCard className="flex h-full flex-col">
+              <BriefCardTitle>{assessment.title}</BriefCardTitle>
+              <p className="flex flex-wrap items-center gap-2 font-medium">
+                {assessment.duration}
+                <AssessmentPremiumBadge entitlementTier={assessment.entitlementTier} />
+              </p>
+              <p className="mt-2 text-muted-foreground">{assessment.summary}</p>
+              <Skills skills={assessment.skills} />
+              <button
+                type="button"
+                className="mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-md pt-3 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => setSelected(assessment)}
               >
-                View details
-              </Button>
-            </PortalPanel>
-          );
-        })}
-      </div>
+                See details<span className="sr-only"> of {assessment.title}</span>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </BriefCard>
+          </li>
+        ))}
+      </ul>
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className={cn(portalDetailDialogContentClass, "max-w-3xl")}>
           {selected ? (
             <>
-              <div className="relative z-10 shrink-0 px-6 pb-5 pt-6">
-                <PortalDetailHeader
-                  layout="dialog"
-                  eyebrow="Assessment library"
-                  title={selected.title}
-                  icon={getAssessmentCatalogueIcon(selected.slug)}
-                  onClose={() => setSelected(null)}
-                  closeLabel="Close assessment details"
-                  badges={
-                    <>
-                      <AssessmentPremiumBadge entitlementTier={selected.entitlementTier} />
-                      <Badge
-                        className={cn(
-                          "pointer-events-none rounded-md border-none px-2 py-0.5 text-[10px] font-semibold",
-                          portalBadgeClass,
-                        )}
-                      >
-                        {selected.duration}
-                      </Badge>
-                    </>
-                  }
-                  metadata={
-                    <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                      {selected.summary}
-                    </p>
-                  }
-                />
-              </div>
-
-              <div className="relative z-10 flex-1 space-y-5 overflow-y-auto px-6 pb-6">
-                <div className="space-y-2">
-                  <p className={portalLabelClass}>Versions</p>
-                  {selected.availableVersions.length > 0 ? (
+              <DialogHeader className="shrink-0 px-6 pb-5 pr-14 pt-7 text-left sm:px-8">
+                <DialogTitle className="text-[1.625rem] leading-tight">{selected.title}</DialogTitle>
+                <DialogDescription className="text-[1.0625rem] leading-relaxed">
+                  {selected.duration}. {selected.summary}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex-1 space-y-6 overflow-y-auto px-6 pb-8 sm:px-8">
+                {selected.availableVersions.length > 0 ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="library-version" className="text-[1rem] font-semibold">Version</Label>
                     <Select value={previewVersion} onValueChange={setPreviewVersion}>
-                      <SelectTrigger className={cn(portalInputClass, "h-10 text-sm")}>
+                      <SelectTrigger id="library-version" className={cn(portalInputClass, "h-12 text-[1.0625rem]")}>
                         <SelectValue placeholder="Choose a version" />
                       </SelectTrigger>
                       <SelectContent>
@@ -181,58 +125,27 @@ export function HiringManagerAssessmentLibrary({
                         ))}
                       </SelectContent>
                     </Select>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      This assessment doesn&apos;t have a version you can choose yet.
-                    </p>
-                  )}
-                </div>
-
-                <AssessmentVersionPreview
-                  slug={selected.slug}
-                  version={selectedVersionOption}
-                />
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className={cn(portalPanelNestedClass, "p-4")}>
-                    <p className={portalLabelClass}>What it measures</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {selected.skills.map((skill) => (
-                        <Badge
-                          key={skill}
-                          className={cn(
-                            "pointer-events-none rounded-md border-none px-2 py-0.5 text-[10px] font-semibold",
-                            portalBadgeClass,
-                          )}
-                        >
-                          {skill}
-                        </Badge>
-                      ))}
-                    </div>
                   </div>
-
-                  <div className={cn(portalPanelNestedClass, "p-4")}>
-                    <p className={portalLabelClass}>Why it matters</p>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {selected.whyItMatters}
-                    </p>
-                  </div>
+                ) : (
+                  <p className="text-muted-foreground">This assessment doesn&apos;t have a version you can choose yet.</p>
+                )}
+                {selectedVersionOption?.description || selectedVersionOption?.previewSamples?.length || selectedVersionOption?.audioPreview?.src ? (
+                  <AssessmentVersionPreview slug={selected.slug} version={selectedVersionOption} />
+                ) : null}
+                <div>
+                  <h3 className="font-semibold">What it measures</h3>
+                  <Skills skills={selected.skills} />
                 </div>
-
-                <div className={cn(portalPanelNestedClass, "grid gap-2 p-4 text-xs leading-relaxed text-muted-foreground")}>
-                  <p>
-                    Pass mark:{" "}
-                    <span className="font-semibold text-foreground">
-                      {selected.passingScore === null
-                        ? "Set in each campaign"
-                        : `${selected.passingScore}%`}
-                    </span>
-                  </p>
-                  <p>
-                    Assessment ID:{" "}
-                    <span className="font-mono font-semibold text-foreground">
-                      {selected.slug}
-                    </span>
+                {selected.whyItMatters ? (
+                  <div>
+                    <h3 className="font-semibold">Why it matters</h3>
+                    <p className="mt-1 text-muted-foreground">{selected.whyItMatters}</p>
+                  </div>
+                ) : null}
+                <div>
+                  <h3 className="font-semibold">Pass mark</h3>
+                  <p className="mt-1 text-muted-foreground">
+                    {selected.passingScore === null ? "You set this in each campaign." : `${selected.passingScore}%, and you can change it in each campaign.`}
                   </p>
                 </div>
               </div>
@@ -241,5 +154,13 @@ export function HiringManagerAssessmentLibrary({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function Skills({ skills }: { skills: readonly string[] }) {
+  return (
+    <ul className="mt-3 flex flex-wrap gap-2">
+      {skills.map((skill) => <li key={skill} className="rounded-md bg-muted px-2.5 py-1 text-[0.9375rem] font-medium">{skill}</li>)}
+    </ul>
   );
 }

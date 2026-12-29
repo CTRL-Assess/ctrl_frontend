@@ -90,6 +90,7 @@ async function fillDetails(page: Page) {
   await page.getByLabel("Campaign name").fill("Spring intake");
   await page.getByLabel("Role title").fill("Dispatcher");
   await page.getByLabel("Planned start date").fill("2030-04-01");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("Site or location").fill("York");
 }
 
@@ -103,7 +104,9 @@ test.describe("campaigns without client approval", () => {
     const calls = await open(page, "?create=1");
     await expect(page.getByRole("button", { name: "Save as draft" })).toBeDisabled();
     await fillDetails(page);
-    await expect(page.getByRole("button", { name: "Go live" })).toBeDisabled();
+    await page.getByRole("button", { name: "Check and go live" }).click();
+    await expect(page.getByRole("button", { name: "Go live", exact: true })).toBeDisabled();
+    await expect(page.getByText("Choose at least one assessment")).toBeVisible();
     await page.getByRole("button", { name: "Save as draft" }).click();
 
     await expect.poll(() => calls).toHaveLength(1);
@@ -124,9 +127,14 @@ test.describe("campaigns without client approval", () => {
   test("goes live from the form once assessments are chosen", async ({ page }) => {
     const calls = await open(page, "?create=1");
     await fillDetails(page);
-    await page.getByRole("button", { name: "Continue to assessments" }).click();
-    await page.getByRole("button", { name: /Typing/ }).first().click();
-    await page.getByRole("button", { name: "Go live" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    const typing = page.getByRole("checkbox", { name: /Typing/ });
+    const empty = await typing.evaluate((box) => getComputedStyle(box).backgroundColor);
+    await typing.check();
+    // A tick has to be seen, not only set.
+    expect(await typing.evaluate((box) => getComputedStyle(box).backgroundColor)).not.toBe(empty);
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Go live", exact: true }).click();
 
     await expect.poll(() => calls).toHaveLength(1);
     expect(calls[0].body).toMatchObject({
@@ -171,7 +179,6 @@ test.describe("campaigns without client approval", () => {
 
   test("keeps the saved weights when assessments are edited", async ({ page }) => {
     const calls = await open(page, "?edit=c1", campaign({ status: "Live" }));
-    await page.getByRole("button", { name: /Assessments/ }).first().click();
     await expect(page.getByLabel("Weighting").first()).toHaveValue("70");
     await page.getByLabel("Weighting").first().fill("60");
     await page.getByRole("button", { name: "Save changes" }).click();
@@ -191,7 +198,6 @@ test.describe("campaigns without client approval", () => {
 
   test("locks assessments once someone has started", async ({ page }) => {
     await open(page, "?edit=c1", campaign({ status: "Live", assessmentsLocked: true }));
-    await page.getByRole("button", { name: /Assessments/ }).first().click();
     await expect(page.getByText(/A candidate has started/)).toBeVisible();
     await expect(page.getByLabel("Weighting")).toHaveCount(0);
   });

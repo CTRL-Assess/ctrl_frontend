@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Building2, Check, Copy, Globe2, KeyRound, Plus, Users } from "lucide-react";
+import { Check, Copy, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +19,6 @@ import {
 } from "@/components/dashboard/portal/optional-datetime-fields";
 import {
   portalAlertErrorClass,
-  portalBadgeClass,
   portalInputClass,
   portalLabelClass,
   portalPanelClass,
@@ -240,15 +239,13 @@ export function HiringManagerSessionCreatePanel({
     <PortalSidePanel
       open={open}
       onOpenChange={handlePanelOpenChange}
-      eyebrow="New session"
       title={createdSession ? "Session created" : "Create session"}
       description={
         createdSession
           ? "Give candidates the access code or the join link. They don't need an invite email."
-          : `Add a session to ${campaign.name}.`
+          : `For ${campaign.name}, ${campaign.role}.`
       }
-      icon={KeyRound}
-      width="sm"
+      width="md"
       footer={
         createdSession ? (
           <div className="flex items-center justify-end gap-2">
@@ -362,28 +359,6 @@ export function HiringManagerSessionCreatePanel({
         </div>
       ) : (
         <div className="space-y-5">
-          <div className={cn(portalPanelNestedClass, "space-y-3 p-4")}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className={portalLabelClass}>Campaign</p>
-                <p className="mt-1 break-words text-sm font-semibold text-foreground">
-                  {campaign.name}
-                </p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {campaign.role}
-                </p>
-              </div>
-              <span className={cn(portalBadgeClass, "shrink-0 px-2.5 py-1")}>
-                {campaign.deliveryMode}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              Expected: {campaign.candidateCount} candidate
-              {campaign.candidateCount === 1 ? "" : "s"}
-            </div>
-          </div>
-
           {error ? (
             <p className={cn(portalAlertErrorClass, "text-sm leading-5")} aria-live="polite">
               {error}
@@ -422,7 +397,7 @@ export function HiringManagerSessionCreatePanel({
                     setDate(shortcut.value);
                     setError(null);
                   }}
-                  className="h-8 px-3 text-xs"
+                  className="min-h-11 px-4"
                 >
                   {shortcut.label}
                 </Button>
@@ -437,8 +412,8 @@ export function HiringManagerSessionCreatePanel({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="campaignSessionCapacity" className={portalLabelClass}>
-              Number of candidates
+            <Label htmlFor="campaignSessionCapacity" className="text-[1rem] font-semibold text-foreground">
+              Places
             </Label>
             <Input
               id="campaignSessionCapacity"
@@ -449,7 +424,7 @@ export function HiringManagerSessionCreatePanel({
               onChange={(event) =>
                 setCandidateLimit(event.target.value.replace(/\D/g, "").slice(0, 3))
               }
-              className={cn(portalInputClass, "h-10")}
+              className={cn(portalInputClass, "h-12 text-[1.0625rem]")}
             />
             <div className="flex flex-wrap gap-2" aria-label="Suggested numbers of candidates">
               {CAPACITY_PRESETS.map((value) => (
@@ -458,7 +433,7 @@ export function HiringManagerSessionCreatePanel({
                   type="button"
                   variant={candidateLimit === String(value) ? "default" : "outline"}
                   onClick={() => setCandidateLimit(String(value))}
-                  className="h-8 px-3 text-xs"
+                  className="min-h-11 px-4"
                 >
                   {value}
                 </Button>
@@ -468,7 +443,7 @@ export function HiringManagerSessionCreatePanel({
 
           {isHybrid ? (
             <div className="space-y-2">
-              <Label htmlFor="campaignSessionMode" className={portalLabelClass}>
+              <Label htmlFor="campaignSessionMode" className="text-[1rem] font-semibold text-foreground">
                 Delivery
               </Label>
               <Select
@@ -476,7 +451,7 @@ export function HiringManagerSessionCreatePanel({
                 value={mode}
                 onValueChange={(value) => handleModeChange(value as SessionDeliveryMode)}
               >
-                <SelectTrigger id="campaignSessionMode" className={cn(portalInputClass, "h-10")}>
+                <SelectTrigger id="campaignSessionMode" className={cn(portalInputClass, "h-12 text-[1.0625rem]")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -486,21 +461,14 @@ export function HiringManagerSessionCreatePanel({
               </Select>
             </div>
           ) : (
-            <div className={cn(portalPanelNestedClass, "flex items-center gap-3 p-3 text-sm")}>
-              {mode === "remote" ? (
-                <Globe2 className="h-4 w-4 text-primary" aria-hidden="true" />
-              ) : (
-                <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
-              )}
-              <span className="font-medium text-foreground">
-                {mode === "remote" ? "Remote delivery" : "In-person delivery"}
-              </span>
-            </div>
+            <p className="text-muted-foreground">
+              {mode === "remote" ? "This is a remote session. Candidates join from anywhere." : "This is an in-person session."}
+            </p>
           )}
 
           {mode === "in_person" ? (
             <div className="space-y-2">
-              <Label htmlFor="campaignSessionLocation" className={portalLabelClass}>
+              <Label htmlFor="campaignSessionLocation" className="text-[1rem] font-semibold text-foreground">
                 Room or location
               </Label>
               <Input
@@ -511,13 +479,13 @@ export function HiringManagerSessionCreatePanel({
                 onChange={(event) => setLocation(event.target.value)}
                 maxLength={180}
                 placeholder={campaign.location || "e.g. Assessment room"}
-                className={cn(portalInputClass, "h-10")}
+                className={cn(portalInputClass, "h-12 text-[1.0625rem]")}
               />
             </div>
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="campaignSessionName" className={portalLabelClass}>
+            <Label htmlFor="campaignSessionName" className="text-[1rem] font-semibold text-foreground">
               Session name (optional)
             </Label>
             <Input
@@ -528,7 +496,7 @@ export function HiringManagerSessionCreatePanel({
               onChange={(event) => setName(event.target.value)}
               maxLength={120}
               placeholder={autoSessionName(campaign.name, date)}
-              className={cn(portalInputClass, "h-10")}
+              className={cn(portalInputClass, "h-12 text-[1.0625rem]")}
             />
             <p className="text-xs leading-5 text-muted-foreground">
               If you leave this blank, we&apos;ll name the session after the campaign and

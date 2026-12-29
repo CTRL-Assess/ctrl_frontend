@@ -11,12 +11,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { portalInputClass, portalLabelClass } from "@/components/dashboard/portal/portal-design-tokens";
+import { portalInputClass } from "@/components/dashboard/portal/portal-design-tokens";
 import { cn } from "@/lib/utils";
 
 const fieldTriggerClass = cn(
   portalInputClass,
-  "flex h-10 w-full items-center gap-2 px-3 text-sm text-foreground transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
+  "flex h-12 w-full items-center gap-2.5 border bg-card px-3 text-[1.0625rem] text-foreground group-focus-within:border-ring group-focus-within:ring-2 group-focus-within:ring-ring group-focus-within:ring-offset-1"
 );
 
 const placeholderClass = "text-muted-foreground";
@@ -74,15 +74,15 @@ export function OptionalDateField({
   min,
 }: OptionalDateFieldProps) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {label ? (
-        <Label htmlFor={id} className={cn(portalLabelClass, "text-[10px]")}>
+        <Label htmlFor={id} className={"text-[1rem] font-semibold text-foreground"}>
           {label}
         </Label>
       ) : null}
       <div
         className={cn(
-          "relative h-10 w-full",
+          "group relative h-12 w-full",
           disabled && "cursor-not-allowed opacity-50"
         )}
       >
@@ -96,7 +96,7 @@ export function OptionalDateField({
         >
           <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className={value ? valueClass : placeholderClass}>
-            {value ? formatDateLabel(value) : "--/--/----"}
+            {value ? formatDateLabel(value) : "dd/mm/yyyy"}
           </span>
         </div>
         <input
@@ -119,7 +119,7 @@ export function OptionalDateField({
           )}
         />
       </div>
-      {error ? <p className="text-[10px] font-medium text-destructive">{error}</p> : null}
+      {error ? <p className="text-[0.9375rem] font-medium text-destructive">{error}</p> : null}
     </div>
   );
 }
@@ -147,7 +147,7 @@ function NativeTimeField({
   return (
     <div
       className={cn(
-        "relative h-10 w-full",
+        "group relative h-12 w-full",
         disabled && "cursor-not-allowed opacity-50"
       )}
     >
@@ -220,7 +220,7 @@ function SelectTimeField({
     <div
       className={cn(
         fieldTriggerClass,
-        "px-2.5",
+        "group px-2.5",
         error && "border-destructive/50",
         disabled && "cursor-not-allowed opacity-50"
       )}
@@ -290,9 +290,9 @@ export function OptionalTimeField({
   }, []);
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {label ? (
-        <Label htmlFor={id} className={cn(portalLabelClass, "text-[10px]")}>
+        <Label htmlFor={id} className={"text-[1rem] font-semibold text-foreground"}>
           {label}
         </Label>
       ) : null}
@@ -314,7 +314,7 @@ export function OptionalTimeField({
           step={step}
         />
       )}
-      {error ? <p className="text-[10px] font-medium text-destructive">{error}</p> : null}
+      {error ? <p className="text-[0.9375rem] font-medium text-destructive">{error}</p> : null}
     </div>
   );
 }

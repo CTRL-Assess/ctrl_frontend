@@ -1,3 +1,5 @@
-import PortalRouteLoading from "@/components/dashboard/portal/portal-route-loading";
+import { BriefLoading } from "@/components/dashboard/brief/brief-ui";
 
-export default PortalRouteLoading;
+export default function HiringManagerLoading() {
+  return <BriefLoading label="Loading…" rows={5} />;
+}

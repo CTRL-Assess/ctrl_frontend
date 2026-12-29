@@ -2,251 +2,217 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { BriefPanel, BriefPanelActions, briefPanelMainClass, briefPanelQuietClass } from "@/components/dashboard/brief/brief-panel";
 import {
-  ArrowRight,
-  Building,
-  CalendarClock,
-  CheckCircle2,
-  ClipboardList,
-  FolderKanban,
-  Globe,
-  LayoutDashboard,
-  RefreshCw,
-  Users,
-} from "lucide-react";
-import { HiringManagerPageHeader } from "@/components/dashboard/hiring-manager-page-header";
-import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
-import {
-  PortalDecisionLedger,
-  PortalEmptyState,
-  PortalPanel,
-  PortalSectionHeader,
-  PortalStatTile,
-} from "@/components/dashboard/portal/portal-ui";
-import {
-  portalBadgeClass,
-  portalIconWrapLgClass,
-  portalPanelClass,
-  portalProgressBarClass,
-} from "@/components/dashboard/portal/portal-design-tokens";
+  BriefCallout,
+  BriefCard,
+  BriefCardTitle,
+  BriefEmpty,
+  BriefLoading,
+  BriefRowLink,
+  briefTable,
+} from "@/components/dashboard/brief/brief-ui";
+import { BriefUpdated } from "@/components/dashboard/brief/brief-updated";
+import { CandidateFlag, OverallScore } from "@/components/dashboard/brief/candidate-row-parts";
 import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
-import { HiringManagerCommandWorkspace } from "@/components/dashboard/hiring-manager-command-workspace";
-import {
-  PortalSkeletonRegion,
-  SessionQueueCardSkeleton,
-} from "@/components/dashboard/portal/portal-skeletons";
+import { Button } from "@/components/ui/button";
+import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
+import { buildCandidateRows, candidateReportHref, describeScores, notToldYet } from "@/lib/hiring-manager/candidate-rows";
 import { getHmSessionDisplayName } from "@/lib/hiring-manager/session-display";
-import { cn } from "@/lib/utils";
-import { formatPortalLastRefresh } from "@/lib/hiring-manager/format-portal-last-refresh";
+import type { HiringManagerSessionListItem } from "@/types/hiring-manager.types";
+
+const CAMPAIGNS = "/hiring-manager-dashboard/campaigns";
+const CANDIDATES = "/hiring-manager-dashboard/candidates";
+const HOUR = 3_600_000;
+/** More than this and the rest are a click away on Candidates. */
+const SHOWN = 6;
+
+const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" });
+const shortDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
+const dayAndMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const people = (count: number, one = "candidate", many = "candidates") => `${count} ${count === 1 ? one : many}`;
+
+type Session = HiringManagerSessionListItem & { campaignId: string | null; starts: number | null };
+const sessionHref = ({ id, campaignId }: Session) =>
+  campaignId ? `${CAMPAIGNS}/${campaignId}/sessions/${id}` : `${CAMPAIGNS}?tab=sessions&session=${id}`;
+
+/** In the room, and can't begin until they're let in. */
+const waitingToStart = (session: Session) =>
+  session.type === "In-person"
+    ? session.candidates.filter(({ status }) => status === "locked" || status === "soft_locked")
+    : [];
 
 export function HiringManagerOverview() {
-  const {
-    campaigns,
-    campaignDetails,
-    sessions,
-    loading: isRefreshing,
-    error,
-    lastRefreshAt,
-    loadOverview,
-  } = useHiringManagerPortal();
-  // Placeholders only before the first response; refreshes keep the content.
-  const isFirstLoad =
-    isRefreshing && lastRefreshAt === null && campaigns.length === 0;
+  const { campaigns, campaignDetails, sessions, loading, error, lastRefreshAt, loadOverview } = useHiringManagerPortal();
+  const firstLoad = lastRefreshAt === null && campaigns.length === 0 && !error;
 
-  const metrics = useMemo(() => {
-    const liveSessions = sessions.filter((session) => session.status === "Live").length;
-    const upcomingSessions = sessions.filter((session) => session.status === "Upcoming").length;
-    const joinedCandidates = sessions.reduce((total, session) => total + session.candidateCount, 0);
-    const drafts = campaigns.filter((campaign) => campaign.status === "Draft").length;
-    const completedCandidates = campaignDetails.reduce(
-      (total, campaign) =>
-        total +
-        campaign.joinedCandidates.filter((candidate) =>
-          (candidate.results ?? []).some((result) => result.completedAt || result.numericScore !== null)
-        ).length,
-      0
-    );
+  const candidates = useMemo(() => buildCandidateRows(campaignDetails), [campaignDetails]);
+  const deciding = useMemo(
+    () => candidates
+      .filter(({ stage }) => stage === "decide")
+      .sort((a, b) => (a.finishedAt ?? "~").localeCompare(b.finishedAt ?? "~")),
+    [candidates],
+  );
+  const notTold = candidates.filter(notToldYet);
 
+  const { running, next } = useMemo(() => {
+    const now = Date.now();
+    const campaignOf = new Map(campaignDetails.flatMap(({ id, assessmentSessions }) => assessmentSessions.map((session) => [session.id, id] as const)));
+    const all = sessions.map((session): Session => ({
+      ...session,
+      campaignId: campaignOf.get(session.id) ?? null,
+      starts: session.startsAt ? new Date(session.startsAt).getTime() : null,
+    }));
     return {
-      liveSessions,
-      upcomingSessions,
-      joinedCandidates,
-      drafts,
-      completedCandidates,
+      running: all.filter((session) => session.status === "Live" && session.starts !== null && session.starts <= now && (now - session.starts < 12 * HOUR || waitingToStart(session).length > 0)),
+      next: all
+        .filter(({ status, starts }) => (status === "Upcoming" || status === "Live") && starts !== null && starts > now)
+        .sort((a, b) => a.starts! - b.starts!),
     };
-  }, [campaignDetails, campaigns, sessions]);
+  }, [campaignDetails, sessions]);
 
-  const priorityCampaigns = useMemo(
-    () =>
-      [...campaigns]
-        .sort((a, b) => {
-          const aDraft = a.status === "Draft" ? 0 : 1;
-          const bDraft = b.status === "Draft" ? 0 : 1;
-          return aDraft - bDraft || a.name.localeCompare(b.name);
-        })
-        .slice(0, 3),
-    [campaigns]
-  );
+  const first = deciding[0];
+  const from = new Set(deciding.map(({ campaignName }) => campaignName));
+  const nobodyYet = candidates.length === 0;
+  const title = firstLoad
+    ? "Overview"
+    : first
+      ? `${people(deciding.length)} ${deciding.length === 1 ? "needs" : "need"} your decision`
+      : campaigns.length === 0 && !error ? "Create your first campaign" : "Nobody is waiting for your decision";
+  const lead = firstLoad
+    ? "Your campaigns, sessions and who needs a decision."
+    : first
+      ? from.size === 1
+        ? `${deciding.length === 1 ? "From" : "All from"} ${first.campaignName}.${deciding.length === 1 && first.finishedAt ? ` They finished on ${dayAndMonth.format(new Date(first.finishedAt))}.` : ""}`
+        : `From ${from.size} campaigns.`
+      : nobodyYet
+        ? "Choose the role and the assessments, then invite people to a session."
+        : "Candidates show here when they finish their assessments.";
 
-  const upcomingSessions = useMemo(
-    () =>
-      sessions
-        .filter((session) => session.status !== "Closed" && session.status !== "Cancelled")
-        .slice(0, 6),
-    [sessions]
-  );
+  const nextFor = (id: string, status: string, milestone: string) => {
+    const toDecide = deciding.filter(({ campaignId }) => campaignId === id).length;
+    if (toDecide) return <Link className="underline-offset-4 hover:underline" href={`${CANDIDATES}?campaign=${encodeURIComponent(id)}&stage=decide`}>Decide on {people(toDecide)}</Link>;
+    if (status === "Draft") return "Finish it and go live";
+    const session = next.find(({ campaignId }) => campaignId === id);
+    return session ? `Next session ${shortDay.format(session.starts!)}` : milestone || "Nothing to do now";
+  };
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
-      <HiringManagerPageHeader
-        eyebrow="Hiring manager"
-        title="Overview"
-        description="Your campaigns, live sessions and what needs a decision."
-        icon={LayoutDashboard}
-        notice={error ? <HmErrorBanner>{error}</HmErrorBanner> : undefined}
-        action={
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void loadOverview(true)}
-            disabled={isRefreshing}
-            className="h-10 border-border text-foreground hover:bg-muted hover:text-foreground"
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
-            Refresh
-          </Button>
-        }
-      />
+    <>
+      <BriefPanel title={title} lead={lead}>
+        <BriefPanelActions>
+          {first ? <Link className={briefPanelMainClass} href={candidateReportHref(first)}>Start with {first.name}</Link> : null}
+          <Link className={first ? briefPanelQuietClass : briefPanelMainClass} href={`${CAMPAIGNS}/create`}>Create campaign</Link>
+        </BriefPanelActions>
+      </BriefPanel>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <PortalStatTile
-          label="Campaigns"
-          value={campaigns.length}
-          loading={isRefreshing && campaigns.length === 0}
-          detail="in total"
-          icon={FolderKanban}
-        />
-        <PortalStatTile
-          label="Live sessions"
-          value={metrics.liveSessions}
-          loading={isRefreshing && campaigns.length === 0}
-          detail={`${metrics.upcomingSessions} upcoming`}
-          icon={CalendarClock}
-        />
-        <PortalStatTile
-          label="Candidates joined"
-          value={metrics.joinedCandidates}
-          loading={isRefreshing && campaigns.length === 0}
-          detail={`${metrics.completedCandidates} finished`}
-          icon={Users}
-        />
-        <PortalStatTile
-          label="Drafts"
-          value={metrics.drafts}
-          loading={isRefreshing && campaigns.length === 0}
-          detail="not live yet"
-          icon={ClipboardList}
-        />
-      </div>
+      <div className="space-y-5">
+        {error ? <HmErrorBanner>{error}</HmErrorBanner> : null}
+        {firstLoad ? (
+          <BriefLoading label="Loading your overview…" rows={5} />
+        ) : (
+          <>
+            {running.map((session) => {
+              const waiting = waitingToStart(session);
+              return (
+                <BriefCallout
+                  key={session.id}
+                  title={`${getHmSessionDisplayName(session)} is running now`}
+                  action={<Button asChild className="min-h-12 px-6"><Link href={sessionHref(session)}>Open session</Link></Button>}
+                >
+                  {people(session.candidateCount, "person has", "people have")} joined{session.type === "In-person" ? ` in ${session.location}` : ""}.
+                  {waiting.length === 1
+                    ? ` ${waiting[0]!.name} is waiting for you to let them start.`
+                    : waiting.length > 1 ? ` ${waiting.length} are waiting for you to let them start.` : ""}
+                </BriefCallout>
+              );
+            })}
 
-      <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <PortalPanel padding={false} className="overflow-hidden">
-          <div className="border-b border-border px-5 py-4">
-            <PortalSectionHeader
-              title="Sessions"
-              description={formatPortalLastRefresh(lastRefreshAt)}
-            />
-          </div>
-          <div className="space-y-3 p-5">
-            {isFirstLoad ? (
-              <PortalSkeletonRegion label="Loading sessions…" className="space-y-3">
-                <SessionQueueCardSkeleton />
-                <SessionQueueCardSkeleton />
-              </PortalSkeletonRegion>
-            ) : upcomingSessions.length ? (
-              upcomingSessions.map((session) => {
-                const isRemote = session.location.toLowerCase().includes("zoom") || session.location.toLowerCase().includes("remote") || session.location.toLowerCase().includes("http");
-                const occupancyPercent = session.candidateLimit > 0 ? Math.min(100, Math.round((session.candidateCount / session.candidateLimit) * 100)) : 0;
-                const countdown = (() => {
-                  if (!session.startsAt) return null;
-                  const diff = new Date(session.startsAt).getTime() - Date.now();
-                  if (diff <= 0) return null;
-                  const days = Math.floor(diff / 86400000);
-                  const hours = Math.floor((diff % 86400000) / 3600000);
-                  const mins = Math.floor((diff % 3600000) / 60000);
-                  if (days > 0) return `in ${days}d ${hours}h`;
-                  if (hours > 0) return `in ${hours}h ${mins}m`;
-                  return `in ${mins}m`;
-                })();
-                return (
-                  <div key={session.id} className={cn(portalPanelClass, "space-y-2 p-3")}>
-                    <div className="flex items-start justify-between gap-3">
+            {deciding.length ? (
+              <BriefCard aria-labelledby="needs-decision">
+                <BriefCardTitle id="needs-decision">Needs your decision</BriefCardTitle>
+                <ul className="mt-1 divide-y divide-border">
+                  {deciding.slice(0, SHOWN).map((candidate) => (
+                    <li key={candidate.id} className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-x-5 gap-y-1 py-5 last:pb-0 sm:grid-cols-[3.75rem_minmax(0,1fr)_auto]">
+                      <OverallScore value={candidate.overallScore} />
                       <div className="min-w-0">
-                        <p className="break-words text-sm font-semibold text-foreground">{getHmSessionDisplayName(session)}</p>
-                        <p className="break-words text-[0.8125rem] leading-relaxed text-muted-foreground">{session.campaign} · {session.date} · {session.location}</p>
+                        <h3 className="break-words text-[1.125rem] font-semibold leading-snug">{candidate.name}</h3>
+                        <p className="text-muted-foreground">
+                          {describeScores(candidate.scores)}
+                          {from.size > 1 ? ` ${candidate.campaignName}.` : ""}
+                        </p>
+                        <CandidateFlag scores={candidate.scores} />
                       </div>
-                      <span className={portalBadgeClass}>{session.status}</span>
-                    </div>
-                    {/* Occupancy bar */}
-                    <div className="flex items-center gap-2">
-                      <div className="h-1 flex-1 rounded-full bg-muted overflow-hidden">
-                        <div className={portalProgressBarClass} style={{ width: `${occupancyPercent}%` }} />
-                      </div>
-                      <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">{session.candidateCount}/{session.candidateLimit}</span>
-                    </div>
-                    {/* Meta row */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline" className={cn(portalBadgeClass, "pointer-events-none gap-1 px-1.5 py-0 text-[10px] font-semibold")}>
-                        {isRemote ? <Globe className="h-3 w-3" aria-hidden="true" /> : <Building className="h-3 w-3" aria-hidden="true" />}
-                        {isRemote ? "Remote" : "In-person"}
-                      </Badge>
-                      {countdown && (
-                        <span className={cn(portalBadgeClass, "px-1.5 py-0 text-[10px]")}>
-                          {countdown}
-                        </span>
-                      )}
-                      <span className={cn(portalBadgeClass, "px-1.5 py-0 font-mono text-[10px] font-bold tracking-wider")}>
-                        {session.accessValue}
-                      </span>
-                      <Link
-                        href={`/hiring-manager-dashboard/campaigns?tab=sessions&session=${session.id}`}
-                        className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-sm text-[10px] font-semibold text-primary transition-colors hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        View details
-                        <ArrowRight className="h-3 w-3" />
-                      </Link>
-                    </div>
+                      <BriefRowLink className="col-start-2 sm:col-start-3" href={candidateReportHref(candidate)} about={candidate.name}>Read report</BriefRowLink>
+                    </li>
+                  ))}
+                </ul>
+                {deciding.length > SHOWN ? (
+                  <div className="mt-5 border-t border-border pt-4">
+                    <BriefRowLink href={`${CANDIDATES}?stage=decide`}>See all {deciding.length}</BriefRowLink>
                   </div>
-                );
-              })
-            ) : (
-              <PortalEmptyState
-                icon={CheckCircle2}
-                title="No sessions coming up"
-                description="Upcoming and live sessions show here."
-              />
-            )}
-          </div>
-        </PortalPanel>
+                ) : null}
+              </BriefCard>
+            ) : null}
 
-        <PortalDecisionLedger
-          title="Campaigns to look at"
-          description="Your most pressing campaigns, and what's next for each."
-          items={priorityCampaigns.map((campaign) => ({
-            id: campaign.id,
-            title: campaign.name,
-            detail: `${campaign.role} · ${campaign.candidateCount} candidates · ${campaign.status}`,
-            href: `/hiring-manager-dashboard/campaigns/${campaign.id}`,
-            meta: campaign.nextMilestone,
-            actionLabel: "Open",
-          }))}
-          loading={isFirstLoad}
-          emptyTitle="No campaigns yet"
-          emptyDescription="Create one when you know the role and the assessments you need."
-        />
+            {notTold.length || next.length ? (
+              <div className="grid gap-5 sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
+                {notTold.length ? (
+                  <BriefCard>
+                    <h2 className="text-[1.125rem] font-semibold leading-snug">
+                      {notTold.length === 1 ? `Tell ${notTold[0]!.name} they weren't successful` : `Tell ${notTold.length} candidates they weren't successful`}
+                    </h2>
+                    <p className="mt-1 text-muted-foreground">Rejecting doesn&apos;t email anyone, so they don&apos;t know yet.</p>
+                    <Button asChild variant="outline" className="mt-4 min-h-12 px-6"><Link href={`${CANDIDATES}?outcome=not_told&stage=rejected`}>Choose who to email</Link></Button>
+                  </BriefCard>
+                ) : null}
+                {next[0] ? (
+                  <BriefCard>
+                    <h2 className="text-[1.125rem] font-semibold leading-snug">Next session, {day.format(next[0].starts!)}</h2>
+                    <p className="mt-1 break-words text-muted-foreground">
+                      {next[0].type === "Remote" ? "Remote" : next[0].location}, {clock.format(next[0].starts!)}. {next[0].candidateCount} of {next[0].candidateLimit} places taken.
+                    </p>
+                    <Button asChild variant="outline" className="mt-4 min-h-12 px-6"><Link href={sessionHref(next[0])}>Open session</Link></Button>
+                  </BriefCard>
+                ) : null}
+              </div>
+            ) : null}
+
+            {campaigns.length ? (
+              <BriefCard aria-labelledby="overview-campaigns">
+                <BriefCardTitle id="overview-campaigns">Campaigns</BriefCardTitle>
+                <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Campaigns table">
+                  <table className={briefTable.table}>
+                    <thead>
+                      <tr>{["Campaign", "Role", "Status", "Candidates", "Next"].map((heading) => <th key={heading} scope="col" className={briefTable.head}>{heading}</th>)}</tr>
+                    </thead>
+                    <tbody className="[&>tr:last-child>*]:border-0">
+                      {campaigns.filter(({ status }) => status !== "Archived").map((campaign) => {
+                        const expected = campaignDetails.find(({ id }) => id === campaign.id)?.expectedCandidates;
+                        return (
+                          <tr key={campaign.id}>
+                            <th scope="row" className={`${briefTable.cell} min-w-[11rem] font-semibold`}>
+                              <Link className="underline-offset-4 hover:underline" href={`${CAMPAIGNS}/${campaign.id}`}>{campaign.name}</Link>
+                            </th>
+                            <td className={`${briefTable.cell} min-w-[9rem] text-muted-foreground`}>{campaign.role}</td>
+                            <td className={briefTable.cell}>{campaign.status}</td>
+                            <td className={`${briefTable.cell} whitespace-nowrap tabular-nums`}>{campaign.candidateCount}{expected ? ` of ${expected}` : ""}</td>
+                            <td className={`${briefTable.cell} min-w-[11rem]`}>{nextFor(campaign.id, campaign.status, campaign.nextMilestone)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </BriefCard>
+            ) : error ? null : (
+              <BriefEmpty title="No campaigns yet">Create one when you know the role and the assessments you need.</BriefEmpty>
+            )}
+          </>
+        )}
+        <BriefUpdated at={lastRefreshAt} loading={loading} onRefresh={() => void loadOverview(true)} />
       </div>
-    </div>
+    </>
   );
 }

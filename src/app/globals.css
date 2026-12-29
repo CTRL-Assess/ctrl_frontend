@@ -544,6 +544,176 @@ html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
   scroll-margin-block: 5rem;
 }
 
+/* ===== HIRING MANAGER PORTAL =====
+   A navy panel holds the page's name, question and main action. The evidence
+   sits beside it on a quiet page. Set on <html>, so dialogs and menus (which
+   render outside the page) match. Display settings still win. */
+html[data-ctrl-portal="hiring-manager"] {
+  --brief-button-border: 218.2 22.0% 80.4%;
+  --brief-track: 217.5 33.3% 90.6%;
+  --brief-fill: 219.0 44.2% 44.3%;
+  --brief-callout: 42.9 100.0% 94.5%;
+  --brief-callout-border: 42.3 68.5% 82.5%;
+}
+html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) {
+  --brief-button-border: 217.8 15.3% 34.7%;
+  --brief-track: 217.1 16.3% 25.3%;
+  --brief-fill: 217.5 100.0% 82.7%;
+  --brief-callout: 43.8 43.3% 11.8%;
+  --brief-callout-border: 43.9 50.0% 22.0%;
+}
+html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="daylight"]:not([data-ctrl-contrast="high"]) {
+  --background: 220.0 37.5% 96.9%;
+  --foreground: 218.8 27.0% 12.4%;
+  --card: 0.0 0.0% 100.0%;
+  --popover: 0.0 0.0% 100.0%;
+  --primary: 219.3 51.4% 21.0%;
+  --secondary: 220.0 37.5% 93.7%;
+  --muted: 220.0 36.0% 95.1%;
+  --accent: 220.0 37.5% 93.7%;
+  --destructive: 4.9 67.7% 38.8%;
+  --warning: 35.6 100.0% 26.5%;
+  --success: 161.9 79.0% 20.6%;
+  --info: 219.0 44.2% 44.3%;
+  --border: 220.0 27.3% 91.4%;
+  --input: 218.0 14.3% 58.8%;
+  --ring: 219.3 51.4% 21.0%;
+  --card-foreground: 218.8 27.0% 12.4%;
+  --popover-foreground: 218.8 27.0% 12.4%;
+  --primary-foreground: 0.0 0.0% 100.0%;
+  --secondary-foreground: 218.8 27.0% 12.4%;
+  --muted-foreground: 217.8 14.3% 37.1%;
+  --accent-foreground: 218.8 27.0% 12.4%;
+  --destructive-foreground: 0.0 0.0% 100.0%;
+  --warning-foreground: 0.0 0.0% 100.0%;
+  --success-foreground: 0.0 0.0% 100.0%;
+  --info-foreground: 0.0 0.0% 100.0%;
+}
+html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="slate"]:not([data-ctrl-contrast="high"]) {
+  --background: 214.3 17.1% 8.0%;
+  --foreground: 216.0 41.7% 95.3%;
+  --card: 222.0 15.2% 12.9%;
+  --popover: 222.0 15.2% 12.9%;
+  --primary: 217.5 100.0% 82.7%;
+  --secondary: 218.8 16.5% 20.2%;
+  --muted: 220.0 16.1% 18.2%;
+  --accent: 218.8 16.5% 20.2%;
+  --destructive: 7.2 100.0% 78.6%;
+  --warning: 37.6 88.0% 67.3%;
+  --success: 156.3 52.9% 70.0%;
+  --info: 217.5 100.0% 82.7%;
+  --border: 218.8 16.5% 20.2%;
+  --input: 218.7 12.8% 47.6%;
+  --ring: 217.5 100.0% 82.7%;
+  --card-foreground: 216.0 41.7% 95.3%;
+  --popover-foreground: 216.0 41.7% 95.3%;
+  --primary-foreground: 218.0 42.9% 13.7%;
+  --secondary-foreground: 216.0 41.7% 95.3%;
+  --muted-foreground: 218.4 17.0% 71.2%;
+  --accent-foreground: 216.0 41.7% 95.3%;
+  --destructive-foreground: 7.3 64.7% 10.0%;
+  --warning-foreground: 43.8 43.3% 11.8%;
+  --success-foreground: 160.0 55.6% 10.6%;
+  --info-foreground: 218.0 42.9% 13.7%;
+}
+html[data-ctrl-portal="hiring-manager"] .brief-panel,
+.brief-panel {
+  --background: 219.3 51.4% 21.0%;
+  --card: 219.5 59.5% 14.5%;
+  --primary: 0.0 0.0% 100.0%;
+  --muted: 219.5 59.5% 14.5%;
+  --accent: 219.5 59.5% 14.5%;
+  --secondary: 219.5 59.5% 14.5%;
+  --border: 218.4 36.5% 32.7%;
+  --input: 218.7 27.0% 54.9%;
+  --info: 218.3 48.6% 85.5%;
+  --primary-foreground: 219.3 51.4% 21.0%;
+  --brief-button-border: 218.7 27.0% 54.9%;
+  --brief-track: 218.4 36.5% 32.7%;
+  --brief-fill: 0.0 0.0% 100.0%;
+  --brief-callout-border: 218.7 27.0% 54.9%;
+  --foreground: 0.0 0.0% 100.0%;
+  --card-foreground: 0.0 0.0% 100.0%;
+  --muted-foreground: 218.3 48.6% 85.5%;
+  --accent-foreground: 0.0 0.0% 100.0%;
+  --secondary-foreground: 0.0 0.0% 100.0%;
+  --destructive: 8.3 100.0% 82.9%;
+  --destructive-foreground: 7.3 64.7% 10.0%;
+  --warning: 37.6 88.0% 67.3%;
+  --success: 156.3 52.9% 70.0%;
+  --ring: 0.0 0.0% 100.0%;
+  --brief-callout: 219.5 59.5% 14.5%;
+}
+html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) .brief-panel {
+  --background: 219.5 57.9% 14.9%;
+  --card: 219.4 72.7% 8.6%;
+  --primary: 217.5 100.0% 82.7%;
+  --muted: 219.4 72.7% 8.6%;
+  --accent: 219.4 72.7% 8.6%;
+  --secondary: 219.4 72.7% 8.6%;
+  --border: 219.3 38.5% 28.0%;
+  --input: 218.7 27.0% 54.9%;
+  --info: 218.3 48.6% 85.5%;
+  --primary-foreground: 218.0 42.9% 13.7%;
+  --brief-button-border: 218.7 27.0% 54.9%;
+  --brief-track: 218.4 36.5% 32.7%;
+  --brief-fill: 0.0 0.0% 100.0%;
+  --brief-callout-border: 218.7 27.0% 54.9%;
+  --foreground: 0.0 0.0% 100.0%;
+  --card-foreground: 0.0 0.0% 100.0%;
+  --muted-foreground: 218.3 48.6% 85.5%;
+  --accent-foreground: 0.0 0.0% 100.0%;
+  --secondary-foreground: 0.0 0.0% 100.0%;
+  --destructive: 8.3 100.0% 82.9%;
+  --destructive-foreground: 7.3 64.7% 10.0%;
+  --warning: 37.6 88.0% 67.3%;
+  --success: 156.3 52.9% 70.0%;
+  --ring: 0.0 0.0% 100.0%;
+  --brief-callout: 219.4 72.7% 8.6%;
+}
+
+html[data-ctrl-portal="hiring-manager"] {
+  --radius: 0.75rem;
+}
+.brief-panel {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+@media screen {
+  html[data-ctrl-portal="hiring-manager"][data-ctrl-font-family="default"] body,
+  html[data-ctrl-portal="hiring-manager"]:not([data-ctrl-font-family]) body {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+}
+
+/* Older parts were drawn for a denser page. One step up keeps them in scale.
+   Paper keeps its own sizes, so a printed report still fits a page. */
+@media screen {
+  html[data-ctrl-portal="hiring-manager"] .text-xs { font-size: 0.9375rem; line-height: 1.45; }
+  html[data-ctrl-portal="hiring-manager"] .text-sm { font-size: 1rem; line-height: 1.5; }
+  html[data-ctrl-portal="hiring-manager"] .text-base { font-size: 1.0625rem; line-height: 1.5; }
+  html[data-ctrl-portal="hiring-manager"] .text-lg { font-size: 1.3125rem; line-height: 1.35; }
+  html[data-ctrl-portal="hiring-manager"] :is([class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[0.625rem]"], [class~="text-[0.6875rem]"], [class~="text-[0.8125rem]"]) {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  html[data-ctrl-portal="hiring-manager"] :is(.font-bold, .font-extrabold, .font-black) { font-weight: 600; }
+  html[data-ctrl-portal="hiring-manager"] .uppercase { text-transform: none; letter-spacing: 0; }
+}
+html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11) { height: auto; }
+html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11):not([class*="min-h-["], [class*="min-h-12"]) { min-height: 2.75rem; }
+html[data-ctrl-portal="hiring-manager"] :is(button, a):is(.h-10, .h-11).px-4:not([class*="min-h-["]) { min-height: 3rem; padding-inline: 1.25rem; }
+html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.w-9, .w-10).justify-center { min-width: 2.75rem; }
+html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input {
+  border-color: hsl(var(--brief-button-border));
+  background-color: hsl(var(--card));
+}
+html[data-ctrl-portal="hiring-manager"] .brief-panel :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input { background-color: transparent; }
+html[data-ctrl-portal="hiring-manager"] .brief-panel :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input:hover { background-color: hsl(var(--card)); }
+html[data-ctrl-portal="hiring-manager"] :is(button, a).inline-flex.font-medium { font-weight: 600; }
+html[data-ctrl-portal="hiring-manager"] :is(input, textarea, button[role="combobox"]).bg-background { background-color: hsl(var(--card)); }
+
 /* Landing page theme normalization */
 .ctrl-landing-page {
   color: hsl(var(--foreground));
@@ -1074,7 +1244,7 @@ html[data-ctrl-font-family="dyslexia"] .ctrl-landing-page h4 {
   @page { size: A4; margin: 10mm; }
   html, body { background: white !important; }
   html:has(.candidate-report-v03) { background: white !important; }
-  body:has(.candidate-report-v03) { background: white !important; }
+  body:has(.candidate-report-v03) { min-height: 0; background: white !important; }
   body:has(.candidate-report-v03) * { visibility: hidden !important; }
   body:has(.candidate-report-v03) .candidate-report-v03,
   body:has(.candidate-report-v03) .candidate-report-v03 * { visibility: visible !important; }

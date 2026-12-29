@@ -1,21 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, Plus, RefreshCw, X, Printer, FileText } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { BriefCard, BriefCardTitle } from "@/components/dashboard/brief/brief-ui";
 import { HiringManagerPortalClientService } from "@/services/hiring-manager-portal-client.service";
 import { fetchSessionAccessMaterial } from "@/lib/copy-share-links";
-import { cn } from "@/lib/utils";
-import {
-  portalBadgeClass,
-  portalPanelClass,
-  portalTableHeaderClass,
-  portalTableRowClass,
-  portalTableShellClass,
-} from "@/components/dashboard/portal/portal-design-tokens";
-
 type PendingInvite = {
   id: string;
   email: string;
@@ -25,6 +17,7 @@ type PendingInvite = {
 };
 
 type CandidateEmailInvitesPanelProps = {
+  show: "email" | "slips";
   sessionId: string;
   deliveryMode: "In-person" | "Remote";
   candidateCount: number;
@@ -33,7 +26,6 @@ type CandidateEmailInvitesPanelProps = {
   disabled?: boolean;
   disabledReason?: string;
   onInvitesSent?: () => void | Promise<void>;
-  className?: string;
 };
 
 type OfflineSheetMaterial = {
@@ -170,6 +162,7 @@ function printOfflineSheets(material: OfflineSheetMaterial) {
 }
 
 export function CandidateEmailInvitesPanel({
+  show,
   sessionId,
   deliveryMode,
   candidateCount,
@@ -178,7 +171,6 @@ export function CandidateEmailInvitesPanel({
   disabled = false,
   disabledReason,
   onInvitesSent,
-  className,
 }: CandidateEmailInvitesPanelProps) {
   const supportsOfflineSheets = deliveryMode === "In-person";
   const [inviteEmailInput, setInviteEmailInput] = useState("");
@@ -190,7 +182,6 @@ export function CandidateEmailInvitesPanel({
   const [lockedResendInviteIds, setLockedResendInviteIds] = useState<Record<string, true>>({});
   const resendUnlockTimeoutsRef = useRef<Record<string, number>>({});
 
-  const [activeTab, setActiveTab] = useState<"email" | "offline">("email");
   const [offlineCount, setOfflineCount] = useState<number>(1);
   const [isPreparingOffline, setIsPreparingOffline] = useState(false);
   const [offlineMaterial, setOfflineMaterial] = useState<OfflineSheetMaterial | null>(null);
@@ -203,13 +194,6 @@ export function CandidateEmailInvitesPanel({
   );
   const trimmedInviteInput = inviteEmailInput.trim();
   const canQueueMore = !disabled && remainingSeats > 0 && inviteEmails.length < maxBatchSize;
-  const canAddFromInput = canQueueMore && trimmedInviteInput.length > 0;
-
-  useEffect(() => {
-    if (!supportsOfflineSheets && activeTab === "offline") {
-      setActiveTab("email");
-    }
-  }, [supportsOfflineSheets, activeTab]);
 
   useEffect(() => {
     setOfflineCount((current) => Math.min(Math.max(1, current), maxOfflineCopies));
@@ -267,7 +251,18 @@ export function CandidateEmailInvitesPanel({
   };
 
   const sendCandidateInvites = async () => {
-    if (inviteEmails.length === 0 || disabled) return;
+    // Whatever is still in the box counts too, so nobody has to press Add first.
+    const typed = parseInviteEmails(inviteEmailInput);
+    if (inviteEmailInput.trim() && typed.length === 0) {
+      setInviteError("Enter an email address, such as name@company.com.");
+      return;
+    }
+    const emails = Array.from(new Set([...inviteEmails, ...typed]));
+    if (emails.length === 0 || disabled) return;
+    if (emails.length > maxBatchSize) {
+      setInviteError(`You can invite up to ${maxBatchSize} ${maxBatchSize === 1 ? "person" : "people"} at a time here.`);
+      return;
+    }
 
     setIsSendingInvites(true);
     setInviteFeedback(null);
@@ -276,7 +271,7 @@ export function CandidateEmailInvitesPanel({
     try {
       const result = await HiringManagerPortalClientService.inviteCandidatesToSession(
         sessionId,
-        inviteEmails
+        emails
       );
       const sentCount = result.sent.length;
       const failedCount = result.failed.length;
@@ -298,6 +293,7 @@ export function CandidateEmailInvitesPanel({
           : `${verb} ${sentCount} invite${sentCount === 1 ? "" : "s"}.${deliveryNote}`
       );
       setInviteEmails([]);
+      setInviteEmailInput("");
       await onInvitesSent?.();
     } catch (error) {
       setInviteError(
@@ -368,296 +364,160 @@ export function CandidateEmailInvitesPanel({
     }
   };
 
-  return (
-    <div className={cn(portalPanelClass, "space-y-4 rounded-2xl p-4", className)}>
-      {supportsOfflineSheets ? (
-        <div className="flex border-b border-border/40 pb-1 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("email");
-              setInviteFeedback(null);
-              setInviteError(null);
-            }}
-            className={cn(
-              "flex items-center gap-1.5 border-b-2 px-3 py-1.5 text-xs font-semibold transition-colors duration-200",
-              activeTab === "email"
-                ? "border-primary text-foreground font-bold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Mail className="h-3.5 w-3.5" />
-            Email invites
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("offline");
-              setInviteFeedback(null);
-              setInviteError(null);
-            }}
-            className={cn(
-              "flex items-center gap-1.5 border-b-2 px-3 py-1.5 text-xs font-semibold transition-colors duration-200",
-              activeTab === "offline"
-                ? "border-primary text-foreground font-bold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <FileText className="h-3.5 w-3.5" />
-            Printed slips
-          </button>
+  const messages = (
+    <div aria-live="polite">
+      {inviteFeedback ? <p className="mt-4 text-success">{inviteFeedback}</p> : null}
+      {inviteError ? <p className="mt-4 text-destructive">{inviteError}</p> : null}
+    </div>
+  );
+  const field = "h-12 text-[1.0625rem]";
+  const label = "text-[1rem] font-semibold";
+  const button = "min-h-12 px-6 text-[1.0625rem]";
+
+  if (show === "slips") {
+    return (
+      <BriefCard aria-labelledby="slips">
+        <BriefCardTitle id="slips">Print slips to hand out</BriefCardTitle>
+        <p className="mt-2 text-muted-foreground">
+          {disabledReason ?? "Each slip has the join link and this session's access code. They're all the same, so anyone can use any slip. Printing one doesn't save a place."}
+        </p>
+        <div className="mt-5 flex flex-wrap items-end gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="slip-count" className={label}>How many</Label>
+            <Input
+              id="slip-count"
+              type="number"
+              min={1}
+              max={maxOfflineCopies}
+              value={offlineCount}
+              onChange={(event) =>
+                setOfflineCount(Math.min(maxOfflineCopies, Math.max(1, Number(event.target.value) || 1)))
+              }
+              disabled={disabled || isPreparingOffline}
+              className={`${field} w-40`}
+            />
+          </div>
+          <Button type="button" className={button} onClick={() => void prepareOfflineSheets()} disabled={disabled || isPreparingOffline}>
+            {isPreparingOffline ? "Making…" : "Make slips"}
+          </Button>
         </div>
-      ) : null}
-
-      {activeTab === "email" || !supportsOfflineSheets ? (
-        <>
-          <div className="space-y-1">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Mail className="h-4 w-4 text-primary" />
-              Candidate email invites
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Email candidates an invite to this {deliveryMode.toLowerCase()} session.
-              {remainingSeats > 0
-                ? ` There ${remainingSeats === 1 ? "is 1 place" : `are ${remainingSeats} places`} left.`
-                : "This session is full."}
-              {deliveryMode === "Remote"
-                ? "Give the access code above to anyone who doesn't have an invite email."
-                : null}
-            </p>
-            {disabledReason ? (
-              <p className="text-xs text-muted-foreground">{disabledReason}</p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            {/*
-              Input's base styles include w-full. Inside a row flex that overflows
-              and covers Add (disabled:pointer-events-none is unrelated — the
-              hit target was simply under the input). Constrain with flex-1/min-w-0.
-            */}
-            <div className="min-w-0 flex-1">
-              <Input
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder="candidate@email.com"
-                value={inviteEmailInput}
-                onChange={(event) => {
-                  setInviteEmailInput(event.target.value);
-                  if (inviteError) setInviteError(null);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    addInviteEmails(inviteEmailInput);
-                  }
-                }}
-                disabled={disabled || remainingSeats === 0}
-                aria-invalid={Boolean(inviteError)}
-                className="rounded-lg border-border/60 bg-muted/20 text-foreground"
-              />
+        {messages}
+        {offlineMaterial ? (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-5 rounded-[0.625rem] border border-dashed border-input p-5">
+            <div className="min-w-0">
+              <p className="text-muted-foreground">
+                {offlineMaterial.copyCount} {offlineMaterial.copyCount === 1 ? "slip" : "slips"} with this code
+              </p>
+              {/* Shown on purpose: they asked for the slips while signed in. */}
+              <p className="text-[1.5rem] font-semibold">{offlineMaterial.accessCode}</p>
+              <p className="break-all text-[0.9375rem] text-muted-foreground">{offlineMaterial.joinUrl}</p>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="relative z-10 w-full shrink-0 rounded-lg border-border/60 sm:w-auto"
-              onClick={() => addInviteEmails(inviteEmailInput)}
-              disabled={!canAddFromInput}
-            >
-              <Plus className="mr-1.5 h-4 w-4" />
-              Add
-            </Button>
+            <Button type="button" className={button} onClick={() => printOfflineSheets(offlineMaterial)}>Print slips</Button>
           </div>
+        ) : null}
+      </BriefCard>
+    );
+  }
 
+  return (
+    <div className="space-y-5">
+      <BriefCard aria-labelledby="invite">
+        <BriefCardTitle id="invite">Invite people by email</BriefCardTitle>
+        <p className="mt-2 text-muted-foreground">
+          {disabledReason ?? (remainingSeats > 0
+            ? `${remainingSeats} ${remainingSeats === 1 ? "place" : "places"} left. To add several people, put a comma between the addresses.`
+            : "This session is full, so you can't invite anyone else.")}
+        </p>
+        <form
+          className="mt-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void sendCandidateInvites();
+          }}
+        >
+          <Label htmlFor="invite-emails" className={label}>Email addresses</Label>
+          <Input
+            id="invite-emails"
+            // Several addresses go in one box, so the browser can't check it.
+            type="text"
+            inputMode="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={inviteEmailInput}
+            onChange={(event) => {
+              setInviteEmailInput(event.target.value);
+              if (inviteError) setInviteError(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "," && trimmedInviteInput) {
+                event.preventDefault();
+                addInviteEmails(inviteEmailInput);
+              }
+            }}
+            disabled={disabled || remainingSeats === 0}
+            aria-invalid={Boolean(inviteError)}
+            className={`${field} mt-2`}
+          />
           {inviteEmails.length > 0 ? (
-            <ul className="flex flex-wrap gap-2" aria-label="Emails to invite">
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Emails to invite">
               {inviteEmails.map((email) => (
-                <li key={email}>
-                  <Badge
-                    variant="secondary"
-                    className="gap-1.5 rounded-lg border-border bg-muted/30 py-1 pl-2.5 pr-1 text-xs text-foreground"
+                <li key={email} className="flex min-h-11 items-center gap-1 rounded-md bg-muted pl-3">
+                  <span className="break-all">{email}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeQueuedInvite(email)}
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={`Remove ${email} from the list`}
                   >
-                    <span className="max-w-[14rem] truncate">{email}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeQueuedInvite(email)}
-                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground"
-                      aria-label={`Remove ${email} from the list`}
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      Remove
-                    </button>
-                  </Badge>
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="text-xs italic text-muted-foreground">
-              To add several, separate them with commas or new lines.
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              className="rounded-lg"
-              onClick={() => void sendCandidateInvites()}
-              disabled={disabled || inviteEmails.length === 0 || isSendingInvites || remainingSeats === 0}
-            >
-              {isSendingInvites ? (
-                <RefreshCw className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-              ) : (
-                <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
-              )}
-              {isSendingInvites ? "Sending invites…" : "Send invites"}
-            </Button>
-            {inviteFeedback && activeTab === "email" ? (
-              <p className="text-xs text-success">{inviteFeedback}</p>
-            ) : null}
-            {inviteError && activeTab === "email" ? (
-              <p className="text-xs text-destructive">{inviteError}</p>
-            ) : null}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="space-y-1">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <FileText className="h-4 w-4 text-primary" />
-              Printed access slips
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Print slips to hand out in the room. Each one has the join link and this
-              session&apos;s access code, which is the same for everyone.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex-1 space-y-1">
-              <label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Copies to print
-              </label>
-              <Input
-                type="number"
-                min={1}
-                max={maxOfflineCopies}
-                value={offlineCount}
-                onChange={(e) =>
-                  setOfflineCount(
-                    Math.min(maxOfflineCopies, Math.max(1, Number(e.target.value) || 1))
-                  )
-                }
-                disabled={disabled || isPreparingOffline}
-                className="rounded-lg border-border/60 bg-muted/20 text-foreground"
-              />
-            </div>
-            <Button
-              type="button"
-              className="rounded-lg"
-              onClick={() => void prepareOfflineSheets()}
-              disabled={disabled || isPreparingOffline || offlineCount < 1}
-            >
-              {isPreparingOffline ? (
-                <RefreshCw className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-              ) : (
-                <Plus className="mr-1.5 h-4 w-4" />
-              )}
-              {isPreparingOffline ? "Making…" : "Make slips"}
-            </Button>
-          </div>
-
-          {inviteFeedback ? <p className="text-xs text-success">{inviteFeedback}</p> : null}
-          {inviteError ? <p className="text-xs text-destructive">{inviteError}</p> : null}
-
-          {offlineMaterial ? (
-            <div className="space-y-4 rounded-xl border border-border bg-muted/10 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-foreground">
-                    {offlineMaterial.copyCount} slip
-                    {offlineMaterial.copyCount === 1 ? "" : "s"} ready
-                  </h4>
-                  <p className="mt-1 font-mono text-sm font-semibold tracking-wider text-foreground">
-                    {/* Intentional HM reveal after authenticated join-link fetch */}
-                    {offlineMaterial.accessCode}
-                  </p>
-                  <p className="mt-1 break-all text-[11px] text-muted-foreground">
-                    {offlineMaterial.joinUrl}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => printOfflineSheets(offlineMaterial)}
-                  className="shrink-0 rounded-lg gap-1.5 bg-primary/20 text-primary-foreground border border-primary/20 hover:bg-primary/30"
-                >
-                  <Printer className="h-3.5 w-3.5" />
-                  Print slips
-                </Button>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Every slip has the same access code. Printing a slip doesn&apos;t save a place.
-                Candidates take a place when they enter the code.
-              </p>
-            </div>
           ) : null}
-        </>
-      )}
+          <Button
+            type="submit"
+            className={`${button} mt-4`}
+            disabled={disabled || isSendingInvites || remainingSeats === 0 || (inviteEmails.length === 0 && !trimmedInviteInput)}
+          >
+            {isSendingInvites ? "Sending invites…" : inviteEmails.length > 1 ? "Send invites" : "Send invite"}
+          </Button>
+          {messages}
+        </form>
+      </BriefCard>
 
       {pendingInvites.length > 0 ? (
-        <div className={portalTableShellClass}>
-          <table className="w-full border-collapse text-left text-xs text-foreground">
-            <thead className={portalTableHeaderClass}>
-              <tr className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <th className="p-3">Email</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pendingInvites.map((invite) => {
-                const isResending = resendingInviteId === invite.id;
-                const isLocked = Boolean(lockedResendInviteIds[invite.id]);
-
-                return (
-                  <tr key={invite.id} className={portalTableRowClass}>
-                    <td className="p-3">{invite.email || "—"}</td>
-                    <td className="p-3 capitalize">{invite.inviteStatus}</td>
-                    <td className="p-3 text-right">
-                      {invite.email ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="h-8 min-w-[8rem] rounded-lg border-border bg-muted/20 px-2.5 text-xs text-foreground hover:bg-muted/50 hover:text-foreground"
-                          onClick={() => void resendCandidateInvite(invite)}
-                          disabled={
-                            disabled
-                            || Boolean(resendingInviteId)
-                            || isLocked
-                          }
-                        >
-                          <RefreshCw
-                            className={cn(
-                              "h-3.5 w-3.5",
-                              isResending ? "motion-safe:animate-spin" : ""
-                            )}
-                            aria-hidden="true"
-                          />
-                          {isResending ? "Resending" : "Resend"}
-                        </Button>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <BriefCard aria-labelledby="waiting">
+          <BriefCardTitle id="waiting">Waiting to join</BriefCardTitle>
+          <ul className="mt-3 divide-y divide-border">
+            {pendingInvites.map((invite) => {
+              const isLocked = Boolean(lockedResendInviteIds[invite.id]);
+              return (
+                <li key={invite.id} className="flex flex-wrap items-center justify-between gap-3 py-4 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="break-all font-semibold">{invite.email || "No email address"}</p>
+                    <p className="text-muted-foreground">
+                      {invite.inviteStatus === "invited" ? "Invited, not joined yet" : "Joined"}
+                    </p>
+                  </div>
+                  {invite.email ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-12 px-5"
+                      onClick={() => void resendCandidateInvite(invite)}
+                      disabled={disabled || Boolean(resendingInviteId) || isLocked}
+                      aria-label={`Send ${invite.email} another invite`}
+                    >
+                      {resendingInviteId === invite.id ? "Sending…" : isLocked ? "Sent" : "Send again"}
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </BriefCard>
       ) : null}
     </div>
   );
