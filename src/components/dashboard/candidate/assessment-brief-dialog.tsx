@@ -1,118 +1,90 @@
 "use client";
 
+import { Clock, Info } from "lucide-react";
+import { portalDialogShellClass } from "@/components/dashboard/portal/portal-design-tokens";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Clock, Monitor, PlayCircle, Shield } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  portalBadgeClass,
-  portalDialogShellClass,
-  portalIconWrapLgClass,
-  portalPanelNestedClass,
-} from "@/components/dashboard/portal/portal-design-tokens";
 
-export type AssessmentBrief = {
-  title: string;
-  description: string;
-  duration?: string;
-  icon: LucideIcon;
-  href: string;
-};
-
-type AssessmentBriefDialogProps = {
-  assessment: AssessmentBrief | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onStart: () => void;
-};
-
-export function AssessmentBriefDialog({
-  assessment,
-  open,
-  onOpenChange,
-  onStart,
-}: AssessmentBriefDialogProps) {
-  if (!assessment) return null;
-
-  const Icon = assessment.icon;
-
+function List({ title, items }: { title: string; items: string[] }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn(portalDialogShellClass, "overflow-hidden sm:max-w-[480px]")}>
-        <DialogHeader className="pr-10">
-          <div className="flex items-start gap-3">
-            <span className={portalIconWrapLgClass}>
-              <Icon className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="space-y-1">
-              <DialogTitle className="font-display text-lg font-bold tracking-tight">
-                {assessment.title}
-              </DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed">
-                Read this before you start. Your answers are sent securely when you finish.
-              </DialogDescription>
-            </div>
-          </div>
+    <section aria-label={title}>
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-primary">
+        {items.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The "What to expect" button and its pop-up. It only explains: Start is beside
+ * it, and opens the readiness checks. Keep it in line with those checks and
+ * their rules, in `assessment/lockdown/assessment-lockdown.tsx`.
+ */
+export function AssessmentBriefDialog({ title, about, duration, needsAudio }: {
+  title: string;
+  about?: string;
+  duration?: string;
+  needsAudio: boolean;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline" className="h-10 gap-2 font-semibold" aria-label={`What to expect: ${title}`}>
+          <Info className="h-4 w-4" aria-hidden="true" />
+          What to expect
+        </Button>
+      </DialogTrigger>
+      <DialogContent className={cn(portalDialogShellClass, "max-h-[90dvh] overflow-y-auto sm:max-w-[480px]")}>
+        <DialogHeader className="pr-10 text-left">
+          <DialogTitle className="font-display text-lg font-bold tracking-tight">{title}</DialogTitle>
+          <DialogDescription className="text-sm leading-relaxed">
+            {about ?? "What you need, and what happens when you start."}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 pt-1">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {assessment.description}
-          </p>
-
-          <div className="flex flex-wrap gap-2">
-            {assessment.duration ? (
-              <Badge className={cn("gap-1.5 rounded-lg px-2.5 py-1", portalBadgeClass)}>
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {assessment.duration}
-              </Badge>
-            ) : null}
-            <Badge className={cn("gap-1.5 rounded-lg px-2.5 py-1", portalBadgeClass)}>
-              <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-              Best on a computer
-            </Badge>
-            <Badge className={cn("gap-1.5 rounded-lg px-2.5 py-1", portalBadgeClass)}>
-              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-              Secure mode
-            </Badge>
-          </div>
-
-          <ul className={cn(portalPanelNestedClass, "space-y-2 p-4 text-sm text-muted-foreground")}>
-            <li>Find a quiet place with a stable internet connection.</li>
-            <li>Allow pop-ups if your browser asks. Assessments open in a secure window.</li>
-            <li>Don&apos;t refresh or leave the page once you&apos;ve started.</li>
-          </ul>
-
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 rounded-xl font-semibold"
-              onClick={() => onOpenChange(false)}
-            >
-              Not yet
-            </Button>
-            <Button
-              type="button"
-              className="h-10 gap-2 rounded-xl font-semibold"
-              onClick={() => {
-                onOpenChange(false);
-                onStart();
-              }}
-            >
-              <PlayCircle className="h-4 w-4" aria-hidden="true" />
-              Continue to checks
-            </Button>
-          </div>
+        <div className="space-y-5">
+          {duration ? (
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
+              Takes about {duration}
+            </p>
+          ) : null}
+          <List
+            title="What you need"
+            items={[
+              "A desktop or laptop with a keyboard. You can't use a phone or tablet.",
+              "One monitor. Disconnect any others.",
+              ...(needsAudio ? ["Headphones or speakers. We'll check you can hear them."] : []),
+              "A quiet place and a steady internet connection.",
+            ]}
+          />
+          <List
+            title="What happens"
+            items={[
+              "We check your computer is ready first.",
+              "The assessment then fills your screen until you submit it.",
+              "We don't monitor the instructions or practice.",
+              "Once the assessed section opens, we record it if you switch tabs or windows, leave fullscreen, copy or paste.",
+            ]}
+          />
         </div>
+
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" className="h-10 font-semibold">Close</Button>
+          </DialogClose>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

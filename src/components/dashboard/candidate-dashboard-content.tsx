@@ -51,6 +51,7 @@ import {
   CandidateSessionListItem,
   CandidateStatusBanner,
 } from "@/components/dashboard/candidate/candidate-portal-ui";
+import { AssessmentBriefDialog } from "@/components/dashboard/candidate/assessment-brief-dialog";
 import { ContactFormDialog } from "@/components/dashboard/contact-form-dialog";
 import { LocationMapDialog } from "@/components/dashboard/location-map-dialog";
 import { useCandidatePortal } from "@/context/candidate-portal-provider";
@@ -106,6 +107,7 @@ function getAssessmentItemsForApplication(application: CandidateApplicationView)
               ? "Submitted and marked. There's nothing else to do."
               : "Submitted. We're marking it now."
           : matchedItem?.description ?? "You've been asked to take this assessment.",
+      about: matchedItem?.description,
       duration: matchedItem?.duration,
       href: `${getAssessmentPagePath(resolvedSlug)}?candidateSessionDocumentId=${encodeURIComponent(application.key)}`,
       slug: resolvedSlug,
@@ -185,6 +187,8 @@ function SoftLockTimer({ sessionStartsAt }: { sessionStartsAt?: string | null })
   );
 }
 
+const needsAudio = (slug?: string) => slug === "call-simulation";
+
 /**
  * Opens the readiness checks first; passing them puts the browser into
  * fullscreen and opens the assessment (preparation, practice, then the
@@ -214,7 +218,7 @@ function StartAssessmentButton({
       <ReadinessChecksDialog
         open={open}
         assessmentTitle={title}
-        needsAudio={slug === "call-simulation"}
+        needsAudio={needsAudio(slug)}
         onCancel={() => setOpen(false)}
         onReady={() => {
           setOpen(false);
@@ -242,6 +246,8 @@ function AssessmentListItem({
   const isAbandoned = item.isAbandoned;
   const isAvailable = item.isAvailable;
   const isActive = !isCompleted && isAvailable && !isAbandoned;
+  /** Now or later, so there's something to get ready for. */
+  const canStillTake = item.canRetake || !(isCompleted || isUnavailable || isAbandoned);
 
   const hasFutureStart = (() => {
     if (!item.startsAt) return false;
@@ -368,6 +374,9 @@ function AssessmentListItem({
               ) : (
                 <StartAssessmentButton href={item.href} slug={item.slug} title={item.title} label="Start assessment" />
               )}
+              {canStillTake ? (
+                <AssessmentBriefDialog title={item.title} about={item.about} duration={item.duration} needsAudio={needsAudio(item.slug)} />
+              ) : null}
             </div>
           </div>
         </CandidatePanel>
