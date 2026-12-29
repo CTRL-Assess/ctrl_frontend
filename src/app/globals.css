@@ -853,12 +853,19 @@ html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
   html[data-ctrl-column="half"] .ctrl-frame .ctrl-column-half { display: inline; }
 }
 
-/* Opening the column: what there was no room for rises into place, one row after another. */
+/* Opening the column: what there was no room for rises into place, one row after
+   another. Closing it: each area folds up from the bottom, the lowest first, and is then hidden. */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-ctrl-column-opening] .ctrl-frame :is(p, svg).ctrl-column-full { animation: ctrl-swap 260ms 140ms var(--glide) both; }
-  html[data-ctrl-column-opening] .ctrl-frame .ctrl-rise { animation: ctrl-rise 340ms calc(90ms + var(--rise, 0) * 32ms) var(--glide) both; }
+  html[data-ctrl-column-moving="opening"] .ctrl-frame :is(p, svg).ctrl-column-full { animation: ctrl-swap 260ms 140ms var(--glide) both; }
+  html[data-ctrl-column-moving="opening"] .ctrl-frame .ctrl-column-row { animation: ctrl-column-row 340ms calc(90ms + var(--rise, 0) * 32ms) var(--glide) both; }
+  html[data-ctrl-column-moving="closing"] .ctrl-frame section.ctrl-column-full { display: grid; grid-template-columns: minmax(0, 1fr); pointer-events: none; animation: ctrl-fold 380ms 90ms cubic-bezier(0.45, 0, 0.2, 1) both; }
+  html[data-ctrl-column-moving="closing"] .ctrl-frame section.ctrl-column-full:last-child { animation-delay: 0ms; }
+  html[data-ctrl-column-moving="closing"] .ctrl-frame section.ctrl-column-full > div { min-height: 0; overflow: hidden; }
+  html[data-ctrl-column-moving="closing"] .ctrl-frame :is(p, svg).ctrl-column-full { display: block; animation: ctrl-fade-out 160ms ease-out both; }
 }
-@keyframes ctrl-rise { from { opacity: 0; transform: translateY(1.25rem); } }
+@keyframes ctrl-column-row { from { opacity: 0; transform: translateY(1.25rem); } }
+@keyframes ctrl-fold { from { grid-template-rows: 1fr; } 40% { opacity: 1; } to { grid-template-rows: 0fr; margin-top: 0; opacity: 0; } }
+@keyframes ctrl-fade-out { to { opacity: 0; } }
 
 /* The work, with what to decide or share beside it. It goes by the room left,
    not the window, because the left column can change size. */
