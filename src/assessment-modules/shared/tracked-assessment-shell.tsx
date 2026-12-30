@@ -409,7 +409,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           const left = beat.networkResumesLeft ?? 0;
           setConnectionNotice(
             left > 0
-              ? `Connection restored. Your timer kept running. If the connection drops ${left === 1 ? "once more" : `${left} more times`} for over a minute, the attempt will lock.`
+              ? `Connection restored. Your timer kept running. If it drops for over a minute ${left + 1} more times, the attempt will lock.`
               : "Connection restored. Your timer kept running. Another drop of over a minute will lock the attempt.",
           );
         } else {
