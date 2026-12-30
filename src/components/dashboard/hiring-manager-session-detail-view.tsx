@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/dashboard/brief/page-header";
 import { BriefBar, BriefCallout, BriefCard, BriefCardTitle, BriefEmpty, BriefLoading, BriefPill, statusTone } from "@/components/dashboard/brief/brief-ui";
 import { CandidateEmailInvitesPanel } from "@/components/dashboard/candidate-email-invites-panel";
+import { CandidateMessagesButton } from "@/components/dashboard/messages/candidate-messages-button";
 import { SessionAccessShare } from "@/components/dashboard/session-access-share";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
@@ -421,6 +422,7 @@ function Progress({ candidate, campaign, weighted, waiting, reportHref, busy, on
           <p className="text-[0.9375rem] text-muted-foreground">
             {waiting ? "Waiting for you" : completed >= total ? "Finished" : completed ? `${completed} of ${total} done` : candidate.hasStartedAssessment ? "Started" : "Not started"}
           </p>
+          <CandidateMessagesButton assignmentId={candidate.id} className="relative z-10 mt-2" />
         </div>
         {candidate.hasStartedAssessment
           ? (

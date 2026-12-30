@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Mail } from "lucide-react";
 import { briefTable, StagePill } from "@/components/dashboard/brief/brief-ui";
 import { CandidateQuickLook } from "@/components/dashboard/brief/candidate-quick-look";
 import { CandidateFlag, OverallScore } from "@/components/dashboard/brief/candidate-row-parts";
+import { CandidateMessagesButton } from "@/components/dashboard/messages/candidate-messages-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { candidateReportHref, describeScores, STAGE_NAME, type CandidateRow } from "@/lib/hiring-manager/candidate-rows";
 import { HIRING_STEP_LABELS, hiringStepDetail } from "@/lib/hiring-steps";
@@ -175,6 +176,7 @@ export function CandidateTable({ rows, interviewsOn, rejectionEmailsOn = false, 
                       {showCampaign ? candidate.campaignName : candidate.sessionName}
                     </span>
                     <span className="ctrl-list-under mt-0.5 hidden text-[0.875rem]"><CandidateFlag scores={candidate.scores} /></span>
+                    <CandidateMessagesButton assignmentId={candidate.id} className="relative z-10 mt-2" />
                   </th>
                   <td role="cell" className={cn(cell, "ctrl-list-overall")}><OverallScore value={candidate.overallScore} /></td>
                   <td role="cell" className={cn(cell, "ctrl-list-score")}><CandidateFlag scores={candidate.scores} /></td>

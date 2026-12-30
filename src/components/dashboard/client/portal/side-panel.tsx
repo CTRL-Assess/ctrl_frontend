@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { type Unsaved, useBackCheck, useLeaveCheck } from "@/components/dashboard/client/portal/leave-check";
-import { quickIconButton } from "@/components/dashboard/brief/candidate-quick-look";
+import { quickIconButton } from "@/components/dashboard/brief/page-header";
 import { SheetOverlay } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
