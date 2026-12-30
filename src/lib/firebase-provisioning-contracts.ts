@@ -51,6 +51,18 @@ export type FirebaseAccountProvisioningResponse = Readonly<{
   requiresExistingSignIn: boolean;
 }>;
 
+export type InvitedAccountStatusRequest = Readonly<{
+  token: string;
+  email: string;
+}>;
+
+export type InvitedAccountStatusResponse = Readonly<{
+  /** They already have a login, so they sign in rather than make a password. */
+  hasAccount: boolean;
+  /** Their name is already saved, so there's no need to ask again. */
+  hasName: boolean;
+}>;
+
 export type CandidateInvitationAcceptanceResponse = Readonly<{
   assignmentId: string;
   userId: string;
