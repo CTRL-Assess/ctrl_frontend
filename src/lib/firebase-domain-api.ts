@@ -18,6 +18,8 @@ import type {
   CandidateInvitationAcceptanceResponse,
   FirebaseAccountProvisioningRequest,
   FirebaseAccountProvisioningResponse,
+  InvitedAccountStatusRequest,
+  InvitedAccountStatusResponse,
   SessionAccessCodeClaimRequest,
   SessionAccessCodeClaimResponse,
   SessionJoinAccountRequest,
@@ -338,6 +340,20 @@ export function createFirebaseDomainApi(options: { role?: string } = {}) {
     ): Promise<FirebaseAccountProvisioningResponse> {
       return transport.request({
         path: "/v1/onboarding/candidate-account",
+        method: "POST",
+        body,
+      });
+    },
+
+    getInvitedAccountStatus(
+      invitation: "candidate" | "staff",
+      body: InvitedAccountStatusRequest,
+    ): Promise<InvitedAccountStatusResponse> {
+      return transport.request({
+        path:
+          invitation === "candidate"
+            ? "/v1/onboarding/candidate-account/status"
+            : "/v1/onboarding/firebase-account/status",
         method: "POST",
         body,
       });

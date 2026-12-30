@@ -15,12 +15,38 @@ import {
   parseInvitationEmail,
   parseInvitationLinkType,
   parseInvitationToken,
+  type InvitationLinkType,
+  type InvitedAccountStatusResponse,
 } from "@/lib/firebase-provisioning-contracts";
 import { friendlyAuthError } from "@/lib/auth-error-message";
 import { getPasswordPolicyIssue } from "@/lib/security/password-policy";
 import { cn } from "@/lib/utils";
 
 type AcceptMode = "create" | "existing";
+
+// Long enough for the server to start up after a quiet spell.
+const ACCOUNT_CHECK_TIMEOUT_MS = 15_000;
+
+/** Null when we can't tell. The form then lets them choose. */
+async function checkInvitedAccount(input: {
+  type: InvitationLinkType;
+  token: string;
+  email: string;
+}): Promise<InvitedAccountStatusResponse | null> {
+  try {
+    const response = await fetch("/api/onboarding/account-status", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(ACCOUNT_CHECK_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { data?: InvitedAccountStatusResponse };
+    return body.data ?? null;
+  } catch {
+    return null;
+  }
+}
 
 function invitationAcceptErrorMessage(error: unknown): string {
   if (
@@ -89,12 +115,17 @@ function InvitationAcceptanceContent() {
   const linkIsComplete =
     Boolean(invitationType && token) &&
     (invitationType === "organization" || Boolean(linkedEmail));
+  // The form waits until we know which one to show.
+  const [checking, setChecking] = useState(linkIsComplete);
+  const [account, setAccount] = useState<InvitedAccountStatusResponse | null>(null);
+  const askForName =
+    mode === "create" || Boolean(account?.hasAccount && !account.hasName);
 
   const completeAfterSignIn = async (signedInEmail: string) => {
+    // Only used if they have no name saved yet.
+    const nameFromEmail = signedInEmail.split("@")[0]?.replace(/[._-]+/g, " ").trim() ?? "";
     const name =
-      displayName.trim() ||
-      signedInEmail.split("@")[0]?.replace(/[._-]+/g, " ") ||
-      "Invited user";
+      displayName.trim() || (nameFromEmail.length >= 2 ? nameFromEmail : "Invited user");
     const redirectPath = await acceptInvitationWithSession({
       token,
       displayName: name,
@@ -110,7 +141,15 @@ function InvitationAcceptanceContent() {
       return;
     }
     resumeAttempted.current = true;
-    let cancelled = false;
+    const showForm = async () => {
+      const found =
+        invitationType && linkedEmail
+          ? await checkInvitedAccount({ type: invitationType, token, email: linkedEmail })
+          : null;
+      setAccount(found);
+      if (found?.hasAccount) setMode("existing");
+      setChecking(false);
+    };
     void (async () => {
       try {
         // Resume after login: Firebase session cookie is enough for accept BFF.
@@ -119,38 +158,35 @@ function InvitationAcceptanceContent() {
           credentials: "same-origin",
           cache: "no-store",
         });
-        if (!probe.ok || cancelled) return;
-        const sessionBody = (await probe.json().catch(() => null)) as {
-          user?: { email?: string | null };
-        } | null;
+        const sessionBody = probe.ok
+          ? ((await probe.json().catch(() => null)) as {
+              user?: { email?: string | null };
+            } | null)
+          : null;
         const sessionEmail = sessionBody?.user?.email?.trim().toLowerCase();
-        if (!sessionEmail) return;
-        if (linkedEmail && sessionEmail !== linkedEmail) {
-          if (!cancelled) {
-            setError(
-              "You're signed in with a different email address from the one we invited. Sign out, then carry on with the invited address.",
-            );
-          }
+        if (!sessionEmail) {
+          await showForm();
           return;
         }
-        if (!cancelled) {
-          setBusy(true);
-          setInfo("You're already signed in. Accepting your invitation…");
+        if (linkedEmail && sessionEmail !== linkedEmail) {
+          setError(
+            "You're signed in with a different email address from the one we invited. Sign out, then carry on with the invited address.",
+          );
+          await showForm();
+          return;
         }
+        setBusy(true);
+        setInfo("You're already signed in. Accepting your invitation…");
         acceptInFlight.current = true;
         await completeAfterSignIn(sessionEmail);
       } catch (resumeError) {
-        if (!cancelled) {
-          setError(invitationAcceptErrorMessage(resumeError));
-          setBusy(false);
-          setInfo(null);
-          acceptInFlight.current = false;
-        }
+        setError(invitationAcceptErrorMessage(resumeError));
+        setBusy(false);
+        setInfo(null);
+        acceptInFlight.current = false;
+        await showForm();
       }
     })();
-    return () => {
-      cancelled = true;
-    };
     // Intentionally once on mount for resume-after-sign-in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkIsComplete]);
@@ -165,7 +201,7 @@ function InvitationAcceptanceContent() {
       if (!linkIsComplete) {
         throw new Error("This invitation link is incomplete or doesn't work.");
       }
-      if (!displayName.trim()) {
+      if (askForName && !displayName.trim()) {
         throw new Error("Enter the name you want on your account.");
       }
 
@@ -256,9 +292,17 @@ function InvitationAcceptanceContent() {
       </div>
       <Card className="w-full border-border bg-card">
         <CardHeader>
-          <CardTitle>Accept your invitation</CardTitle>
+          <CardTitle>
+            {!checking && account?.hasAccount
+              ? "Sign in to accept your invitation"
+              : "Accept your invitation"}
+          </CardTitle>
           <CardDescription>
-            {mode === "existing"
+            {checking
+              ? "This can take a few seconds."
+              : account?.hasAccount
+              ? "You already have a CTRL account with this email. Use the same password."
+              : mode === "existing"
               ? "Sign in with the password you already use for this email, and we'll add the invitation to your account."
               : isCandidateInvitation
                 ? "Create a password for the email address we invited, then join as a candidate."
@@ -275,83 +319,97 @@ function InvitationAcceptanceContent() {
               This invitation link is incomplete or doesn&apos;t work.
             </p>
           ) : null}
-          <div className="space-y-2">
-            <Label htmlFor="invitation-display-name">Your name</Label>
-            <Input
-              id="invitation-display-name"
-              autoComplete="name"
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="invitation-email">Invited email address</Label>
-            <Input
-              id="invitation-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              readOnly={Boolean(linkedEmail)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="invitation-password">
-              {mode === "existing" ? "Existing password" : "Create password"}
-            </Label>
-            <Input
-              id="invitation-password"
-              type="password"
-              autoComplete={mode === "existing" ? "current-password" : "new-password"}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </div>
-          {mode === "create" ? (
-            <div className="space-y-2">
-              <Label htmlFor="invitation-password-confirmation">Confirm password</Label>
-              <Input
-                id="invitation-password-confirmation"
-                type="password"
-                autoComplete="new-password"
-                value={passwordConfirmation}
-                onChange={(event) => setPasswordConfirmation(event.target.value)}
-              />
-            </div>
-          ) : null}
-          <Button
-            type="button"
-            className="w-full"
-            disabled={busy || !linkIsComplete}
-            onClick={() => void accept()}
-          >
-            {busy
-              ? "Working…"
-              : mode === "existing"
-                ? "Sign in and accept invitation"
-                : "Create account and accept"}
-          </Button>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <button
-              type="button"
-              className="text-primary underline-offset-4 hover:underline"
-              disabled={busy}
-              onClick={() => {
-                setMode((current) => (current === "create" ? "existing" : "create"));
-                setError(null);
-                setInfo(null);
-                setPassword("");
-                setPasswordConfirmation("");
-              }}
-            >
-              {mode === "existing"
-                ? "Need to create a password instead?"
-                : "Already have an account? Sign in to accept"}
-            </button>
-            <Link href={loginHref} className="text-muted-foreground underline-offset-4 hover:underline">
-              Go to sign in
-            </Link>
-          </div>
+          {checking ? (
+            info ? null : (
+              <p role="status" className="text-sm text-muted-foreground">
+                Checking your invitation…
+              </p>
+            )
+          ) : (
+            <>
+              {askForName ? (
+                <div className="space-y-2">
+                  <Label htmlFor="invitation-display-name">Your name</Label>
+                  <Input
+                    id="invitation-display-name"
+                    autoComplete="name"
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                  />
+                </div>
+              ) : null}
+              <div className="space-y-2">
+                <Label htmlFor="invitation-email">Invited email address</Label>
+                <Input
+                  id="invitation-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  readOnly={Boolean(linkedEmail)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="invitation-password">
+                  {mode === "create" ? "Create password" : account?.hasAccount ? "Password" : "Existing password"}
+                </Label>
+                <Input
+                  id="invitation-password"
+                  type="password"
+                  autoComplete={mode === "existing" ? "current-password" : "new-password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </div>
+              {mode === "create" ? (
+                <div className="space-y-2">
+                  <Label htmlFor="invitation-password-confirmation">Confirm password</Label>
+                  <Input
+                    id="invitation-password-confirmation"
+                    type="password"
+                    autoComplete="new-password"
+                    value={passwordConfirmation}
+                    onChange={(event) => setPasswordConfirmation(event.target.value)}
+                  />
+                </div>
+              ) : null}
+              <Button
+                type="button"
+                className="w-full"
+                disabled={busy || !linkIsComplete}
+                onClick={() => void accept()}
+              >
+                {busy
+                  ? "Working…"
+                  : mode === "existing"
+                    ? "Sign in and accept invitation"
+                    : "Create account and accept"}
+              </Button>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                {account ? null : (
+                  <button
+                    type="button"
+                    className="text-primary underline-offset-4 hover:underline"
+                    disabled={busy}
+                    onClick={() => {
+                      setMode((current) => (current === "create" ? "existing" : "create"));
+                      setError(null);
+                      setInfo(null);
+                      setPassword("");
+                      setPasswordConfirmation("");
+                    }}
+                  >
+                    {mode === "existing"
+                      ? "Need to create a password instead?"
+                      : "Already have an account? Sign in to accept"}
+                  </button>
+                )}
+                <Link href={loginHref} className="text-muted-foreground underline-offset-4 hover:underline">
+                  Go to sign in
+                </Link>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </main>
