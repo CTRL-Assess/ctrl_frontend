@@ -73,6 +73,7 @@ export function createCloudRunBffClient(config: CloudRunBffClientConfig) {
   const fetchImpl = config.fetchImpl ?? fetch;
 
   return {
+    /** Answers with what's inside the reply's `data`, so callers don't unwrap it again. */
     async request<ResponseBody>(
       request: CloudRunDomainRequest,
     ): Promise<ResponseBody> {

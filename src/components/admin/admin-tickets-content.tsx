@@ -56,7 +56,7 @@ function relativeTime(dateStr: string): string {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   if (days < 30) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString();
+  return new Date(dateStr).toLocaleDateString("en-GB");
 }
 
 function truncate(str: string, max: number): string {
@@ -105,12 +105,13 @@ function userDisplayName(user: SupportTicket["submittedBy"]): string {
   return name || user.email || "Unknown";
 }
 
-function userRoleBadge(user: SupportTicket["submittedBy"]): string {
-  const roleName = user?.role?.name?.toLowerCase() || "";
-  if (roleName.includes("admin")) return "Admin";
-  if (roleName.includes("hiring") || roleName.includes("manager")) return "HM";
-  return "Candidate";
-}
+const SENT_FROM: Record<string, string> = {
+  candidate: "Candidate",
+  hiring_manager: "Hiring manager",
+  client: "Client",
+  assessor: "Assessor",
+  admin: "CTRL",
+};
 
 /* ── stat tile uses AdminStatTile from portal-ui ─────────── */
 
@@ -118,7 +119,7 @@ function formatDateTime(value: string): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString();
+  return date.toLocaleString("en-GB");
 }
 
 function messageAuthorLabel(message: SupportTicketMessage): string {
@@ -328,26 +329,25 @@ function TicketDetailDialog({
               <p className="text-xs text-muted-foreground">
                 {ticket.submittedBy?.email}
               </p>
-              <Badge
-                variant="outline"
-                className="mt-1 text-[10px]"
-              >
-                {userRoleBadge(ticket.submittedBy)}
-              </Badge>
+              {ticket.portal ? (
+                <Badge variant="outline" className="mt-1 text-[10px]">
+                  {SENT_FROM[ticket.portal] ?? ticket.portal}
+                </Badge>
+              ) : null}
             </div>
             <div className="space-y-1">
               <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <Calendar className="h-3 w-3" /> Dates
               </p>
               <p className="text-xs text-muted-foreground">
-                Created: {new Date(ticket.createdAt).toLocaleString()}
+                Created: {new Date(ticket.createdAt).toLocaleString("en-GB")}
               </p>
               <p className="text-xs text-muted-foreground">
-                Updated: {new Date(ticket.updatedAt).toLocaleString()}
+                Updated: {new Date(ticket.updatedAt).toLocaleString("en-GB")}
               </p>
               {ticket.resolvedAt && (
                 <p className="text-xs text-muted-foreground">
-                  Resolved: {new Date(ticket.resolvedAt).toLocaleString()}
+                  Resolved: {new Date(ticket.resolvedAt).toLocaleString("en-GB")}
                 </p>
               )}
             </div>
@@ -367,14 +367,6 @@ function TicketDetailDialog({
             >
               {ticket.priority}
             </Badge>
-            {ticket.portal && (
-              <Badge
-                variant="outline"
-                className="text-xs"
-              >
-                {ticket.portal}
-              </Badge>
-            )}
           </div>
 
           {/* Metadata */}
@@ -794,7 +786,7 @@ export function AdminTicketsContent({
           />
         </div>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-[150px] h-9 rounded-xl border-border/70 text-xs">
+          <SelectTrigger aria-label="Category" className="w-[150px] h-9 rounded-xl border-border/70 text-xs">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -807,7 +799,7 @@ export function AdminTicketsContent({
           </SelectContent>
         </Select>
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-          <SelectTrigger className="w-[130px] h-9 rounded-xl border-border/70 text-xs">
+          <SelectTrigger aria-label="Priority" className="w-[130px] h-9 rounded-xl border-border/70 text-xs">
             <SelectValue placeholder="Priority" />
           </SelectTrigger>
           <SelectContent>
@@ -903,7 +895,7 @@ export function AdminTicketsContent({
                     variant="outline"
                     className="border-border bg-muted/30 text-[9px] text-muted-foreground"
                   >
-                    {userRoleBadge(ticket.submittedBy)}
+                    {SENT_FROM[ticket.portal ?? ""] ?? ""}
                   </Badge>
                 </div>
 
