@@ -89,17 +89,46 @@ test("if their assessments can't load, the error stays when the page checks agai
   await expect(main).not.toContainText("Enter your access code");
 });
 
-test("asking for an adjustment picks the category, and doesn't write their message for them", async ({ context, page, baseURL }) => {
+test("asking for an adjustment only asks what they need", async ({ context, page, baseURL }) => {
   const { changes } = await open(context, page, baseURL!, [session("s1", [typing()])], "/candidate-dashboard/support?action=reasonable-adjustment");
-  const form = page.getByRole("dialog");
-  await expect(form.getByRole("combobox").first()).toContainText("Reasonable adjustment");
-  await expect(form.getByLabel(/Subject/)).toHaveValue("Reasonable adjustment request");
-  await expect(form.getByLabel(/Description/)).toHaveValue("");
-  await expect(form.getByRole("button", { name: "Send ticket" })).toBeDisabled();
-  await form.getByLabel(/Description/).fill("I need 25% extra time, please.");
-  await form.getByRole("button", { name: "Send ticket" }).click();
+  const form = page.getByRole("dialog", { name: "Ask for an adjustment" });
+  await expect(form.getByRole("textbox")).toHaveCount(1);
+  await expect(form.getByLabel("What you need")).toHaveValue("");
+  await form.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(form.getByText("Tell us what you need.")).toBeVisible();
+  expect(changes).toEqual([]);
+  await form.getByLabel("What you need").fill("I need 25% extra time, please.");
+  await form.getByRole("button", { name: "Send", exact: true }).click();
   await expect.poll(() => changes.length).toBe(1);
-  expect(changes[0].body).toMatchObject({ category: "reasonable_adjustment", description: "I need 25% extra time, please." });
+  expect(changes[0].body).toMatchObject({ category: "reasonable_adjustment", subject: "Reasonable adjustment request", description: "I need 25% extra time, please." });
+  // Closing it takes the request out of the address, so a refresh doesn't open it again.
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page).toHaveURL(/\/candidate-dashboard\/support$/);
+});
+
+test("telling CTRL something's wrong doesn't ask how urgent it is", async ({ context, page, baseURL }) => {
+  const { changes, main } = await open(context, page, baseURL!, [session("s1", [typing()])], "/candidate-dashboard/support?action=new-ticket");
+  const form = page.getByRole("dialog", { name: "Tell us what's wrong" });
+  await expect(form).not.toContainText(/urgent|ticket/i);
+  await expect(form.getByRole("button", { name: /Reasonable adjustment|Suggest an improvement/ })).toHaveCount(0);
+  await form.getByRole("button", { name: "Problem with an assessment" }).click();
+  await form.getByLabel("Subject").fill("The page froze");
+  await form.getByLabel("What happened").fill("It froze when I pressed Next.");
+  await form.getByRole("button", { name: "Send", exact: true }).click();
+  await expect.poll(() => changes.length).toBe(1);
+  expect(changes[0].body).toMatchObject({ category: "assessment_issue", subject: "The page froze" });
+  expect(changes[0].body).not.toHaveProperty("priority");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(main.getByRole("region", { name: "What you've sent CTRL" })).toContainText("Nothing yet");
+});
+
+test("common questions open their answers on the page", async ({ context, page, baseURL }) => {
+  const { main } = await open(context, page, baseURL!, [session("s1", [typing()])], "/candidate-dashboard/support");
+  const answer = main.getByText("Ask the hiring team who invited you.");
+  await expect(answer).toBeHidden();
+  await main.getByText("What if I've lost my access code?").click();
+  await expect(answer).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("an online session that hasn't started says when, and doesn't mention a room", async ({ context, page, baseURL }) => {

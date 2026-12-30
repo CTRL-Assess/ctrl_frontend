@@ -495,7 +495,7 @@ test("a ticket says what's missing, warns before leaving, then goes to CTRL", as
   await form.getByLabel("What happened").fill("I opened Team and nothing was there.");
   await form.getByRole("button", { name: "Send ticket" }).click();
   await expect(page.getByText("Your reference is CTRL-9.")).toBeVisible();
-  expect(sent.map(({ body }) => [body.category, body.subject, body.priority])).toEqual([["bug", "The page is blank", "normal"]]);
+  expect(sent.map(({ body }) => [body.category, body.subject, body.priority])).toEqual([["bug", "The page is blank", undefined]]);
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

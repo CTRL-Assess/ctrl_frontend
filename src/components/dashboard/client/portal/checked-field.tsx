@@ -56,7 +56,7 @@ export function CheckedInput({ label, value, onChange, problem, tried, className
   const { about, field: { leave, type, ...field }, id } = useProblem({ problem, tried });
   return (
     <div>
-      <div className="ctrl-field">
+      <div className="ctrl-field space-y-2">
         <Label htmlFor={id}>{label}</Label>
         <Input {...props} {...field} className={className} value={value} onChange={(event) => { type(); onChange(event.target.value); }} onBlur={() => leave(value)} />
       </div>
@@ -69,7 +69,7 @@ export function CheckedTextarea({ label, value, onChange, problem, tried, ...pro
   const { about, field: { leave, type, ...field }, id } = useProblem({ problem, tried });
   return (
     <div>
-      <div className="ctrl-field">
+      <div className="ctrl-field space-y-2">
         <Label htmlFor={id}>{label}</Label>
         <Textarea {...props} {...field} value={value} onChange={(event) => { type(); onChange(event.target.value); }} onBlur={() => leave(value)} />
       </div>

@@ -47,6 +47,8 @@ export function TicketPanel({ ticket: opened, returnTo, onClose, onChanged }: { 
   const asking = status === "awaiting_user";
   const canWrite = asking || status === "open" || status === "in_progress";
   const written = Boolean(reply.trim());
+  /** Nothing was broken if they asked for an adjustment. */
+  const fixed = ticket.category === "reasonable_adjustment" ? "sorted" : "fixed";
   useHoldPortalRefresh(written);
 
   const load = useCallback(async () => {
@@ -75,8 +77,8 @@ export function TicketPanel({ ticket: opened, returnTo, onClose, onChanged }: { 
     }
   };
   const send = () => run(async () => void (await SupportTicketService.addTicketMessage(id, { body: reply.trim() })), "We couldn't send your reply.");
-  const answer = (fixed: boolean) => run(async () => {
-    setTicket(await SupportTicketService.confirmTicketResolution(id, fixed ? "confirm" : "reopen", fixed ? undefined : reply.trim() || undefined));
+  const answer = (yes: boolean) => run(async () => {
+    setTicket(await SupportTicketService.confirmTicketResolution(id, yes ? "confirm" : "reopen", yes ? undefined : reply.trim() || undefined));
   }, "We couldn't save your answer.");
 
   return (
@@ -90,16 +92,16 @@ export function TicketPanel({ ticket: opened, returnTo, onClose, onChanged }: { 
       onClose={onClose}
       foot={canWrite ? (
         <form onSubmit={(event) => { event.preventDefault(); void (asking ? answer(false) : send()); }}>
-          {asking ? <p className="mb-3"><span className="font-semibold">Is this fixed?</span> CTRL thinks it is.</p> : null}
-          <div className="ctrl-field">
+          {asking ? <p className="mb-3"><span className="font-semibold">Is this {fixed}?</span> CTRL thinks it is.</p> : null}
+          <div className="ctrl-field space-y-2">
             <Label htmlFor="ticket-reply">{asking ? "What's still wrong, if anything" : "Your reply"}</Label>
-            <Textarea id="ticket-reply" placeholder={asking ? "Only if it isn't fixed" : "Write a reply"} rows={3} maxLength={5000} disabled={busy} value={reply} onChange={(event) => setReply(event.target.value)} />
+            <Textarea id="ticket-reply" placeholder={asking ? `Only if it isn't ${fixed}` : "Write a reply"} rows={3} maxLength={5000} disabled={busy} value={reply} onChange={(event) => setReply(event.target.value)} />
           </div>
           {error && messages ? <p role="alert" className="mt-2 text-[0.9375rem] text-destructive">{error}</p> : null}
           <div className="mt-3 flex flex-wrap gap-2.5">
             {asking ? (
               <>
-                <Button type="button" className="h-10" disabled={busy || written} onClick={() => void answer(true)}>Yes, it&apos;s fixed</Button>
+                <Button type="button" className="h-10" disabled={busy || written} onClick={() => void answer(true)}>Yes, it&apos;s {fixed}</Button>
                 <Button type="submit" variant="outline" className="h-10" disabled={busy}>No, I still need help</Button>
               </>
             ) : <Button type="submit" className="h-10" disabled={busy || !written}>{busy ? "Sending…" : "Send reply"}</Button>}

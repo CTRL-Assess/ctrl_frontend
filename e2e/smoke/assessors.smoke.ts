@@ -32,7 +32,11 @@ test.describe("the assessor's portal", () => {
     await signIn(context, baseURL!, { role: "assessor", read: () => undefined });
     await page.goto("/assessor-dashboard/support");
     await expect(page.getByRole("heading", { level: 1, name: "Support" })).toBeVisible();
-    await expect(page.getByText("No support tickets yet")).toBeVisible();
+    await expect(page.getByText("No tickets yet")).toBeVisible();
+    await page.getByRole("button", { name: "Message CTRL Support" }).click();
+    const form = page.getByRole("dialog", { name: "Message CTRL Support" });
+    await expect(form).toContainText("Ask about your interviews or your account.");
+    await expect(form).not.toContainText(/urgent/i);
   });
 
   test("says so when there's nothing to show, or when it can't load", async ({ context, page, baseURL }) => {

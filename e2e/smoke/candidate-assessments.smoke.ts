@@ -176,11 +176,11 @@ test("the old My assessments address keeps the session", async ({ context, page,
   await expect(page).toHaveURL(/\/candidate-dashboard\?session=s1$/);
 });
 
-for (const path of ["/candidate-dashboard/support", "/candidate-dashboard/help-support"]) {
+for (const [path, end] of [["/candidate-dashboard/support", ""], ["/candidate-dashboard/help-support", ""], ["/candidate-dashboard/help-support?action=new-ticket", "\\?action=new-ticket"]]) {
   test(`${path} opens Support`, async ({ context, page, baseURL }) => {
     const { main } = await open(context, page, baseURL!, { sessions: [] }, path);
-    await expect(main.getByRole("heading", { level: 1, name: "Support" })).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page).toHaveURL(new RegExp(`/candidate-dashboard/support${end}$`));
+    await expect(main.getByRole("heading", { level: 1, name: "Support", includeHidden: true })).toBeVisible();
   });
 }
 

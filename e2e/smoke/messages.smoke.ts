@@ -89,6 +89,56 @@ test("a reply that couldn't be sent is kept, and sending it again can't save it 
   expect(changes[0].body.idempotencyKey.length).toBeGreaterThanOrEqual(8);
 });
 
+test("a hiring manager can send CTRL a ticket, and read one they've sent", async ({ context, page, baseURL }) => {
+  const sent: Call[] = [];
+  const ticket = { id: "t1", ticketNumber: "CTRL-1", subject: "The list is blank", description: "It stopped working.", category: "bug", priority: "normal", status: "open", createdAt: "2026-12-28T09:00:00Z", updatedAt: "2026-12-28T09:00:00Z" };
+  await signIn(context, baseURL!, {
+    role: "hiring_manager",
+    read: (path) => (path === "/support-tickets/mine" ? [ticket] : undefined),
+    change: (call) => {
+      if (call.path === "/support-tickets") sent.push(call);
+      return { status: 201, body: { data: { ...ticket, ticketNumber: "CTRL-2" } } };
+    },
+  });
+  await page.goto(SUPPORT);
+  await page.getByRole("button", { name: "Create ticket" }).click();
+  const form = page.getByRole("dialog", { name: "Create a support ticket" });
+  await expect(form).not.toContainText(/urgent/i);
+  await form.getByRole("button", { name: "Something isn't working" }).click();
+  await form.getByLabel("Subject").fill("The report is blank");
+  await form.getByLabel("What happened").fill("I opened a report and nothing was there.");
+  await form.getByRole("button", { name: "Send ticket" }).click();
+  await expect(page.getByText("Your reference is CTRL-2.")).toBeVisible();
+  expect(sent.map(({ body }) => [body.category, body.subject, body.priority])).toEqual([["bug", "The report is blank", undefined]]);
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("region", { name: "Your tickets" }).getByRole("button", { name: /^The list is blank/ }).click();
+  await expect(page.getByRole("dialog", { name: "The list is blank" })).toContainText("It stopped working.");
+});
+
+test("an admin asking support about a stopped assessment has it filled in, and gets a reference", async ({ context, page, baseURL }) => {
+  const sent: Call[] = [];
+  await signIn(context, baseURL!, {
+    role: "admin",
+    read: (path) => (path === "/admin/assessment-attempts" ? [{
+      documentId: "a1", candidateSessionDocumentId: "s1", assessmentSlug: "typing", contentVersion: "1.0.0", attemptStatus: "interrupted_locked", abandonReason: "network_limit", abandonedAt: "2026-12-28T09:00:00Z",
+      users_permissions_user: { firstName: "Cara", lastName: "Candidate", email: "cara@example.test" }, candidateSession: { documentId: "s1", campaign: { name: "Night call handlers" } },
+    }] : undefined),
+    change: (call) => {
+      if (call.path === "/support-tickets") sent.push(call);
+      return { status: 201, body: { data: { id: "t3", ticketNumber: "CTRL-3" } } };
+    },
+  });
+  await page.goto("/admin/assessment-recovery");
+  await page.getByRole("button", { name: "Ask support" }).click();
+  const form = page.getByRole("dialog", { name: "Create a support ticket" });
+  await expect(form.getByRole("button", { name: "Problem with an assessment" })).toHaveAttribute("aria-pressed", "true");
+  await expect(form.getByLabel("Subject")).toHaveValue(/Cara Candidate/);
+  await expect(form.getByLabel("What happened")).toHaveValue(/Night call handlers/);
+  await form.getByRole("button", { name: "Send ticket" }).click();
+  await expect(page.getByText("Your reference is CTRL-3.")).toBeVisible();
+  expect(sent.map(({ body }) => body.category)).toEqual(["assessment_issue"]);
+});
+
 test("if messages can't be loaded, Support says so and still works", async ({ context, page, baseURL }) => {
   await signIn(context, baseURL!, { role: "hiring_manager", read: (path) => (path === "/hiring-manager/messages" ? new Error("We couldn't load your candidates' messages.") : undefined) });
   await page.goto(SUPPORT);
@@ -138,7 +188,7 @@ test.describe("as a candidate", () => {
   });
 
   test("Support shows the reply", async ({ context, page, baseURL }) => {
-    await open(context, page, baseURL!, "/candidate-dashboard/help-support", [asked, message("m2", false, "Mo Manager", "Yes, 10 is fine.")]);
+    await open(context, page, baseURL!, "/candidate-dashboard/support", [asked, message("m2", false, "Mo Manager", "Yes, 10 is fine.")]);
     const mine = page.getByRole("region", { name: "Your messages to the hiring team" });
     await expect(mine).toContainText("Mo Manager replied on 28 December 2026");
     await mine.getByRole("button", { name: /Night call handlers/ }).click();

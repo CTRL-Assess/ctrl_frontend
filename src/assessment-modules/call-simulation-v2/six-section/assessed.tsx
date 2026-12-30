@@ -69,7 +69,7 @@ async function leaveTo(href: string) {
  */
 const interruptedActions = (
   <div className="flex flex-wrap gap-2">
-    <Button type="button" className="min-h-11 flex-1" onClick={() => void leaveTo("/candidate-dashboard/help-support")}>Open support</Button>
+    <Button type="button" className="min-h-11 flex-1" onClick={() => void leaveTo("/candidate-dashboard/support")}>Open support</Button>
     <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={() => void leaveTo("/candidate-dashboard")}>Exit</Button>
   </div>
 );

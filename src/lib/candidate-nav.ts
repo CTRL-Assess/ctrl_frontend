@@ -21,7 +21,7 @@ const SUPPORT: PortalNavItem = {
   href: "/candidate-dashboard/support",
   label: "Support",
   icon: HelpCircle,
-  isActive: (p) => p.startsWith("/candidate-dashboard/support") || p.startsWith("/candidate-dashboard/help-support"),
+  isActive: (p) => p.startsWith("/candidate-dashboard/support"),
 };
 
 /** Most candidates never have an interview, so they don't see a link to them. */

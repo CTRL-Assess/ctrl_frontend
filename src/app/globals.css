@@ -558,6 +558,8 @@ html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
    A navy column holds the menu, search and what's waiting. The work sits
    beside it on a quiet page. Set on <html>, so dialogs and menus (which
    render outside the page) match. Display settings still win. */
+/* Assessors and admin use some of the same forms, without the rest of the look. */
+:root { --brief-button-border: var(--input); }
 html[data-ctrl-portal],
 .ctrl-paper {
   --brief-button-border: 218.2 22.0% 80.4%;

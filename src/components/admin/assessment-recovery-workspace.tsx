@@ -204,7 +204,6 @@ export function AssessmentRecoveryWorkspace({
                             attemptDocumentId={attempt.documentId}
                             attemptStatus={attempt.attemptStatus}
                             compact
-                            onRecovered={() => void loadAttempts(searchQuery)}
                             recoverFn={
                               scope === "admin"
                                 ? AssessmentAttemptService.adminRecover.bind(AssessmentAttemptService)

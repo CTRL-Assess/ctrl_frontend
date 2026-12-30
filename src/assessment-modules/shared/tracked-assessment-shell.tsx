@@ -1029,7 +1029,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           if (document.fullscreenElement) {
             await document.exitFullscreen().catch(() => undefined);
           }
-          window.location.href = "/candidate-dashboard/help-support";
+          window.location.href = "/candidate-dashboard/support";
         }}
       />
     </main>

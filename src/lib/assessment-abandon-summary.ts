@@ -114,7 +114,6 @@ export function buildAssessmentRecoveryTicket(input: {
     subject,
     description,
     category: "assessment_issue" as const,
-    priority: "high" as const,
     metadata: {
       type: "assessment_recovery",
       candidateSessionDocumentId: input.candidateSessionDocumentId,

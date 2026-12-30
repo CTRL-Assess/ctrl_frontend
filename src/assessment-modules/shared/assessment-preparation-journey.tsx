@@ -269,7 +269,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                 type="button"
                 variant="outline"
                 className="min-h-11 px-5 rounded-md"
-                onClick={() => { window.location.href = "/candidate-dashboard/help-support"; }}
+                onClick={() => { window.location.href = "/candidate-dashboard/support"; }}
               >
                 Open support
               </Button>
@@ -341,7 +341,7 @@ export function AssessmentPreparationJourney<TPractice, TPracticeState, TContent
                       type="button"
                       variant="outline"
                       className="min-h-10 px-4 rounded-sm text-xs"
-                      onClick={() => { window.location.href = "/candidate-dashboard/help-support"; }}
+                      onClick={() => { window.location.href = "/candidate-dashboard/support"; }}
                     >
                       Open support
                     </Button>
