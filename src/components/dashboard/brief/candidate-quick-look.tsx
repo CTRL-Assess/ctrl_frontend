@@ -8,15 +8,14 @@ import { PointList } from "@/assessments/plugins/report/points";
 import { AssessmentMark, BriefBar, BriefFlag, StagePill } from "@/components/dashboard/brief/brief-ui";
 import { CandidateFlag, OverallScore, scoreText } from "@/components/dashboard/brief/candidate-row-parts";
 import { QuickNotes } from "@/components/dashboard/brief/candidate-notes";
-import { headerMainClass } from "@/components/dashboard/brief/page-header";
+import { headerMainClass, quickIconButton } from "@/components/dashboard/brief/page-header";
+import { CandidateMessagesButton } from "@/components/dashboard/messages/candidate-messages-button";
 import { SheetOverlay } from "@/components/ui/sheet";
 import type { CandidateRow } from "@/lib/hiring-manager/candidate-rows";
 import { countErrors, errorsIn } from "@/lib/hiring-manager/report-facts";
 import { pointsFrom, type ReportPoint } from "@/lib/hiring-manager/report-points";
 import { INTERVIEW_STAGES, interviewDetail, interviewStage } from "@/lib/interviews/progress";
 import { cn } from "@/lib/utils";
-
-export const quickIconButton = "flex h-10 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-40";
 
 const listed = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
 
@@ -79,12 +78,16 @@ export function CandidateQuickLook({ rows, id, onChange, hrefFor, interviewsOn, 
   const latest = useRef(move);
   latest.current = move;
   const open = Boolean(candidate);
+  const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      if ((event.target as HTMLElement).closest?.("input, textarea, select, [role=listbox], [role=menu], [role=combobox]")) return;
+      const from = event.target as HTMLElement;
+      // Their messages are open on top of it.
+      if (content.current && from.closest?.("[role=dialog]") && !content.current.contains(from)) return;
+      if (from.closest?.("input, textarea, select, [role=listbox], [role=menu], [role=combobox]")) return;
       event.preventDefault();
       latest.current(event.key === "ArrowUp" ? -1 : 1);
     };
@@ -109,6 +112,7 @@ export function CandidateQuickLook({ rows, id, onChange, hrefFor, interviewsOn, 
       <Dialog.Portal>
         <SheetOverlay className="print:hidden" />
         <Dialog.Content
+          ref={content}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             // Not if they've already moved on to something else.
@@ -135,6 +139,7 @@ export function CandidateQuickLook({ rows, id, onChange, hrefFor, interviewsOn, 
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.9375rem]">
               <StagePill stage={shown.stage}>{place.main}</StagePill>
               {place.more ? <span className="text-muted-foreground">{place.more}</span> : null}
+              <CandidateMessagesButton key={shown.id} assignmentId={shown.id} />
             </div>
           </div>
 

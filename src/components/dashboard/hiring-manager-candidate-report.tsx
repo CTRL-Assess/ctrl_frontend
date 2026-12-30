@@ -13,6 +13,7 @@ import { BriefCard, BriefLoading } from "./brief/brief-ui";
 import { AssessmentPopup, useAssessmentPopup } from "./brief/assessment-popup";
 import { ReportAssessments } from "./brief/report-assessments";
 import { AreasTray, ErrorsTray } from "./brief/report-tray";
+import { CandidateMessagesButton } from "./messages/candidate-messages-button";
 import { useCameFrom } from "@/hooks/use-came-from";
 import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
 import { useFirstDraw } from "@/hooks/use-first-draw";
@@ -204,7 +205,7 @@ export function HiringManagerCandidateReport({candidateId, candidateSessionId, e
           ? <><span className="text-[2.5rem] font-semibold leading-none tracking-[-0.02em] tabular-nums">{Math.round(compositeScore)}</span><span className="text-muted-foreground">overall, out of 100</span></>
           : <span className="text-muted-foreground">You&apos;ll see an overall score when everything is marked.</span>}
       </p>
-      {embedded ? null : <Link className={headerQuietClass} href={fullReportHref(report.sessionId, campaign.documentId)}><FileText className="h-4 w-4" aria-hidden="true" />View full report</Link>}
+      {embedded ? null : <div className="flex flex-wrap items-center gap-2.5"><CandidateMessagesButton key={report.sessionId} assignmentId={report.sessionId} onReport className="min-h-10 text-[0.9375rem]" /><Link className={headerQuietClass} href={fullReportHref(report.sessionId, campaign.documentId)}><FileText className="h-4 w-4" aria-hidden="true" />View full report</Link></div>}
       </div>
     </PageHeader>
 

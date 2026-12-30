@@ -65,6 +65,9 @@ const action =
 export const headerMainClass = cn(action, "bg-primary text-primary-foreground hover:bg-primary/90");
 export const headerQuietClass = cn(action, "border border-[hsl(var(--brief-button-border))] bg-card text-foreground hover:bg-muted");
 
+/** A small icon at the top of a side panel, such as Close. */
+export const quickIconButton = "flex h-10 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-40";
+
 export function PageHeaderActions({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2.5">{children}</div>;
 }
