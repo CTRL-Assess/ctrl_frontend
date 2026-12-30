@@ -77,11 +77,17 @@ export function usePortalMinuteCheck() {
   const last = useRef(at);
   last.current = at;
   useEffect(() => {
+    /** So one that failed isn't tried again straight away. */
+    let tried = 0;
     const check = () => {
       if (document.visibilityState !== "visible" || holds.size || isTyping()) return;
-      if (Date.now() - (last.current ?? 0) >= MINUTE - 5_000) void refresh(true);
+      if (Date.now() - Math.max(last.current ?? 0, tried) < MINUTE - 5_000) return;
+      tried = Date.now();
+      void refresh(true);
     };
-    const timer = window.setInterval(check, MINUTE);
+    // Looks every 15 seconds for whether a minute has passed. Looking once a
+    // minute could just miss it, and leave them waiting nearly two.
+    const timer = window.setInterval(check, MINUTE / 4);
     document.addEventListener("visibilitychange", check);
     return () => {
       window.clearInterval(timer);

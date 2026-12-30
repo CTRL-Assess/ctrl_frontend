@@ -190,3 +190,24 @@ test("a field's title starts inside it, then shrinks and moves up", async ({ con
   await page.getByLabel("Planned start date").fill("2027-03-01");
   await expect.poll(() => small("Planned start date")).toBe(true);
 });
+
+test("the page looks for news within about a minute, whenever they last refreshed it", async ({ context, page, baseURL }) => {
+  await page.clock.install();
+  let asked = 0;
+  await signIn(context, baseURL!, {
+    role: "hiring_manager",
+    read: (path) => {
+      if (!path.endsWith("/overview")) return undefined;
+      asked += 1;
+      return { campaigns: [], campaignDetails: [], sessions: [], hasRecruitment: true, interviewsOn: false };
+    },
+  });
+  await page.goto("/hiring-manager-dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.clock.runFor(20_000);
+  const before = asked;
+  await page.getByRole("button", { name: /^Refresh/ }).press("Enter");
+  await expect.poll(() => asked).toBe(before + 1);
+  await page.clock.runFor(76_000);
+  await expect.poll(() => asked).toBe(before + 2);
+});
