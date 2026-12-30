@@ -71,6 +71,8 @@ export function InvitePanel({ start, person, members, seatSlots, leftBehind, oth
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [question, setQuestion] = useState<BothRolesQuestion | null>(null);
+  /** An owner has allowed both roles, so trying again doesn't ask again. */
+  const [allowedBoth, setAllowedBoth] = useState(false);
   /** Who has the campaigns now, if they've been moved. */
   const [moved, setMoved] = useState<{ to: string; what: string } | null>(null);
   const [sent, setSent] = useState<Sent>({});
@@ -101,6 +103,7 @@ export function InvitePanel({ start, person, members, seatSlots, leftBehind, oth
   const clear = () => {
     setError(null);
     setQuestion(null);
+    setAllowedBoth(false);
   };
   /** Changes something, and takes away what was said about it before. */
   const on = <T,>(set: (value: T) => void) => (value: T) => { set(value); clear(); };
@@ -111,8 +114,10 @@ export function InvitePanel({ start, person, members, seatSlots, leftBehind, oth
   const seatProblem = givesSeat && !sent.manager && !seat ? (usable.length ? "Choose a seat." : "Every seat is in use. Add one, or untick Assessment team.") : null;
   const areaProblem = givesAccount && !sent.account && !owner && !areas.length ? "Choose what they can open." : null;
 
-  const send = async (allowBothRoles = false) => {
-    clear();
+  const send = async (allowBothRoles = allowedBoth) => {
+    setError(null);
+    setQuestion(null);
+    setAllowedBoth(allowBothRoles);
     if (emailProblem(to) || roleProblem || seatProblem || areaProblem) {
       setTried(true);
       goToProblem(form.current);

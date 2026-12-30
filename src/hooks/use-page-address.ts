@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { goBack } from "@/lib/leave-page";
 
 /**
  * What a page shows, kept in its address, so links and Back work. Anything not
@@ -36,7 +37,7 @@ export function usePageAddress<Key extends string>(keys: readonly Key[], panels:
     written.current = addressOf(all);
     if (isOpen(settings) && !isOpen(all) && added.current) {
       added.current = false;
-      window.history.back();
+      goBack();
       return;
     }
     const address = new URL(window.location.href);

@@ -181,6 +181,64 @@ test("an invite with a wrong email is caught, and leaving it half done is checke
 });
 
 const LEN = manager("len", "Len Left", { status: "previous", seatNumber: 2, seatLabel: "Seat 2", seatId: "s2", openCampaigns: 2 });
+test("Back asks before closing a half-filled invite, and goes back if they leave", async ({ page, baseURL }) => {
+  await open(page, baseURL!, `${DASH}/team`);
+  const invite = page.getByRole("dialog", { name: "Invite someone" });
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  // Nothing to lose yet, so it just closes.
+  await page.goBack();
+  await expect(invite).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  const email = page.getByLabel("Email address");
+  await email.fill("sam@example.test");
+  for (let time = 0; time < 2; time += 1) {
+    await page.evaluate(() => window.history.back());
+    await expect(leaving(page)).toContainText("sam@example.test hasn't been invited yet.");
+    await leaving(page).getByRole("button", { name: "Keep editing" }).click();
+    await expect(email).toHaveValue("sam@example.test");
+    await expect(page).toHaveURL(/invite=someone/);
+  }
+  await page.evaluate(() => window.history.back());
+  await leaving(page).getByRole("button", { name: "Leave" }).click();
+  await expect(invite).toHaveCount(0);
+  await expect(page).toHaveURL(/\/team(\?tab=everyone)?$/);
+  // The page, and Back, have to work afterwards.
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await expect(email).toHaveValue("");
+  await page.goBack();
+  await expect(invite).toHaveCount(0);
+});
+
+test("Back from an invite another page opened asks, then goes to that page", async ({ page, baseURL }) => {
+  await open(page, baseURL!, DASH, { areas: ["team"] });
+  await page.evaluate(() => { (window as any).samePage = true; });
+  await page.getByRole("link", { name: "Give someone access" }).click();
+  await expect(page.getByRole("dialog", { name: "Invite someone" })).toBeVisible();
+  await page.getByLabel("Email address").fill("sam@example.test");
+  await page.evaluate(() => window.history.back());
+  await expect(leaving(page)).toContainText("sam@example.test hasn't been invited yet.");
+  await expect(page).toHaveURL(/\/team\?/);
+  await leaving(page).getByRole("button", { name: "Leave" }).click();
+  await expect(page).toHaveURL(new RegExp(`${DASH}$`));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // It got there without loading the site again.
+  expect(await page.evaluate(() => (window as any).samePage)).toBe(true);
+});
+
+test("saving someone's access closes the panel without asking", async ({ page, baseURL }) => {
+  await open(page, baseURL!, `${DASH}/team`, { isOwner: true, users: [owner(ALL), user("rita", "Rita Recruiter", ["billing"])] });
+  await page.getByRole("link", { name: /Rita Recruiter/ }).click();
+  const panel = page.getByRole("dialog", { name: "Rita Recruiter" });
+  await panel.getByRole("checkbox", { name: "Team", exact: true }).click();
+  await page.evaluate(() => window.history.back());
+  await leaving(page).getByRole("button", { name: "Keep editing" }).click();
+  await panel.getByRole("button", { name: /^Save/ }).click();
+  await expect(page.getByText("Rita Recruiter's access is saved.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/person=/);
+});
+
 test("campaigns left behind can go to someone else before the invite is sent", async ({ page, baseURL }) => {
   let refuse = true;
   const changes = await open(page, baseURL!, `${DASH}/team?invite=seat-2`, {
@@ -284,6 +342,34 @@ test("a hiring manager who would see final candidates needs an owner, before any
   await page.getByRole("button", { name: "Allow both and send invite" }).click();
   await expect(page.getByRole("dialog", { name: "sam@example.test is invited" })).toBeVisible();
   expect(changes.map(({ body }) => body.allowBothRoles)).toEqual([true, true]);
+});
+
+test("trying a failed invite again doesn't ask an owner to allow both roles again", async ({ page, baseURL }) => {
+  let refuse = true;
+  const changes = await open(page, baseURL!, `${DASH}/team?invite=someone`, {
+    isOwner: true, users: [owner(ALL)],
+    change: ({ path }) => (path === "/client/users" && refuse ? { status: 503, body: { error: "We couldn't send the email." } } : JOIN),
+  });
+  const send = page.getByRole("button", { name: "Send invite", exact: true });
+  const allow = page.getByRole("button", { name: "Allow both and send invite" });
+  await page.getByLabel("Email address").fill("sam@example.test");
+  await tick(page, "Assessment team");
+  await tick(page, "Account team");
+  await page.getByRole("button", { name: "Recruitment" }).click();
+  await send.click();
+  await allow.click();
+  await expect(page.getByText("The assessment team invite was sent, but the rest wasn't.")).toBeVisible();
+  // Their answer was about what they'd chosen, so changing that asks again.
+  await tick(page, "Billing");
+  await send.click();
+  await allow.click();
+  await expect(page.getByText("We couldn't send the email.")).toBeVisible();
+  refuse = false;
+  await send.click();
+  await expect(page.getByRole("dialog", { name: "sam@example.test is invited" })).toBeVisible();
+  expect(changes.map(({ path, body }) => [path, body.allowBothRoles])).toEqual([
+    ["/client/hiring-managers/invite", true], ["/client/users", true], ["/client/users", true], ["/client/users", true],
+  ]);
 });
 
 test("someone who's here already can be given another role", async ({ page, baseURL }) => {

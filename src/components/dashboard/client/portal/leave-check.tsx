@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AskDialog } from "@/components/dashboard/client/portal/ask-dialog";
 import { Button } from "@/components/ui/button";
-import { askBeforeLeaving } from "@/lib/leave-page";
+import { askBeforeGoingBack, askBeforeLeaving } from "@/lib/leave-page";
 
 /** What someone would lose by leaving now, in words. */
 export type Unsaved = { title: string; about: string };
@@ -37,6 +37,13 @@ export function useLeaveCheck(unsaved: Unsaved | null | undefined) {
     />
   ) : null;
   return { check, dialog };
+}
+
+/** Asks before the browser's Back button too, while `waiting`. */
+export function useBackCheck(waiting: boolean, ask: (go: () => void) => void) {
+  const latest = useRef(ask);
+  latest.current = ask;
+  useEffect(() => (waiting ? askBeforeGoingBack((go) => latest.current(go)) : undefined), [waiting]);
 }
 
 /** The same, for a whole page: any link away from it asks first. */

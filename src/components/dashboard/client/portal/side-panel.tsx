@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { type Unsaved, useLeaveCheck } from "@/components/dashboard/client/portal/leave-check";
+import { type Unsaved, useBackCheck, useLeaveCheck } from "@/components/dashboard/client/portal/leave-check";
 import { quickIconButton } from "@/components/dashboard/brief/candidate-quick-look";
 import { SheetOverlay } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,8 @@ export function SidePanel({ title, about, status, onClose, busy = false, keep = 
   children: ReactNode;
 }) {
   const { check, dialog } = useLeaveCheck(unsaved);
+  // While it's saving, Back does nothing, like the close button.
+  useBackCheck(Boolean(unsaved), (go) => { if (!busy) check(go); });
   return (
     <>
     <Dialog.Root open onOpenChange={(open) => !open && !busy && check(onClose)}>
