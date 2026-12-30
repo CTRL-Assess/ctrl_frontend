@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
+import { onPortalCacheCleared } from "@/lib/portal-fetch-cache";
 import { useHoldPortalRefresh } from "@/hooks/use-portal-refresh";
 import type { SharedCandidateNote } from "@/types/shared-candidate-note.types";
 import { cn } from "@/lib/utils";
@@ -38,7 +39,13 @@ export function CandidateNote({ note, onEdit, onReload, className }: {
   onReload: () => void;
   className?: string;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const draftKey = `edit:${note.createdAt}:${note.authorName}`;
+  const [draft, setDraft] = useState<string | null>(() => drafts.get(draftKey) ?? null);
+  // Kept if they look at someone else before saving.
+  useEffect(() => {
+    if (draft === null || draft === note.content) drafts.delete(draftKey);
+    else drafts.set(draftKey, draft);
+  }, [draft, draftKey, note.content]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -115,9 +122,16 @@ export function CandidateNote({ note, onEdit, onReload, className }: {
   );
 }
 
+/** Half-written notes, by candidate. Kept in this tab only, and gone at sign-out. */
+const drafts = new Map<string, string>();
+onPortalCacheCleared(() => drafts.clear());
+
 /** Where a new note is written. Their words stay if it can't be saved. */
-export function AddNote({ onAdd }: { onAdd: (content: string) => Promise<void> }) {
-  const [draft, setDraft] = useState("");
+export function AddNote({ onAdd, draftFor }: { onAdd: (content: string) => Promise<void>; /** Whose note it is, to keep it if they look at someone else. */ draftFor?: string }) {
+  const [draft, setDraft] = useState(() => (draftFor && drafts.get(draftFor)) || "");
+  useEffect(() => {
+    if (draftFor) drafts.set(draftFor, draft);
+  }, [draft, draftFor]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState(false);

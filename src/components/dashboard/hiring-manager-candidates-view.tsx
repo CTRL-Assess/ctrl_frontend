@@ -90,8 +90,10 @@ function useListSettings() {
 }
 
 function Candidates() {
-  const { campaignDetails: campaigns, error, hasRecruitment, interviewsOn, lastRefreshAt, loadOverview } = useHiringManagerPortal();
-  const { settings: { stage: chosenStage, sort, filters }, change, query, open: openSaved } = useListSettings();
+  const { campaignDetails: campaigns, error, hasRecruitment, interviewsOn, lastRefreshAt, loadOverview, rejectionEmailsOn } = useHiringManagerPortal();
+  const { settings: { stage: chosenStage, sort, filters: asked }, change, query, open: openSaved } = useListSettings();
+  // An old link or saved filter can still ask who hasn't been told.
+  const filters = useMemo(() => (!rejectionEmailsOn && asked.outcome === "not_told" ? { ...asked, outcome: "" } : asked), [asked, rejectionEmailsOn]);
   const router = useRouter();
   const searchId = useId();
   /** Who is ticked when the email panel opens. Null while it's closed. */
@@ -109,7 +111,7 @@ function Candidates() {
     [candidates, filters.campaign],
   );
   const interviewOptions = Object.entries(INTERVIEW_STAGES).map(([value, label]) => ({ value, label }));
-  const outcomeOptions = [{ value: "not_told", label: "Rejected, not told yet" }, ...HIRING_STEPS.map((step) => ({ value: step as string, label: HIRING_STEP_LABELS[step] }))];
+  const outcomeOptions = [...(rejectionEmailsOn ? [{ value: "not_told", label: "Rejected, not told yet" }] : []), ...HIRING_STEPS.map((step) => ({ value: step as string, label: HIRING_STEP_LABELS[step] }))];
 
   const checkOptions = Object.entries(CHECKS).map(([value, label]) => ({ value, label }));
 
@@ -134,8 +136,8 @@ function Candidates() {
     [matching, sort, stage],
   );
   const notTold: RejectedCandidate[] = useMemo(
-    () => candidates.filter(notToldYet).map(({ id, name, campaignName, role }) => ({ id, name, campaign: campaignName, role })),
-    [candidates],
+    () => (rejectionEmailsOn ? candidates.filter(notToldYet) : []).map(({ id, name, campaignName, role }) => ({ id, name, campaign: campaignName, role })),
+    [candidates, rejectionEmailsOn],
   );
 
   const setFilter = (next: Partial<Filters>, to: { stage?: Stage } = {}) => change({ ...to, filters: { ...filters, ...next } });
@@ -160,7 +162,7 @@ function Candidates() {
 
   const chosen = candidates.filter(({ id }) => picked.has(id));
   const blocker = compareSelectionBlocker(chosen.map(({ id, campaignId }) => ({ candidateSessionId: id, campaignId })));
-  const toEmail = chosen.filter(notToldYet);
+  const toEmail = rejectionEmailsOn ? chosen.filter(notToldYet) : [];
   const nameOf = (count: number) => (count === 1 ? "candidate" : "candidates");
 
   return (
@@ -254,12 +256,13 @@ function Candidates() {
             <CandidateTable
               rows={shown}
               interviewsOn={interviewsOn}
+              rejectionEmailsOn={rejectionEmailsOn}
               showCampaign={!filters.campaign}
               sort={sort}
               onSort={(next) => change({ sort: next })}
               selected={picked}
               onSelect={pick}
-              onEmail={({ id }) => setEmailing([id])}
+              onEmail={rejectionEmailsOn ? ({ id }) => setEmailing([id]) : undefined}
             />
           ) : failed ? null : candidates.length === 0 ? (
             <BriefEmpty title="No candidates yet">People appear here when they join a session.</BriefEmpty>
@@ -274,7 +277,7 @@ function Candidates() {
         </div>
       )}
 
-      {emailing ? (
+      {emailing && rejectionEmailsOn ? (
         <RejectionEmailPanel candidates={notTold} initialIds={emailing} onClose={() => setEmailing(null)} onSent={() => void loadOverview(true)} />
       ) : null}
 

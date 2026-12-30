@@ -216,7 +216,7 @@ export function HiringDecision({
         <div className="space-y-4">
           <p className="text-muted-foreground">
             {hmDecision === "rejected" ? (
-              <><strong className="font-semibold text-foreground">Rejected.</strong> This doesn&apos;t email the candidate. You can do that from <Link className="text-foreground underline underline-offset-4" href="/hiring-manager-dashboard/candidates?stage=rejected&outcome=not_told">Candidates</Link> when you&apos;re ready.</>
+              <><strong className="font-semibold text-foreground">Rejected.</strong> This doesn&apos;t email the candidate.{report.rejectionEmailsOn ? <> You can do that from <Link className="text-foreground underline underline-offset-4" href="/hiring-manager-dashboard/candidates?stage=rejected&outcome=not_told">Candidates</Link> when you&apos;re ready.</> : null}</>
             ) : pickedUp ? (
               <>Passed on. Recruitment: <strong className="font-semibold text-foreground">{HIRING_STEP_LABELS[pickedUp.step]}</strong> · {hiringStepDetail(pickedUp)}</>
             ) : (

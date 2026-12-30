@@ -139,7 +139,7 @@ function PortalMinimalFrame({
     updateSettings: updateAccessibilitySettings,
     resetSettings: resetAccessibilitySettings,
     themeClassName,
-  } = useAccessibilitySettings({ enabled: true });
+  } = useAccessibilitySettings({ enabled: true, saveDefault: true });
 
   return (
     <div className={cn("ctrl-portal flex min-h-screen w-full flex-col selection:bg-primary/30", themeClassName)}>

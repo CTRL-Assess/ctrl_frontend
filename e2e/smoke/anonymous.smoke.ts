@@ -98,3 +98,20 @@ test.describe("protected portals redirect anonymous visitors to sign-in", () => 
     });
   }
 });
+
+test("the cookie notice never hides the button at the bottom of a form", async ({ page }) => {
+  for (const [path, name] of [["/join", "Create account and join"], ["/auth/login", "Sign in"]] as const) {
+    for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await page.goto(path);
+      const notice = page.getByRole("complementary", { name: "Cookie and local storage notice" });
+      const button = page.getByRole("button", { name, exact: true }).last();
+      await expect(notice).toBeVisible();
+      await expect(async () => {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const [form, over] = [await button.boundingBox(), await notice.boundingBox()];
+        expect(form!.y + form!.height).toBeLessThanOrEqual(over!.y);
+      }).toPass({ timeout: 5_000 });
+    }
+  }
+});

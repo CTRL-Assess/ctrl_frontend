@@ -1,293 +1,89 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Download, Search, SlidersHorizontal, ScrollText } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { useMemo, useState } from "react";
+import { BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
+import { headerQuietClass, PageHeader } from "@/components/dashboard/brief/page-header";
+import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { type ActivityEntry, useClientActivity } from "@/hooks/use-client-activity";
+import { ACTIVITY_TIME, activityDay } from "@/lib/client/activity";
 import { downloadCsv } from "@/lib/export-csv";
-import { cn } from "@/lib/utils";
-import {
-  ClientPageHeader,
-  ClientErrorBanner,
-} from "@/components/dashboard/client/client-portal-ui";
-import { PortalPanel } from "@/components/dashboard/portal/portal-ui";
-import {
-  portalBadgeClass,
-  portalLabelClass,
-  portalPanelClass,
-} from "@/components/dashboard/portal/portal-design-tokens";
-import { PortalLockedPane } from "@/components/dashboard/portal/portal-workspace-ui";
 
-type AuditLogRow = {
-  id: string;
-  actorUserId: string;
-  actorRole: string;
-  actionType: string;
-  resource: string;
-  resourceId?: string | null;
-  metadata?: Record<string, unknown> | null;
-  occurredAt: string;
-  actorDisplayName?: string;
-  clientDisplayName?: string | null;
-  resourceDisplayName?: string | null;
-  metadataResolved?: Record<string, string>;
-  summary?: string;
-};
+const WHEN = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" });
 
-function ClientAuditEntry({ log }: { log: AuditLogRow }) {
-  const metadata = Object.entries(log.metadataResolved ?? {});
-
-  return (
-    <article className="px-4 py-4 sm:px-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className={portalBadgeClass}>
-              {log.actionType}
-            </Badge>
-            <span className="break-words text-[0.8125rem] font-medium text-muted-foreground">
-              {log.resourceDisplayName || log.resource}
-            </span>
-          </div>
-          <p className="mt-2 text-sm leading-relaxed text-foreground">
-            {log.summary ?? "Activity recorded."}
-          </p>
-          {metadata.length > 0 ? (
-            <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              {metadata.map(([key, value]) => (
-                <div key={key} className="flex min-w-0 gap-1">
-                  <dt className="font-semibold text-muted-foreground">{key}</dt>
-                  <dd className="break-words text-foreground">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-        </div>
-        <time
-          className="shrink-0 text-xs tabular-nums text-muted-foreground sm:text-right"
-          dateTime={log.occurredAt}
-        >
-          {new Date(log.occurredAt).toLocaleString()}
-        </time>
-      </div>
-
-      <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs">
-        <div className="flex min-w-0 gap-1.5">
-          <dt className="font-semibold text-muted-foreground">Who</dt>
-          <dd className="break-words text-foreground">
-            {log.actorDisplayName || log.actorUserId}
-          </dd>
-        </div>
-        <div className="flex min-w-0 gap-1.5">
-          <dt className="font-semibold text-muted-foreground">Reference</dt>
-          <dd className="break-all font-mono text-foreground">{log.resourceId ?? "Not recorded"}</dd>
-        </div>
-      </dl>
-    </article>
-  );
+/** They're newest first, and stay that way under each day. */
+function byDay(entries: readonly ActivityEntry[]) {
+  const days = new Map<string, ActivityEntry[]>();
+  for (const entry of entries) {
+    const day = activityDay(entry.log.occurredAt);
+    days.set(day, [...(days.get(day) ?? []), entry]);
+  }
+  return [...days];
 }
 
-export default function ActivityLogsPage() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [resourceFilter, setResourceFilter] = useState("all");
-  const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export default function ClientActivityPage() {
+  const { entries, error, retry } = useClientActivity();
+  const [query, setQuery] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await fetch("/api/client/audit-logs");
-        if (!response.ok) throw new Error("We couldn't load the activity log");
-        const payload = (await response.json()) as { data?: AuditLogRow[] };
-        if (!cancelled) setAuditLogs(payload.data ?? []);
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error
-              ? loadError.message
-              : "We couldn't load the activity log."
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void loadData();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const resources = useMemo(
-    () => Array.from(new Set(auditLogs.map((log) => log.resource).filter(Boolean))).sort(),
-    [auditLogs]
-  );
-
-  const filteredAuditLogs = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
-
-    return auditLogs.filter((log) => {
-      if (resourceFilter !== "all" && log.resource !== resourceFilter) return false;
-      if (!query) return true;
-
-      return [
-        log.actorDisplayName,
-        log.actorRole,
-        log.actionType,
-        log.resource,
-        log.resourceDisplayName,
-        log.summary,
-        log.occurredAt,
-        log.metadataResolved ? Object.values(log.metadataResolved).join(" ") : "",
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(query);
+  const shown = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!entries || !words.length) return entries ?? [];
+    return entries.filter(({ log, text }) => {
+      const all = [text, log.actorDisplayName, log.actionType, log.resource, log.resourceDisplayName, log.summary, activityDay(log.occurredAt), ...Object.values(log.metadataResolved ?? {})].filter(Boolean).join(" ").toLowerCase();
+      return words.every((word) => all.includes(word));
     });
-  }, [auditLogs, resourceFilter, searchTerm]);
+  }, [entries, query]);
 
-  const exportAuditCsv = () => {
+  const download = () =>
     downloadCsv(
       `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
       ["When", "Who", "Action", "Record", "Record name", "Summary", "Details"],
-      filteredAuditLogs.map((log) => [
-        new Date(log.occurredAt).toLocaleString(),
+      shown.map(({ log, text }) => [
+        WHEN.format(new Date(log.occurredAt)),
         log.actorDisplayName ?? log.actorUserId,
         log.actionType,
         log.resource,
         log.resourceDisplayName ?? log.resourceId ?? "",
-        log.summary ?? "",
+        text,
         log.metadataResolved ? JSON.stringify(log.metadataResolved) : "",
-      ])
+      ]),
     );
-  };
 
   return (
-    <div className="space-y-6">
-      <ClientPageHeader
-        title="Activity log"
-        description="Changes to your organisation's settings, access and account."
-        notice={error ? <ClientErrorBanner>{error}</ClientErrorBanner> : null}
-      />
-
-      <PortalLockedPane
-        asideLabel="Activity log controls"
-        aside={
-          <div className="space-y-5">
-            <div className="flex items-start gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary">
-                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold text-foreground">Find something</h2>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  Search the log, or choose one type of record.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="client-audit-search" className={portalLabelClass}>
-                Search
-              </Label>
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="client-audit-search"
-                  placeholder="Name, action or record…"
-                  className="pl-9"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label id="client-audit-resource-label" className={portalLabelClass}>
-                Record
-              </Label>
-              <Select value={resourceFilter} onValueChange={setResourceFilter}>
-                <SelectTrigger aria-labelledby="client-audit-resource-label">
-                  <SelectValue placeholder="All records" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All records</SelectItem>
-                  {resources.map((resource) => (
-                    <SelectItem key={resource} value={resource}>
-                      {resource}
-                    </SelectItem>
+    <>
+      <PageHeader title="Activity" lead="What people have done, newest first.">
+        <button type="button" className={headerQuietClass} disabled={!shown.length} onClick={download}>Download as a spreadsheet</button>
+      </PageHeader>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Label htmlFor="client-activity-search" className="sr-only">Find something</Label>
+        <Input id="client-activity-search" type="search" className="h-10 w-full bg-card text-[0.9375rem] sm:max-w-xs" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, day or what happened" />
+        <p className="text-[0.9375rem] tabular-nums text-muted-foreground" role="status">{entries ? `Showing ${shown.length} of ${entries.length}` : ""}</p>
+      </div>
+      {error ? <PortalAlert className="mb-5"><p>{error}</p><Button type="button" variant="outline" className="mt-3 h-10" onClick={retry}>Try again</Button></PortalAlert> : null}
+      {!entries ? (error ? null : <BriefLoading label="Loading activity…" rows={6} />)
+        : shown.length ? (
+          <div className="space-y-7">
+            {byDay(shown).map(([day, items]) => (
+              <section key={day} aria-label={day}>
+                <h2 className="text-[1.0625rem] font-semibold">{day}</h2>
+                <ol className="mt-1.5 border-t border-border">
+                  {items.map(({ log, text }) => (
+                    <li key={log.id} className="flex items-baseline justify-between gap-5 border-b border-border py-3">
+                      <p className="min-w-0 break-words">{text}</p>
+                      <time className="shrink-0 tabular-nums text-muted-foreground" dateTime={log.occurredAt}>{ACTIVITY_TIME.format(new Date(log.occurredAt))}</time>
+                    </li>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {loading
-                  ? "Loading activity…"
-                  : `Showing ${filteredAuditLogs.length} of ${auditLogs.length} entries`}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-3 w-full justify-start"
-                disabled={filteredAuditLogs.length === 0}
-                onClick={exportAuditCsv}
-              >
-                <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                Download these as CSV
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        {loading ? (
-          <div className={cn(portalPanelClass, "divide-y divide-border")} aria-busy="true">
-            {[0, 1, 2, 3].map((index) => (
-              <div key={index} className="space-y-3 px-5 py-5">
-                <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-                <div className="h-4 w-4/5 animate-pulse rounded bg-muted/70" />
-                <div className="h-3 w-64 animate-pulse rounded bg-muted/50" />
-              </div>
+                </ol>
+              </section>
             ))}
           </div>
-        ) : filteredAuditLogs.length === 0 ? (
-          <PortalPanel className="py-12 text-center">
-            <ScrollText className="mx-auto h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium text-foreground">Nothing matches</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Try another type of record, or clear your search.
-            </p>
-          </PortalPanel>
         ) : (
-          <ol className={cn(portalPanelClass, "divide-y divide-border overflow-hidden")}>
-            {filteredAuditLogs.map((log) => (
-              <li key={log.id}>
-                <ClientAuditEntry log={log} />
-              </li>
-            ))}
-          </ol>
+          <BriefEmpty title={entries.length ? "Nothing matches" : "Nothing here yet"}>
+            {entries.length ? "Try fewer letters, or clear the search to see everything." : "Changes to your team, candidates and account show here."}
+          </BriefEmpty>
         )}
-      </PortalLockedPane>
-    </div>
+    </>
   );
 }

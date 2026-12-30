@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CandidatePanel } from "@/components/dashboard/candidate/candidate-portal-ui";
-import { PortalAlert, portalToneBadge } from "@/components/dashboard/portal/portal-ui";
+import { BriefCard, BriefPill } from "@/components/dashboard/brief/brief-ui";
+import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { hasStarted, isOver } from "@/lib/interviews/candidate";
 import { INTERVIEW_METHODS } from "@/lib/interviews/methods";
 import { formatInterviewDay, formatTimeRange } from "@/lib/interviews/times";
@@ -17,13 +17,14 @@ const HELD: Record<CandidateInterview["method"], string> = {
   phone: "by phone",
 };
 
+/** Only choosing a time needs them now, so only that stands out. */
 function stateOf(interview: CandidateInterview) {
-  if (interview.status === "missed") return { label: "Missed", tone: "closed" } as const;
-  if (isOver(interview)) return { label: "Finished", tone: "closed" } as const;
-  if (interview.changeRequested) return { label: "Another time asked for", tone: "pending" } as const;
+  if (interview.status === "missed") return { label: "Missed", tone: "quiet" } as const;
+  if (isOver(interview)) return { label: "Finished", tone: "quiet" } as const;
+  if (interview.changeRequested) return { label: "Another time asked for", tone: "quiet" } as const;
   return interview.status === "booked"
-    ? ({ label: "Booked", tone: "complete" } as const)
-    : ({ label: "Choose a time", tone: "pending" } as const);
+    ? ({ label: "Booked", tone: "quiet" } as const)
+    : ({ label: "Choose a time", tone: "now" } as const);
 }
 
 /** One interview: what they need to do next, or where and when to be. */
@@ -39,29 +40,29 @@ export function CandidateInterviewCard({ interview }: { interview: CandidateInte
   };
 
   return (
-    <CandidatePanel padding className="space-y-5">
+    <BriefCard className="space-y-5 py-6 first:pt-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 ref={heading} tabIndex={-1} className="break-words font-display text-xl font-semibold tracking-tight outline-none">
+          <h2 ref={heading} tabIndex={-1} className="break-words text-[1.25rem] font-semibold leading-snug outline-none">
             {role}
           </h2>
-          <p className="break-words text-sm text-muted-foreground">{organizationName}</p>
+          <p className="break-words text-muted-foreground">{organizationName}</p>
         </div>
-        <span className={portalToneBadge(tone)}>{label}</span>
+        <BriefPill tone={tone}>{label}</BriefPill>
       </div>
       {notice ? <PortalAlert tone="info">{notice}</PortalAlert> : null}
 
       {startsAt && endsAt ? (
         <p>
-          <span className="block font-display text-lg font-semibold">{formatInterviewDay(startsAt)}</span>
+          <span className="block text-[1.0625rem] font-semibold">{formatInterviewDay(startsAt)}</span>
           <span className="text-muted-foreground">{formatTimeRange(startsAt, endsAt)}, UK time</span>
         </p>
       ) : null}
 
       {status === "missed" ? (
-        <p className="text-sm">You were marked as not there. The hiring team will be in touch about what happens next.</p>
+        <p className="text-[0.9375rem]">You were marked as not there. The hiring team will be in touch about what happens next.</p>
       ) : isOver(interview) ? (
-        <p className="text-sm">This interview is done. The hiring team will be in touch.</p>
+        <p className="text-[0.9375rem]">This interview is done. The hiring team will be in touch.</p>
       ) : status === "to_book" ? (
         <>
           {changeRequested ? (
@@ -70,7 +71,7 @@ export function CandidateInterviewCard({ interview }: { interview: CandidateInte
               book one of these.
             </PortalAlert>
           ) : (
-            <p className="text-sm">
+            <p className="text-[0.9375rem]">
               {organizationName} would like to interview you {HELD[method]}. It takes about {minutes} minutes, and all times are UK
               time.
             </p>
@@ -90,6 +91,6 @@ export function CandidateInterviewCard({ interview }: { interview: CandidateInte
           {changeRequested || hasStarted(interview) ? null : <AskForAnotherTime interview={interview} onSent={() => say(null)} />}
         </>
       )}
-    </CandidatePanel>
+    </BriefCard>
   );
 }

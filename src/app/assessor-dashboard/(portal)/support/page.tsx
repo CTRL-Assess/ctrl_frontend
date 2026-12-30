@@ -4,7 +4,7 @@ export default function AssessorSupportPage() {
   return (
     <PortalSupportPage
       description="Raise and track support tickets about your account or the interviews you conduct."
-      subject="Assessor support request"
+      about="Ask about your interviews or your account."
     />
   );
 }

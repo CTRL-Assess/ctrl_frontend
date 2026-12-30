@@ -38,7 +38,7 @@ async function open(page: Page, baseURL: string, notes: Note[] | Error, { role =
       return undefined;
     },
   });
-  await page.goto(role === "client" ? "/client-dashboard/candidates" : "/hiring-manager-dashboard/candidates/a1");
+  await page.goto(role === "client" ? "/client-dashboard/candidates?step=passed_on&person=a1" : "/hiring-manager-dashboard/candidates/a1");
   const box = page.getByRole("region", { name: "Notes" });
   await expect(box).toBeVisible();
   return { box, changes, set: (next: Note[]) => (kept = next) };

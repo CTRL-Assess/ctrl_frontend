@@ -2,19 +2,12 @@
 
 import { useState } from "react";
 import { Problem } from "@/components/dashboard/client/client-invite-parts";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { AskDialog } from "@/components/dashboard/client/portal/ask-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useClientPortal } from "@/context/client-portal-provider";
+import { useHoldPortalRefresh } from "@/hooks/use-portal-refresh";
 import { NOT_PROCEEDING_REASONS, type NotProceedingReason } from "@/lib/hiring-steps";
 import type { ClientSharedCandidate } from "@/types/client-portal";
 
@@ -26,6 +19,7 @@ export function NotProceedingDialog({
   candidate: ClientSharedCandidate;
   onClose: () => void;
 }) {
+  useHoldPortalRefresh(true);
   const { setHiringStep } = useClientPortal();
   const [reason, setReason] = useState<NotProceedingReason | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,41 +39,35 @@ export function NotProceedingDialog({
   };
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="break-words">
-            Why isn&apos;t {candidate.candidateName} proceeding?
-          </AlertDialogTitle>
-          <AlertDialogDescription className="leading-6">
-            The hiring manager gets an email with the reason. The candidate isn&apos;t told, so send
-            them a message afterwards.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <RadioGroup
-          aria-label="Reason"
-          className="gap-0"
-          value={reason ?? ""}
-          onValueChange={(value) => setReason(value as NotProceedingReason)}
-          disabled={busy}
-        >
-          {Object.entries(NOT_PROCEEDING_REASONS).map(([key, label]) => (
-            <div key={key} className="flex items-center gap-3">
-              <RadioGroupItem id={`reason-${key}`} value={key} />
-              <Label htmlFor={`reason-${key}`} className="flex min-h-11 flex-1 items-center font-normal">
-                {label}
-              </Label>
-            </div>
-          ))}
-        </RadioGroup>
-        <Problem text={error} />
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Go back</AlertDialogCancel>
-          <Button type="button" disabled={busy || !reason} onClick={() => void save()}>
-            {busy ? "Saving…" : "Not proceeding"}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <AskDialog
+      title={`Why isn't ${candidate.candidateName} proceeding?`}
+      about="The hiring manager gets an email with the reason. The candidate isn't told, so send them a message afterwards."
+      busy={busy}
+      onClose={onClose}
+      actions={
+        <>
+          <Button type="button" variant="outline" className="h-10" disabled={busy} onClick={onClose}>Go back</Button>
+          <Button type="button" className="h-10" disabled={busy || !reason} onClick={() => void save()}>{busy ? "Saving…" : "Not proceeding"}</Button>
+        </>
+      }
+    >
+      <RadioGroup
+        aria-label="Reason"
+        className="gap-0"
+        value={reason ?? ""}
+        onValueChange={(value) => setReason(value as NotProceedingReason)}
+        disabled={busy}
+      >
+        {Object.entries(NOT_PROCEEDING_REASONS).map(([key, label]) => (
+          <div key={key} className="flex items-center gap-3">
+            <RadioGroupItem id={`reason-${key}`} value={key} />
+            <Label htmlFor={`reason-${key}`} className="flex min-h-11 flex-1 items-center font-normal">
+              {label}
+            </Label>
+          </div>
+        ))}
+      </RadioGroup>
+      <Problem text={error} />
+    </AskDialog>
   );
 }

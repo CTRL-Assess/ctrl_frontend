@@ -259,21 +259,28 @@ export function compareText(left: string, right: string) {
   return left.localeCompare(right, undefined, { sensitivity: "base" });
 }
 
+/** An assessment they can start now, or carry on with. */
+export function isOpenToStart(assessment: CandidatePortalAssessment) {
+  // Started and not handed in. The server only marks new ones as available.
+  if (assessment.status === "in_progress") return true;
+  return (
+    assessment.status !== "completed" &&
+    assessment.status !== "submitted" &&
+    assessment.status !== "scoring" &&
+    assessment.status !== "not_open" &&
+    assessment.status !== "locked" &&
+    assessment.status !== "abandoned" &&
+    assessment.status !== "unavailable" &&
+    assessment.isAvailable !== false
+  );
+}
+
 /** Session has at least one assessment the candidate can start now. */
 export function hasAvailableAssessment(application: CandidateApplicationView) {
   if (application.raw.portalStatus === "contract_locked") {
     return false;
   }
-  return application.assessments.some(
-    (assessment) =>
-      assessment.status !== "completed" &&
-      assessment.status !== "submitted" &&
-      assessment.status !== "scoring" &&
-      assessment.status !== "not_open" &&
-      assessment.status !== "locked" &&
-      assessment.status !== "abandoned" &&
-      assessment.isAvailable !== false
-  );
+  return application.assessments.some(isOpenToStart);
 }
 
 /** Plain-language guidance for terminal / waiting outcomes. */

@@ -130,6 +130,8 @@ export const isOpen = ({ status, decidedAt }: InterviewRecord) =>
 
 /** An interview needs this many, unless the hiring manager allows one. */
 export const ASSESSORS_NEEDED = 2;
+/** The most one interview can have. Only mentioned once someone reaches it. */
+export const MOST_ASSESSORS = 6;
 
 /** Nobody has said who's there yet, so the form can only be read. */
 export const isWaitingToStart = ({ status, startedAt, decidedAt }: InterviewRecord) =>

@@ -69,6 +69,7 @@ export async function GET(request: Request) {
           ),
         ),
         hasRecruitment: overview.hasRecruitment,
+        rejectionEmailsOn: overview.rejectionEmailsOn === true,
         interviewsOn: Boolean(overview.interviews),
       };
     };

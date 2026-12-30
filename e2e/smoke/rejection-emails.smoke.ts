@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signIn } from "./support";
 
 /**
  * A hiring manager tells rejected candidates the outcome. The page is the real
@@ -53,7 +54,7 @@ const campaign = (name: string, candidates: Candidate[]) => ({
 type Sent = { assignmentIds: string[]; subject: string; body: string };
 
 /** Answers the page's requests, remembering what it was asked to send. */
-async function open(page: Page, options: { failFirstSend?: boolean; skip?: string[] } = {}) {
+async function open(page: Page, options: { failFirstSend?: boolean; skip?: string[]; off?: boolean; at?: string } = {}) {
   const candidates = people();
   const sent: Sent[] = [];
   let failNext = options.failFirstSend ?? false;
@@ -63,6 +64,7 @@ async function open(page: Page, options: { failFirstSend?: boolean; skip?: strin
         data: {
           campaigns: [],
           sessions: [],
+          rejectionEmailsOn: !options.off,
           campaignDetails: ["Call handlers", "Dispatchers"].map((name) => campaign(name, candidates)),
         },
       },
@@ -85,7 +87,7 @@ async function open(page: Page, options: { failFirstSend?: boolean; skip?: strin
     }
     return route.fulfill({ json: { data: { sent: emailed, skipped } } });
   });
-  const response = await page.goto(LIST);
+  const response = await page.goto(`${LIST}${options.at ?? ""}`);
   test.skip(response?.status() === 404, "The candidate list preview is off here");
   // The storage notice sits over the bottom of the page until it's closed.
   await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -174,6 +176,24 @@ test("the list shows who has been told", async ({ page }) => {
   await expect(page.getByRole("rowheader").getByRole("link")).toHaveText(["Casey Morgan", "Priya Shah", "Sam Okafor"]);
 });
 
+test("nobody is offered these emails unless CTRL switches them on", async ({ page }) => {
+  // An old link to who hasn't been told shows everyone instead.
+  await open(page, { off: true, at: "?outcome=not_told" });
+  await expect(page.getByRole("rowheader")).toHaveCount(6);
+  await expect(page.getByText(/told yet/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /email/i })).toHaveCount(0);
+  // Anyone emailed before it was switched off still shows it.
+  await expect(page.getByText("Emailed 20 Dec")).toHaveCount(1);
+  await expect(page.getByText("The email didn't arrive.", { exact: true })).toHaveCount(1);
+
+  await page.getByRole("checkbox", { name: "Select Casey Morgan" }).check();
+  await expect(page.getByRole("region", { name: "Selected candidates" }).getByRole("button", { name: /email/i })).toHaveCount(0);
+  await page.getByRole("button", { name: "Filter and sort" }).click();
+  await page.getByRole("combobox", { name: "Outcome" }).click();
+  await expect(page.getByRole("option", { name: "Hired" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Rejected, not told yet" })).toHaveCount(0);
+});
+
 test("a decision can be changed from the report", async ({ page }) => {
   let hmDecision = "rejected";
   const decisions: string[] = [];
@@ -211,3 +231,29 @@ test("a decision can be changed from the report", async ({ page }) => {
   await expect(decision.getByRole("button", { name: "Pass" })).toBeVisible();
   expect(decisions).toEqual(["reopen"]);
 });
+
+for (const on of [true, false]) {
+  test(`the rest of the portal ${on ? "says" : "doesn't mention"} who hasn't been told when it's switched ${on ? "on" : "off"}`, async ({ context, page, baseURL }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const campaigns = [campaign("Call handlers", people())];
+    await signIn(context, baseURL!, {
+      role: "hiring_manager",
+      read: (path) => (path.endsWith("/overview")
+        ? { campaigns, campaignDetails: campaigns, sessions: [], hasRecruitment: true, interviewsOn: false, rejectionEmailsOn: on }
+        : path.includes("/campaigns/") ? campaigns[0] : undefined),
+    });
+    const count = on ? 1 : 0;
+    await page.goto("/hiring-manager-dashboard");
+    // Once in the side bar, and once in the list.
+    await expect(page.getByRole("link", { name: "Call handlers", exact: true })).toHaveCount(2);
+    await expect(page.getByRole("link", { name: /Rejected, not told yet/ })).toHaveCount(count);
+    await expect(page.getByText("Tell 2 candidates they weren't successful")).toHaveCount(count);
+
+    await page.goto("/hiring-manager-dashboard/campaigns/Call%20handlers?tab=candidates");
+    await expect(page.getByRole("heading", { level: 1, name: "Call handlers" })).toBeVisible();
+    await page.getByRole("tab", { name: /Candidates/ }).or(page.getByRole("button", { name: /^Candidates/ })).first().click();
+    await expect(page.getByRole("rowheader", { name: /Casey Morgan/ })).toBeVisible();
+    await expect(page.getByText("2 people were rejected and haven't been told")).toHaveCount(count);
+    await expect(page.getByText("Not told yet", { exact: true })).toHaveCount(on ? 2 : 0);
+  });
+}

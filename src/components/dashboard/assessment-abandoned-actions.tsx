@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Headset, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CreateTicketDialog } from "@/components/dashboard/create-ticket-dialog";
+import { SupportForm } from "@/components/dashboard/client/portal/support-form";
 import { normalizeSlug } from "@/lib/assessment-slug";
 import {
   buildAssessmentRecoveryTicket,
@@ -27,7 +28,6 @@ type AssessmentAbandonedActionsProps = {
   attemptDocumentId?: string | null;
   attemptStatus?: CandidateAssessmentAttempt["attemptStatus"];
   compact?: boolean;
-  onRecovered?: () => void;
   recoverFn?: (input: {
     candidateSessionDocumentId: string;
     assessmentSlug: string;
@@ -52,10 +52,10 @@ export function AssessmentAbandonedActions({
   attemptDocumentId,
   attemptStatus,
   compact = false,
-  onRecovered,
   recoverFn: _recoverFn,
   versionsUrl: _versionsUrl,
 }: AssessmentAbandonedActionsProps) {
+  const [asking, setAsking] = useState(false);
   const canRecover = attemptStatus === "interrupted_locked" || !attemptStatus;
 
   const ticket = buildAssessmentRecoveryTicket({
@@ -84,18 +84,17 @@ export function AssessmentAbandonedActions({
             <RefreshCcw className="h-3.5 w-3.5" aria-hidden="true" /> The candidate can start again with new incidents
           </span>
         ) : null}
-        <CreateTicketDialog
-          triggerLabel="Ask support for help"
-          defaultSubject={ticket.subject}
-          defaultDescription={ticket.description}
-          defaultCategory={ticket.category}
-          onSuccess={onRecovered}
-        >
-          <Button size="sm" variant="outline">
-            <Headset className="mr-2 h-3.5 w-3.5" />
-            Ask support
-          </Button>
-        </CreateTicketDialog>
+        <Button type="button" size="sm" variant="outline" onClick={() => setAsking(true)}>
+          <Headset className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+          Ask support
+        </Button>
+        {asking ? (
+          <SupportForm
+            kind="ticket"
+            start={{ about: ticket.category, subject: ticket.subject.slice(0, 200), text: ticket.description }}
+            onClose={() => setAsking(false)}
+          />
+        ) : null}
       </div>
     </div>
   );

@@ -409,7 +409,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           const left = beat.networkResumesLeft ?? 0;
           setConnectionNotice(
             left > 0
-              ? `Connection restored. Your timer kept running. If the connection drops ${left === 1 ? "once more" : `${left} more times`} for over a minute, the attempt will lock.`
+              ? `Connection restored. Your timer kept running. If it drops for over a minute ${left + 1} more times, the attempt will lock.`
               : "Connection restored. Your timer kept running. Another drop of over a minute will lock the attempt.",
           );
         } else {
@@ -1014,7 +1014,7 @@ export function TrackedAssessmentShell<TContent, TState>(
         open={locked}
         tone="destructive"
         title="This attempt is locked"
-        description={`${LOCK_DESCRIPTIONS[lockReason === "deadline_auto_submit" ? "locked" : lockReason]} You can't carry on or restart it yourself. Your hiring manager has to approve a new attempt. Contact them or CTRL Support, using Support in your candidate portal.`}
+        description={`${LOCK_DESCRIPTIONS[lockReason === "deadline_auto_submit" ? "locked" : lockReason]} You can't carry on or restart it yourself. Your hiring team can give you another go. Message them from Support, and say what happened.`}
         actionLabel="Exit"
         actionIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
         onAction={async () => {
@@ -1029,7 +1029,7 @@ export function TrackedAssessmentShell<TContent, TState>(
           if (document.fullscreenElement) {
             await document.exitFullscreen().catch(() => undefined);
           }
-          window.location.href = "/candidate-dashboard/help-support";
+          window.location.href = "/candidate-dashboard/support";
         }}
       />
     </main>

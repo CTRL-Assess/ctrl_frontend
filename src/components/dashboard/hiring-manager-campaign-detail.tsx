@@ -159,7 +159,7 @@ export function HiringManagerCampaignDetailView({
   }, [askedTab, loaded]);
   const [stage, setStage] = useState<CandidateStage | null>(null);
   const [sort, setSort] = useState(FIRST_FINISHED);
-  const { interviewsOn } = useHiringManagerPortal();
+  const { interviewsOn, rejectionEmailsOn } = useHiringManagerPortal();
   const chooseTab = (tab: Tab) => {
     setChosenTab(tab);
     const address = new URL(window.location.href);
@@ -244,7 +244,7 @@ export function HiringManagerCampaignDetailView({
   const deletedCandidates = campaign.deletedCandidates ?? 0;
   const joined = campaign.joinedCandidates.length + deletedCandidates;
   const toDecide = candidates.filter(({ stage }) => stage === "decide").length;
-  const notTold = candidates.filter(notToldYet);
+  const notTold = rejectionEmailsOn ? candidates.filter(notToldYet) : [];
   const needsAssessments = isDraft && campaign.assessmentStack.length === 0;
   const parts = buildCompositeStackEntries(campaign);
   const stages = STAGES.map(({ id, label }) => ({ id, label, count: candidates.filter((candidate) => candidate.stage === id).length }))
@@ -363,7 +363,7 @@ export function HiringManagerCampaignDetailView({
                     action={<Button asChild variant="outline" className="h-10"><Link href={`${listHref("rejected")}&outcome=not_told`}>Choose who to email</Link></Button>}
                   />
                 ) : null}
-                <CandidateTable rows={shown} interviewsOn={interviewsOn} showCampaign={false} sort={sort} onSort={setSort} from="campaign" />
+                <CandidateTable rows={shown} interviewsOn={interviewsOn} rejectionEmailsOn={rejectionEmailsOn} showCampaign={false} sort={sort} onSort={setSort} from="campaign" />
               </>
             ) : (
               <BriefEmpty title={deletedCandidates > 0 ? "No records left" : "No candidates joined yet"}>

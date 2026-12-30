@@ -3,6 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +82,7 @@ const FEATURES = [
   { key: "deliveryHybrid", label: "Hybrid delivery", group: "Delivery" },
   { key: "assessmentRecovery", label: "Record of recovered assessments", group: "Recovery" },
   { key: "interviews", label: "Interviews with assessors", group: "No charge for now" },
+  { key: "rejectionEmails", label: "Rejection emails from hiring managers", group: "No charge" },
 ] as const;
 
 type DraftState = Record<
@@ -120,6 +131,7 @@ export default function UpgradeRequestsPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [stoppingInterviews, setStoppingInterviews] = useState(false);
   const {
     data: clients,
     error: loadError,
@@ -528,7 +540,7 @@ export default function UpgradeRequestsPage() {
                   <div className="space-y-5">
                     <FeatureList
                       title="Available add-ons"
-                      description="Paid extras this contract doesn't include."
+                      description="Extras this contract doesn't include."
                       empty="There are no more add-ons to activate."
                       features={availableFeatures}
                       actionLabel="Activate"
@@ -542,7 +554,11 @@ export default function UpgradeRequestsPage() {
                       features={activeFeatures}
                       actionLabel="Remove"
                       actionIcon="minus"
-                      onAction={(featureKey) => setFeatureState(selectedClient.id, featureKey, false)}
+                      onAction={(featureKey) => {
+                        // Clients keep interviews once they have them, so this is nearly always a mistake.
+                        if (featureKey === "interviews" && clientFeatures(selectedClient).interviews) setStoppingInterviews(true);
+                        else setFeatureState(selectedClient.id, featureKey, false);
+                      }}
                     />
                   </div>
                 </div>
@@ -589,6 +605,26 @@ export default function UpgradeRequestsPage() {
           </div>
         )}
       </div>
+
+      <AlertDialog open={stoppingInterviews} onOpenChange={setStoppingInterviews}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Turn off interviews for {selectedClient?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Clients normally keep interviews once they have them. Assessors won&apos;t be able to use their portal, and nobody can see or book interviews, including any already booked. Reminders stop, and nobody is told. Nothing is deleted, so it all comes back if you turn interviews on again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep interviews</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => selectedClient && setFeatureState(selectedClient.id, "interviews", false)}
+            >
+              Turn off interviews
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

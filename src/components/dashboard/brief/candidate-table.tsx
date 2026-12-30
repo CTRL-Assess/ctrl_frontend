@@ -39,7 +39,7 @@ export function sortCandidates(rows: readonly CandidateRow[], { by, reversed }: 
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });
 
 /** Where someone is, and the latest on it. */
-function standing(candidate: CandidateRow, interviewsOn: boolean): { main: string; more?: ReactNode } {
+function standing(candidate: CandidateRow, interviewsOn: boolean, rejectionEmailsOn: boolean): { main: string; more?: ReactNode } {
   const { hiring, interview, rejectionEmail, stage } = candidate;
   const finished = candidate.finishedAt ? `Finished ${date.format(new Date(candidate.finishedAt))}` : undefined;
   switch (stage) {
@@ -51,9 +51,9 @@ function standing(candidate: CandidateRow, interviewsOn: boolean): { main: strin
       return {
         main: "Rejected",
         more: !rejectionEmail
-          ? "Not told yet"
+          ? rejectionEmailsOn ? "Not told yet" : undefined
           : rejectionEmail.status === "failed"
-            ? <span className="text-destructive">The email didn&apos;t arrive. To send another, change your decision on their report, then reject them again.</span>
+            ? <span className="text-destructive">The email didn&apos;t arrive.{rejectionEmailsOn ? " To send another, change your decision on their report, then reject them again." : null}</span>
             : `Emailed ${date.format(new Date(rejectionEmail.sentAt))}`,
       };
     case "decide":
@@ -95,9 +95,11 @@ const roomForQuickLook = () => window.matchMedia("(min-width: 768px) and (hover:
  * Everyone in a list. Choosing someone opens a quick look beside it. On a
  * phone, or in a new tab, it goes straight to their report.
  */
-export function CandidateTable({ rows, interviewsOn, showCampaign, sort, onSort, selected, onSelect, onEmail, from }: {
+export function CandidateTable({ rows, interviewsOn, rejectionEmailsOn = false, showCampaign, sort, onSort, selected, onSelect, onEmail, from }: {
   rows: readonly CandidateRow[];
   interviewsOn: boolean;
+  /** Whether they can tell people they've rejected. */
+  rejectionEmailsOn?: boolean;
   showCampaign: boolean;
   /** Leave these out for a short list that's already in order. */
   sort?: CandidateSort;
@@ -142,7 +144,7 @@ export function CandidateTable({ rows, interviewsOn, showCampaign, sort, onSort,
           </thead>
           <tbody role="rowgroup" className="[&>tr:last-child>*]:border-0">
             {rows.map((candidate) => {
-              const { main, more } = standing(candidate, interviewsOn);
+              const { main, more } = standing(candidate, interviewsOn, rejectionEmailsOn);
               const untold = candidate.stage === "rejected" && !candidate.rejectionEmail;
               return (
                 <tr key={`${candidate.campaignId}-${candidate.id}`} role="row" className={cn("ctrl-list-row relative transition-colors duration-150", selected?.has(candidate.id) || looking === candidate.id ? "bg-primary/10" : "[@media(hover:hover)]:hover:bg-muted/60")}>
@@ -199,7 +201,7 @@ export function CandidateTable({ rows, interviewsOn, showCampaign, sort, onSort,
           </tbody>
         </table>
       </div>
-      <CandidateQuickLook rows={rows} id={looking} onChange={setLooking} hrefFor={hrefFor} interviewsOn={interviewsOn} standing={(candidate) => standing(candidate, interviewsOn)} />
+      <CandidateQuickLook rows={rows} id={looking} onChange={setLooking} hrefFor={hrefFor} interviewsOn={interviewsOn} standing={(candidate) => standing(candidate, interviewsOn, rejectionEmailsOn)} />
     </div>
   );
 }

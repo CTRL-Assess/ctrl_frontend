@@ -16,7 +16,7 @@ import { pointsFrom, type ReportPoint } from "@/lib/hiring-manager/report-points
 import { INTERVIEW_STAGES, interviewDetail, interviewStage } from "@/lib/interviews/progress";
 import { cn } from "@/lib/utils";
 
-const iconButton = "flex h-10 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-40";
+export const quickIconButton = "flex h-10 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-40";
 
 const listed = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
 
@@ -31,11 +31,11 @@ function mainPoints({ scores }: CandidateRow): (ReportPoint & { from: string })[
   return [points.find(({ tone }) => tone === "good"), explore].filter((point) => point !== undefined).map((point) => ({ ...point, question: undefined }));
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+export function Part({ title, children }: { title: string; children: ReactNode }) {
   return <section aria-label={title} className="border-t border-border py-5 first:border-t-0 first:pt-0"><h3 className="mb-3 font-semibold">{title}</h3>{children}</section>;
 }
 
-function CopyEmail({ email }: { email: string }) {
+export function CopyEmail({ email }: { email: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => setCopied(false), [email]);
   return (
@@ -102,7 +102,7 @@ export function CandidateQuickLook({ rows, id, onChange, hrefFor, interviewsOn, 
   const place = standing(shown);
   const step = (by: number, label: string, Icon: typeof ChevronLeft) => {
     const other = rows[at + by];
-    return <button type="button" aria-disabled={!other} onClick={() => move(by)} aria-label={other ? `${label}, ${other.name}` : label} className={iconButton}><Icon className="h-5 w-5" aria-hidden="true" /></button>;
+    return <button type="button" aria-disabled={!other} onClick={() => move(by)} aria-label={other ? `${label}, ${other.name}` : label} className={quickIconButton}><Icon className="h-5 w-5" aria-hidden="true" /></button>;
   };
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onChange(null)}>
@@ -123,7 +123,7 @@ export function CandidateQuickLook({ rows, id, onChange, hrefFor, interviewsOn, 
                 <span className="px-1 font-medium tabular-nums">{at === -1 ? "" : `${at + 1} of ${rows.length}`}</span>
                 {step(1, "Next", ChevronRight)}
               </div>
-              <Dialog.Close className={iconButton} aria-label="Close"><X className="h-5 w-5" aria-hidden="true" /></Dialog.Close>
+              <Dialog.Close className={quickIconButton} aria-label="Close"><X className="h-5 w-5" aria-hidden="true" /></Dialog.Close>
             </div>
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">

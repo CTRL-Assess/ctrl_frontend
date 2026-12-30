@@ -72,6 +72,10 @@ export type FirebaseClientTeamWorkspace = Readonly<{
     available: number;
     reserved: number;
   };
+  /** CTRL has switched interviews on for this client. */
+  interviews?: boolean;
+  /** Their membership. An older backend doesn't say. */
+  mainOwnerId?: string | null;
 }>;
 
 type FirebaseDomainRequester = Pick<
@@ -134,7 +138,7 @@ export function createFirebaseTenancyApi(
     createInvitation(body: {
       organizationId: string;
       email: string;
-      role: "hiring_manager" | "client_owner" | "client_admin";
+      role: "hiring_manager" | "assessor" | "client_owner" | "client_admin";
       seatId?: string | null;
       seatNumber?: number | null;
       expiresAt: string;
@@ -155,7 +159,7 @@ export function createFirebaseTenancyApi(
     setClientAreas(
       organizationId: string,
       membershipId: string,
-      body: { areas: readonly string[]; allowBothRoles?: boolean },
+      body: { areas: readonly string[]; owner?: boolean; allowBothRoles?: boolean },
     ) {
       return request<{ areas: string[]; changed: boolean }>(
         `/v1/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/areas`,

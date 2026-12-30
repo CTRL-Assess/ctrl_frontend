@@ -108,7 +108,6 @@ export class SupportTicketService {
     subject: string;
     description: string;
     category: string;
-    priority: string;
     metadata?: Record<string, unknown>;
   }): Promise<SupportTicket> {
     const response = await fetchClient(supportApiPath("support-tickets"), {

@@ -3,7 +3,7 @@ export function reportStatus(result: HiringManagerAssessmentResult): string {
   if (result.metrics?.scoringStalled === true) return "Marking delayed";
   const labels: Record<string, string> = {
     "not-started": "Not started", "in-progress": "In progress", submitted: "Submitted",
-    marking: "Marking", "marking-failed": "Marking failed", failed: "Marking failed", abandoned: "Abandoned",
+    marking: "Marking", "marking-failed": "Marking failed", failed: "Marking failed", abandoned: "Stopped",
     completed: result.passed === true ? "Met the pass mark" : result.passed === false ? "Below the pass mark" : "Completed"
   };
   return labels[result.assessmentStatus ?? ""] ?? "Result unavailable";

@@ -14,6 +14,7 @@ import { rejectMutatingCrossOrigin } from "@/lib/security/bff-mutation-guard";
 
 const accessSchema = z.object({
   areas: clientAreasSchema,
+  owner: z.boolean().optional(),
   allowBothRoles: z.boolean().optional(),
 });
 

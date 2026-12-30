@@ -28,15 +28,10 @@ import {
 
 const memoryOrgGeneration = new Map<string, string>();
 
-function maxPortalCacheGeneration(left: string, right: string): string {
-  const leftN = Number(left);
-  const rightN = Number(right);
-  if (Number.isFinite(leftN) && Number.isFinite(rightN)) {
-    return leftN >= rightN ? left : right;
-  }
-  return left >= right ? left : right;
-}
-
+/**
+ * This website and the server each count changes in their own way: a time here,
+ * 1, 2, 3 there. So neither can stand in for the other, and the key needs both.
+ */
 export async function readHmOverviewOrgGeneration(
   organizationId: string,
   options?: { persistenceGeneration?: string | null },
@@ -49,7 +44,7 @@ export async function readHmOverviewOrgGeneration(
       memoryOrgGeneration.set(key, local);
     }
   }
-  return maxPortalCacheGeneration(local, options?.persistenceGeneration ?? "0");
+  return `${local}-${options?.persistenceGeneration ?? "0"}`;
 }
 
 type PortalGenerationDomainApi = {

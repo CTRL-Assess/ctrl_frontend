@@ -95,6 +95,7 @@ export async function GET(
             : (latestDecision?.rationale ?? null),
           hiring: detail.hiring,
           hasRecruitment: detail.hasRecruitment,
+          rejectionEmailsOn: detail.rejectionEmailsOn === true,
           interviews: dataFrom(interviews),
         };
         return candidateReport;

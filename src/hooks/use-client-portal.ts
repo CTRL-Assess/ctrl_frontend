@@ -36,11 +36,14 @@ type ClientPortalContextValue = {
   /** Null until it has loaded. */
   access: ClientAccess | null;
   accessError: string | null;
-  loadAccess: (force?: boolean) => Promise<void>;
+  /** The loaders are false if it couldn't be loaded. */
+  loadAccess: (force?: boolean) => Promise<boolean>;
   /** Whether they can open this. The backend checks every request itself. */
   can: (area: ClientArea) => boolean;
   portalUsers: ClientPortalUser[];
   assessors: ClientPerson[];
+  /** CTRL has switched interviews on for this client. */
+  canHaveAssessors: boolean;
   summary: ClientDashboardSummary | null;
   accessCodes: ClientAccessCode[];
   hiringManagers: ClientHiringManagerSeat[];
@@ -50,6 +53,8 @@ type ClientPortalContextValue = {
   upgradeRequests: ClientUpgradeRequestRecord[];
   loading: boolean;
   sharedLoading: boolean;
+  /** Whether the candidates have ever loaded, so nobody is told there are none too soon. */
+  sharedLoaded: boolean;
   sharedError: string | null;
   entitlementsLoading: boolean;
   upgradeRequestsLoading: boolean;
@@ -62,10 +67,12 @@ type ClientPortalContextValue = {
   activeHiringManagers: ClientHiringManagerSeat[];
   previousHiringManagers: ClientHiringManagerSeat[];
   seatSlots: SeatSlot[];
-  loadOverview: (force?: boolean) => Promise<void>;
-  loadSharedCandidates: (force?: boolean) => Promise<void>;
-  loadEntitlements: (force?: boolean) => Promise<void>;
-  loadUpgradeRequests: (force?: boolean) => Promise<void>;
+  loadOverview: (force?: boolean) => Promise<boolean>;
+  loadSharedCandidates: (force?: boolean) => Promise<boolean>;
+  loadEntitlements: (force?: boolean) => Promise<boolean>;
+  loadUpgradeRequests: (force?: boolean) => Promise<boolean>;
+  /** When any of this last arrived. */
+  loadedAt: number | null;
   markUpgradeRequestPaid: (billingRequestDocumentId: string) => void;
   submitUpgradeRequest: (input: {
     payload: ClientUpgradeRequestPayload;
@@ -87,11 +94,17 @@ type ClientPortalContextValue = {
   ) => Promise<SeatInviteResult>;
   /** These throw if they fail. `bothRoles` means nothing was changed. */
   invitePortalUser: (invite: PortalUserInvite) => Promise<SeatInviteResult>;
+  /** Gives back the link they join with. Throws if it fails. */
+  inviteAssessor: (email: string) => Promise<string | null>;
   setPortalUserAreas: (
     user: ClientPortalUser,
     areas: readonly ClientArea[],
     allowBothRoles?: boolean,
+    /** Makes them a sub-owner, or stops them being one. */
+    owner?: boolean,
   ) => Promise<BothRolesQuestion | null>;
+  /** They're the owner who can change the others. */
+  isMainOwner: boolean;
   /** Cancels the invitation of someone who hasn't joined yet. */
   removePerson: (person: ClientPerson) => Promise<void>;
   /** Gives their campaigns to `newOwner` first, if there is one. Throws if it fails. */
@@ -132,6 +145,7 @@ const EMPTY_OVERVIEW: ClientOverviewData = {
   hiringManagers: [],
   portalUsers: [],
   assessors: [],
+  canHaveAssessors: false,
 };
 
 export function invalidateClientOverviewCache() {
@@ -189,6 +203,7 @@ export function useClientPortalState(): ClientPortalContextValue {
   const [accessError, setAccessError] = useState<string | null>(null);
   const [portalUsers, setPortalUsers] = useState<ClientPortalUser[]>([]);
   const [assessors, setAssessors] = useState<ClientPerson[]>([]);
+  const [canHaveAssessors, setCanHaveAssessors] = useState(false);
   const [summary, setSummary] = useState<ClientDashboardSummary | null>(null);
   const [accessCodes, setAccessCodes] = useState<ClientAccessCode[]>([]);
   const [hiringManagers, setHiringManagers] = useState<ClientHiringManagerSeat[]>([]);
@@ -197,9 +212,10 @@ export function useClientPortalState(): ClientPortalContextValue {
   const [entitlements, setEntitlements] = useState<ClientEntitlements | null>(null);
   const [upgradeRequests, setUpgradeRequests] = useState<ClientUpgradeRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  // Only the Candidates page reads this and it loads on mount, so start in the
-  // loading state rather than flashing "No candidates yet" for a frame.
+  // Whoever can see them asks for them at once, so start in the loading state.
   const [sharedLoading, setSharedLoading] = useState(true);
+  const [sharedLoaded, setSharedLoaded] = useState(false);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [sharedError, setSharedError] = useState<string | null>(null);
   const [entitlementsLoading, setEntitlementsLoading] = useState(false);
   const [upgradeRequestsLoading, setUpgradeRequestsLoading] = useState(false);
@@ -266,10 +282,12 @@ export function useClientPortalState(): ClientPortalContextValue {
         }),
       );
       setAccessError(null);
+      return true;
     } catch (problem) {
       setAccessError(
         problem instanceof Error ? problem.message : "We couldn't load your access",
       );
+      return false;
     }
   }, []);
 
@@ -282,17 +300,18 @@ export function useClientPortalState(): ClientPortalContextValue {
       setHiringManagers(next.hiringManagers);
       setPortalUsers(next.portalUsers);
       setAssessors(next.assessors ?? []);
+      setCanHaveAssessors(next.canHaveAssessors === true);
       setContract(next.summary?.activeContract ?? null);
       setError(null);
+      setLoadedAt(Date.now());
+      return true;
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "We couldn't load the dashboard";
       // Unpaid activation locks operational APIs — show payment CTA, not a red error.
-      if (isCommercialLockMessage(message)) {
-        setError(null);
-      } else {
-        setError(message);
-      }
+      const locked = isCommercialLockMessage(message);
+      setError(locked ? null : message);
+      return locked;
     } finally {
       setLoading(false);
     }
@@ -310,11 +329,14 @@ export function useClientPortalState(): ClientPortalContextValue {
           allowEmpty: true,
         }),
       );
+      setSharedLoaded(true);
       setSharedError(null);
+      return true;
     } catch (problem) {
       setSharedError(
         problem instanceof Error ? problem.message : "We couldn't load the candidates",
       );
+      return false;
     } finally {
       setSharedLoading(false);
     }
@@ -332,11 +354,13 @@ export function useClientPortalState(): ClientPortalContextValue {
         force,
         allowEmpty: true,
       });
-      if (loadId !== entitlementsLoadIdRef.current) return;
+      if (loadId !== entitlementsLoadIdRef.current) return true;
       setEntitlements(data);
       if (data?.contract) setContract(data.contract);
+      return true;
     } catch {
       // Entitlements are optional on some pages — avoid global error banners.
+      return false;
     } finally {
       if (loadId === entitlementsLoadIdRef.current) {
         setEntitlementsLoading(false);
@@ -356,10 +380,12 @@ export function useClientPortalState(): ClientPortalContextValue {
         force,
         allowEmpty: true,
       });
-      if (loadId !== upgradeRequestsLoadIdRef.current) return;
+      if (loadId !== upgradeRequestsLoadIdRef.current) return true;
       setUpgradeRequests(data);
+      return true;
     } catch {
       // Billing list failures should not block the rest of the portal.
+      return false;
     } finally {
       if (loadId === upgradeRequestsLoadIdRef.current) {
         setUpgradeRequestsLoading(false);
@@ -500,15 +526,22 @@ export function useClientPortalState(): ClientPortalContextValue {
     return result;
   };
 
+  const inviteAssessor = async (email: string) => {
+    const result = await change("/api/client/assessors", "POST", { email }, "We couldn't send the invitation");
+    await reloadOverview();
+    return result.bothRoles ? null : result.inviteAcceptUrl;
+  };
+
   const setPortalUserAreas = async (
     user: ClientPortalUser,
     areas: readonly ClientArea[],
     allowBothRoles?: boolean,
+    owner?: boolean,
   ) => {
     const { bothRoles } = await change(
       `/api/client/users/${user.id}`,
       "PUT",
-      { areas, allowBothRoles },
+      { areas, owner, allowBothRoles },
       "We couldn't change their access",
     );
     if (bothRoles) return bothRoles;
@@ -604,15 +637,15 @@ export function useClientPortalState(): ClientPortalContextValue {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error((body as { error?: string }).error || "We couldn't open the Stripe portal");
+        throw new Error((body as { error?: string }).error || "We couldn't open your invoices and bank details");
       }
       if (body.data?.url) {
         window.location.href = body.data.url;
       } else {
-        throw new Error("We couldn't open the Stripe portal");
+        throw new Error("We couldn't open your invoices and bank details");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "We couldn't open the Stripe portal");
+      setError(err instanceof Error ? err.message : "We couldn't open your invoices and bank details");
     }
   };
 
@@ -653,6 +686,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     can,
     portalUsers,
     assessors,
+    canHaveAssessors,
     summary,
     accessCodes,
     hiringManagers,
@@ -662,6 +696,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     upgradeRequests,
     loading,
     sharedLoading,
+    sharedLoaded,
     sharedError,
     entitlementsLoading,
     upgradeRequestsLoading,
@@ -678,6 +713,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     loadSharedCandidates,
     loadEntitlements,
     loadUpgradeRequests,
+    loadedAt,
     markUpgradeRequestPaid,
     submitUpgradeRequest,
     setHiringStep,
@@ -685,7 +721,9 @@ export function useClientPortalState(): ClientPortalContextValue {
     refreshSeatCode,
     sendSeatInvite,
     invitePortalUser,
+    inviteAssessor,
     setPortalUserAreas,
+    isMainOwner: portalUsers.some((user) => user.isMainOwner && user.id === access?.membershipId),
     removePerson,
     releaseHiringManager,
     moveCampaigns,

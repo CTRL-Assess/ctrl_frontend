@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Cookie, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const LEGACY_CONSENT_KEY = "cookie-consent";
 
 export default function CookieBanner() {
   const [showBanner, setShowBanner] = useState(false);
+  const notice = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
@@ -23,6 +24,23 @@ export default function CookieBanner() {
       setShowBanner(true);
     }
   }, []);
+
+  // Leaves room under the page, so nothing is stuck behind the notice.
+  useEffect(() => {
+    if (!showBanner || !notice.current) return;
+    const { body, documentElement: root } = document;
+    const observer = new ResizeObserver(([entry]) => {
+      const height = `${Math.ceil(entry.target.getBoundingClientRect().height)}px`;
+      body.style.paddingBottom = height;
+      root.style.scrollPaddingBottom = height;
+    });
+    observer.observe(notice.current);
+    return () => {
+      observer.disconnect();
+      body.style.paddingBottom = "";
+      root.style.scrollPaddingBottom = "";
+    };
+  }, [showBanner]);
 
   const dismissNotice = () => {
     try {
@@ -37,6 +55,7 @@ export default function CookieBanner() {
 
   return (
     <aside
+      ref={notice}
       aria-label="Cookie and local storage notice"
       className="fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4"
     >

@@ -302,6 +302,7 @@ export function toAdminEntitlementRowsFromScreen(
           org.features?.deliveryHybrid === true || inclusions.deliveryHybrid,
         assessmentRecovery: org.features?.assessmentRecovery === true,
         interviews: org.features?.interviews === true,
+        rejectionEmails: org.features?.rejectionEmails === true,
         additionalAssessmentSlugs: [
           ...(org.features?.additionalAssessmentSlugs ?? []),
         ],

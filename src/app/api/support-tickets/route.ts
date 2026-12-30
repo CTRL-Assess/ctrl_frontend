@@ -33,7 +33,6 @@ export async function POST(request: NextRequest) {
       subject: String(body?.subject ?? ""),
       description: String(body?.description ?? ""),
       category: String(body?.category ?? "general"),
-      priority: String(body?.priority ?? "normal"),
       metadata:
         body?.metadata && typeof body.metadata === "object"
           ? body.metadata

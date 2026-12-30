@@ -190,10 +190,9 @@ export function toHiringManagerSession(
             assignment.invitationDeliveryStatus === "not_required"
               ? ("registered" as const)
               : ("started" as const),
+          // Active only means they've been let in. An assessment shows here once it's begun.
           hasStartedAssessment:
-            assignment.status === "active" ||
-            assignment.status === "completed" ||
-            results.length > 0,
+            assignment.status === "completed" || results.length > 0,
           results,
         };
       }),

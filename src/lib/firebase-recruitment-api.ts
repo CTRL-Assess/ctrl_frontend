@@ -339,6 +339,8 @@ export function createFirebaseRecruitmentApi(
         hiring: HiringStepRecord | null;
         /** Whether anyone at the client can see final candidates. For hiring managers. */
         hasRecruitment?: boolean;
+        /** Whether they can email candidates they've rejected. For hiring managers. */
+        rejectionEmailsOn?: boolean;
         /** Every assessment in the campaign. Only for clients who can see reports. */
         assessmentStack?: FirebaseCampaignWorkspace["assessmentStack"];
       }>(`/v1/assignments/${encodeURIComponent(assignmentId)}`);
@@ -386,6 +388,13 @@ export function createFirebaseRecruitmentApi(
     ) {
       return request<{ steps: HiringStepRecord[]; changed: boolean }>(
         `/v1/assignments/${encodeURIComponent(assignmentId)}/hiring-steps`,
+        { method: "POST", body },
+      );
+    },
+    /** Lets them take an assessment again after it stopped. */
+    giveAnotherGo(assignmentId: string, body: { attemptId: string; reason: string }) {
+      return request<{ given: true }>(
+        `/v1/assignments/${encodeURIComponent(assignmentId)}/another-go`,
         { method: "POST", body },
       );
     },

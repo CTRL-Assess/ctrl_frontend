@@ -6,13 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { interviewRequest, messageFrom, type InterviewRequest } from "@/lib/interviews/client";
-import { ASSESSORS_NEEDED } from "@/lib/interviews/form";
+import { ASSESSORS_NEEDED, MOST_ASSESSORS } from "@/lib/interviews/form";
 import { byDay, formatInterviewDate, formatInterviewDay, formatTimeRange } from "@/lib/interviews/times";
 import type { InterviewTime, InterviewTimes } from "@/types/interview.types";
 import { useScrollHere } from "./campaign-interview-link";
 import { isWholeTime, TimeFields, type TimeDraft } from "./time-fields";
 
-const MOST_ASSESSORS = 3;
 const names = new Intl.ListFormat("en-GB");
 const touch = "h-11 sm:h-9";
 const nameList = (people: readonly { name: string }[]) => names.format(people.map(({ name }) => name));
@@ -23,6 +22,7 @@ const isEnough = (chosen: Chosen) => chosen === null || chosen.length >= ASSESSO
 
 function WhoFields({ assessors, chosen, onChange }: { assessors: InterviewTimes["assessors"]; chosen: Chosen; onChange: (chosen: Chosen) => void }) {
   const id = useId();
+  const full = chosen !== null && chosen.length >= MOST_ASSESSORS;
   return (
     <div>
       <p id={id} className="font-semibold">Who interviews</p>
@@ -31,7 +31,7 @@ function WhoFields({ assessors, chosen, onChange }: { assessors: InterviewTimes[
           <RadioGroupItem value="open" />Anyone on this campaign. They&apos;re all asked once it&apos;s booked, and the first two to say yes do it.
         </label>
         <label className="flex min-h-11 items-center gap-3 sm:min-h-9">
-          <RadioGroupItem value="named" />Two or three people I choose. They don&apos;t have to say yes, but can drop out.
+          <RadioGroupItem value="named" />People I choose, two or more. They don&apos;t have to say yes, but can drop out.
         </label>
       </RadioGroup>
       {chosen ? (
@@ -41,7 +41,7 @@ function WhoFields({ assessors, chosen, onChange }: { assessors: InterviewTimes[
               <label className="flex min-h-11 items-center gap-3 break-words sm:min-h-9">
                 <Checkbox
                   checked={chosen.includes(one)}
-                  disabled={!chosen.includes(one) && chosen.length >= MOST_ASSESSORS}
+                  disabled={full && !chosen.includes(one)}
                   onCheckedChange={(ticked) => onChange(ticked === true ? [...chosen, one] : chosen.filter((other) => other !== one))}
                 />
                 {name}
@@ -50,6 +50,7 @@ function WhoFields({ assessors, chosen, onChange }: { assessors: InterviewTimes[
           ))}
         </ul>
       ) : null}
+      {full && assessors.length > chosen.length ? <p role="status" className="mt-2 text-muted-foreground">That&apos;s the most one interview can have. Untick someone to swap them.</p> : null}
     </div>
   );
 }

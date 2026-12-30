@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./support";
 
-test("someone waiting in the room can be let in to start", async ({ context, page, baseURL }) => {
+for (const [type, words] of [["In-person", "If they're in the room, unlock their assessments."], ["Remote", "Unlock their assessments so they can start."]]) test(`someone waiting can be let in to start: ${type}`, async ({ context, page, baseURL }) => {
   const candidate = (id: string, name: string, status: string) => ({
     id, name, email: `${id}@example.test`, status, inviteStatus: "started", hasStartedAssessment: status === "active", results: [],
   });
   const session = {
-    id: "s1", documentId: "s1", name: "Morning", campaign: "Nights", type: "In-person", status: "Live", date: "01 Dec 2026, 09:00",
+    id: "s1", documentId: "s1", name: "Morning", campaign: "Nights", type, status: "Live", date: "01 Dec 2026, 09:00",
     startsAt: "2026-12-01T09:00:00Z", location: "Leeds", candidateCount: 2, candidateLimit: 10, accessMode: "code", accessValue: "Configured securely",
     pendingInvites: [], candidates: [candidate("w", "Wes Waiting", "locked"), candidate("a", "Ana Active", "active")],
   };
@@ -30,6 +30,7 @@ test("someone waiting in the room can be let in to start", async ({ context, pag
   await page.goto("/hiring-manager-dashboard/campaigns/k1/sessions/s1");
   await expect(page.getByRole("heading", { level: 1, name: "Morning" })).toBeVisible();
   await expect(page.getByText("Wes Waiting is waiting to start")).toBeVisible();
+  await expect(page.getByText(words)).toBeVisible();
   await expect(page.getByText("Ana Active is waiting to start")).toHaveCount(0);
   await page.getByRole("button", { name: "Unlock assessments for Wes Waiting" }).click();
   await expect(page.getByText("Wes Waiting is waiting to start")).toHaveCount(0);
@@ -101,7 +102,7 @@ test("the portal has one light and one dark, and the switch changes and keeps th
   await page.reload();
   await expect(html).toHaveAttribute("data-ctrl-theme", "slate");
   await expect(dark).toBeChecked();
-  await page.getByRole("button", { name: "Display", exact: true }).click();
+  await page.getByRole("button", { name: "Accessibility", exact: true }).click();
   await expect(page.getByRole("radiogroup", { name: "Colour theme" }).getByRole("radio")).toHaveText([/^Light/, /^Dark/]);
 });
 
@@ -188,4 +189,25 @@ test("a field's title starts inside it, then shrinks and moves up", async ({ con
   expect(await small("Planned start date")).toBe(false);
   await page.getByLabel("Planned start date").fill("2027-03-01");
   await expect.poll(() => small("Planned start date")).toBe(true);
+});
+
+test("the page looks for news within about a minute, whenever they last refreshed it", async ({ context, page, baseURL }) => {
+  await page.clock.install();
+  let asked = 0;
+  await signIn(context, baseURL!, {
+    role: "hiring_manager",
+    read: (path) => {
+      if (!path.endsWith("/overview")) return undefined;
+      asked += 1;
+      return { campaigns: [], campaignDetails: [], sessions: [], hasRecruitment: true, interviewsOn: false };
+    },
+  });
+  await page.goto("/hiring-manager-dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.clock.runFor(20_000);
+  const before = asked;
+  await page.getByRole("button", { name: /^Refresh/ }).press("Enter");
+  await expect.poll(() => asked).toBe(before + 1);
+  await page.clock.runFor(76_000);
+  await expect.poll(() => asked).toBe(before + 2);
 });

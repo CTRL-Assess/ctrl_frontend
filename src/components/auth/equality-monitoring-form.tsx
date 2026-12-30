@@ -428,7 +428,7 @@ export default function EqualityMonitoringForm({
                 adjustment request, so the right support team can help.
               </p>
               <Link
-                href="/candidate-dashboard/help-support?action=reasonable-adjustment"
+                href="/candidate-dashboard/support?action=reasonable-adjustment"
                 className="mt-2 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
               >
                 Request a reasonable adjustment

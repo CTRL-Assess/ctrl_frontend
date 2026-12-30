@@ -89,10 +89,6 @@ html.dark:not([data-ctrl-contrast="high"]) .assessment-checkbox:checked {
     --sidebar-accent-foreground: 222 34% 18%;
     --sidebar-border: 214 24% 88%;
     --sidebar-ring: 204 88% 50%;
-    --header-bg: hsl(210 33% 98%);
-    --header-border: rgba(148, 163, 184, 0.16);
-    --header-text: hsl(222 47% 14%);
-    --header-text-hover: hsl(193 88% 42%);
 
     /* Transiciones */
     --transition-fast: 150ms ease-in-out;
@@ -126,9 +122,6 @@ html.dark:not([data-ctrl-contrast="high"]) .assessment-checkbox:checked {
     --avatar-text: white;
 
     /* Gradientes migrados desde theme-system.css */
-    --gradient-primary: linear-gradient(135deg, #0f6bd7 0%, #17a7cf 52%, #ecfeff 100%);
-    --gradient-secondary: linear-gradient(135deg, #0891b2 0%, #06b6d4 50%, #eff6ff 100%);
-    --gradient-hero: linear-gradient(135deg, #07111f 0%, #0f2740 32%, #155e75 68%, #dbeafe 100%);
 
   }
 
@@ -169,10 +162,6 @@ html.dark:not([data-ctrl-contrast="high"]) .assessment-checkbox:checked {
     --sidebar-accent-foreground: 210 40% 96%;
     --sidebar-border: 217 19% 22%;
     --sidebar-ring: 204 94% 67%;
-    --header-bg: hsl(222 39% 9%);
-    --header-border: rgba(148, 163, 184, 0.12);
-    --header-text: hsl(210 40% 96%);
-    --header-text-hover: hsl(191 91% 48%);
 
     /* Sombras más intensas para modo oscuro */
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -188,9 +177,6 @@ html.dark:not([data-ctrl-contrast="high"]) .assessment-checkbox:checked {
     --avatar-text: hsl(222, 47%, 11%);
 
     /* Gradientes migrados desde theme-system.css - modo oscuro */
-    --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #22d3ee 52%, #eff6ff 100%);
-    --gradient-secondary: linear-gradient(135deg, #14b8a6 0%, #06b6d4 50%, #0f172a 100%);
-    --gradient-hero: linear-gradient(135deg, #030712 0%, #0b1626 34%, #123552 68%, #38bdf8 100%);
   }
 }
 
@@ -276,13 +262,6 @@ html[data-ctrl-theme="slate"] {
   --sidebar-accent-foreground: 210 25% 96%;
   --sidebar-border: 214 20% 22%;
   --sidebar-ring: 208 90% 66%;
-  --header-bg: hsl(216 40% 8%);
-  --header-border: hsl(214 20% 24% / 0.7);
-  --header-text: hsl(210 25% 94%);
-  --header-text-hover: hsl(208 90% 66%);
-  --gradient-primary: linear-gradient(135deg, hsl(208 90% 66%) 0%, hsl(199 85% 58%) 55%, hsl(210 25% 94%) 100%);
-  --gradient-secondary: linear-gradient(135deg, hsl(199 70% 42%) 0%, hsl(208 80% 55%) 50%, hsl(215 30% 12%) 100%);
-  --gradient-hero: linear-gradient(145deg, hsl(216 40% 6%) 0%, hsl(215 32% 12%) 40%, hsl(208 50% 22%) 75%, hsl(208 90% 66% / 0.35) 100%);
   color: hsl(var(--foreground));
 }
 html[data-ctrl-theme="slate"] .ctrl-portal [data-sidebar="sidebar"] {
@@ -333,13 +312,6 @@ html[data-ctrl-theme="obsidian"] {
   --sidebar-accent-foreground: 210 12% 96%;
   --sidebar-border: 220 7% 20%;
   --sidebar-ring: 210 55% 68%;
-  --header-bg: hsl(220 8% 7%);
-  --header-border: hsl(220 7% 22% / 0.7);
-  --header-text: hsl(210 12% 94%);
-  --header-text-hover: hsl(210 55% 68%);
-  --gradient-primary: linear-gradient(135deg, hsl(210 55% 68%) 0%, hsl(205 50% 58%) 55%, hsl(210 12% 94%) 100%);
-  --gradient-secondary: linear-gradient(135deg, hsl(210 30% 40%) 0%, hsl(220 8% 18%) 55%, hsl(220 7% 11%) 100%);
-  --gradient-hero: linear-gradient(145deg, hsl(220 8% 5%) 0%, hsl(220 7% 11%) 45%, hsl(210 20% 20%) 80%, hsl(210 55% 68% / 0.28) 100%);
   color: hsl(var(--foreground));
 }
 html[data-ctrl-theme="obsidian"] .ctrl-portal [data-sidebar="sidebar"] {
@@ -390,13 +362,6 @@ html[data-ctrl-theme="daylight"] {
   --sidebar-accent-foreground: 215 32% 14%;
   --sidebar-border: 210 14% 84%;
   --sidebar-ring: 207 72% 40%;
-  --header-bg: hsl(210 20% 97%);
-  --header-border: hsl(210 14% 82% / 0.8);
-  --header-text: hsl(215 32% 14%);
-  --header-text-hover: hsl(207 72% 36%);
-  --gradient-primary: linear-gradient(135deg, hsl(207 72% 36%) 0%, hsl(199 78% 42%) 55%, hsl(210 20% 97%) 100%);
-  --gradient-secondary: linear-gradient(135deg, hsl(199 60% 45%) 0%, hsl(207 50% 55%) 50%, hsl(210 20% 96%) 100%);
-  --gradient-hero: linear-gradient(145deg, hsl(210 24% 98%) 0%, hsl(208 30% 94%) 40%, hsl(207 45% 88%) 75%, hsl(207 72% 36% / 0.18) 100%);
   color: hsl(var(--foreground));
 }
 html[data-ctrl-theme="daylight"] .ctrl-portal [data-sidebar="sidebar"] {
@@ -468,13 +433,6 @@ html[data-ctrl-theme="parchment"] {
   --sidebar-accent-foreground: 216 34% 14%;
   --sidebar-border: 36 14% 78%;
   --sidebar-ring: 211 64% 38%;
-  --header-bg: hsl(40 30% 96%);
-  --header-border: hsl(36 14% 80% / 0.8);
-  --header-text: hsl(216 34% 14%);
-  --header-text-hover: hsl(211 64% 34%);
-  --gradient-primary: linear-gradient(135deg, hsl(211 64% 34%) 0%, hsl(205 55% 42%) 55%, hsl(40 30% 96%) 100%);
-  --gradient-secondary: linear-gradient(135deg, hsl(36 50% 55%) 0%, hsl(211 40% 50%) 50%, hsl(40 28% 96%) 100%);
-  --gradient-hero: linear-gradient(145deg, hsl(40 35% 97%) 0%, hsl(38 28% 93%) 40%, hsl(36 30% 88%) 75%, hsl(211 64% 34% / 0.16) 100%);
   color: hsl(var(--foreground));
 }
 html[data-ctrl-theme="parchment"] .ctrl-portal [data-sidebar="sidebar"] {
@@ -504,6 +462,16 @@ html[data-ctrl-contrast="high"] {
   --input: 208 50% 22%;
   --ring: 32 95% 36%;
   color-scheme: light;
+}
+
+/* These come from the theme underneath, and the dark one's are too faint on white. */
+html[data-ctrl-portal][data-ctrl-contrast="high"] {
+  --warning: 35.6 100% 26.5%;
+  --warning-foreground: 0 0% 100%;
+  --destructive: 0 74% 36%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 156 70% 22%;
+  --success-foreground: 0 0% 100%;
 }
 
 html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
@@ -544,11 +512,13 @@ html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
   scroll-margin-block: 5rem;
 }
 
-/* ===== HIRING MANAGER PORTAL =====
+/* ===== PORTALS WITH A LEFT COLUMN: hiring manager, client and candidate =====
    A navy column holds the menu, search and what's waiting. The work sits
    beside it on a quiet page. Set on <html>, so dialogs and menus (which
    render outside the page) match. Display settings still win. */
-html[data-ctrl-portal="hiring-manager"],
+/* Assessors and admin use some of the same forms, without the rest of the look. */
+:root { --brief-button-border: var(--input); }
+html[data-ctrl-portal],
 .ctrl-paper {
   --brief-button-border: 218.2 22.0% 80.4%;
   --brief-track: 217.5 33.3% 90.6%;
@@ -563,7 +533,7 @@ html[data-ctrl-portal="hiring-manager"],
   --brief-as-call-simulation: 217 67.1% 51.2%;
   --brief-as-other: 217.8 14.3% 45%;
 }
-html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) {
+html[data-ctrl-portal]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) {
   --brief-button-border: 217.8 15.3% 34.7%;
   --brief-track: 217.1 16.3% 25.3%;
   --brief-fill: 156 48% 58%;
@@ -576,7 +546,7 @@ html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl
   --brief-as-call-simulation: 217.4 83.2% 65%;
   --brief-as-other: 218.4 17% 60%;
 }
-html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="daylight"]:not([data-ctrl-contrast="high"]),
+html[data-ctrl-portal][data-ctrl-theme="daylight"]:not([data-ctrl-contrast="high"]),
 .ctrl-paper {
   --background: 0.0 0.0% 100.0%;
   --foreground: 218.8 27.0% 12.4%;
@@ -604,7 +574,7 @@ html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="daylight"]:not([data-ct
   --success-foreground: 0.0 0.0% 100.0%;
   --info-foreground: 0.0 0.0% 100.0%;
 }
-html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="slate"]:not([data-ctrl-contrast="high"]) {
+html[data-ctrl-portal][data-ctrl-theme="slate"]:not([data-ctrl-contrast="high"]) {
   --background: 214.3 17.1% 8.0%;
   --foreground: 216.0 41.7% 95.3%;
   --card: 222.0 15.2% 12.9%;
@@ -631,7 +601,63 @@ html[data-ctrl-portal="hiring-manager"][data-ctrl-theme="slate"]:not([data-ctrl-
   --success-foreground: 160.0 55.6% 10.6%;
   --info-foreground: 218.0 42.9% 13.7%;
 }
-html[data-ctrl-portal="hiring-manager"] .brief-panel,
+/* Candidates keep four themes, so the new colours have a deeper dark and a warm light too. */
+html[data-ctrl-portal][data-ctrl-theme="obsidian"]:not([data-ctrl-contrast="high"]) {
+  --background: 220.0 9.1% 6.5%;
+  --foreground: 0.0 0.0% 96.1%;
+  --card: 216.0 9.8% 10.0%;
+  --popover: 216.0 9.8% 10.0%;
+  --primary: 214.6 57.7% 78.6%;
+  --secondary: 216.0 8.5% 16.1%;
+  --muted: 216.0 8.8% 13.9%;
+  --accent: 216.0 8.5% 16.1%;
+  --destructive: 7.2 100.0% 78.6%;
+  --warning: 37.6 88.0% 67.3%;
+  --success: 156.3 52.9% 70.0%;
+  --info: 214.6 57.7% 78.6%;
+  --border: 216.0 8.5% 18.4%;
+  --input: 216.0 7.0% 46.0%;
+  --ring: 214.6 57.7% 78.6%;
+  --card-foreground: 0.0 0.0% 96.1%;
+  --popover-foreground: 0.0 0.0% 96.1%;
+  --primary-foreground: 218.0 42.9% 10.0%;
+  --secondary-foreground: 0.0 0.0% 96.1%;
+  --muted-foreground: 216.0 9.0% 72.0%;
+  --accent-foreground: 0.0 0.0% 96.1%;
+  --destructive-foreground: 7.3 64.7% 10.0%;
+  --warning-foreground: 43.8 43.3% 11.8%;
+  --success-foreground: 160.0 55.6% 10.6%;
+  --info-foreground: 218.0 42.9% 10.0%;
+}
+html[data-ctrl-portal][data-ctrl-theme="parchment"]:not([data-ctrl-contrast="high"]) {
+  --background: 40.0 45.5% 95.7%;
+  --foreground: 30.0 20.0% 11.8%;
+  --card: 43.3 100.0% 98.6%;
+  --popover: 43.3 100.0% 98.6%;
+  --primary: 219.3 51.4% 21.0%;
+  --secondary: 38.6 35.0% 90.0%;
+  --muted: 38.6 35.0% 91.5%;
+  --accent: 38.6 35.0% 90.0%;
+  --destructive: 4.9 67.7% 38.8%;
+  --warning: 35.6 100.0% 26.5%;
+  --success: 161.9 79.0% 20.6%;
+  --info: 219.0 44.2% 44.3%;
+  --border: 37.5 25.0% 84.3%;
+  --input: 33.0 12.0% 52.0%;
+  --ring: 219.3 51.4% 21.0%;
+  --card-foreground: 30.0 20.0% 11.8%;
+  --popover-foreground: 30.0 20.0% 11.8%;
+  --primary-foreground: 0.0 0.0% 100.0%;
+  --secondary-foreground: 30.0 20.0% 11.8%;
+  --muted-foreground: 30.0 12.0% 33.0%;
+  --accent-foreground: 30.0 20.0% 11.8%;
+  --destructive-foreground: 0.0 0.0% 100.0%;
+  --warning-foreground: 0.0 0.0% 100.0%;
+  --success-foreground: 0.0 0.0% 100.0%;
+  --info-foreground: 0.0 0.0% 100.0%;
+  --brief-side: 40.0 45.0% 93.0%;
+}
+html[data-ctrl-portal] .brief-panel,
 .brief-panel {
   --background: 219.3 51.4% 21.0%;
   --card: 219.5 59.5% 14.5%;
@@ -659,7 +685,7 @@ html[data-ctrl-portal="hiring-manager"] .brief-panel,
   --ring: 0.0 0.0% 100.0%;
   --brief-callout: 219.5 59.5% 14.5%;
 }
-html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) .brief-panel {
+html[data-ctrl-portal]:is([data-ctrl-theme="slate"], [data-ctrl-theme="obsidian"]):not([data-ctrl-contrast="high"]) .brief-panel {
   --background: 219.5 57.9% 14.9%;
   --card: 219.4 72.7% 8.6%;
   --primary: 217.5 100.0% 82.7%;
@@ -687,7 +713,7 @@ html[data-ctrl-portal="hiring-manager"]:is([data-ctrl-theme="slate"], [data-ctrl
   --brief-callout: 219.4 72.7% 8.6%;
 }
 
-html[data-ctrl-portal="hiring-manager"] {
+html[data-ctrl-portal] {
   --radius: 0.625rem;
   /* Quick to leave, soft to land. */
   --glide: cubic-bezier(0.32, 0.72, 0, 1);
@@ -739,7 +765,7 @@ html[data-ctrl-portal="hiring-manager"] {
 .ctrl-plain .ctrl-panel > * { padding-left: 0; padding-right: 0; }
 
 /* Bars shared with other portals. Here green is what they earned and red is below the mark. */
-html[data-ctrl-portal="hiring-manager"] .h-2 > .bg-primary.rounded-full { background-color: hsl(var(--brief-fill)); }
+html[data-ctrl-portal] .h-2 > .bg-primary.rounded-full { background-color: hsl(var(--brief-fill)); }
 
 /* The detail behind a score: headings and space, not a box around everything. */
 .ctrl-breakdown .bg-muted\/20:not(li, button) { border: 0; background: none; padding: 0; border-radius: 0; box-shadow: none; }
@@ -778,8 +804,8 @@ html[data-ctrl-portal="hiring-manager"] .h-2 > .bg-primary.rounded-full { backgr
 }
 
 /* Light and dark fade into each other across the whole page. */
-html[data-ctrl-portal="hiring-manager"]::view-transition-old(root),
-html[data-ctrl-portal="hiring-manager"]::view-transition-new(root) { animation-duration: 480ms; animation-timing-function: ease-in-out; }
+html[data-ctrl-portal]::view-transition-old(root),
+html[data-ctrl-portal]::view-transition-new(root) { animation-duration: 480ms; animation-timing-function: ease-in-out; }
 /* Kept out of the page's fade, so it's seen moving, unless Display is open over it. */
 html[data-ctrl-fading]:not(:has([data-radix-popper-content-wrapper])) .ctrl-day { view-transition-name: ctrl-day; }
 ::view-transition-old(ctrl-day) { display: none; }
@@ -862,6 +888,7 @@ html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
 
 /* The left column: full, or exactly half for more room. */
 .ctrl-column-half { display: none; }
+.ctrl-column-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media screen and (min-width: 860px) {
   .ctrl-frame {
     display: grid;
@@ -870,6 +897,7 @@ html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
   }
   html[data-ctrl-column="half"] .ctrl-frame { grid-template-columns: 11rem minmax(0, 1fr); }
   html[data-ctrl-column="half"] .ctrl-frame .ctrl-column-full { display: none; }
+  html[data-ctrl-column="half"] .ctrl-frame .ctrl-column-pairs { grid-template-columns: minmax(0, 1fr); }
   html[data-ctrl-column="half"] .ctrl-frame .ctrl-column-half { display: inline; }
 }
 
@@ -944,6 +972,10 @@ html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
   .ctrl-list-overall { grid-column: 3; }
   .ctrl-list .ctrl-list-status { grid-column: 2 / -1; padding-top: 0; }
   .ctrl-list-row > .ctrl-list-name:first-child { grid-column: 1 / 3; }
+  /* How long they've waited, with what to do next beside it. */
+  .ctrl-list-row > .ctrl-list-name.ctrl-list-name-alone { grid-column: 1 / -1; }
+  .ctrl-list .ctrl-list-row > .ctrl-list-when { grid-column: 1 / 3; align-self: center; padding-top: 0; }
+  .ctrl-list .ctrl-list-row > .ctrl-list-next { grid-column: 3; align-self: center; padding-top: 0; }
   .ctrl-list-row > .ctrl-list-name:first-child ~ .ctrl-list-status { grid-column: 1 / -1; padding-left: 1rem; }
 }
 
@@ -953,8 +985,8 @@ html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
 @keyframes ctrl-rise { from { opacity: 0; transform: translateY(1rem); } }
 
 @media screen {
-  html[data-ctrl-portal="hiring-manager"][data-ctrl-font-family="default"] body,
-  html[data-ctrl-portal="hiring-manager"]:not([data-ctrl-font-family]) body {
+  html[data-ctrl-portal][data-ctrl-font-family="default"] body,
+  html[data-ctrl-portal]:not([data-ctrl-font-family]) body {
     font-size: 1rem;
     line-height: 1.5;
   }
@@ -963,30 +995,30 @@ html.light .ctrl-day-orb .ctrl-day-bite { transform: translate(12px, -12px); }
 /* Older parts were drawn for a denser page. Half a step up keeps them in scale.
    Paper keeps its own sizes, so a printed report still fits a page. */
 @media screen {
-  html[data-ctrl-portal="hiring-manager"] .text-xs { font-size: 0.875rem; line-height: 1.45; }
-  html[data-ctrl-portal="hiring-manager"] .text-sm { font-size: 0.9375rem; line-height: 1.5; }
-  html[data-ctrl-portal="hiring-manager"] :is([class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[0.625rem]"], [class~="text-[0.6875rem]"]) {
+  html[data-ctrl-portal] .text-xs { font-size: 0.875rem; line-height: 1.45; }
+  html[data-ctrl-portal] .text-sm { font-size: 0.9375rem; line-height: 1.5; }
+  html[data-ctrl-portal] :is([class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[0.625rem]"], [class~="text-[0.6875rem]"]) {
     font-size: 0.875rem;
     line-height: 1.4;
   }
-  html[data-ctrl-portal="hiring-manager"] :is(.font-bold, .font-extrabold, .font-black) { font-weight: 600; }
-  html[data-ctrl-portal="hiring-manager"] .uppercase { text-transform: none; letter-spacing: 0; }
+  html[data-ctrl-portal] :is(.font-bold, .font-extrabold, .font-black) { font-weight: 600; }
+  html[data-ctrl-portal] .uppercase { text-transform: none; letter-spacing: 0; }
 }
 /* 2.5rem for a mouse, 2.75rem for a finger. */
-html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11):not(.ctrl-compact) { height: auto; min-height: 2.5rem; }
-html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.w-8, .w-9, .w-10).justify-center:not(.ctrl-compact) { min-width: 2.5rem; }
+html[data-ctrl-portal] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11):not(.ctrl-compact) { height: auto; min-height: 2.5rem; }
+html[data-ctrl-portal] :is(button, a, input):is(.w-8, .w-9, .w-10).justify-center:not(.ctrl-compact) { min-width: 2.5rem; }
 @media (pointer: coarse) {
-  html[data-ctrl-portal="hiring-manager"] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11, .min-h-10) { min-height: 2.75rem; }
+  html[data-ctrl-portal] :is(button, a, input):is(.h-8, .h-9, .h-10, .h-11, .min-h-10) { min-height: 2.75rem; }
   /* Under 16px and an iPhone zooms the page when a field is tapped. */
-  html[data-ctrl-portal="hiring-manager"] :is(input, textarea, select) { font-size: max(16px, 1em); }
+  html[data-ctrl-portal] :is(input, textarea, select) { font-size: max(16px, 1em); }
 }
-html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input {
+html[data-ctrl-portal] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input {
   border-color: hsl(var(--brief-button-border));
   background-color: hsl(var(--card));
 }
-html[data-ctrl-portal="hiring-manager"] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input:hover { background-color: hsl(var(--muted)); }
-html[data-ctrl-portal="hiring-manager"] :is(button, a).inline-flex.font-medium { font-weight: 600; }
-html[data-ctrl-portal="hiring-manager"] :is(input, textarea, button[role="combobox"]).bg-background { background-color: hsl(var(--card)); }
+html[data-ctrl-portal] :is(button:not([role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]), a).border-input:hover { background-color: hsl(var(--muted)); }
+html[data-ctrl-portal] :is(button, a).inline-flex.font-medium { font-weight: 600; }
+html[data-ctrl-portal] :is(input, textarea, button[role="combobox"]).bg-background { background-color: hsl(var(--card)); }
 
 /*
  * A field's title sits inside its box, then shrinks and moves up once it's
@@ -994,9 +1026,9 @@ html[data-ctrl-portal="hiring-manager"] :is(input, textarea, button[role="combob
  * around a label and its input, with placeholder=" " if it has no other. Other
  * portals share some of these forms and keep the title above.
  */
-html[data-ctrl-portal="hiring-manager"] .ctrl-field { position: relative; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > * { margin-top: 0; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > label {
+html[data-ctrl-portal] .ctrl-field { position: relative; }
+html[data-ctrl-portal] .ctrl-field.ctrl-field > * { margin-top: 0; }
+html[data-ctrl-portal] .ctrl-field > label {
   position: absolute;
   z-index: 1;
   top: 0;
@@ -1014,35 +1046,35 @@ html[data-ctrl-portal="hiring-manager"] .ctrl-field > label {
   transform: translateY(-0.7rem) scale(0.8125);
   transform-origin: left;
 }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > :is(input, button[role="combobox"], .ctrl-field-box) {
+html[data-ctrl-portal] .ctrl-field.ctrl-field > :is(input, button[role="combobox"], .ctrl-field-box) {
   height: 3.25rem;
   min-height: 3.25rem;
   padding: 1.3rem 0.75rem 0.25rem;
   font-size: 1rem;
 }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > .ctrl-field-box > div[aria-hidden] { height: 100%; padding: 1.3rem 0.75rem 0.25rem; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box > div[aria-hidden] > svg,
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box > svg,
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > button[role="combobox"] > svg { transform: translateY(-0.5rem); }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > :is(input, textarea):not(:focus)::placeholder { color: transparent; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > button[data-placeholder][data-state="closed"] > span { opacity: 0; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > [data-empty]:not(:focus-within) .ctrl-field-hint { opacity: 0; }
+html[data-ctrl-portal] .ctrl-field.ctrl-field > .ctrl-field-box > div[aria-hidden] { height: 100%; padding: 1.3rem 0.75rem 0.25rem; }
+html[data-ctrl-portal] .ctrl-field > .ctrl-field-box > div[aria-hidden] > svg,
+html[data-ctrl-portal] .ctrl-field > .ctrl-field-box > svg,
+html[data-ctrl-portal] .ctrl-field > button[role="combobox"] > svg { transform: translateY(-0.5rem); }
+html[data-ctrl-portal] .ctrl-field > :is(input, textarea):not(:focus)::placeholder { color: transparent; }
+html[data-ctrl-portal] .ctrl-field > button[data-placeholder][data-state="closed"] > span { opacity: 0; }
+html[data-ctrl-portal] .ctrl-field > [data-empty]:not(:focus-within) .ctrl-field-hint { opacity: 0; }
 /* Empty, so the title is full size. */
-html[data-ctrl-portal="hiring-manager"] .ctrl-field:is(
+html[data-ctrl-portal] .ctrl-field:is(
   :has(> :is(input, textarea):placeholder-shown:not(:focus)),
   :has(> button[data-placeholder][data-state="closed"]),
   :has(> [data-empty]:not(:focus-within))
 ) > label { max-width: calc(100% - 1.5rem); transform: none; }
 /* The box is drawn around a long answer, so its text scrolls below the title. */
-html[data-ctrl-portal="hiring-manager"] .ctrl-field:has(> textarea) {
+html[data-ctrl-portal] .ctrl-field:has(> textarea) {
   padding-top: 1.45rem;
   overflow: hidden;
   border: 1px solid hsl(var(--input));
   border-radius: 0.5rem;
   background: hsl(var(--card));
 }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field:has(> textarea:focus) { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > textarea {
+html[data-ctrl-portal] .ctrl-field:has(> textarea:focus) { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+html[data-ctrl-portal] .ctrl-field.ctrl-field > textarea {
   display: block;
   padding-top: 0;
   border: 0;
@@ -1052,10 +1084,10 @@ html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > textarea {
   font-size: 1rem;
 }
 /* Two small menus for a time, each easy to press across the whole height. */
-html[data-ctrl-portal="hiring-manager"] .ctrl-field.ctrl-field > .ctrl-field-box button[role="combobox"] { position: relative; height: 1.5rem; min-height: 1.5rem; }
-html[data-ctrl-portal="hiring-manager"] .ctrl-field > .ctrl-field-box button[role="combobox"]::before { content: ""; position: absolute; inset: -1.3rem 0 -0.25rem; }
+html[data-ctrl-portal] .ctrl-field.ctrl-field > .ctrl-field-box button[role="combobox"] { position: relative; height: 1.5rem; min-height: 1.5rem; }
+html[data-ctrl-portal] .ctrl-field > .ctrl-field-box button[role="combobox"]::before { content: ""; position: absolute; inset: -1.3rem 0 -0.25rem; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-ctrl-portal="hiring-manager"]:not([data-ctrl-motion="reduced"]) .ctrl-field > label { transition: transform 180ms var(--glide), color 180ms; }
+  html[data-ctrl-portal]:not([data-ctrl-motion="reduced"]) .ctrl-field > label { transition: transform 180ms var(--glide), color 180ms; }
 }
 
 /* Landing page theme normalization */
@@ -1149,133 +1181,15 @@ html[data-ctrl-motion="reduced"] .ctrl-portal *::after {
 }
 
 @layer utilities {
-  .no-scrollbar,
-  .custom-scrollbar {
+  .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  .no-scrollbar::-webkit-scrollbar,
-  .custom-scrollbar::-webkit-scrollbar {
+  .no-scrollbar::-webkit-scrollbar {
     display: none;
     width: 0;
     height: 0;
   }
-
-  .text-content-muted {
-    @apply text-muted-foreground;
-  }
-
-  .text-responsive-fluid-xl {
-    @apply text-xl;
-  }
-
-  .text-responsive-fluid-lg {
-    @apply text-lg;
-  }
-
-  .text-responsive-fluid-base {
-    @apply text-base;
-  }
-
-  .text-responsive-fluid-sm {
-    @apply text-sm;
-  }
-
-  .text-responsive-fluid-xs {
-    @apply text-xs;
-  }
-}
-
-/* ===== GRADIENTES UTILITARIOS ===== */
-.bg-gradient-primary {
-  background: var(--gradient-primary);
-}
-
-.bg-gradient-secondary {
-  background: var(--gradient-secondary);
-}
-
-.bg-gradient-hero {
-  background: var(--gradient-hero);
-}
-
-/* Gradientes de texto */
-.gradient-text-primary {
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.gradient-text-secondary {
-  background: var(--gradient-secondary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* ===== TARJETAS ADAPTATIVAS ===== */
-.card-adaptive {
-  background: hsl(var(--card)) !important;
-  color: hsl(var(--card-foreground)) !important;
-  border: 1px solid hsl(var(--border)) !important;
-  transition: all var(--transition-normal) !important;
-}
-
-.card-adaptive:hover {
-  box-shadow: var(--shadow-lg) !important;
-  transform: translateY(-2px) scale(1.02) !important;
-  border-color: hsl(var(--border)) !important;
-}
-
-/* Tarjetas con fondo semi-transparente adaptativo */
-.card-adaptive-blur {
-  background: hsl(var(--card) / 0.9) !important;
-  backdrop-filter: blur(12px) !important;
-  border: 1px solid hsl(var(--border) / 0.5) !important;
-  color: hsl(var(--card-foreground)) !important;
-  transition: all var(--transition-normal) !important;
-}
-
-.card-adaptive-blur:hover {
-  background: hsl(var(--card) / 0.95) !important;
-  box-shadow: var(--shadow-xl) !important;
-  transform: translateY(-2px) scale(1.02) !important;
-  border-color: hsl(var(--border)) !important;
-}
-
-/* Elementos de contacto adaptativos */
-.contact-item-adaptive {
-  background: hsl(var(--background) / 0.8) !important;
-  backdrop-filter: blur(10px) !important;
-  border: 1px solid hsl(var(--border) / 0.5) !important;
-  color: hsl(var(--foreground)) !important;
-  transition: all var(--transition-normal) !important;
-}
-
-/* ===== FOOTER ADAPTATIVO ===== */
-.bg-adaptive-footer {
-  background: linear-gradient(135deg,
-      hsl(var(--muted) / 0.8),
-      hsl(var(--card) / 0.9),
-      hsl(var(--muted) / 0.7)) !important;
-  backdrop-filter: blur(20px) !important;
-}
-
-.text-adaptive-footer-text {
-  color: hsl(var(--foreground)) !important;
-}
-
-.text-adaptive-footer-secondary {
-  color: hsl(var(--muted-foreground)) !important;
-}
-
-.text-adaptive-footer-accent {
-  color: hsl(var(--accent)) !important;
-}
-
-.border-adaptive-border {
-  border-color: hsl(var(--border) / 0.3) !important;
 }
 
 /* ===== LOGO ADAPTATIVO ===== */
@@ -1300,57 +1214,6 @@ button[aria-label="Toggle theme"] {
   position: relative !important;
 }
 
-/* ===== TÍTULOS ADAPTATIVOS ===== */
-.title-adaptive {
-  color: hsl(var(--foreground)) !important;
-  background: none !important;
-  -webkit-background-clip: unset !important;
-  background-clip: unset !important;
-  -webkit-text-fill-color: unset !important;
-}
-
-.contact-item-adaptive:hover {
-  background: hsl(var(--background) / 0.95) !important;
-  border-color: hsl(var(--border)) !important;
-  transform: translateY(-1px) !important;
-  box-shadow: var(--shadow-md) !important;
-}
-
-/* ===== HEADER TRANSPARENTE ===== */
-.header-transparent {
-  background: transparent !important;
-  backdrop-filter: none !important;
-  border-bottom: none !important;
-  transition: all var(--transition-normal) !important;
-}
-
-.header-scrolled {
-  background: var(--header-bg) !important;
-  backdrop-filter: blur(10px) !important;
-  border-bottom: 1px solid var(--header-border) !important;
-  box-shadow: var(--shadow-sm) !important;
-}
-
-/* Estilos para los enlaces del header */
-.header-link {
-  color: var(--header-text) !important;
-  transition: all var(--transition-fast) !important;
-}
-
-.header-link:hover {
-  color: var(--header-text-hover) !important;
-}
-
-/* Header transparente sobre carrusel - texto blanco */
-.header-transparent .header-link {
-  color: white !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
-}
-
-.header-transparent .header-link:hover {
-  color: rgba(255, 255, 255, 0.8) !important;
-}
-
 /* Estilos para el botón del tema */
 .theme-toggle {
   position: relative;
@@ -1359,86 +1222,7 @@ button[aria-label="Toggle theme"] {
   justify-content: center;
 }
 
-.sun-icon,
-.moon-icon {
-  position: absolute;
-  transition: all 0.3s ease;
-}
-
-/* Modo claro - mostrar sol oscuro */
-:not(.dark) .sun-icon {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
-  color: hsl(var(--foreground)) !important;
-  /* Color oscuro en modo claro */
-}
-
-:not(.dark) .moon-icon {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.5);
-}
-
-/* Modo oscuro - mostrar luna blanca */
-.dark .sun-icon {
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.5);
-}
-
-.dark .moon-icon {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
-  color: hsl(var(--foreground)) !important;
-  /* Color blanco en modo oscuro */
-}
-
-/* Header transparente - mantener colores del tema pero con mejor contraste */
-.header-transparent .theme-toggle:not(.dark) .sun-icon {
-  color: #374151 !important;
-  /* Sol oscuro en modo claro sobre carrusel */
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 4px rgba(255, 255, 255, 0.8));
-  /* Sombra blanca fuerte para contraste */
-}
-
-.header-transparent .theme-toggle.dark .moon-icon {
-  color: white !important;
-  /* Luna blanca en modo oscuro sobre carrusel */
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 4px rgba(0, 0, 0, 0.5));
-  /* Sombra negra para contraste */
-}
-
-/* Asegurar que cuando no es transparente, no aplique filtros */
-.header-scrolled .theme-toggle .sun-icon,
-.header-scrolled .theme-toggle .moon-icon {
-  filter: none !important;
-}
-
-/* Separador vertical en header transparente */
-.header-transparent [data-orientation="vertical"] {
-  background: rgba(255, 255, 255, 0.3) !important;
-}
-
 /* Optimizaciones para páginas de autenticación */
-/* Prevenir flash durante carga de imágenes */
-.auth-logo {
-  content-visibility: auto;
-  contain-intrinsic-size: 3rem 3rem;
-}
-
-/* Estabilizar layout durante hidratación */
-.auth-page {
-  contain: layout;
-  position: relative;
-}
-
-/* Prevenir layout shift en cards de auth */
-.auth-card {
-  min-height: 500px;
-  contain: layout;
-  border-radius: 1.75rem;
-  background:
-    linear-gradient(180deg, hsl(var(--card) / 0.94), hsl(var(--card) / 0.88)),
-    radial-gradient(circle at top, hsl(var(--primary) / 0.08), transparent 48%);
-}
 
 /* Optimizar rendering de imágenes del logo */
 img[src*="newlogo.png"],
@@ -1472,59 +1256,6 @@ html[data-ctrl-theme="daylight"] .logo-adaptive-filter,
 [data-theme="light"] .logo-adaptive-filter {
   mix-blend-mode: normal !important;
   filter: brightness(1.03) contrast(1.16) saturate(0.95) !important;
-}
-@keyframes ctrl-priority-wiggle {
-  0%,
-  100% {
-    transform: rotate(0deg) scale(1.01);
-  }
-  25% {
-    transform: rotate(-0.7deg) scale(1.01);
-  }
-  75% {
-    transform: rotate(0.7deg) scale(1.01);
-  }
-}
-
-@keyframes ctrl-priority-slot-glow {
-  0%,
-  100% {
-    border-color: hsl(var(--primary) / 0.28);
-    box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.06), 0 0 0 0 hsl(var(--primary) / 0);
-  }
-  50% {
-    border-color: hsl(var(--primary) / 0.75);
-    box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.18), 0 0 22px hsl(var(--primary) / 0.16);
-  }
-}
-
-.ctrl-priority-card {
-  transform-origin: center;
-  user-select: none;
-}
-
-.ctrl-priority-card-active {
-  animation: ctrl-priority-wiggle 0.22s ease-in-out infinite;
-}
-
-.ctrl-priority-slot-glow {
-  animation: ctrl-priority-slot-glow 1.25s ease-in-out infinite;
-}
-
-/* --- Operational Telemetry Style Utilities --- */
-
-.telemetry-grid {
-  background-image: 
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-html[data-ctrl-theme="parchment"] .telemetry-grid,
-html[data-ctrl-theme="daylight"] .telemetry-grid {
-  background-image: 
-    linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
 }
 
 /* Force dyslexic reading font rules on display elements when enabled */

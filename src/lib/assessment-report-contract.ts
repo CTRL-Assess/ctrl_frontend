@@ -61,6 +61,9 @@ export const assessmentReportRowSchema = z.object({
   submittedAt: z.string().nullable(), completedAt: z.string().nullable(), competencyScores: records, criticalFlags: records,
   scenarioEvidence: records, reportMetrics: z.record(z.string(), z.unknown()).optional(),
   integrityEventCount: number, integrityScore: number.nullable(), scoringStalled: z.boolean(),
+  // For hiring managers only.
+  stoppedReason: z.string().nullable().optional(),
+  anotherGoes: z.array(z.object({ attemptId: z.string(), at: z.string(), by: z.string(), reason: z.string() })).optional(),
   integritySignals: z.object({
     focusViolations: number, networkDrops: number, telemetryMissingMinutes: number,
     pageHiddenMinutes: number, flags: z.array(z.string())

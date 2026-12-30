@@ -267,6 +267,8 @@ const toPortalUsers = (workspace: FirebaseClientTeamWorkspace): ClientPortalUser
   toPeople(workspace, ["client_owner", "client_admin"]).map(({ role, areas, ...person }) => ({
     ...person,
     isOwner: role === "client_owner",
+    // With an older backend, any owner can change another.
+    isMainOwner: role === "client_owner" && !person.invited && (workspace.mainOwnerId === undefined || workspace.mainOwnerId === person.id),
     areas: toClientAreas(areas),
   }));
 
@@ -286,7 +288,9 @@ export function toClientOverviewFromScreen({
       ? toHiringManagers(workspace, openCampaignsBySeatId ?? {})
       : [],
     portalUsers: workspace ? toPortalUsers(workspace) : [],
-    assessors: workspace ? toAssessors(workspace) : [],
+    // Only `false` hides them: an older backend doesn't say.
+    assessors: workspace && workspace.interviews !== false ? toAssessors(workspace) : [],
+    canHaveAssessors: workspace?.interviews === true,
   };
 }
 

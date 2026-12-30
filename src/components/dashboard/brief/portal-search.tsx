@@ -1,7 +1,8 @@
 "use client";
 
+import { leavePage } from "@/lib/leave-page";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { CalendarClock, FolderKanban, Plus, UserRound } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -12,32 +13,40 @@ import { getHmSessionDisplayName, getHmSessionStatus } from "@/lib/hiring-manage
 
 const CAMPAIGNS = "/hiring-manager-dashboard/campaigns";
 /** Of each kind. Typing more narrows it down. */
-const SHOWN = 6;
+export const SHOWN = 6;
 
-type Found = { id: string; label: string; more?: string; href: string; icon: typeof UserRound; words: string };
+export type Found = { id: string; label: string; more?: string; href: string; icon: typeof UserRound; words: string };
 
 /** Every word they typed is somewhere in it, and names that start with it come first. */
-function matching(items: Found[], typed: string) {
+export function matching(items: Found[], typed: string) {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   const starts = (item: Found) => (item.label.toLowerCase().startsWith(words[0]!) ? 0 : 1);
   return items.filter((item) => words.every((word) => item.words.includes(word))).sort((a, b) => starts(a) - starts(b)).slice(0, SHOWN);
 }
 
-/** Jumps to any candidate, campaign, session or page. */
-export function PortalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+/** The pop-up that search opens in. */
+export function SearchDialog({ about, open, onOpenChange, children }: { about: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="top-[12vh] max-w-[38rem] translate-y-0 gap-0 overflow-hidden rounded-xl p-0 data-[state=closed]:slide-out-to-top-0 data-[state=open]:slide-in-from-top-0 max-sm:top-3 max-sm:w-[calc(100%-1.5rem)] sm:rounded-xl [&>button]:hidden">
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <DialogDescription className="sr-only">Find a candidate, campaign, session or page.</DialogDescription>
-        {open ? <Results onDone={() => onOpenChange(false)} /> : null}
+        <DialogDescription className="sr-only">{about}</DialogDescription>
+        {open ? children : null}
       </DialogContent>
     </Dialog>
   );
 }
 
+/** Jumps to any candidate, campaign, session or page. */
+export function PortalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <SearchDialog about="Find a candidate, campaign, session or page." open={open} onOpenChange={onOpenChange}>
+      <Results onDone={() => onOpenChange(false)} />
+    </SearchDialog>
+  );
+}
+
 function Results({ onDone }: { onDone: () => void }) {
-  const router = useRouter();
   const [typed, setTyped] = useState("");
   const { campaigns, campaignDetails, loading, error } = useHiringManagerPortal();
 
@@ -96,11 +105,34 @@ function Results({ onDone }: { onDone: () => void }) {
   ).filter(({ items }) => items.length);
 
   return (
+    <SearchResults
+      typed={typed}
+      onType={setTyped}
+      placeholder="Find a candidate, campaign or session"
+      groups={groups}
+      empty={loading && !all.campaigns.length ? "Loading…" : error && !all.campaigns.length ? "We couldn't load your candidates and campaigns. Try again in a minute." : undefined}
+      onDone={onDone}
+    />
+  );
+}
+
+/** What they typed, and what it found. */
+export function SearchResults({ typed, onType, placeholder, groups, empty, onDone }: {
+  typed: string;
+  onType: (typed: string) => void;
+  placeholder: string;
+  groups: { title: string; items: Found[] }[];
+  /** Why there's nothing, if it isn't what they typed. */
+  empty?: string;
+  onDone: () => void;
+}) {
+  const router = useRouter();
+  return (
     <Command shouldFilter={false} loop className="[&_[cmdk-input-wrapper]]:px-4">
-      <CommandInput value={typed} onValueChange={setTyped} placeholder="Find a candidate, campaign or session" className="h-14 text-[1.0625rem]" />
+      <CommandInput value={typed} onValueChange={onType} placeholder={placeholder} className="h-14 text-[1.0625rem]" />
       <CommandList className="max-h-[min(26rem,65vh)] p-1.5">
         <CommandEmpty className="px-4 py-8 text-center text-muted-foreground">
-          {loading && !all.campaigns.length ? "Loading…" : error && !all.campaigns.length ? "We couldn't load your candidates and campaigns. Try again in a minute." : `Nothing matches "${typed.trim()}". Try part of a name or email address.`}
+          {empty ?? `Nothing matches "${typed.trim()}". Try part of a name or email address.`}
         </CommandEmpty>
         {groups.map(({ title, items }) => (
           <CommandGroup key={title} heading={title}>
@@ -110,7 +142,7 @@ function Results({ onDone }: { onDone: () => void }) {
                 value={id}
                 onSelect={() => {
                   onDone();
-                  router.push(href);
+                  leavePage(() => router.push(href));
                 }}
                 className="min-h-11 cursor-pointer gap-3 rounded-lg px-3"
               >

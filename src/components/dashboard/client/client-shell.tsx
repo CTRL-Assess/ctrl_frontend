@@ -1,40 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LockKeyhole } from "lucide-react";
+import { AuthProvider } from "@/components/auth/auth-provider";
+import { BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
 import { ClientErrorBanner } from "@/components/dashboard/client/client-portal-ui";
-import { PortalShell } from "@/components/dashboard/portal/portal-shell";
-import { PortalEmptyState } from "@/components/dashboard/portal/portal-ui";
+import { ClientFrame } from "@/components/dashboard/client/portal/client-frame";
 import { Button } from "@/components/ui/button";
 import { ClientPortalProvider, useClientPortal } from "@/context/client-portal-provider";
-import {
-  clientNavGroups,
-  getActiveClientNavItem,
-  getClientBreadcrumbs,
-} from "@/lib/client-nav";
+import { OWNER_CHOICES } from "@/lib/client/areas";
+import { getActiveClientNavItem } from "@/lib/client-nav";
 
 export function ClientShell({ children }: { children: React.ReactNode }) {
   return (
-    <ClientPortalProvider>
-      <ShellForThisPerson>{children}</ShellForThisPerson>
-    </ClientPortalProvider>
-  );
-}
-
-function ShellForThisPerson({ children }: { children: React.ReactNode }) {
-  const { access } = useClientPortal();
-  return (
-    <PortalShell
-      brandSubtitle="Client portal"
-      homeHref="/client-dashboard"
-      navGroups={clientNavGroups(access?.areas ?? [])}
-      getBreadcrumbs={getClientBreadcrumbs}
-      getActiveLabel={(pathname) => getActiveClientNavItem(pathname)?.label ?? "Client"}
-      accessibilityDescription="Change how the client portal looks."
-      maxWidthClass="max-w-[1600px]"
-    >
-      <PageForThisPerson>{children}</PageForThisPerson>
-    </PortalShell>
+    <AuthProvider>
+      <ClientPortalProvider>
+        <ClientFrame>
+          <PageForThisPerson>{children}</PageForThisPerson>
+        </ClientFrame>
+      </ClientPortalProvider>
+    </AuthProvider>
   );
 }
 
@@ -43,13 +28,18 @@ function PageForThisPerson({ children }: { children: React.ReactNode }) {
   const { access, accessError, can, loadAccess } = useClientPortal();
   const item = getActiveClientNavItem(usePathname());
   if (!item?.area || can(item.area)) return children;
+  if (access?.isOwner && OWNER_CHOICES.includes(item.area)) {
+    return (
+      <BriefEmpty title="Candidates are hidden" action={<Button asChild className="h-10"><Link href="/client-dashboard">Open Overview</Link></Button>}>
+        You can show them again on Overview.
+      </BriefEmpty>
+    );
+  }
   if (access) {
     return (
-      <PortalEmptyState
-        icon={LockKeyhole}
-        title={`You don't have access to ${item.label}`}
-        description="Ask the owner of this account, or anyone with Team access, if you need it."
-      />
+      <BriefEmpty title={`You don't have access to ${item.label}`}>
+        Ask the owner of this account, or anyone with Team access, if you need it.
+      </BriefEmpty>
     );
   }
   return accessError ? (
@@ -64,8 +54,6 @@ function PageForThisPerson({ children }: { children: React.ReactNode }) {
       </ClientErrorBanner>
     </div>
   ) : (
-    <p role="status" className="text-sm text-muted-foreground">
-      Loading…
-    </p>
+    <BriefLoading label="Loading…" rows={5} />
   );
 }

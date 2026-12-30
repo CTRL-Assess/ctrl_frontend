@@ -1,3 +1,4 @@
+import type { AnotherGo } from "@/lib/hiring-manager/another-go";
 import type { HiringStepRecord } from "@/lib/hiring-steps";
 import type { InterviewProgress, ManagerInterview } from "@/types/interview.types";
 
@@ -86,6 +87,9 @@ export type HiringManagerAssessmentResult = {
     pageHiddenMinutes: number;
     flags: readonly string[];
   } | null;
+  /** Why it stopped, and each other go they were given. Clients aren't sent these. */
+  stoppedReason?: string | null;
+  anotherGoes?: AnotherGo[];
   metrics?: Record<string, unknown> | null;
   rawData?: Record<string, any> | null;
 };
@@ -221,6 +225,8 @@ export type HiringManagerCandidateReport = {
   hiring?: HiringStepRecord | null;
   /** Whether anyone at the client can see candidates who are passed on. */
   hasRecruitment?: boolean;
+  /** Whether CTRL lets hiring managers at this client email candidates they've rejected. */
+  rejectionEmailsOn?: boolean;
   /** Oldest first. Null until CTRL switches interviews on for this client. */
   interviews?: ManagerInterview[] | null;
 };
