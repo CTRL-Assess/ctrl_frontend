@@ -31,8 +31,8 @@ export type AssessmentItem = {
 };
 
 /**
- * Whether they can start anything in this session yet. Every session is
- * unlocked for them: in the room in person, by the hiring team online.
+ * Whether they can start anything in this session yet. An online session opens
+ * at its start time. In any other, someone unlocks it for them.
  */
 export type SessionGate =
   | { kind: "open" }

@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./support";
 
-test("someone waiting in the room can be let in to start", async ({ context, page, baseURL }) => {
+for (const [type, words] of [["In-person", "If they're in the room, unlock their assessments."], ["Remote", "Unlock their assessments so they can start."]]) test(`someone waiting can be let in to start: ${type}`, async ({ context, page, baseURL }) => {
   const candidate = (id: string, name: string, status: string) => ({
     id, name, email: `${id}@example.test`, status, inviteStatus: "started", hasStartedAssessment: status === "active", results: [],
   });
   const session = {
-    id: "s1", documentId: "s1", name: "Morning", campaign: "Nights", type: "In-person", status: "Live", date: "01 Dec 2026, 09:00",
+    id: "s1", documentId: "s1", name: "Morning", campaign: "Nights", type, status: "Live", date: "01 Dec 2026, 09:00",
     startsAt: "2026-12-01T09:00:00Z", location: "Leeds", candidateCount: 2, candidateLimit: 10, accessMode: "code", accessValue: "Configured securely",
     pendingInvites: [], candidates: [candidate("w", "Wes Waiting", "locked"), candidate("a", "Ana Active", "active")],
   };
@@ -30,6 +30,7 @@ test("someone waiting in the room can be let in to start", async ({ context, pag
   await page.goto("/hiring-manager-dashboard/campaigns/k1/sessions/s1");
   await expect(page.getByRole("heading", { level: 1, name: "Morning" })).toBeVisible();
   await expect(page.getByText("Wes Waiting is waiting to start")).toBeVisible();
+  await expect(page.getByText(words)).toBeVisible();
   await expect(page.getByText("Ana Active is waiting to start")).toHaveCount(0);
   await page.getByRole("button", { name: "Unlock assessments for Wes Waiting" }).click();
   await expect(page.getByText("Wes Waiting is waiting to start")).toHaveCount(0);

@@ -85,10 +85,12 @@ function Where({ application, onMessage }: { application: CandidateApplicationVi
 }
 
 /** Why they can't start: who unlocks it, or that the session is over. */
-function GateCallout({ gate, inRoom }: { gate: SessionGate; inRoom: boolean }) {
+function GateCallout({ gate, inRoom, online }: { gate: SessionGate; inRoom: boolean; online: boolean }) {
   useMinute();
   if (gate.kind === "opens") {
-    return <BriefCallout title={<OpensIn at={gate.at} />}>{inRoom ? "The assessor will unlock your assessments in the room." : "Your hiring team will unlock your assessments."} You don&apos;t need to do anything until then.</BriefCallout>;
+    // Nobody unlocks an online session. It opens at its start time.
+    const how = online ? "You can start your assessments then." : inRoom ? "The assessor will unlock your assessments in the room." : "Your hiring team will unlock your assessments.";
+    return <BriefCallout title={<OpensIn at={gate.at} />}>{how} You don&apos;t need to do anything until then.</BriefCallout>;
   }
   if (gate.kind === "waiting") {
     if (!inRoom) return <BriefCallout title="Waiting for your hiring team">They&apos;ll unlock your assessments. If you expected to start by now, send them a message.</BriefCallout>;
@@ -162,7 +164,7 @@ export function SessionView({ application }: { application: CandidateApplication
           <p className="mt-1 text-muted-foreground">The hiring team will contact you.</p>
         </BriefCard>
       ) : gate.kind !== "open" ? (
-        <GateCallout gate={gate} inRoom={inRoom} />
+        <GateCallout gate={gate} inRoom={inRoom} online={application.mode === "remote"} />
       ) : next ? (
         <NextStep item={next} />
       ) : null}

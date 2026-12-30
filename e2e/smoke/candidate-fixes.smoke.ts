@@ -134,7 +134,8 @@ test("common questions open their answers on the page", async ({ context, page, 
 test("an online session that hasn't started says when, and doesn't mention a room", async ({ context, page, baseURL }) => {
   const { main } = await open(context, page, baseURL!, [session("s1", [typing("not_open")], { portalStatus: "awaiting_assessment", ...about("scheduled", from(48)) })]);
   await expect(main).toContainText(/Opens on .* UK time/);
-  await expect(main).not.toContainText("in the room");
+  await expect(main).toContainText("You can start your assessments then.");
+  await expect(main).not.toContainText(/in the room|unlock/);
   await expect(main).not.toContainText("Opens soon");
 });
 

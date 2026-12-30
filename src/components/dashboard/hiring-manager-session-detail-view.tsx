@@ -124,7 +124,8 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
   const ended = session.status === "Closed" || session.status === "Cancelled";
   const startsAt = session.startsAt ? new Date(session.startsAt).getTime() : 0;
   const canUnlock = !startsAt || Number.isNaN(startsAt) || now >= startsAt;
-  const waiting = inPerson && !ended ? candidates.filter(isLocked) : [];
+  // Online candidates let themselves in, but one moved from a room can still be locked.
+  const waiting = ended ? [] : candidates.filter(isLocked);
   const finished = candidates.filter((candidate) => {
     const { completed, total } = getCandidateAssessmentProgress(candidate, stack.length);
     return completed >= total;
@@ -201,7 +202,7 @@ export function HiringManagerSessionDetailView({ sessionId }: { sessionId: strin
               }
             >
               {canUnlock
-                ? "If they're in the room, unlock their assessments."
+                ? inPerson ? "If they're in the room, unlock their assessments." : "Unlock their assessments so they can start."
                 : "You can do this when the session starts."}
             </BriefCallout>
           ))}
