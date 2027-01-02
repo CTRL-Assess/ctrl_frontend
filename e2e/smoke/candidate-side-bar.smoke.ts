@@ -37,7 +37,9 @@ test("it shows the menu, the next assessment and Accessibility, and asks for not
   const menu = column.getByRole("navigation", { name: "Main" });
   await expect(menu.getByRole("link", { name: /My assessments/ })).toHaveAttribute("aria-current", "page");
   await expect(menu.getByRole("link", { name: /My assessments/ })).toContainText("1");
-  await expect(menu.getByRole("link", { name: "Support" })).toBeVisible();
+  // At the foot, as in the other portals.
+  await expect(menu.getByRole("link", { name: "Support" })).toHaveCount(0);
+  await expect(column.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Support" })).toBeInViewport();
   await expect(menu.getByRole("link", { name: "Interviews" })).toHaveCount(0);
   await expect(column.getByRole("region", { name: "Next for you" }).getByRole("link")).toHaveAttribute("href", "/candidate-dashboard?session=s1");
   await expect(column.getByRole("region", { name: "Next for you" })).toContainText("Typing");
@@ -104,8 +106,9 @@ test("on a phone, the top bar has My assessments and Menu in words", async ({ co
   const bar = page.locator(".brief-panel.sticky");
   await expect(bar.getByRole("link", { name: "My assessments" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Interviews" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Support" })).toHaveCount(0);
   await bar.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Support" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Support" })).toBeInViewport();
 });
 
 test("a first visit is light, like the assessments, and a choice is kept", async ({ context, page, baseURL }) => {
