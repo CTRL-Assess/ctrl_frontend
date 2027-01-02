@@ -35,6 +35,10 @@ export function resolveFirebaseSessionRole(
   return "admin_restricted";
 }
 
+/** They have several roles and haven't said which opens when they sign in. */
+export const asksWhichPortal = ({ defaultRoleId, roles = [] }: Pick<FirebaseDomainUserContext, "defaultRoleId" | "roles">) =>
+  !defaultRoleId && roles.filter(({ portalRole }) => resolveAppRole(portalRole)).length > 1;
+
 export async function attachFirebaseSessionProjection(
   response: NextResponse,
   userContext: FirebaseDomainUserContext,

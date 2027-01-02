@@ -7,17 +7,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { switchRole, useMyRoles } from "@/lib/auth/my-roles";
+import { PORTAL_NAMES, roleDetail, switchRole, useMyRoles } from "@/lib/auth/my-roles";
 import { onRoleChange } from "@/lib/auth/role-change";
-import type { StaffRole } from "@/lib/auth/role-model";
-
-/** The same names the screens themselves carry. */
-const ROLE_NAMES: Record<StaffRole, string> = {
-  hiring_manager: "Hiring manager",
-  assessor: "Assessor",
-  client: "Account Panel",
-  admin: "Admin portal",
-};
 
 /**
  * Leaves any tab still showing the old role's screens. Otherwise something done
@@ -84,11 +75,11 @@ export function PortalRoleSwitcher() {
               }}
             >
               <span className="min-w-0">
-                <span className="block font-medium">{ROLE_NAMES[role.portalRole]}</span>
+                <span className="block font-medium">{PORTAL_NAMES[role.portalRole]}</span>
                 <span className="block break-words text-xs text-muted-foreground">
                   {switchingTo === role.id
                     ? "Switching…"
-                    : (role.organizationName ?? "CTRL")}
+                    : roleDetail(role)}
                 </span>
               </span>
             </DropdownMenuRadioItem>

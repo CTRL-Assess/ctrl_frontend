@@ -41,6 +41,9 @@ export type FirebaseDomainRole = Readonly<{
   organizationId?: string;
   /** Only sent to someone with more than one role. */
   organizationName?: string;
+  membershipRole?: MembershipRole;
+  /** What a client user can open. */
+  clientAreas?: readonly string[];
 }>;
 
 export type FirebaseDomainUserContext = Readonly<{
@@ -51,6 +54,8 @@ export type FirebaseDomainUserContext = Readonly<{
   roleId?: string;
   portalRole: AppRole;
   membershipRole?: MembershipRole;
+  /** The role they chose to open when they sign in, if they have. */
+  defaultRoleId?: string;
   /** Every role they hold, including the one in use. */
   roles?: readonly FirebaseDomainRole[];
   displayName?: string;
