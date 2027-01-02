@@ -39,13 +39,19 @@ export default function PrivacyPolicyPage() {
           <li>Assessment answers, structured incident logs, scores, timing and completion data.</li>
           <li>Typing speed, accuracy and other metrics required by the selected assessment.</li>
           <li>Session, device, IP, authentication, audit and assessment-integrity events.</li>
+          <li>
+            Interview records, where the recruiting organisation holds interviews through the platform:
+            the date and method, the details needed to hold it, and the assessors&apos; notes, scores,
+            reasons and recommendation.
+          </li>
           <li>Support conversations, adjustment requests and administrative actions.</li>
           <li>Optional equality-monitoring responses where the feature is offered.</li>
           <li>Customer contract, entitlement and billing records.</li>
         </ul>
         <p className="mt-3">
           Call-simulation assessments play prerecorded audio and collect the candidate&apos;s typed
-          structured response. The current platform does not record the candidate&apos;s microphone or voice.
+          structured response. The current platform does not record the candidate&apos;s microphone or voice,
+          and it does not record interviews.
         </p>
       </section>
 
@@ -99,7 +105,7 @@ export default function PrivacyPolicyPage() {
           The platform scores responses against configured criteria and may use an AI service to assist
           with call-simulation rubric scoring. Scores, explanations and integrity indicators support the
           recruiting organisation; they should not be treated as proof of misconduct or as a substitute
-          for meaningful human judgement.
+          for meaningful human judgement. Interviews are scored by people, not automatically.
         </p>
         <p>
           The recruiting organisation decides whether and how a score affects progression. If it makes a
@@ -118,8 +124,9 @@ export default function PrivacyPolicyPage() {
       <section>
         <h2 className="mb-3 text-lg font-semibold">6. Recipients and international processing</h2>
         <p className="mb-3">
-          Assessment information is available to authorised users of the recruiting organisation.
-          Service providers support hosting, storage, security, email, billing and AI-assisted scoring.
+          Assessment information is available to authorised users of the recruiting organisation,
+          including the assessors who hold an interview. Service providers support hosting, storage,
+          security, email, billing, AI-assisted scoring and online interviews.
           The current inventory is published on the{" "}
           <Link href="/sub-processors" className="text-primary underline underline-offset-4">
             subprocessor page
@@ -142,6 +149,7 @@ export default function PrivacyPolicyPage() {
           and recorded on its CTRL contract. The platform&apos;s currently configured operational default is
           {" "}{configuredRetentionMonths} months where a customer-specific period has not been recorded;
           live production cannot start until that default has been approved and configured.
+          Interview records are kept for the same period as assessments.
         </p>
         <p className="mb-3">
           Different periods apply to account, billing, security, support and equality-monitoring data.
