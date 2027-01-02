@@ -31,6 +31,7 @@ export type FirebaseOrganizationAuditEvent = Readonly<{
   resourceId: string;
   organizationId: string | null;
   occurredAt: string;
+  campaignId?: string | null;
 }>;
 
 type DomainRequester = Pick<
@@ -104,14 +105,15 @@ export function toClientAuditLogs(
     actionType: event.action,
     resource: event.resourceType,
     resourceId: event.resourceId,
+    campaignId: event.campaignId ?? null,
     metadata: null,
     occurredAt: event.occurredAt,
     createdAt: event.occurredAt,
     actorDisplayName: event.actorDisplayName ?? undefined,
     clientDisplayName: null,
-    resourceDisplayName: event.resourceType,
+    // The pages say what happened in words (lib/activity-sentences.ts).
+    resourceDisplayName: null,
     metadataResolved: undefined,
-    summary: `${event.action} on ${event.resourceType}`,
   }));
 }
 
