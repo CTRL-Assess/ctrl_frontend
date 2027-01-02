@@ -7,7 +7,7 @@ import { ShowEverything } from "@/assessments/plugins/report/fold";
 import { getAssessmentUiPlugin } from "@/assessments/plugins/registry";
 import { AssessmentMark, BriefBar } from "@/components/dashboard/brief/brief-ui";
 import { headerMainClass, headerQuietClass, PageTabs } from "@/components/dashboard/brief/page-header";
-import { AssessmentEvidence, figure, hasBreakdown } from "@/components/dashboard/candidate-report-drill-down";
+import { AssessmentEvidence, figure, hasBreakdown, type EvidenceUrl } from "@/components/dashboard/candidate-report-drill-down";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { againstPassMark, amount, finite, isMarked, resultId, resultName, whatItAdds, type ReportResult } from "@/lib/hiring-manager/report-facts";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,13 @@ export function useAssessmentPopup() {
 }
 
 /** Everything behind one score, with the assessments before and after it a click away. */
-export function AssessmentPopup({ popup, report, onRefresh }: { popup: ReturnType<typeof useAssessmentPopup>; report: HiringManagerCandidateReport; onRefresh: () => void }) {
+export function AssessmentPopup({ popup, report, onRefresh, evidenceUrl }: {
+  popup: ReturnType<typeof useAssessmentPopup>;
+  report: HiringManagerCandidateReport;
+  onRefresh: () => void;
+  /** Where their answers come from. Left out, the hiring manager's own. */
+  evidenceUrl?: EvidenceUrl;
+}) {
   const chosen = report.results.find((result) => resultId(result) === popup.shown);
   return (
     <Dialog open={popup.open} onOpenChange={popup.setOpen}>
@@ -38,13 +44,13 @@ export function AssessmentPopup({ popup, report, onRefresh }: { popup: ReturnTyp
         }}
         className="flex h-dvh max-h-dvh max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-card p-0 text-card-foreground print:hidden sm:h-[min(53rem,92dvh)] sm:w-[calc(100%-3rem)] sm:max-w-[60rem] sm:rounded-2xl sm:border [&>button]:hidden"
       >
-        {chosen ? <AssessmentDetail report={report} result={chosen} onRefresh={onRefresh} onOpen={popup.setShown} onClose={() => popup.setOpen(false)} /> : null}
+        {chosen ? <AssessmentDetail report={report} result={chosen} onRefresh={onRefresh} evidenceUrl={evidenceUrl} onOpen={popup.setShown} onClose={() => popup.setOpen(false)} /> : null}
       </DialogContent>
     </Dialog>
   );
 }
 
-function AssessmentDetail({ report, result, onRefresh, onOpen, onClose }: { report: HiringManagerCandidateReport; result: ReportResult; onRefresh: () => void; onOpen: (id: string) => void; onClose: () => void }) {
+function AssessmentDetail({ report, result, onRefresh, evidenceUrl, onOpen, onClose }: { report: HiringManagerCandidateReport; result: ReportResult; onRefresh: () => void; evidenceUrl?: EvidenceUrl; onOpen: (id: string) => void; onClose: () => void }) {
   const [tab, setTab] = useState<"result" | "answers">("result");
   const { results } = report;
   const at = results.indexOf(result);
@@ -90,7 +96,7 @@ function AssessmentDetail({ report, result, onRefresh, onOpen, onClose }: { repo
       </div>
       <div key={`${resultId(result)}-${view}`} tabIndex={0} role="region" aria-label={view === "answers" ? "Candidate's answers" : "Result"} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-8 sm:py-7">
         {view === "answers" ? (
-          <CandidateResponses assignmentId={report.sessionId} result={result} onResultChanged={onRefresh} showAtOnce />
+          <CandidateResponses assignmentId={report.sessionId} result={result} onResultChanged={onRefresh} evidenceUrl={evidenceUrl} showAtOnce />
         ) : (
           <div className="ctrl-breakdown space-y-7 [&_[data-score-summary]+*]:!mt-0 [&_[data-score-summary]]:hidden">
             {figures.length ? (

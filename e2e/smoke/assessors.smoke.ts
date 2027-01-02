@@ -21,7 +21,9 @@ test.describe("the assessor's portal", () => {
       /Night call handlersCall handler · Leeds · 05 Jan 2027 to 05 Feb 2027/,
       /Day call handlersCall handler · From 05 Jan 2027/,
     ]);
-    await expect(page.locator('[data-sidebar="menu"]').getByRole("link")).toHaveText(["Interviews", "Support"]);
+    const column = page.locator(".brief-panel").first();
+    await expect(column.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Interviews"]);
+    await expect(column.getByRole("navigation", { name: "More" }).getByRole("link")).toHaveText(["Support"]);
     for (const path of ["/hiring-manager-dashboard", "/client-dashboard", "/admin", "/candidate-dashboard/"]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/assessor-dashboard\/?$/);

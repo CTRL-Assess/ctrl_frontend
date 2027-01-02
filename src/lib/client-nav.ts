@@ -1,8 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import {
   FileText,
+  Headset,
   Home,
-  MessageSquare,
   TrendingUp,
   UserCheck,
   Users,
@@ -61,6 +61,15 @@ export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
   {
     label: "Account and records",
     items: [
+      // First, as in every portal.
+      {
+        href: "/client-dashboard/support",
+        label: "Support",
+        icon: Headset,
+        isActive: (pathname) =>
+          pathname.startsWith("/client-dashboard/support") ||
+          pathname.startsWith("/client-dashboard/messages"),
+      },
       {
         href: "/client-dashboard/activity",
         label: "Activity",
@@ -85,14 +94,6 @@ export const CLIENT_NAV_GROUPS: ClientNavGroup[] = [
         isActive: (pathname) =>
           pathname.startsWith("/client-dashboard/billing") ||
           pathname.startsWith("/client-dashboard/upgrade-requests"),
-      },
-      {
-        href: "/client-dashboard/support",
-        label: "Support",
-        icon: MessageSquare,
-        isActive: (pathname) =>
-          pathname.startsWith("/client-dashboard/support") ||
-          pathname.startsWith("/client-dashboard/messages"),
       },
     ],
   },

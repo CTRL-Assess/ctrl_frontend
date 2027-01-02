@@ -52,8 +52,10 @@ test("interviews are sorted by what the assessor has to do", async ({ context, p
   await expect(row(page, "Let Go")).toContainText("It has enough assessors.");
   await expect(row(page, "Let Go").getByRole("button")).toHaveCount(0);
   await expect(list(page, "Others you could conduct").getByRole("listitem")).toHaveText([/Said No.*Phone/, /Let Go.*Face to face/]);
-  await expect(list(page, "Finished").getByRole("listitem")).toHaveText([/Past Missed\s*Didn't attend/, /Past Waiting\s*Needs your view/, /Past Done\s*Result submitted/]);
+  await expect(list(page, "Finished").getByRole("listitem")).toHaveText([/Past Missed\s*Didn't attend/, /Past Done\s*Result submitted/]);
   await expect(page.getByText("Past Unanswered")).toHaveCount(0);
+  // It needs an answer, so it's at the top and not with the finished ones.
+  await expect(list(page, "Do you agree with these results?").getByRole("listitem")).toHaveText([/Past Waiting\s*Needs your view/]);
 });
 
 test("an assessor says whether they're conducting, and can change their mind", async ({ context, page, baseURL }) => {
@@ -96,8 +98,8 @@ test("someone conducting can add the Teams link, and leave before the day", asyn
       return undefined;
     },
   });
-  const cara = row(page, "Cara Candidate");
-  await cara.getByRole("button", { name: "Details" }).click();
+  await row(page, "Cara Candidate").getByRole("button", { name: "Details" }).click();
+  const cara = page.getByRole("dialog", { name: "Cara Candidate" });
   await expect(cara.getByText("Extra time to answer")).toBeVisible();
   await cara.getByLabel("Teams meeting link").fill("https://example.test/meeting");
   await cara.getByRole("button", { name: "Save link" }).click();
@@ -107,8 +109,15 @@ test("someone conducting can add the Teams link, and leave before the day", asyn
   await expect(cara.getByRole("link", { name: "Open the Teams meeting" })).toHaveAttribute("href", "https://teams.microsoft.com/l/meetup-join/1");
 
   await cara.getByRole("button", { name: "I can't make it" }).click();
-  await expect(cara).toContainText("It stays booked. Nobody else is conducting it yet.");
-  await cara.getByRole("button", { name: "Leave", exact: true }).click();
+  const leaving = page.getByRole("alertdialog", { name: "Leave this interview?" });
+  await expect(leaving).toContainText("It stays booked. Nobody else is conducting it yet.");
+  // Staying sends nothing, and goes back to the details.
+  await leaving.getByRole("button", { name: "Stay" }).click();
+  await expect(cara).toBeVisible();
+  expect(changes.filter(({ path }) => path.endsWith("conducting"))).toEqual([]);
+  await cara.getByRole("button", { name: "I can't make it" }).click();
+  await leaving.getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(cara).toHaveCount(0);
   await expect(page.getByText("No interviews booked")).toBeVisible();
   expect(changes.at(-1)).toEqual({ method: "PUT", path: "/assessor/interviews/i1/conducting", body: { conducting: false } });
 });
@@ -119,12 +128,13 @@ test("someone can't leave on the day, or see an address before saying yes", asyn
     interview("i1", "Today Candidate", 0, { ...soon, myStatus: "conducting", conducting: ["Ana Assessor"], method: "face_to_face" }),
     interview("i2", "Asked Candidate", 3),
   ], { plan: { method: "face_to_face", details: { address: "1 Station Road, Leeds" } } });
-  const today = row(page, "Today Candidate");
-  await today.getByRole("button", { name: "Details" }).click();
+  await expect(row(page, "Today Candidate")).toContainText("Today");
+  await expect(row(page, "Asked Candidate").getByRole("button", { name: "Details" })).toHaveCount(0);
+  await row(page, "Today Candidate").getByRole("button", { name: "Details" }).click();
+  const today = page.getByRole("dialog", { name: "Today Candidate" });
   await expect(today).toContainText("1 Station Road, Leeds");
   await expect(today).toContainText("ask the hiring manager to take you off");
   await expect(today.getByRole("button", { name: "I can't make it" })).toHaveCount(0);
-  await expect(row(page, "Asked Candidate").getByRole("button", { name: "Details" })).toHaveCount(0);
 });
 
 test.describe("when an assessor is free", () => {
@@ -180,8 +190,12 @@ test.describe("when an assessor is free", () => {
     const row = page.getByRole("listitem", { name: "Monday 22 March 2027, 09:00 to 11:00" });
     await expect(row).toContainText("With Ben Assessor and Cat Assessor");
     await row.getByRole("button", { name: "I can't do this" }).click();
-    await expect(row).toContainText("Any interviews already booked with you stay yours.");
-    await row.getByRole("button", { name: "Tell them" }).click();
+    const asking = page.getByRole("alertdialog", { name: "Tell the hiring manager you can't do this?" });
+    await expect(asking).toContainText("Any interviews already booked with you stay yours.");
+    await asking.getByRole("button", { name: "Cancel" }).click();
+    expect(changes).toEqual([]);
+    await row.getByRole("button", { name: "I can't do this" }).click();
+    await asking.getByRole("button", { name: "Tell them" }).click();
     await expect(row).toHaveCount(0);
     await expect(page.getByText("Done. The hiring manager has been told.")).toBeVisible();
     expect(changes).toEqual([{ method: "DELETE", path: "/assessor/campaigns/c1/named-times/n1", body: null }]);

@@ -420,8 +420,18 @@ test("the candidate's side shows what they need, their report, and no-shows", as
   const { backend, ana, ben } = await twoScreens(browser, baseURL!);
   const candidate = ana.getByRole("region", { name: "Candidate", exact: true });
   await expect(candidate.getByText("Extra time to answer")).toBeVisible();
-  await expect(candidate.getByText("Assessor view")).toBeVisible();
-  await expect(candidate.getByRole("row", { name: /Typing/ })).toContainText("82");
+  // The same report hiring managers read, without their notes or decision.
+  const report = candidate.getByRole("region", { name: "Assessment report" });
+  await expect(report).toContainText("82overall, out of 100");
+  await expect(report.getByText(/decision/i)).toHaveCount(0);
+  const answers = ana.waitForRequest((request) => request.url().includes("/evidence"));
+  await report.getByRole("button", { name: /Typing/ }).click();
+  const popUp = ana.getByRole("dialog", { name: "Typing" });
+  await popUp.getByRole("button", { name: "Candidate's answers" }).click();
+  // Their own address: a hiring manager's would be refused.
+  expect(new URL((await answers).url()).pathname).toBe("/api/assessor/interviews/i1/report/assessments/ca1/evidence");
+  await popUp.getByRole("button", { name: "Close" }).click();
+  await expect(popUp).toHaveCount(0);
   await candidate.getByLabel("Interview by").click();
   await ana.getByRole("option", { name: "Phone" }).click();
   await expect(ben.getByLabel("Interview by")).toHaveText("Phone");
@@ -471,4 +481,16 @@ test("a question with nothing to tick needs notes", async ({ browser, baseURL })
   await notes(ana).fill("They gave a clear example");
   await openReview(ana);
   await expect(ana.getByText("Question 1: add notes about their answer")).toHaveCount(0);
+});
+
+test("zoomed right in, the whole form can still be reached and nothing runs off the side", async ({ browser, baseURL }) => {
+  // What a 1280 by 1024 window holds at 400%.
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 256 } });
+  const page = await openAs(context, baseURL!, new Backend(), "ana");
+  await page.getByRole("button", { name: "Start typing" }).click();
+  await notes(page).fill("Typed at 400%");
+  await expect(notes(page)).toBeInViewport({ ratio: 0.9 });
+  await page.getByRole("button", { name: "Next question" }).click();
+  await expect(page.getByRole("heading", { name: /^Q2\./ })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

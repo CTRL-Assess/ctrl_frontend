@@ -22,19 +22,19 @@ export function PeopleStrip({ record, room, busy }: { record: InterviewRoomRecor
   const open = isOpen(record);
   const typist = conductors(record).find(({ id }) => id === record.typistId)?.name;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-card px-4 py-2.5">
-      <ul aria-label="Assessors conducting this interview" className="flex min-w-0 basis-full flex-wrap gap-2 sm:flex-1 sm:basis-0">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2 sm:px-6">
+      <ul aria-label="Assessors conducting this interview" className="flex min-w-0 flex-1 basis-52 flex-wrap gap-1.5">
         {conductors(record).map(({ id, name }) => {
           const roles = open ? [id === record.hostId && "hosting", id === record.typistId && "typing"].filter(Boolean) : [];
           return (
-            <li key={id} className={cn("rounded-md border px-2.5 py-1 text-xs", roles.length ? "border-primary/40 bg-primary/5" : "border-border")}>
+            <li key={id} className={cn("max-w-full rounded-full px-3 py-1 text-[0.875rem] max-sm:px-2.5", roles.length ? "bg-primary/10" : "bg-muted")}>
               <span className="font-semibold">{name}{id === record.me ? " (you)" : ""}</span>
               {roles.length ? <span className="text-muted-foreground"> · {roles.join(" and ")}</span> : null}
             </li>
           );
         })}
         {record.people.filter(({ status }) => status === "absent").map(({ id, name }) => (
-          <li key={id} className="rounded-md border border-dashed border-border px-2.5 py-1 text-xs text-muted-foreground">{name} · not here</li>
+          <li key={id} className="rounded-full border border-dashed border-input px-3 py-1 text-[0.875rem] text-muted-foreground">{name} · not here</li>
         ))}
       </ul>
       {open ? (

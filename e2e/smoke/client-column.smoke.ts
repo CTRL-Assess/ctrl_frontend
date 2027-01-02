@@ -51,7 +51,7 @@ test("finance only sees and asks for what's theirs", async ({ page, baseURL }) =
   await expect(section(page, "Waiting for you").getByRole("listitem")).toHaveText([/^Agreement to accept/, /^Invoice to pay/]);
   await expect(section(page, "Final candidates")).toHaveCount(0);
   await expect(section(page, "Hiring manager seats")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "More" }).getByRole("link")).toHaveText(["Agreement", "Billing", "Support"]);
+  await expect(page.getByRole("navigation", { name: "More" }).getByRole("link")).toHaveText(["Support", "Agreement", "Billing"]);
   expect(read).not.toContain("/client/shared-candidates");
   expect(read).not.toContain("/client/audit-logs");
 });

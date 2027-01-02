@@ -39,9 +39,9 @@ function Alone({ record, room, busy, absent }: { record: InterviewRoomRecord; ro
         }}
       >
         <p>Two assessors are needed. You run this campaign, so you can go ahead alone if you say why.</p>
-        <div className="space-y-1.5">
-          <label htmlFor={reasonId} className="font-medium">Why are you going ahead alone?</label>
-          <Textarea id={reasonId} rows={2} maxLength={REASON_LIMIT} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-background" />
+        <div className="ctrl-field">
+          <label htmlFor={reasonId}>Why are you going ahead alone?</label>
+          <Textarea id={reasonId} placeholder=" " rows={2} maxLength={REASON_LIMIT} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-background" />
         </div>
         <Button type="submit" className={touch} disabled={busy || !reason.trim()}>Start with one assessor</Button>
       </form>
@@ -79,7 +79,7 @@ export function InterviewStart({ record, room, busy }: { record: InterviewRoomRe
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const people = conductors(record);
   const opens = startsFrom(record);
-  const box = "space-y-4 rounded-md border border-info/40 bg-info/10 p-4 text-sm";
+  const box = "space-y-4 rounded-xl border border-border bg-[hsl(var(--brief-side))] px-4 py-5 text-[0.9375rem] sm:px-5";
 
   if (!opens || now < opens.getTime()) {
     return (
@@ -100,7 +100,7 @@ export function InterviewStart({ record, room, busy }: { record: InterviewRoomRe
   return (
     <section aria-label="Before you start" className={box}>
       <fieldset className="space-y-1">
-        <legend className="text-base font-semibold">Is everyone here?</legend>
+        <legend className="text-[1.0625rem] font-semibold">Is everyone here?</legend>
         {others.length > 0 ? <p className="text-muted-foreground">Say whether each person is in the interview with you.</p> : <p>Nobody else is conducting this.</p>}
         <p className="flex min-h-11 items-center sm:min-h-9">{people.find(({ id }) => id === record.me)?.name} (you)</p>
         {others.map(({ id, name }) => (
@@ -114,7 +114,7 @@ export function InterviewStart({ record, room, busy }: { record: InterviewRoomRe
               className="flex gap-2"
             >
               {([["here", "Here", "is here"], ["away", "Not here", "is not here"]] as const).map(([value, label, spoken]) => (
-                <label key={value} className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 hover:bg-muted/40", (answers[id] === (value === "here")) && id in answers ? "border-primary bg-primary/10 font-medium" : "border-border")}>
+                <label key={value} className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 hover:bg-muted", (answers[id] === (value === "here")) && id in answers ? "border-primary bg-primary/10 font-medium" : "border-input")}>
                   <RadioGroupItem value={value} aria-label={`${name} ${spoken}`} />
                   {label}
                 </label>
@@ -132,7 +132,7 @@ export function InterviewStart({ record, room, busy }: { record: InterviewRoomRe
         </div>
       )}
       {record.startsAt && now >= new Date(record.startsAt).getTime() ? (
-        <div className="border-t border-info/30 pt-4"><NotHeld name={record.candidateName} room={room} busy={busy} /></div>
+        <div className="border-t border-border pt-4"><NotHeld name={record.candidateName} room={room} busy={busy} /></div>
       ) : null}
     </section>
   );
