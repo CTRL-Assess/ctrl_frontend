@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, CalendarDays, HelpCircle } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, Headset } from "lucide-react";
 import type { PortalNavItem } from "@/components/dashboard/brief/left-column";
 
 const normalizePath = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
@@ -20,14 +20,12 @@ export const INTERVIEWS: PortalNavItem = {
 const SUPPORT: PortalNavItem = {
   href: "/candidate-dashboard/support",
   label: "Support",
-  icon: HelpCircle,
+  icon: Headset,
   isActive: (p) => p.startsWith("/candidate-dashboard/support"),
 };
 
 /** Most candidates never have an interview, so they don't see a link to them. */
-export const CANDIDATE_MAIN_NAV = [MY_ASSESSMENTS, SUPPORT];
-export const CANDIDATE_MAIN_NAV_WITH_INTERVIEWS = [MY_ASSESSMENTS, INTERVIEWS, SUPPORT];
-
-/** On a phone there's room for these beside the menu. */
-export const CANDIDATE_PHONE_NAV = [MY_ASSESSMENTS];
-export const CANDIDATE_PHONE_NAV_WITH_INTERVIEWS = [MY_ASSESSMENTS, INTERVIEWS];
+export const CANDIDATE_MAIN_NAV = [MY_ASSESSMENTS];
+export const CANDIDATE_MAIN_NAV_WITH_INTERVIEWS = [MY_ASSESSMENTS, INTERVIEWS];
+/** At the foot, where every portal keeps Support. */
+export const CANDIDATE_MORE_NAV = [SUPPORT];

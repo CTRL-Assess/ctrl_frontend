@@ -11,8 +11,7 @@ import { isCandidateAssessmentSubmitted } from "@/lib/candidate/assessment-progr
 import {
   CANDIDATE_MAIN_NAV,
   CANDIDATE_MAIN_NAV_WITH_INTERVIEWS,
-  CANDIDATE_PHONE_NAV,
-  CANDIDATE_PHONE_NAV_WITH_INTERVIEWS,
+  CANDIDATE_MORE_NAV,
   MY_ASSESSMENTS,
 } from "@/lib/candidate-nav";
 
@@ -39,8 +38,7 @@ const CANDIDATE: PortalParts = {
   home: "/candidate-dashboard",
   label: "Candidate portal",
   mainNav: CANDIDATE_MAIN_NAV,
-  moreNav: [],
-  phoneNav: CANDIDATE_PHONE_NAV,
+  moreNav: CANDIDATE_MORE_NAV,
   menuInWords: true,
   useSource: useCandidateSource,
   Sections: CandidateColumnSections,
@@ -52,7 +50,7 @@ const CANDIDATE: PortalParts = {
   // They're new to it, so the menu shows everything.
   startFull: true,
 };
-const WITH_INTERVIEWS: PortalParts = { ...CANDIDATE, mainNav: CANDIDATE_MAIN_NAV_WITH_INTERVIEWS, phoneNav: CANDIDATE_PHONE_NAV_WITH_INTERVIEWS };
+const WITH_INTERVIEWS: PortalParts = { ...CANDIDATE, mainNav: CANDIDATE_MAIN_NAV_WITH_INTERVIEWS };
 
 function Frame({ children }: { children: React.ReactNode }) {
   const { interviews } = useCandidateInterviews();
