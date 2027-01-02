@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFirstDraw } from "@/hooks/use-first-draw";
+import { useHiringManagerPortal } from "@/hooks/use-hiring-manager-portal";
 import { usePortalReload } from "@/hooks/use-portal-refresh";
 import { PageHeader, headerQuietClass } from "@/components/dashboard/brief/page-header";
 import { BriefCard, BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
 import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
+import { activityActor } from "@/lib/activity-sentences";
 import { downloadCsv } from "@/lib/export-csv";
-import { lastActivityLog, loadActivityLog, type AuditLogRow } from "@/lib/hiring-manager/activity-log";
+import { type ActivityEntry, type AuditLogRow, describeActivityLog, lastActivityLog, loadActivityLog } from "@/lib/hiring-manager/activity-log";
 
 const ACTIVITY_DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -19,25 +21,24 @@ const ACTIVITY_DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** Newest first, under the day it happened. */
-function byDay(logs: AuditLogRow[]) {
-  const days = new Map<string, AuditLogRow[]>();
-  for (const log of [...logs].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))) {
-    const day = DAY.format(new Date(log.occurredAt));
+/** They're newest first, and stay that way under each day. */
+function byDay(entries: readonly ActivityEntry[]) {
+  const days = new Map<string, ActivityEntry[]>();
+  for (const entry of entries) {
+    const day = DAY.format(new Date(entry.log.occurredAt));
     const same = days.get(day);
-    if (same) same.push(log);
-    else days.set(day, [log]);
+    if (same) same.push(entry);
+    else days.set(day, [entry]);
   }
   return [...days];
 }
 
-function Entry({ log }: { log: AuditLogRow }) {
-  const about = [log.resourceDisplayName, log.actorDisplayName ? `By ${log.actorDisplayName}` : null].filter(Boolean).join(". ");
+function Entry({ log, text, campaign }: ActivityEntry) {
   return (
     <li className="flex items-start justify-between gap-5 border-b border-border py-3.5 last:border-b-0">
       <div className="min-w-0">
-        <p className="break-words font-semibold">{log.summary || log.actionType}</p>
-        {about ? <p className="break-words text-muted-foreground">{about}</p> : null}
+        <p className="break-words font-semibold">{text}</p>
+        {campaign ? <p className="break-words text-muted-foreground">{campaign}</p> : null}
       </div>
       <time className="shrink-0 tabular-nums text-muted-foreground" dateTime={log.occurredAt}>{TIME.format(new Date(log.occurredAt))}</time>
     </li>
@@ -46,6 +47,7 @@ function Entry({ log }: { log: AuditLogRow }) {
 
 export default function HiringManagerActivityLogsPage() {
   const firstDraw = useFirstDraw();
+  const { campaignDetails } = useHiringManagerPortal();
   const [logs, setLogs] = useState<AuditLogRow[]>(() => (firstDraw ? null : lastActivityLog()) ?? []);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(() => firstDraw || !lastActivityLog());
@@ -66,28 +68,25 @@ export default function HiringManagerActivityLogsPage() {
   useEffect(() => void load(false, false), [load]);
   usePortalReload((quiet) => load(quiet));
 
+  const entries = useMemo(() => describeActivityLog(logs, campaignDetails), [campaignDetails, logs]);
   const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return logs;
-    return logs.filter((log) =>
-      [log.actorDisplayName, log.actionType, log.resourceDisplayName, log.summary]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(normalized)
-    );
-  }, [logs, query]);
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return entries.filter(({ text, campaign }) => {
+      const all = `${text} ${campaign ?? ""}`.toLowerCase();
+      return words.every((word) => all.includes(word));
+    });
+  }, [entries, query]);
 
   const exportAuditCsv = () => {
     downloadCsv(
       `hm-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
       ["When", "Who", "Action", "Record", "Summary"],
-      filtered.map((log) => [
+      filtered.map(({ log, text, campaign }) => [
         ACTIVITY_DATE_FORMAT.format(new Date(log.occurredAt)),
-        log.actorDisplayName ?? log.actorUserId,
+        activityActor(log),
         log.actionType,
-        log.resourceDisplayName ?? log.resource,
-        log.summary ?? "",
+        campaign ?? log.resource,
+        text,
       ])
     );
   };
@@ -125,11 +124,11 @@ export default function HiringManagerActivityLogsPage() {
         )
       ) : (
         <BriefCard className="space-y-7">
-          {byDay(filtered).map(([day, entries]) => (
+          {byDay(filtered).map(([day, items]) => (
             <section key={day} aria-label={day}>
               <h2 className="font-semibold">{day}</h2>
               <ol className="mt-1">
-                {entries.map((log) => <Entry key={log.documentId ?? log.id ?? `${log.actionType}-${log.occurredAt}`} log={log} />)}
+                {items.map((entry) => <Entry key={entry.log.documentId ?? entry.log.id ?? `${entry.log.actionType}-${entry.log.occurredAt}`} {...entry} />)}
               </ol>
             </section>
           ))}

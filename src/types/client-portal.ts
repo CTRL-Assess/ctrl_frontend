@@ -125,6 +125,7 @@ export type ClientAuditLog = {
   actionType: string;
   resource: string;
   resourceId?: string | null;
+  campaignId?: string | null;
   metadata?: Record<string, unknown> | null;
   occurredAt: string;
   createdAt: string;
