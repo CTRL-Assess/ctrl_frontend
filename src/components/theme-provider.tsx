@@ -13,6 +13,8 @@ export function ThemeProvider({
 }) {
   return (
     <NextThemeProvider
+      // globals.css sets this for each theme. Here it would always be dark, which hides date icons on white.
+      enableColorScheme={false}
       attribute="class"
       defaultTheme="dark"
       disableTransitionOnChange

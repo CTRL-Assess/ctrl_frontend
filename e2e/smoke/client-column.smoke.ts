@@ -51,7 +51,7 @@ test("finance only sees and asks for what's theirs", async ({ page, baseURL }) =
   await expect(section(page, "Waiting for you").getByRole("listitem")).toHaveText([/^Agreement to accept/, /^Invoice to pay/]);
   await expect(section(page, "Final candidates")).toHaveCount(0);
   await expect(section(page, "Hiring manager seats")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "More" }).getByRole("link")).toHaveText(["Agreement", "Billing", "Support"]);
+  await expect(page.getByRole("navigation", { name: "More" }).getByRole("link")).toHaveText(["Support", "Agreement", "Billing"]);
   expect(read).not.toContain("/client/shared-candidates");
   expect(read).not.toContain("/client/audit-logs");
 });
@@ -89,7 +89,7 @@ test("on a phone their main pages are across the top, and the rest in a menu", a
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Overview", "Billing"]);
   await page.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
-  await expect(menu.getByText("Client portal")).toBeVisible();
+  await expect(menu.getByText("Account Panel")).toBeVisible();
   await menu.getByRole("link", { name: "Agreement", exact: true }).click();
   await expect(page).toHaveURL(/agreement/);
   await expect(menu).toHaveCount(0);

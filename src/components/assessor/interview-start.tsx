@@ -2,15 +2,17 @@
 
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { ASSESSORS_NEEDED, conductors, REASON_LIMIT, startsFrom } from "@/lib/interviews/form";
 import type { InterviewRoom } from "@/lib/interviews/room";
 import { formatInterviewDate, formatInterviewTime } from "@/lib/interviews/times";
+import { cn } from "@/lib/utils";
 import type { InterviewRoomRecord } from "@/types/interview.types";
 import { useNow } from "./use-now";
 
 const touch = "h-11 sm:h-9";
+const names = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" });
 
 /** One assessor can't go ahead until the hiring manager allows it. */
 function Alone({ record, room, busy, absent }: { record: InterviewRoomRecord; room: InterviewRoom; busy: boolean; absent: string[] }) {
@@ -37,9 +39,9 @@ function Alone({ record, room, busy, absent }: { record: InterviewRoomRecord; ro
         }}
       >
         <p>Two assessors are needed. You run this campaign, so you can go ahead alone if you say why.</p>
-        <div className="space-y-1.5">
-          <label htmlFor={reasonId} className="font-medium">Why are you going ahead alone?</label>
-          <Textarea id={reasonId} rows={2} maxLength={REASON_LIMIT} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-background" />
+        <div className="ctrl-field">
+          <label htmlFor={reasonId}>Why are you going ahead alone?</label>
+          <Textarea id={reasonId} placeholder=" " rows={2} maxLength={REASON_LIMIT} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-background" />
         </div>
         <Button type="submit" className={touch} disabled={busy || !reason.trim()}>Start with one assessor</Button>
       </form>
@@ -73,10 +75,11 @@ function NotHeld({ name, room, busy }: { name: string; room: InterviewRoom; busy
 /** Asks who's here before anyone can type. The questions can be read already. */
 export function InterviewStart({ record, room, busy }: { record: InterviewRoomRecord; room: InterviewRoom; busy: boolean }) {
   const now = useNow();
-  const [here, setHere] = useState<string[]>([]);
+  // Nobody is assumed here or not here, so a quick click can't send the wrong thing.
+  const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const people = conductors(record);
   const opens = startsFrom(record);
-  const box = "space-y-4 rounded-md border border-info/40 bg-info/10 p-4 text-sm";
+  const box = "space-y-4 rounded-xl border border-border bg-[hsl(var(--brief-side))] px-4 py-5 text-[0.9375rem] sm:px-5";
 
   if (!opens || now < opens.getTime()) {
     return (
@@ -89,36 +92,47 @@ export function InterviewStart({ record, room, busy }: { record: InterviewRoomRe
       </div>
     );
   }
-  const missing = people.filter(({ id }) => id !== record.me && !here.includes(id));
+  const others = people.filter(({ id }) => id !== record.me);
+  const answered = others.every(({ id }) => id in answers);
+  const missing = others.filter(({ id }) => answers[id] === false);
   const absent = missing.map(({ id }) => id);
   const alone = people.length - absent.length < ASSESSORS_NEEDED;
   return (
     <section aria-label="Before you start" className={box}>
       <fieldset className="space-y-1">
-        <legend className="text-base font-semibold">Is everyone here?</legend>
-        {people.length > 1 ? <p className="text-muted-foreground">Tick everyone who&apos;s in the interview with you.</p> : <p>Nobody else is conducting this.</p>}
-        {people.map(({ id, name }) => (
-          <label key={id} className="flex min-h-11 items-center gap-3 sm:min-h-9">
-            <Checkbox
-              checked={id === record.me || here.includes(id)}
-              disabled={id === record.me || busy}
-              onCheckedChange={(ticked) => setHere((ids) => (ticked === true ? [...ids, id] : ids.filter((one) => one !== id)))}
-              className="bg-background"
-            />
-            {name}{id === record.me ? " (you)" : ""}
-          </label>
+        <legend className="text-[1.0625rem] font-semibold">Is everyone here?</legend>
+        {others.length > 0 ? <p className="text-muted-foreground">Say whether each person is in the interview with you.</p> : <p>Nobody else is conducting this.</p>}
+        <p className="flex min-h-11 items-center sm:min-h-9">{people.find(({ id }) => id === record.me)?.name} (you)</p>
+        {others.map(({ id, name }) => (
+          <div key={id} className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 sm:min-h-9">
+            <span id={`here-${id}`} className="min-w-0 flex-1">{name}</span>
+            <RadioGroup
+              aria-labelledby={`here-${id}`}
+              value={id in answers ? (answers[id] ? "here" : "away") : ""}
+              disabled={busy}
+              onValueChange={(value) => setAnswers((current) => ({ ...current, [id]: value === "here" }))}
+              className="flex gap-2"
+            >
+              {([["here", "Here", "is here"], ["away", "Not here", "is not here"]] as const).map(([value, label, spoken]) => (
+                <label key={value} className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 hover:bg-muted", (answers[id] === (value === "here")) && id in answers ? "border-primary bg-primary/10 font-medium" : "border-input")}>
+                  <RadioGroupItem value={value} aria-label={`${name} ${spoken}`} />
+                  {label}
+                </label>
+              ))}
+            </RadioGroup>
+          </div>
         ))}
       </fieldset>
-      {alone ? (
+      {!answered ? null : alone ? (
         <Alone record={record} room={room} busy={busy} absent={absent} />
       ) : (
         <div className="space-y-3">
-          {missing.length > 0 ? <p>{missing[0].name} is marked as not here. They can still join later.</p> : null}
+          {missing.length > 0 ? <p>{names.format(missing.map(({ name }) => name))} {missing.length > 1 ? "are" : "is"} marked as not here. They can still join later.</p> : null}
           <Button type="button" className={touch} disabled={busy} onClick={() => void room.act("/start", { body: { absent, aloneReason: null } })}>Start the interview</Button>
         </div>
       )}
       {record.startsAt && now >= new Date(record.startsAt).getTime() ? (
-        <div className="border-t border-info/30 pt-4"><NotHeld name={record.candidateName} room={room} busy={busy} /></div>
+        <div className="border-t border-border pt-4"><NotHeld name={record.candidateName} room={room} busy={busy} /></div>
       ) : null}
     </section>
   );

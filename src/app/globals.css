@@ -512,11 +512,11 @@ html[data-ctrl-line-spacing="spacious"] .ctrl-portal :where(p, li, dd, label) {
   scroll-margin-block: 5rem;
 }
 
-/* ===== PORTALS WITH A LEFT COLUMN: hiring manager, client and candidate =====
+/* ===== PORTALS WITH A LEFT COLUMN: hiring manager, client, candidate and assessor =====
    A navy column holds the menu, search and what's waiting. The work sits
    beside it on a quiet page. Set on <html>, so dialogs and menus (which
    render outside the page) match. Display settings still win. */
-/* Assessors and admin use some of the same forms, without the rest of the look. */
+/* Admin uses some of the same forms, without the rest of the look. */
 :root { --brief-button-border: var(--input); }
 html[data-ctrl-portal],
 .ctrl-paper {

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { isLightAccessibilityTheme, type useAccessibilitySettings } from "@/hooks/use-accessibility-settings";
 import { useAuth } from "@/hooks/use-auth";
+import { switchRole, useMyRoles } from "@/lib/auth/my-roles";
 import type { ColumnSize } from "@/hooks/use-column-size";
 import { usePortalRefresh } from "@/hooks/use-portal-refresh";
 import { formatPortalUserLabel } from "@/lib/portal-user-label";
@@ -31,6 +32,9 @@ export type PortalNavItem = {
 
 /** A number beside a link, and what it counts, for screen readers. */
 export type NavCount = { value: number; label: string };
+
+/** Another of their roles, one click away in the main menu. */
+export type RoleShortcut = { id: string; label: string; icon: LucideIcon };
 
 /** What's listed under the main menu, which differs by portal. */
 export type ColumnSections = ComponentType<{ onGo?: () => void }>;
@@ -73,6 +77,32 @@ function NavLink({ item, count, onGo }: { item: PortalNavItem; count?: NavCount;
   );
 }
 
+/** Opens another of their roles. Every tab goes with it, as it does from the account menu. */
+function RoleButton({ shortcut: { id, label, icon: Icon } }: { shortcut: RoleShortcut }) {
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const open = async () => {
+    if (opening) return;
+    setOpening(true);
+    setError(null);
+    try {
+      await switchRole(id);
+    } catch (problem) {
+      setError((problem as Error).message);
+      setOpening(false);
+    }
+  };
+  return (
+    <>
+      <button type="button" aria-disabled={opening} onClick={() => void open()} className={columnRow}>
+        <Icon className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />
+        <span className="truncate">{opening ? "Opening…" : label}</span>
+      </button>
+      {error ? <p role="alert" className="px-2 pb-1 text-[0.875rem] text-destructive">{error}</p> : null}
+    </>
+  );
+}
+
 export function Section({ title, action, place, children }: { title: string; action?: ReactNode; place: number; children: ReactNode }) {
   return (
     <section aria-label={title} className="ctrl-column-full mt-5">
@@ -90,6 +120,8 @@ export function Section({ title, action, place, children }: { title: string; act
 
 function AccountMenu() {
   const { user, logout } = useAuth();
+  // They may have been given one since this page loaded.
+  const several = useMyRoles(({ roles }) => roles.length > 1) || user?.hasSeveralRoles;
   const name = formatPortalUserLabel(user);
   const initials = name.replace(/\(.*?\)/g, "").trim().split(/[\s@.]+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
   return (
@@ -105,7 +137,7 @@ function AccountMenu() {
           <span className="block break-all text-sm text-muted-foreground">{user?.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {user?.hasSeveralRoles ? <PortalRoleSwitcher /> : null}
+        {several ? <PortalRoleSwitcher /> : null}
         <DropdownMenuItem asChild>
           <Link href="/profile" className="min-h-10 cursor-pointer"><UserCircle className="mr-2 h-4 w-4" aria-hidden="true" />Profile</Link>
         </DropdownMenuItem>
@@ -144,7 +176,7 @@ type Display = Pick<ReturnType<typeof useAccessibilitySettings>, "settings" | "u
  * people who want the room. Parts marked ctrl-column-full show at full size only.
  * Each portal gives its own menu and sections; this is the same for all of them.
  */
-export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, label, under, mainNav, moreNav, moreInPairs = false, counts, Sections, themes = PORTAL_THEMES }: {
+export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, label, under, mainNav, moreNav, moreInPairs = false, counts, roleShortcut, Sections, themes = PORTAL_THEMES }: {
   /** Null in the phone menu, which has one size. */
   size: ColumnSize | null;
   onToggle?: () => void;
@@ -164,6 +196,8 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, labe
   moreInPairs?: boolean;
   /** By link address. */
   counts?: Partial<Record<string, NavCount>>;
+  /** After the main menu. */
+  roleShortcut?: RoleShortcut;
   Sections?: ColumnSections;
   /** In Accessibility. Left out, one light and one dark. */
   themes?: ThemeOption[];
@@ -205,6 +239,7 @@ export function LeftColumn({ size, onToggle, onSearch, onGo, display, home, labe
       <div className="ctrl-fade-down -mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-4 pt-1">
       <nav aria-label="Main" className="mt-2 grid gap-0.5">
         {mainNav.map((item) => <NavLink key={item.href} item={item} onGo={onGo} count={counts?.[item.href]} />)}
+        {roleShortcut ? <RoleButton shortcut={roleShortcut} /> : null}
       </nav>
 
       {Sections ? <Sections onGo={onGo} /> : null}

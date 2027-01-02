@@ -38,6 +38,8 @@ export function MemberPanel({ member, others, returnTo, onClose, onDone, onAddRo
   const isMe = Boolean(user && !user.invited && user.id === access?.membershipId);
   // Only the main owner can change another owner, and only owners can change themselves.
   const canChange = Boolean(user) && (isMe ? Boolean(access?.isOwner) : isMainOwner || !user?.isOwner);
+  /** Owners take up a role of their own straight away, so their invitations don't need an email. */
+  const canTakeUp = isMe && Boolean(access?.isOwner);
   const editing = canChange && !user?.invited;
   const changed = Boolean(user) && (owner !== user!.isOwner || !sameAreas(areas, user!.areas));
 
@@ -89,7 +91,16 @@ export function MemberPanel({ member, others, returnTo, onClose, onDone, onAddRo
             <p className="tabular-nums">{manager.seatLabel ?? "No seat"}. {campaignCount(manager.openCampaigns)}.</p>
             <Button type="button" variant="outline" className="mt-3 h-10" disabled={busy} onClick={() => setAsking("release")}>Release seat</Button>
           </Part>
-        ) : seatInvite ? <Part title="Assessment team"><SeatInvite seat={seatInvite} /></Part> : null}
+        ) : seatInvite ? (
+          <Part title="Assessment team">
+            {canTakeUp ? (
+              <>
+                <p>You&apos;ve been invited to {seatInvite.label}.</p>
+                <Button type="button" variant="outline" className="mt-3 h-10" disabled={busy} onClick={() => onAddRole("hiring-manager")}>Take it up now</Button>
+              </>
+            ) : <SeatInvite seat={seatInvite} />}
+          </Part>
+        ) : null}
 
         {user ? (
           <Part title="Account team">
@@ -141,9 +152,10 @@ export function MemberPanel({ member, others, returnTo, onClose, onDone, onAddRo
 
         {assessor ? (
           <Part title="Assessor">
-            <p>{assessor.invited && !member.invited ? "Invited. " : ""}They interview candidates. Hiring managers choose which campaigns, and it doesn&apos;t take a seat.</p>
+            <p>{assessor.invited && !member.invited ? "Invited. " : ""}{isMe ? "You" : "They"} interview candidates. Hiring managers choose which campaigns, and it doesn&apos;t take a seat.</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {assessor.expired && canHaveAssessors ? <Button type="button" variant="outline" className="h-10" disabled={busy} onClick={() => onAddRole("assessor")}>Invite again</Button> : null}
+              {canTakeUp && assessor.invited && canHaveAssessors ? <Button type="button" variant="outline" className="h-10" disabled={busy} onClick={() => onAddRole("assessor")}>Take it up now</Button>
+                : assessor.expired && canHaveAssessors ? <Button type="button" variant="outline" className="h-10" disabled={busy} onClick={() => onAddRole("assessor")}>Invite again</Button> : null}
               <Button type="button" variant="outline" className="h-10" disabled={busy} onClick={() => setAsking("assessor")}>{assessor.invited ? "Cancel invitation" : "Remove as assessor"}</Button>
             </div>
           </Part>

@@ -36,6 +36,7 @@ import Link from "next/link";
 import { TelInput } from "@/components/ui/telInput";
 import { PortalMinimalShell } from "@/components/dashboard/portal/portal-minimal-shell";
 import { AccountSecurityPanel } from "@/components/account/account-security-panel";
+import { OpensFirstPanel } from "@/components/account/opens-first-panel";
 import {
   isAdminRole,
   roleSupportsTotp,
@@ -540,6 +541,7 @@ export default function ProfilePage() {
                 </div>
               </CardContent>
             </Card>
+            {user?.hasSeveralRoles ? <OpensFirstPanel /> : null}
           </TabsContent>
 
           {/* Equality Monitoring Tab */}

@@ -75,19 +75,22 @@ function TeamsLink({
         void save();
       }}
     >
-      <Label htmlFor={id}>Teams meeting link</Label>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="ctrl-field min-w-0 flex-1">
+        <Label htmlFor={id}>Teams meeting link</Label>
         <Input
           id={id}
           type="url"
+          placeholder=" "
           required
           autoComplete="off"
           aria-describedby={`${id}-help`}
-          className={cn(portalInputClass, "h-11 text-foreground sm:max-w-md")}
+          className={cn(portalInputClass, "h-11 text-foreground")}
           value={draft}
           disabled={busy}
           onChange={(event) => setDraft(event.target.value)}
         />
+        </div>
         <Button type="submit" className="h-11 shrink-0" disabled={busy || !draft.trim()}>
           {busy ? "Saving…" : "Save link"}
         </Button>
@@ -97,7 +100,7 @@ function TeamsLink({
           </Button>
         ) : null}
       </div>
-      <p id={`${id}-help`} className="text-sm text-muted-foreground">
+      <p id={`${id}-help`} className="text-[0.9375rem] text-muted-foreground">
         Create the meeting in Teams for this time, then paste its link here. The candidate sees it too.
       </p>
       {error ? (
@@ -124,9 +127,9 @@ export function InterviewPlan({
   onLink: (link: string) => void;
 }) {
   return (
-    <div className="space-y-4 text-sm">
+    <div className="space-y-5 text-[0.9375rem]">
       {details.adjustment ? (
-        <div className="rounded-md border border-warning/45 bg-warning/10 p-3">
+        <div className="rounded-xl border border-[hsl(var(--brief-callout-border))] bg-[hsl(var(--brief-callout))] px-4 py-3">
           <p className="font-semibold">Adjustment needed</p>
           <p className="mt-0.5 whitespace-pre-wrap break-words">{details.adjustment}</p>
         </div>

@@ -38,6 +38,8 @@ async function open(page: Page, baseURL: string, notes: Note[] | Error, { role =
       return undefined;
     },
   });
+  // This year's dates leave the year out, so the test needs to stay in theirs.
+  await page.clock.setFixedTime(new Date("2026-12-29T15:00:00Z"));
   await page.goto(role === "client" ? "/client-dashboard/candidates?step=passed_on&person=a1" : "/hiring-manager-dashboard/candidates/a1");
   const box = page.getByRole("region", { name: "Notes" });
   await expect(box).toBeVisible();

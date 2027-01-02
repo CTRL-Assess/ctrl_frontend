@@ -149,7 +149,15 @@ test.describe("campaigns without client approval", () => {
     await page.getByRole("button", { name: "Candidates 0" }).click();
     await expect(page.getByText("of 40 expected")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create session" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Go live" }).click();
+    const goLive = page.getByRole("button", { name: "Go live" });
+    const dialog = page.getByRole("alertdialog", { name: /^Go live with .+\?$/ });
+    await goLive.click();
+    await expect(dialog).toContainText("You can't turn it back into a draft, or change how it's delivered.");
+    await dialog.getByRole("button", { name: "Not yet" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(calls).toEqual([]);
+    await goLive.click();
+    await dialog.getByRole("button", { name: "Go live" }).click();
     await expect(page.getByRole("button", { name: "Create session" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Go live" })).toHaveCount(0);
     expect(calls).toMatchObject([{ method: "POST", path: "/campaigns/c1/go-live" }]);

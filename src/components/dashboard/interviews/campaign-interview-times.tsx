@@ -2,6 +2,17 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { PortalAlert, PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -10,7 +21,7 @@ import { ASSESSORS_NEEDED, MOST_ASSESSORS } from "@/lib/interviews/form";
 import { byDay, formatInterviewDate, formatInterviewDay, formatTimeRange } from "@/lib/interviews/times";
 import type { InterviewTime, InterviewTimes } from "@/types/interview.types";
 import { useScrollHere } from "./campaign-interview-link";
-import { isWholeTime, TimeFields, type TimeDraft } from "./time-fields";
+import { isTooSoon, isWholeTime, MANAGER_NOTICE_HOURS, TimeFields, type TimeDraft } from "./time-fields";
 
 const names = new Intl.ListFormat("en-GB");
 const touch = "h-11 sm:h-9";
@@ -112,7 +123,25 @@ function TimeRow({
         {chosen === undefined ? (
           <div className="flex gap-2">
             <Button type="button" variant="outline" className={touch} disabled={busy} aria-label={`Change who interviews on ${label}`} onClick={() => setChosen(people && people.map(({ id }) => id))}>Change</Button>
-            <Button type="button" variant="ghost" className={touch} disabled={busy} aria-label={`Remove ${label}`} onClick={remove}>Remove</Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="ghost" className={touch} disabled={busy} aria-label={`Remove ${label}`}>Remove</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Remove {label}?</AlertDialogTitle>
+                  <AlertDialogDescription className="leading-6">
+                    Candidates won&apos;t be able to book it.
+                    {time.booked > 0 ? " Interviews already booked will still go ahead." : ""}
+                    {people && people.length > 0 ? ` We'll email ${nameList(people)}.` : ""}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep it</AlertDialogCancel>
+                  <AlertDialogAction onClick={remove}>Remove this time</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         ) : null}
       </div>
@@ -213,7 +242,7 @@ export function CampaignInterviewTimes({ campaignId, onChange }: { campaignId: s
     <section ref={panel} id="interview-times" aria-label="Interview times" className="scroll-mt-32 min-[860px]:scroll-mt-20">
       <PortalPanel padding={false} className="overflow-hidden rounded-xl">
         <div className="px-4 pt-5 sm:px-5">
-          <PortalSectionHeader title="Interview times" description="Candidates can book these up to 24 hours before. All times are UK time." />
+          <PortalSectionHeader title="Interview times" description={`Each time has to start at least ${MANAGER_NOTICE_HOURS} hours from now, so candidates get some notice. All times are UK time.`} />
         </div>
         <div className="space-y-5 px-4 pb-5 pt-4 text-sm sm:px-5">
           {error ? <p role="alert" className="text-destructive">{error}</p> : null}
@@ -231,13 +260,13 @@ export function CampaignInterviewTimes({ campaignId, onChange }: { campaignId: s
                   void add(false);
                 }}
               >
-                <TimeFields time={time} onChange={(next) => { setTime(next); setNotFree(null); }} />
+                <TimeFields time={time} noticeHours={MANAGER_NOTICE_HOURS} onChange={(next) => { setTime(next); setNotFree(null); }} />
                 <WhoFields assessors={data.assessors} chosen={chosen} onChange={(next) => { setChosen(next); setNotFree(null); }} />
                 {notFree ? (
                   <NotFree people={notFree} busy={busy} onGoAhead={() => void add(true)} onCancel={() => setNotFree(null)} />
                 ) : (
                   <div className="flex flex-wrap items-center gap-3">
-                    <Button type="submit" className="h-11" disabled={busy || !isWholeTime(time) || !isEnough(chosen)}>Add this time</Button>
+                    <Button type="submit" className="h-11" disabled={busy || !isWholeTime(time) || isTooSoon(time, MANAGER_NOTICE_HOURS) || !isEnough(chosen)}>Add this time</Button>
                     <p role="status" className="text-muted-foreground">{said}</p>
                   </div>
                 )}

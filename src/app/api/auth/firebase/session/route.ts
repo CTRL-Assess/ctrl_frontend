@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { attachFirebaseSessionProjection, resolveFirebaseSessionRole } from "@/lib/auth/firebase-session-projection";
+import { asksWhichPortal, attachFirebaseSessionProjection, resolveFirebaseSessionRole } from "@/lib/auth/firebase-session-projection";
 import { createDomainApi } from "@/lib/domain-api";
 import { BffAuthError, handleBffRouteError } from "@/lib/auth/bff-route-errors";
 import { CloudRunDomainError } from "@/lib/cloud-run-bff-client";
@@ -15,6 +15,7 @@ import {
   clearFirebaseCsrfCookie,
   isValidFirebaseSessionCsrfToken,
 } from "@/lib/firebase-session-server";
+import { CHOOSE_PORTAL_PATH } from "@/lib/auth/role-kind";
 import { routeForRole } from "@/lib/auth/role-model";
 import { rejectCrossOriginRequest } from "@/lib/security/origin-guard";
 import { rejectRateLimitedMutation } from "@/lib/security/api-rate-limit";
@@ -158,7 +159,9 @@ export async function POST(request: Request) {
         role: resolveFirebaseSessionRole(userContext),
         organizationId: userContext.organizationId,
       },
-      redirectPath: routeForRole(resolveFirebaseSessionRole(userContext)),
+      redirectPath: asksWhichPortal(userContext)
+        ? CHOOSE_PORTAL_PATH
+        : routeForRole(resolveFirebaseSessionRole(userContext)),
     };
     const response = NextResponse.json(
       { data: body },

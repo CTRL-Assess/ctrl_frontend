@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { portalToneBadge } from "@/components/dashboard/portal/portal-ui";
+import { BriefPill } from "@/components/dashboard/brief/brief-ui";
 import { canType, conductors, missingItems, nameOf, outcomeOf, REASON_LIMIT, RESULT_LABEL, unusualResult } from "@/lib/interviews/form";
 import type { InterviewRoom } from "@/lib/interviews/room";
 import { formatInterviewDate, formatInterviewTime } from "@/lib/interviews/times";
@@ -32,15 +32,19 @@ type Props = {
 };
 
 const list = new Intl.ListFormat("en-GB");
+const heading2 = "mb-2 text-[1.0625rem] font-semibold leading-snug";
+/** Hiring managers see these lists in boxes. In the room they're on the page itself. */
+const boxed = "rounded-lg border border-border bg-card text-sm [&>li]:px-3.5";
+const onPage = "border-y border-border text-[0.9375rem]";
 const when = (iso: string) => `${formatInterviewDate(iso)}, ${formatInterviewTime(iso)}`;
 
 function Choice<T extends InterviewResult>({ id, label, options, value, disabled, onChange }: { id: string; label: string; options: readonly T[]; value: T | null; disabled?: boolean; onChange: (value: T) => void }) {
   return (
     <>
-      <p id={id} className="text-sm font-semibold">{label}</p>
+      <p id={id} className="text-[1.0625rem] font-semibold leading-snug">{label}</p>
       <RadioGroup aria-labelledby={id} value={value ?? ""} disabled={disabled} onValueChange={(next) => onChange(next as T)} className="mt-2 flex flex-wrap gap-2">
         {options.map((option) => (
-          <label key={option} className={cn("flex min-h-10 items-center gap-2 rounded-md border px-3.5 text-sm", value === option ? "border-primary bg-primary/10 font-medium" : "border-border", !disabled && "cursor-pointer hover:bg-muted/40")}>
+          <label key={option} className={cn("flex min-h-11 items-center gap-2 rounded-lg border px-4 font-semibold transition-colors duration-150", value === option ? "border-primary bg-primary/10" : "border-input", !disabled && "cursor-pointer hover:bg-muted")}>
             <RadioGroupItem value={option} className="disabled:cursor-default disabled:opacity-100" />{RESULT_LABEL[option]}
           </label>
         ))}
@@ -49,14 +53,14 @@ function Choice<T extends InterviewResult>({ id, label, options, value, disabled
   );
 }
 
-export function ScoreList({ questions: { areas, questions }, scores, onOpenQuestion }: { questions: QuestionSet; scores: InterviewForm["scores"]; onOpenQuestion?: (questionId: string) => void }) {
+export function ScoreList({ questions: { areas, questions }, scores, onOpenQuestion, className = boxed }: { questions: QuestionSet; scores: InterviewForm["scores"]; onOpenQuestion?: (questionId: string) => void; className?: string }) {
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+    <ul className={cn("divide-y divide-border", className)}>
       {areas.map((area) => {
         const { score, reason } = scores[area.id] ?? { score: null, reason: "" };
         const question = questions.find((item) => item.areaId === area.id);
         return (
-          <li key={area.id} className="flex items-start gap-3 p-3.5 text-sm">
+          <li key={area.id} className="flex items-start gap-3 py-3.5">
             <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-md border font-semibold tabular-nums", score === null ? "border-border text-muted-foreground" : "border-primary/30 bg-primary/10")}>
               <span className="sr-only">Score </span>{score ?? "–"}
             </span>
@@ -81,7 +85,7 @@ function AgreeResult({ record, questions, form, room, busy, onOpenQuestion }: Pr
   return (
     <>
       {record.status === "correcting" ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/45 bg-warning/10 px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[hsl(var(--brief-callout-border))] bg-[hsl(var(--brief-callout))] px-4 py-3 text-[0.9375rem]">
           <p>
             <strong>{nameOf(record, record.corrections.at(-1)!.by)} is correcting this record.</strong> The original is kept.
           </p>
@@ -102,10 +106,10 @@ function AgreeResult({ record, questions, form, room, busy, onOpenQuestion }: Pr
         </div>
       ) : null}
       <section>
-        <h2 className="mb-2 text-base font-semibold">Check the scores</h2>
-        <ScoreList questions={questions} scores={form.scores} onOpenQuestion={onOpenQuestion} />
+        <h2 className={heading2}>Check the scores</h2>
+        <ScoreList className={onPage} questions={questions} scores={form.scores} onOpenQuestion={onOpenQuestion} />
       </section>
-      <section className="rounded-lg border border-border bg-card p-4">
+      <section>
         <Choice
           id="overall-result"
           label="Overall result"
@@ -114,20 +118,23 @@ function AgreeResult({ record, questions, form, room, busy, onOpenQuestion }: Pr
           disabled={!typing}
           onChange={(result) => room.edit((current) => ({ ...current, result }))}
         />
-        {form.result === "not_agreed" ? <p className="mt-2 text-sm text-muted-foreground">After you submit, each of you adds your own view. The hiring manager decides.</p> : null}
-        {unusual ? <p role="status" className="mt-3 rounded-md border border-warning/45 bg-warning/10 px-4 py-3 text-sm">{unusual} Say why in the reason below. The hiring manager will see this.</p> : null}
-        <label htmlFor="overall-reason" className="mt-4 block text-sm font-semibold">{unusual ? `Why is it still a ${RESULT_LABEL[form.result!]}?` : "Reason"}</label>
+        {form.result === "not_agreed" ? <p className="mt-2 text-[0.9375rem] text-muted-foreground">After you submit, each of you adds your own view. The hiring manager decides.</p> : null}
+        {unusual ? <p role="status" className="mt-3 rounded-xl border border-[hsl(var(--brief-callout-border))] bg-[hsl(var(--brief-callout))] px-4 py-3 text-[0.9375rem]">{unusual} Say why in the reason below. The hiring manager will see this.</p> : null}
+        <div className="ctrl-field mt-4">
+        <label htmlFor="overall-reason">{unusual ? `Why is it still a ${RESULT_LABEL[form.result!]}?` : "Reason"}</label>
         <Textarea
           id="overall-reason"
+          placeholder=" "
           value={form.resultReason}
           readOnly={!typing}
           maxLength={REASON_LIMIT}
           onChange={(event) => room.edit((current) => ({ ...current, resultReason: event.target.value }))}
-          className="mt-1.5 min-h-[88px] text-sm leading-6"
+          className="min-h-[5.5rem] resize-y"
         />
+        </div>
       </section>
       {missing.length > 0 ? (
-        <section className="rounded-lg border border-border bg-card p-4 text-sm">
+        <section className="rounded-xl bg-muted px-4 py-4 text-[0.9375rem]">
           <h2 className="font-semibold">Still to do before you can submit</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {missing.map(({ questionId, text }) => (
@@ -157,12 +164,12 @@ function AgreeResult({ record, questions, form, room, busy, onOpenQuestion }: Pr
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-[0.9375rem] text-muted-foreground">
             This locks the form.{others.length > 0 ? ` ${list.format(others.map(({ name }) => name))} will be asked to ${form.result === "not_agreed" ? "add their own view" : "confirm it"}.` : ""}
           </p>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">The person typing submits the result.</p>
+        <p className="text-[0.9375rem] text-muted-foreground">The person typing submits the result.</p>
       )}
     </>
   );
@@ -178,20 +185,36 @@ function YourView({ record, room, busy }: Pick<Props, "record" | "room" | "busy"
     void room.act("/views", { body: { submissionId: record.submission!.id, agrees, result: view, reason: why } });
 
   return (
-    <section aria-label="Your view" className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">
+    <section aria-label="Your view" className="rounded-xl border border-border bg-[hsl(var(--brief-side))] px-4 py-5 text-[0.9375rem] sm:px-5">
       {result !== "not_agreed" && !disagreeing ? (
         <>
-          <h2 className="font-semibold">Do you agree with this result?</h2>
+          <h2 className="text-[1.0625rem] font-semibold">Do you agree with this result?</h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" disabled={busy} onClick={() => answer(true, result, "")}>Confirm the result</Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" disabled={busy}>Confirm the result</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Confirm the result as {RESULT_LABEL[result]}?</AlertDialogTitle>
+                  <AlertDialogDescription>You&apos;re agreeing to it on your own login. To change it afterwards, the record has to be corrected and everyone confirms again.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => answer(true, result, "")}>Confirm</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             <Button type="button" variant="outline" disabled={busy} onClick={() => setDisagreeing(true)}>I don&apos;t agree</Button>
           </div>
         </>
       ) : (
         <>
           <Choice id="your-view" label="Your view" options={["pass", "fail"] as const} value={mine} onChange={setMine} />
-          <label htmlFor="your-reason" className="mt-4 block font-semibold">Your reason</label>
-          <Textarea id="your-reason" value={reason} maxLength={REASON_LIMIT} onChange={(event) => setReason(event.target.value)} className="mt-1.5 min-h-[72px] bg-background text-sm leading-6" />
+          <div className="ctrl-field mt-4">
+          <label htmlFor="your-reason">Your reason</label>
+          <Textarea id="your-reason" placeholder=" " value={reason} maxLength={REASON_LIMIT} onChange={(event) => setReason(event.target.value)} className="min-h-[4.5rem] resize-y" />
+          </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" disabled={busy || !mine || !reason.trim()} onClick={() => answer(false, mine!, reason)}>Save your view</Button>
             {disagreeing ? <Button type="button" variant="ghost" onClick={() => setDisagreeing(false)}>Back</Button> : null}
@@ -207,9 +230,11 @@ function StartCorrection({ room, busy }: Pick<Props, "room" | "busy">) {
   const [reason, setReason] = useState("");
   if (!open) return <Button type="button" variant="outline" onClick={() => setOpen(true)}>Correct this record</Button>;
   return (
-    <section className="rounded-lg border border-border bg-card p-4 text-sm">
-      <label htmlFor="correction-reason" className="font-semibold">Why does it need correcting?</label>
-      <Textarea id="correction-reason" value={reason} maxLength={REASON_LIMIT} onChange={(event) => setReason(event.target.value)} className="mt-1.5 min-h-[72px] text-sm leading-6" />
+    <section className="rounded-xl border border-border bg-[hsl(var(--brief-side))] px-4 py-5 text-[0.9375rem] sm:px-5">
+      <div className="ctrl-field">
+      <label htmlFor="correction-reason">Why does it need correcting?</label>
+      <Textarea id="correction-reason" placeholder=" " value={reason} maxLength={REASON_LIMIT} onChange={(event) => setReason(event.target.value)} className="min-h-[4.5rem] resize-y" />
+      </div>
       <p className="mt-2 text-muted-foreground">The original is kept, and everyone confirms the corrected result again.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" disabled={busy || !reason.trim()} onClick={() => void room.act("/correction", { body: { reason } })}>Start correcting</Button>
@@ -220,15 +245,15 @@ function StartCorrection({ room, busy }: Pick<Props, "room" | "busy">) {
 }
 
 /** Everyone's answer to a result that's been handed in. */
-export function AssessorViews({ record, views }: { record: InterviewRecord; views: InterviewRecord["views"] }) {
+export function AssessorViews({ record, views, className = boxed }: { record: InterviewRecord; views: InterviewRecord["views"]; className?: string }) {
   // Someone who left after giving their view still gave it.
   const answering = record.people.filter(({ id, status }) => status === "conducting" || views[id]);
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
+    <ul className={cn("divide-y divide-border", className)}>
       {answering.map(({ id, name, isManager }) => {
         const view = views[id];
         return (
-          <li key={id} className="p-3.5">
+          <li key={id} className="py-3.5">
             <span className="font-medium">{name}</span>
             {isManager ? <span className="text-muted-foreground"> (also a hiring manager on this campaign)</span> : null}
             <span className="text-muted-foreground">: {!view ? "hasn't answered yet" : view.agrees ? "confirmed" : RESULT_LABEL[view.result]}</span>
@@ -277,24 +302,24 @@ function SubmittedResult({ record, questions, room, busy, onOpenQuestion }: Prop
     : Object.keys(views).length > 1 ? "Everyone has confirmed. It's with the hiring manager." : "It's with the hiring manager.";
   return (
     <>
-      <section className="rounded-lg border border-border bg-card p-4">
+      <section>
         <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="text-lg font-semibold">{heading}</h2>
-          <span className={portalToneBadge(status === "agreed" || decidedAt ? "complete" : "pending")}>{decidedAt ? "Decided" : status === "agreed" ? "Complete" : status === "waiting" ? "Waiting" : "Hiring manager to decide"}</span>
+          <h2 className="text-[1.625rem] font-semibold leading-tight tracking-[-0.015em]">{heading}</h2>
+          <BriefPill tone={status === "agreed" || decidedAt ? "live" : "quiet"}>{decidedAt ? "Decided" : status === "agreed" ? "Complete" : status === "waiting" ? "Waiting" : "Hiring manager to decide"}</BriefPill>
         </div>
-        <p role="status" className="mt-1 text-sm text-muted-foreground">{summary}</p>
-        <p className="mt-3 whitespace-pre-wrap break-words text-sm">{form.resultReason}</p>
-        <p className="mt-3 text-xs text-muted-foreground">Submitted by {nameOf(record, submission!.by)}, {when(submission!.at)}</p>
+        <p role="status" className="mt-1 text-muted-foreground">{summary}</p>
+        <p className="mt-3 whitespace-pre-wrap break-words">{form.resultReason}</p>
+        <p className="mt-3 text-[0.875rem] text-muted-foreground">Submitted by {nameOf(record, submission!.by)}, {when(submission!.at)}</p>
       </section>
       {/* Starts again if it's corrected while they're answering. */}
       {waitingFor.includes(record.me) && !decidedAt ? <YourView key={submission!.id} record={record} room={room} busy={busy} /> : null}
       <section>
-        <h2 className="mb-2 text-base font-semibold">What each assessor said</h2>
-        <AssessorViews record={record} views={views} />
+        <h2 className={heading2}>What each assessor said</h2>
+        <AssessorViews className={onPage} record={record} views={views} />
       </section>
       <section>
-        <h2 className="mb-2 text-base font-semibold">Scores</h2>
-        <ScoreList questions={questions} scores={form.scores} onOpenQuestion={onOpenQuestion} />
+        <h2 className={heading2}>Scores</h2>
+        <ScoreList className={onPage} questions={questions} scores={form.scores} onOpenQuestion={onOpenQuestion} />
       </section>
       <PastVersions record={record} questions={questions} />
       {decidedAt ? null : <StartCorrection room={room} busy={busy} />}

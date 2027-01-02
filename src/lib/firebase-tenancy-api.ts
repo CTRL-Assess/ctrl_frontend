@@ -156,6 +156,18 @@ export function createFirebaseTenancyApi(
         alreadyPending?: boolean;
       }>("/v1/invitations", { method: "POST", body });
     },
+    /** For the person asking, with no email to accept. */
+    addOwnRole(
+      organizationId: string,
+      body:
+        | { role: "hiring_manager"; seatNumber: number; allowBothRoles?: boolean }
+        | { role: "assessor" },
+    ) {
+      return request<{ membershipId: string; seatId: string | null }>(
+        `/v1/organizations/${encodeURIComponent(organizationId)}/own-roles`,
+        { method: "POST", body },
+      );
+    },
     setClientAreas(
       organizationId: string,
       membershipId: string,

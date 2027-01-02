@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type ActivityEntry, useClientActivity } from "@/hooks/use-client-activity";
+import { activityActor } from "@/lib/activity-sentences";
 import { ACTIVITY_TIME, activityDay } from "@/lib/client/activity";
 import { downloadCsv } from "@/lib/export-csv";
 
@@ -31,7 +32,7 @@ export default function ClientActivityPage() {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!entries || !words.length) return entries ?? [];
     return entries.filter(({ log, text }) => {
-      const all = [text, log.actorDisplayName, log.actionType, log.resource, log.resourceDisplayName, log.summary, activityDay(log.occurredAt), ...Object.values(log.metadataResolved ?? {})].filter(Boolean).join(" ").toLowerCase();
+      const all = [text, log.actorDisplayName, log.actionType, log.resource, log.resourceDisplayName, activityDay(log.occurredAt), ...Object.values(log.metadataResolved ?? {})].filter(Boolean).join(" ").toLowerCase();
       return words.every((word) => all.includes(word));
     });
   }, [entries, query]);
@@ -42,7 +43,7 @@ export default function ClientActivityPage() {
       ["When", "Who", "Action", "Record", "Record name", "Summary", "Details"],
       shown.map(({ log, text }) => [
         WHEN.format(new Date(log.occurredAt)),
-        log.actorDisplayName ?? log.actorUserId,
+        activityActor(log),
         log.actionType,
         log.resource,
         log.resourceDisplayName ?? log.resourceId ?? "",

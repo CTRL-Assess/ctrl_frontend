@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { Menu, Search } from "lucide-react";
 import { AuthProvider } from "@/components/auth/auth-provider";
-import { columnIconButton, LeftColumn, PortalMark, type ColumnSections, type NavCount, type PortalNavItem } from "@/components/dashboard/brief/left-column";
+import { columnIconButton, LeftColumn, PortalMark, type ColumnSections, type NavCount, type PortalNavItem, type RoleShortcut } from "@/components/dashboard/brief/left-column";
 import { PortalPageProvider } from "@/components/dashboard/brief/page-header";
 import { PortalEqualityNudge } from "@/components/dashboard/portal/portal-equality-nudge";
 import { PortalMfaNudge } from "@/components/dashboard/portal/portal-mfa-nudge";
@@ -17,6 +17,8 @@ import { useColumnSize } from "@/hooks/use-column-size";
 import { usePortalPreload, type PortalPagePreload } from "@/hooks/use-portal-preload";
 import { PortalSourceContext, usePortalMinuteCheck, type PortalSource } from "@/hooks/use-portal-refresh";
 import { cn } from "@/lib/utils";
+
+type FromSource = { counts?: Partial<Record<string, NavCount>>; roleShortcut?: RoleShortcut };
 
 /**
  * What makes one portal's frame its own. Keep it outside the component, or in
@@ -30,8 +32,8 @@ export type PortalParts = {
   moreNav: readonly PortalNavItem[];
   /** The links at the foot of the column sit two side by side. */
   moreInPairs?: boolean;
-  /** Loads what the column shows, says when it last did, and gives any counts for the menu. Called once, by the frame. */
-  useSource: () => PortalSource & { counts?: Partial<Record<string, NavCount>> };
+  /** Loads what the column shows, says when it last did, and gives any counts and role shortcut for the menu. Called once, by the frame. */
+  useSource: () => PortalSource & FromSource;
   Sections?: ColumnSections;
   /** Left out, there's no search. */
   Search?: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>;
@@ -69,16 +71,16 @@ export function useBriefColours(portal: string) {
 
 /** For a portal that already has AuthProvider around it. */
 export function BriefFrame({ parts, children }: { parts: PortalParts; children: ReactNode }) {
-  const { lastRefreshAt, load, counts } = parts.useSource();
+  const { lastRefreshAt, load, counts, roleShortcut } = parts.useSource();
   const source = useMemo(() => ({ lastRefreshAt, load }), [lastRefreshAt, load]);
   return (
     <PortalSourceContext.Provider value={source}>
-      <BriefPage parts={parts} counts={counts}>{children}</BriefPage>
+      <BriefPage parts={parts} counts={counts} roleShortcut={roleShortcut}>{children}</BriefPage>
     </PortalSourceContext.Provider>
   );
 }
 
-function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: Partial<Record<string, NavCount>>; children: ReactNode }) {
+function BriefPage({ parts, counts, roleShortcut, children }: FromSource & { parts: PortalParts; children: ReactNode }) {
   const { portal, home, mainNav, moreNav, Sections, Search: PortalSearch, label, under, moreInPairs, themes } = parts;
   const phoneNav = parts.phoneNav ?? mainNav;
   const pathname = usePathname();
@@ -113,7 +115,7 @@ function BriefPage({ parts, counts, children }: { parts: PortalParts; counts?: P
         setSearching(true);
       }
     : undefined;
-  const column = { display, home, label, under, mainNav, moreNav, moreInPairs, counts, Sections, themes };
+  const column = { display, home, label, under, mainNav, moreNav, moreInPairs, counts, roleShortcut, Sections, themes };
 
   return (
     <PortalPageProvider value={true}>

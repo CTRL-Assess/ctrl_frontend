@@ -87,7 +87,7 @@ test("someone with several roles can switch, and their other tabs follow", async
   await open(page);
   // The left column says which organisation and portal this is.
   await page.getByRole("button", { name: "Make the menu bigger" }).click();
-  await expect(page.getByRole("paragraph").filter({ hasText: /Northshire Control\s*Client portal/ })).toBeVisible();
+  await expect(page.getByRole("paragraph").filter({ hasText: /Northshire Control\s*Account Panel/ })).toBeVisible();
   const otherTab = await context.newPage();
   await otherTab.goto(SCREEN);
   await expect(otherTab.getByRole("heading", { name: "Team" })).toBeVisible();
@@ -95,7 +95,7 @@ test("someone with several roles can switch, and their other tabs follow", async
 
   await openMenu(page);
   const roles = page.getByRole("menuitemradio");
-  await expect(roles).toHaveText([/Admin portal\s*CTRL/, /Hiring manager\s*Southport Rescue/, /Client portal\s*Northshire Control/]);
+  await expect(roles).toHaveText([/Admin portal\s*CTRL/, /Hiring manager\s*Southport Rescue/, /Account Panel\s*Northshire Control/]);
   await expect(roles.nth(2)).toBeChecked();
   await roles.nth(1).click();
 
@@ -108,7 +108,7 @@ test("choosing the role already in use changes nothing", async ({ context, page 
   const { calls } = await signIn(context);
   await open(page);
   await openMenu(page);
-  await page.getByRole("menuitemradio", { name: /Client portal/ }).click();
+  await page.getByRole("menuitemradio", { name: /Account Panel/ }).click();
   await expect(page.getByRole("menu")).toBeHidden();
   await expect(page.getByRole("heading", { name: "Team" })).toBeVisible();
   expect(calls).toEqual([]);

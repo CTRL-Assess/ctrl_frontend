@@ -146,9 +146,17 @@ async function confirm(page: Page, question: string) {
   await expect(dialog).toHaveCount(0);
 }
 
+/** Taking over stops whoever is typing, so it asks first. */
+async function takeOver(page: Page, from: string) {
+  await page.getByRole("button", { name: "Take over typing" }).click();
+  const dialog = page.getByRole("alertdialog", { name: `Take over typing from ${from}?` });
+  await dialog.getByRole("button", { name: "Take over" }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
 test("two assessors complete one interview without losing anything", async ({ browser, baseURL }) => {
   test.slow();
-  const { ana, ben } = await twoScreens(browser, baseURL!);
+  const { backend, ana, ben } = await twoScreens(browser, baseURL!);
   const errors: string[] = [];
   for (const screen of [ana, ben]) screen.on("pageerror", (error) => errors.push(error.message));
 
@@ -162,6 +170,10 @@ test("two assessors complete one interview without losing anything", async ({ br
 
   // Swapping who types keeps what was written, and stops the first person.
   await ben.getByRole("button", { name: "Take over typing" }).click();
+  await ben.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(notes(ana)).toBeEditable();
+  expect(backend.sent).toEqual(["POST typist"]);
+  await takeOver(ben, "Ana Assessor");
   await notes(ben).fill("Ana's notes, then Ben's");
   await expect(notes(ana)).toHaveValue("Ana's notes, then Ben's");
   await expect(notes(ana)).not.toBeEditable();
@@ -179,6 +191,11 @@ test("two assessors complete one interview without losing anything", async ({ br
   await expect(ben.getByText("Waiting for Ana Assessor.")).toBeVisible();
   await expect(ben.getByRole("button", { name: "Confirm the result" })).toHaveCount(0);
   await ana.getByRole("button", { name: "Confirm the result" }).click();
+  const agree = ana.getByRole("alertdialog", { name: "Confirm the result as PASS?" });
+  await agree.getByRole("button", { name: "Cancel" }).click();
+  expect(backend.sent.filter((step) => step.startsWith("POST views"))).toEqual([]);
+  await ana.getByRole("button", { name: "Confirm the result" }).click();
+  await agree.getByRole("button", { name: "Confirm" }).click();
   await expect(ben.getByText("Everyone has confirmed.")).toBeVisible();
   await openQuestion(ben, 1);
   await expect(notes(ben)).toHaveValue("Ana's notes, then Ben's");
@@ -217,9 +234,13 @@ test.describe("starting", () => {
     // The questions can be read, but nobody can type.
     await expect(ana.getByText("Made-up question 1")).toBeVisible();
     await expect(ana.getByRole("button", { name: "Start typing" })).toHaveCount(0);
-    await expect(panel.getByRole("checkbox", { name: "Ana Assessor (you)" })).toBeDisabled();
+    await expect(panel).toContainText("Ana Assessor (you)");
+    // No answer is picked, so there's no next step to press by mistake.
+    await expect(panel.getByRole("radio")).toHaveCount(2);
+    await expect(panel.getByRole("radio", { checked: true })).toHaveCount(0);
     await expect(panel.getByRole("button", { name: "Start the interview" })).toHaveCount(0);
-    await panel.getByRole("checkbox", { name: "Ben Assessor" }).check();
+    await expect(panel.getByRole("button", { name: "Ask the hiring manager" })).toHaveCount(0);
+    await panel.getByRole("radio", { name: "Ben Assessor is here" }).check();
     await panel.getByRole("button", { name: "Start the interview" }).click();
     await expect(panel).toHaveCount(0);
     await ben.getByRole("button", { name: "Start typing" }).click();
@@ -229,6 +250,7 @@ test.describe("starting", () => {
 
   test("one assessor waits for the hiring manager to allow it", async ({ browser, baseURL }) => {
     const { backend, ana, panel } = await waiting(browser, baseURL!);
+    await panel.getByRole("radio", { name: "Ben Assessor is not here" }).check();
     await panel.getByRole("button", { name: "Ask the hiring manager" }).click();
     await expect(panel).toContainText("You've asked the hiring manager if you can go ahead alone.");
     backend.save({ alone: { askedAt: at, allowed: { at, by: "Harry Manager", reason: "Ben is ill" } } });
@@ -236,6 +258,19 @@ test.describe("starting", () => {
     await panel.getByRole("button", { name: "Start with one assessor" }).click();
     await expect(ana.getByRole("list", { name: "Assessors conducting this interview" }).getByRole("listitem")).toHaveText(["Ana Assessor (you)", "Ben Assessor · not here"]);
     expect(backend.sent).toEqual(["POST alone", 'POST start {"absent":["ben"],"aloneReason":null}']);
+  });
+
+  test("everyone who isn't here is named, and the others can start", async ({ browser, baseURL }) => {
+    const people = ["Ana", "Ben", "Cat", "Dan"].map((name) => ({ id: name.toLowerCase(), name: `${name} Assessor`, status: "conducting" }));
+    const { backend, panel } = await waiting(browser, baseURL!, { people });
+    await panel.getByRole("radio", { name: "Ben Assessor is here" }).check();
+    await panel.getByRole("radio", { name: "Cat Assessor is not here" }).check();
+    await expect(panel.getByRole("button", { name: "Start the interview" })).toHaveCount(0);
+    await panel.getByRole("radio", { name: "Dan Assessor is not here" }).check();
+    await expect(panel).toContainText("Cat Assessor and Dan Assessor are marked as not here. They can still join later.");
+    await panel.getByRole("button", { name: "Start the interview" }).click();
+    await expect(panel).toHaveCount(0);
+    expect(backend.sent).toEqual(['POST start {"absent":["cat","dan"],"aloneReason":null}']);
   });
 
   test("a hiring manager on their own says why", async ({ browser, baseURL }) => {
@@ -360,7 +395,7 @@ test.describe("when saving goes wrong", () => {
     let cut = true;
     await ana.context().route("**/api/assessor/interviews/i1**", (route) => (cut ? route.abort() : route.fallback()));
     await notes(ana).fill("Written on the train");
-    await ben.getByRole("button", { name: "Take over typing" }).click();
+    await takeOver(ben, "Ana Assessor");
     await notes(ben).fill("Ben carried on");
     await expect.poll(() => JSON.stringify(backend.record.form)).toContain("Ben carried on");
     cut = false;
@@ -385,8 +420,18 @@ test("the candidate's side shows what they need, their report, and no-shows", as
   const { backend, ana, ben } = await twoScreens(browser, baseURL!);
   const candidate = ana.getByRole("region", { name: "Candidate", exact: true });
   await expect(candidate.getByText("Extra time to answer")).toBeVisible();
-  await expect(candidate.getByText("Assessor view")).toBeVisible();
-  await expect(candidate.getByRole("row", { name: /Typing/ })).toContainText("82");
+  // The same report hiring managers read, without their notes or decision.
+  const report = candidate.getByRole("region", { name: "Assessment report" });
+  await expect(report).toContainText("82overall, out of 100");
+  await expect(report.getByText(/decision/i)).toHaveCount(0);
+  const answers = ana.waitForRequest((request) => request.url().includes("/evidence"));
+  await report.getByRole("button", { name: /Typing/ }).click();
+  const popUp = ana.getByRole("dialog", { name: "Typing" });
+  await popUp.getByRole("button", { name: "Candidate's answers" }).click();
+  // Their own address: a hiring manager's would be refused.
+  expect(new URL((await answers).url()).pathname).toBe("/api/assessor/interviews/i1/report/assessments/ca1/evidence");
+  await popUp.getByRole("button", { name: "Close" }).click();
+  await expect(popUp).toHaveCount(0);
   await candidate.getByLabel("Interview by").click();
   await ana.getByRole("option", { name: "Phone" }).click();
   await expect(ben.getByLabel("Interview by")).toHaveText("Phone");
@@ -436,4 +481,16 @@ test("a question with nothing to tick needs notes", async ({ browser, baseURL })
   await notes(ana).fill("They gave a clear example");
   await openReview(ana);
   await expect(ana.getByText("Question 1: add notes about their answer")).toHaveCount(0);
+});
+
+test("zoomed right in, the whole form can still be reached and nothing runs off the side", async ({ browser, baseURL }) => {
+  // What a 1280 by 1024 window holds at 400%.
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 256 } });
+  const page = await openAs(context, baseURL!, new Backend(), "ana");
+  await page.getByRole("button", { name: "Start typing" }).click();
+  await notes(page).fill("Typed at 400%");
+  await expect(notes(page)).toBeInViewport({ ratio: 0.9 });
+  await page.getByRole("button", { name: "Next question" }).click();
+  await expect(page.getByRole("heading", { name: /^Q2\./ })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

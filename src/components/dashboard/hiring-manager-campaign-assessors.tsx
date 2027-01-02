@@ -9,10 +9,23 @@ import {
   portalPanelBorderClass,
 } from "@/components/dashboard/portal/portal-design-tokens";
 import { PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/hooks/use-auth";
+import { pickUpNewRole } from "@/lib/auth/my-roles";
 import { cn } from "@/lib/utils";
 import { HiringManagerPortalClientService } from "@/services/hiring-manager-portal-client.service";
 import type { AddedCampaignAssessor, CampaignInterviews } from "@/types/hiring-manager.types";
@@ -45,12 +58,14 @@ export function CampaignAssessors({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<(AddedCampaignAssessor & { email: string }) | null>(null);
+  const [addedMe, setAddedMe] = useState(false);
   const id = useId();
 
   const change = async (what: string, work: () => Promise<void>) => {
     setBusy(what);
     setError(null);
     setAdded(null);
+    setAddedMe(false);
     try {
       await work();
       await onChange();
@@ -64,9 +79,17 @@ export function CampaignAssessors({
   };
   const add = (to: string) =>
     change(to, async () => {
-      const result = await HiringManagerPortalClientService.addCampaignAssessor(campaignId, to);
+      const result = await HiringManagerPortalClientService.addCampaignAssessor(campaignId, { email: to });
       setAdded({ ...result, email: to });
       setEmail("");
+    });
+  const myEmail = useAuth().user?.email?.toLowerCase();
+  const canAddMe = Boolean(myEmail) && !assessors.some((one) => one.email === myEmail && one.status === "active");
+  const addMe = () =>
+    change("me", async () => {
+      await HiringManagerPortalClientService.addCampaignAssessor(campaignId, { self: true });
+      await pickUpNewRole();
+      setAddedMe(true);
     });
 
   return (
@@ -116,23 +139,41 @@ export function CampaignAssessors({
                           {busy === assessor.email ? "Sending…" : "Invite again"}
                         </Button>
                       ) : null}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-11 sm:h-9"
-                        disabled={busy !== null}
-                        onClick={() =>
-                          void change(assessor.id, () =>
-                            HiringManagerPortalClientService.removeCampaignAssessor(
-                              campaignId,
-                              assessor.id,
-                            ),
-                          )
-                        }
-                        aria-label={`Remove ${who}`}
-                      >
-                        {busy === assessor.id ? "Removing…" : "Remove"}
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-11 sm:h-9"
+                            disabled={busy !== null}
+                            aria-label={`Remove ${who}`}
+                          >
+                            {busy === assessor.id ? "Removing…" : "Remove"}
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle className="break-words">Remove {who} from this campaign?</AlertDialogTitle>
+                            <AlertDialogDescription className="leading-6">
+                              {assessor.status === "active"
+                                ? "They'll come off any of its interviews that haven't started, and we'll email them about each one. Adding them again won't put them back on those interviews."
+                                : "They haven't joined yet, and won't be able to interview for this campaign if they do."}
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Keep them</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() =>
+                                void change(assessor.id, () =>
+                                  HiringManagerPortalClientService.removeCampaignAssessor(campaignId, assessor.id),
+                                )
+                              }
+                            >
+                              Remove
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   )}
                 </li>
@@ -183,12 +224,22 @@ export function CampaignAssessors({
                 <UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />
                 Add assessor
               </Button>
+              {canAddMe ? (
+                <Button type="button" variant="outline" className="h-11 shrink-0" disabled={busy !== null} onClick={() => void addMe()}>
+                  {busy === "me" ? "Adding…" : "Add yourself"}
+                </Button>
+              ) : null}
             </div>
             <p id={`${id}-help`} className="text-sm text-muted-foreground">
               Choose anyone from your organisation, or type a new address. If they aren&apos;t an assessor yet, we&apos;ll email them a link to join.
             </p>
           </form>
         )}
+        {addedMe ? (
+          <p role="status" className="text-sm text-foreground">
+            You&apos;re an assessor on this campaign now. Open Interviews in the menu to see yours and say when you&apos;re free.
+          </p>
+        ) : null}
         {added?.inviteAcceptUrl ? (
           <InviteLink url={added.inviteAcceptUrl} />
         ) : added ? (

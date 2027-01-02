@@ -120,7 +120,7 @@ export function HiringDecision({
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       {report.hasRecruitment === false && (canDecide || hmDecision === "approved") ? <NoRecruitmentNotice /> : null}
       {outcome ? (
-        <dl className="grid grid-cols-2 gap-3">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
           <div className="rounded-lg bg-muted p-3">
             <dt className="text-muted-foreground">Assessments</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">

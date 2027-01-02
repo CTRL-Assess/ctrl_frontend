@@ -1,186 +1,118 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CalendarPlus } from "lucide-react";
+import { useEffect, useId, type ReactNode } from "react";
+import { BriefCard, BriefCardTitle, BriefEmpty, BriefLoading } from "@/components/dashboard/brief/brief-ui";
+import { headerQuietClass, PageHeader } from "@/components/dashboard/brief/page-header";
 import { formatDate } from "@/components/dashboard/client/client-portal-utils";
-import {
-  PortalAlert,
-  PortalEmptyState,
-  PortalPageHeader,
-  PortalPanel,
-  PortalSectionHeader,
-} from "@/components/dashboard/portal/portal-ui";
+import { PortalAlert } from "@/components/dashboard/portal/portal-ui";
 import { Button } from "@/components/ui/button";
+import { useAssessorPortal } from "@/context/assessor-portal-provider";
 import { assessorPaths } from "@/lib/assessor-nav";
-import { interviewRequest, messageFrom } from "@/lib/interviews/client";
+import { formatInterviewDate, formatInterviewTime } from "@/lib/interviews/times";
 import type { AssessorCampaign } from "@/types/assessor.types";
 import type { AssessorInterview } from "@/types/interview.types";
 import { AssessorInterviewRow } from "./assessor-interview-row";
 
-type Loaded = { campaigns: AssessorCampaign[]; interviews: AssessorInterview[] };
+const runs = ({ startDate, endDate }: AssessorCampaign) =>
+  endDate ? `${formatDate(startDate)} to ${formatDate(endDate)}` : `From ${formatDate(startDate)}`;
 
-const load = async (): Promise<Loaded> => {
-  const [campaigns, interviews] = await Promise.all([
-    interviewRequest<AssessorCampaign[]>("/assessor/campaigns"),
-    interviewRequest<AssessorInterview[]>("/assessor/interviews"),
-  ]);
-  return { campaigns, interviews };
-};
-
-function runs({ startDate, endDate }: AssessorCampaign) {
-  return endDate
-    ? `${formatDate(startDate)} to ${formatDate(endDate)}`
-    : `From ${formatDate(startDate)}`;
+function Part({ title, about, children }: { title: string; about?: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <BriefCard aria-labelledby={id}>
+      <BriefCardTitle id={id}>{title}</BriefCardTitle>
+      {about ? <p className="mt-0.5 max-w-[46rem] text-pretty text-[0.9375rem] text-muted-foreground">{about}</p> : null}
+      <ul className="mt-2 divide-y divide-border" aria-label={title}>{children}</ul>
+    </BriefCard>
+  );
 }
 
-/** Sorts interviews by what the assessor has to do about them. */
-function sorted(interviews: AssessorInterview[]) {
-  const ahead = (one: AssessorInterview) =>
-    one.status === "booked" && new Date(one.endsAt) > new Date();
-  const mine = (one: AssessorInterview) => one.myStatus === "conducting";
-  const late = (one: AssessorInterview) => one.myStatus === "absent";
-  return {
-    asked: interviews.filter((one) => ahead(one) && one.myStatus === "asked"),
-    booked: interviews.filter((one) => ahead(one) && (mine(one) || late(one))),
-    others: interviews.filter((one) => ahead(one) && !mine(one) && !late(one) && one.myStatus !== "asked"),
-    // Newest first. Ones they were asked about but never answered are left out.
-    finished: interviews.filter((one) => !ahead(one) && mine(one)).reverse(),
-  };
-}
-
-function Section({
-  title,
-  description,
-  interviews,
-  onChange,
-}: {
-  title: string;
-  description?: string;
-  interviews: AssessorInterview[];
-  onChange: () => Promise<void>;
-}) {
+function Interviews({ title, about, interviews }: { title: string; about?: string; interviews: readonly AssessorInterview[] }) {
   if (interviews.length === 0) return null;
   return (
-    <section className="space-y-3">
-      <PortalSectionHeader title={title} description={description} />
-      <PortalPanel padding={false}>
-        <ul className="divide-y divide-border" aria-label={title}>
-          {interviews.map((interview) => (
-            <AssessorInterviewRow key={interview.id} interview={interview} onChange={onChange} />
-          ))}
-        </ul>
-      </PortalPanel>
-    </section>
+    <Part title={title} about={about}>
+      {interviews.map((interview) => <AssessorInterviewRow key={interview.id} interview={interview} />)}
+    </Part>
   );
+}
+
+/** What they most need to know, in a sentence or two. */
+function summary({ asked, booked, toConfirm }: ReturnType<typeof useAssessorPortal>["sorted"]) {
+  const waiting = asked.length + toConfirm.length;
+  // The list comes in the order they start.
+  const next = booked.find(({ myStatus, startsAt }) => myStatus === "conducting" && new Date(startsAt) > new Date());
+  return [
+    waiting ? `${waiting} ${waiting === 1 ? "needs" : "need"} your answer.` : null,
+    next ? `Your next is ${formatInterviewDate(next.startsAt)} at ${formatInterviewTime(next.startsAt)}.` : null,
+    "All times are UK time.",
+  ].filter(Boolean).join(" ");
+}
+
+/** The side bar links to one interview in the list, which may not have loaded yet. */
+function useGoToInterview(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const go = () => {
+      const row = window.location.hash.startsWith("#interview-") ? document.getElementById(decodeURIComponent(window.location.hash.slice(1))) : null;
+      row?.scrollIntoView({ block: "center" });
+      row?.focus({ preventScroll: true });
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, [ready]);
 }
 
 /** The assessor's first page: what needs an answer, what's booked, and their campaigns. */
 export function AssessorInterviews() {
-  const [data, setData] = useState<Loaded | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { loaded, campaigns, sorted, error, load } = useAssessorPortal();
+  const { asked, booked, others, finished, toConfirm } = sorted;
+  useGoToInterview(loaded);
 
-  const refresh = useCallback(async () => {
-    try {
-      setData(await load());
-      setError(null);
-    } catch (problem) {
-      setError(messageFrom(problem));
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  const { asked, booked, others, finished } = sorted(data?.interviews ?? []);
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
-      <PortalPageHeader
-        title="Interviews"
-        description="Say when you're free, and which interviews you're conducting. All times are UK time."
-        icon={CalendarClock}
-      />
-      {error ? (
-        <PortalAlert tone="error">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p>{error}</p>
-            <Button type="button" variant="outline" className="h-11 shrink-0" onClick={() => void refresh()}>
-              Try again
-            </Button>
-          </div>
-        </PortalAlert>
-      ) : null}
-      {data === null ? (
-        error ? null : (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading your interviews…
-          </p>
-        )
+    <>
+      <PageHeader title="Interviews" lead={loaded ? summary(sorted) : "All times are UK time."} />
+      {!loaded ? (
+        error ? (
+          <PortalAlert tone="error">
+            <div role="alert">
+              <p>{error}</p>
+              <Button type="button" variant="outline" className="mt-3 h-10" onClick={() => void load()}>Try again</Button>
+            </div>
+          </PortalAlert>
+        ) : <BriefLoading label="Loading your interviews…" rows={4} />
       ) : (
-        <>
-          <Section
+        <div className="space-y-7">
+          <Interviews title="Do you agree with these results?" about="Another assessor sent the result. Open it to confirm it or say why you don't agree." interviews={toConfirm} />
+          <Interviews
             title="Are you conducting these?"
-            description="You were free when the candidate booked. Each interview needs two of you. Once two say yes, everyone else gets the time back."
+            about="You were free when the candidate booked. Each interview needs two of you. Once two say yes, everyone else gets the time back."
             interviews={asked}
-            onChange={refresh}
           />
-          <Section title="Your interviews" interviews={booked} onChange={refresh} />
-          {data.campaigns.length > 0 && asked.length + booked.length === 0 ? (
-            <PortalEmptyState
-              icon={CalendarClock}
-              title="No interviews booked"
-              description="Candidates can only book times you've said you're free."
-            />
-          ) : null}
-          <section className="space-y-3">
-            {data.campaigns.length === 0 ? (
-              <PortalEmptyState
-                icon={CalendarClock}
-                title="You're not on any campaigns"
-                description="Campaigns show here when a hiring manager adds you, until they end."
-              />
-            ) : (
-              <>
-                <PortalSectionHeader title="Your campaigns" />
-                <PortalPanel padding={false}>
-                  <ul className="divide-y divide-border" aria-label="Your campaigns">
-                    {data.campaigns.map((campaign) => (
-                      <li
-                        key={campaign.id}
-                        className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-                      >
-                        <div className="min-w-0 space-y-1">
-                          <h3 className="break-words font-semibold text-foreground">{campaign.title}</h3>
-                          <p className="break-words text-sm text-muted-foreground">
-                            {[campaign.jobRole, campaign.location, runs(campaign)].filter(Boolean).join(" · ")}
-                          </p>
-                        </div>
-                        <Button asChild variant="outline" className="h-11 shrink-0 sm:h-10">
-                          <Link
-                            href={assessorPaths.campaign(campaign.id)}
-                            aria-label={`Set when you're free for ${campaign.title}`}
-                          >
-                            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-                            When you&apos;re free
-                          </Link>
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </PortalPanel>
-              </>
-            )}
-          </section>
-          <Section
-            title="Others you could conduct"
-            description="You said no, or enough people had already said yes."
-            interviews={others}
-            onChange={refresh}
-          />
-          <Section title="Finished" interviews={finished} onChange={refresh} />
-        </>
+          <Interviews title="Your interviews" interviews={booked} />
+          {campaigns.length === 0 ? (
+            <BriefEmpty title="You're not on any campaigns">Campaigns show here when a hiring manager adds you, until they end.</BriefEmpty>
+          ) : (
+            <>
+              {asked.length + booked.length + toConfirm.length === 0 ? <BriefEmpty title="No interviews booked">Candidates can only book times you&apos;ve said you&apos;re free.</BriefEmpty> : null}
+              <Part title="Your campaigns">
+                {campaigns.map((campaign) => (
+                  <li key={campaign.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+                    <div className="min-w-0 flex-1 basis-64">
+                      <h3 className="break-words font-semibold">{campaign.title}</h3>
+                      <p className="break-words text-[0.9375rem] text-muted-foreground">{[campaign.jobRole, campaign.location, runs(campaign)].filter(Boolean).join(" · ")}</p>
+                    </div>
+                    <Link href={assessorPaths.campaign(campaign.id)} className={headerQuietClass} aria-label={`Set when you're free for ${campaign.title}`}>When you&apos;re free</Link>
+                  </li>
+                ))}
+              </Part>
+            </>
+          )}
+          <Interviews title="Others you could conduct" about="You said no, or enough people had already said yes." interviews={others} />
+          <Interviews title="Finished" interviews={finished} />
+        </div>
       )}
-    </div>
+    </>
   );
 }

@@ -108,6 +108,7 @@ export function HiringManagerCampaignDetailView({
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGoingLive, setIsGoingLive] = useState(false);
+  const [isGoLiveDialogOpen, setIsGoLiveDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isCreateSessionOpen, setIsCreateSessionOpen] = useState(false);
@@ -280,7 +281,7 @@ export function HiringManagerCampaignDetailView({
               </Link>
             ) : null}
             {isDraft ? (
-              <button type="button" className={headerMainClass} onClick={() => void goLive()} disabled={isGoingLive || needsAssessments}>
+              <button type="button" className={headerMainClass} onClick={() => setIsGoLiveDialogOpen(true)} disabled={isGoingLive || needsAssessments}>
                 {isGoingLive ? "Going live…" : "Go live"}
               </button>
             ) : (
@@ -458,6 +459,23 @@ export function HiringManagerCampaignDetailView({
         open={isCreateSessionOpen}
         onOpenChange={handleCreateSessionOpenChange}
       />
+
+      {/* Going live can't be undone, and it fixes how the campaign is run. */}
+      <AlertDialog open={isGoLiveDialogOpen} onOpenChange={setIsGoLiveDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Go live with {campaign.name}?</AlertDialogTitle>
+            <AlertDialogDescription className="leading-6">
+              You can then add sessions and invite people. You can&apos;t turn it back into a draft, or change
+              how it&apos;s delivered.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Not yet</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void goLive()}>Go live</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent>
