@@ -92,7 +92,8 @@ test.describe("a campaign's assessors", () => {
         if (path.endsWith("/interview-settings")) return { minutes: 45, gapMinutes: 15, freeTimes: 3, questionsChosen: false };
         if (path.endsWith("/interview-questions")) return { minutes: 45, bank: null, own: [], set: null, locked: false, copyFrom: [] };
         if (path.endsWith("/interview-times")) return { times: [], assessors: [] };
-        if (path.endsWith("/overview")) return { campaigns: [campaign], campaignDetails: [campaign], sessions: [] };
+        if (path.endsWith("/overview")) return { campaigns: [campaign], campaignDetails: [campaign], sessions: [], interviewsOn: current.assessors !== null };
+        if (path === "/user/roles") return { current: "h1", roles: [{ id: "h1", portalRole: "hiring_manager", organizationId: "o1", organizationName: "North" }, { id: "a9", portalRole: "assessor", organizationId: "o1", organizationName: "North" }] };
         if (path.endsWith("/campaigns/c1")) return campaign;
       },
       change,
@@ -172,6 +173,26 @@ test.describe("a campaign's assessors", () => {
       { ...POST, body: { email: "exa@example.test" } },
       { method: "DELETE", path: "/hiring-manager/campaigns/c1/assessors/a1", body: null },
     ]);
+  });
+
+  test("can include the hiring manager, in one click", async ({ context, page, baseURL }) => {
+    await context.addInitScript(() => localStorage.setItem("ctrl-portal-column", "full"));
+    const ME: Assessor = { id: "a9", name: "Mia Me", email: "me@example.test", status: "active" };
+    const { current, changes } = await openCampaign(context, page, baseURL!, {
+      change: () => {
+        current.assessors = [ME];
+        return { body: { data: { outcome: "added", changed: true, inviteAcceptUrl: null } } };
+      },
+    });
+    const menu = page.locator(".brief-panel").first();
+    await expect(menu.getByRole("button", { name: "Interviews" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Add yourself" }).click();
+    await expect(page.getByText("You're an assessor on this campaign now.")).toBeVisible();
+    await expect(people(page)).toHaveText([/Mia Me/]);
+    await expect(page.getByRole("button", { name: "Add yourself" })).toHaveCount(0);
+    expect(changes).toEqual([{ ...POST, body: { self: true } }]);
+    // Straight away, without signing in again.
+    await expect(menu.getByRole("button", { name: "Interviews" })).toBeVisible();
   });
 
   test("stay as they were when a change fails", async ({ context, page, baseURL }) => {

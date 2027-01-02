@@ -386,6 +386,106 @@ test("someone who's here already can be given another role", async ({ page, base
   expect(changes.map(({ path, body }) => [path, body.email])).toEqual([["/client/users", "hana@example.test"]]);
 });
 
+/** What the page is told about their roles, and where switching leads. */
+const ROLES = (...more: object[]) => ({ "/user/roles": { current: "me", roles: [{ id: "me", portalRole: "client", organizationId: "o1", organizationName: "Northshire Control" }, ...more] } });
+const MANAGES = { id: "new-hm", portalRole: "hiring_manager", organizationId: "o1", organizationName: "Northshire Control" };
+
+test("an owner can make themselves a hiring manager and an assessor, with no email", async ({ page, baseURL }) => {
+  const switched: unknown[] = [];
+  const world: World = {
+    isOwner: true, interviews: true, areas: OWNER, users: [owner(OWNER)], read: ROLES(MANAGES),
+    change: ({ path, body }) => {
+      if (path === "/user/roles") switched.push(body);
+      if (path === "/client/own-roles") return { status: 201, body: { data: { roleId: body.role === "assessor" ? "new-as" : "new-hm" } } };
+    },
+  };
+  const changes = await open(page, baseURL!, `${DASH}/team?person=me`, world);
+  await page.context().route((url) => url.pathname === "/dashboard", (route) => route.fulfill({ contentType: "text/html", body: "<h1>The new role's home</h1>" }));
+  await page.getByRole("button", { name: "Add Assessment team" }).click();
+  const panel = page.getByRole("dialog", { name: "Give yourself another role" });
+  await expect(panel).toContainText("There's no email to accept.");
+  await expect(panel.getByRole("checkbox", { name: "Account team" })).toHaveCount(0);
+  await expect(panel.getByRole("checkbox", { name: "Assessment team" })).toBeChecked();
+  await panel.getByRole("checkbox", { name: "Assessor" }).check();
+  await panel.getByRole("button", { name: "Add", exact: true }).click();
+
+  const done = page.getByRole("dialog", { name: "You have another role" });
+  await expect(done.getByRole("region", { name: "Hiring manager" })).toContainText("Seat 2 is yours.");
+  await expect(done.getByRole("region", { name: "Assessor" })).toBeVisible();
+  expect(changes).toEqual([
+    { method: "POST", path: "/client/own-roles", body: { role: "hiring_manager", seatNumber: 2, allowBothRoles: false } },
+    { method: "POST", path: "/client/own-roles", body: { role: "assessor" } },
+  ]);
+  await done.getByRole("button", { name: "Open hiring manager" }).click();
+  await expect(page.getByText("The new role's home")).toBeVisible();
+  expect(switched).toEqual([{ roleId: "new-hm" }]);
+});
+
+test("the account menu offers a role they've just given themselves", async ({ page, baseURL }) => {
+  await open(page, baseURL!, `${DASH}/team?person=me&invite=hiring-manager`, { isOwner: true, areas: OWNER, users: [owner(OWNER)], read: ROLES(MANAGES) });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("dialog", { name: "You have another role" }).getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: /^Your account/ }).click();
+  await expect(page.getByRole("menuitemradio")).toHaveText([/Account Panel/, /Hiring manager/]);
+});
+
+test("an owner who sees final candidates is asked before managing too", async ({ page, baseURL }) => {
+  const changes = await open(page, baseURL!, `${DASH}/team?person=me&invite=hiring-manager`, { isOwner: true, users: [owner(ALL)] });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("You'd be a hiring manager and see final candidates.")).toBeVisible();
+  expect(changes).toEqual([]);
+  await page.getByRole("button", { name: "Allow both and add" }).click();
+  await expect(page.getByRole("dialog", { name: "You have another role" })).toBeVisible();
+  expect(changes.map(({ body }) => body)).toEqual([{ role: "hiring_manager", seatNumber: 2, allowBothRoles: true }]);
+});
+
+test("when one of their own roles fails, it says which they have and tries only the other", async ({ page, baseURL }) => {
+  let down = true;
+  const changes = await open(page, baseURL!, `${DASH}/team?person=me&invite=hiring-manager`, {
+    isOwner: true, interviews: true, areas: OWNER, users: [owner(OWNER)],
+    change: ({ body }) => (body.role === "assessor" && down ? { status: 503, body: { error: "Try again shortly." } } : { body: { data: { roleId: "x" } } }),
+  });
+  await page.getByRole("checkbox", { name: "Assessor" }).check();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("You're a hiring manager now, but the rest wasn't added. Try again shortly.")).toBeVisible();
+  down = false;
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "You have another role" })).toBeVisible();
+  expect(changes.map(({ body }) => body.role)).toEqual(["hiring_manager", "assessor", "assessor"]);
+});
+
+test("an owner can start from Invite someone, or take up an invitation of their own", async ({ page, baseURL }) => {
+  const waiting = { documentId: "i9", expiresAt: "2030-01-01T00:00:00Z", status: "reserved", targetRole: "hiring_manager", invitedEmail: "me@example.test", seatNumber: 3, seatLabel: "Seat 3" };
+  const overview = (accessCodes: object[]) => ({ "/client/dashboard": {
+    summary: { client: { documentId: "o1", name: "Northshire Control" }, seats: { limit: 3, used: 1, available: 2 }, candidatesToPickUp: null, activeContract: null },
+    accessCodes, hiringManagers: [manager("hana", "Hana Manager")], portalUsers: [owner(OWNER)], assessors: [], canHaveAssessors: false,
+  } });
+  const changes = await open(page, baseURL!, `${DASH}/team`, { isOwner: true, areas: OWNER, read: overview([]) });
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await page.getByRole("button", { name: "Give yourself a role instead" }).click();
+  await expect(page.getByLabel("Email address")).toHaveValue("me@example.test");
+  await expect(page.getByLabel("Email address")).toBeFocused();
+  await expect(page.getByRole("dialog", { name: "Give yourself another role" }).getByRole("button", { name: "Add", exact: true })).toBeVisible();
+
+  await page.context().unrouteAll();
+  const after = await open(page, baseURL!, `${DASH}/team?person=me`, { isOwner: true, areas: OWNER, read: overview([waiting]) });
+  await expect(page.getByRole("button", { name: "Send it again" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Take it up now" }).click();
+  await expect(page.getByText("You've been invited to Seat 3, so you'll have that one.")).toBeVisible();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "You have another role" })).toBeVisible();
+  expect(changes).toEqual([]);
+  expect(after.map(({ body }) => body)).toEqual([{ role: "hiring_manager", seatNumber: 3, allowBothRoles: false }]);
+});
+
+test("someone who manages the team but isn't an owner still sends invitations", async ({ page, baseURL }) => {
+  await open(page, baseURL!, `${DASH}/team?person=me&invite=hiring-manager`, { areas: ["team"] });
+  await expect(page.getByRole("dialog", { name: "Give Mia Me another role" }).getByRole("button", { name: "Send invite" })).toBeVisible();
+  await page.goto(`${DASH}/team?invite=someone`);
+  await expect(page.getByRole("dialog", { name: "Invite someone" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Give yourself a role instead" })).toHaveCount(0);
+});
+
 test("assessors can be invited from Team, once interviews are on", async ({ page, baseURL }) => {
   const world: World = { change: () => JOIN };
   const changes = await open(page, baseURL!, `${DASH}/team`, world);

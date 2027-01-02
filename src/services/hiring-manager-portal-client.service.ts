@@ -318,13 +318,14 @@ export class HiringManagerPortalClientService {
 
   static async addCampaignAssessor(
     campaignId: string,
-    email: string,
+    /** `self` is whoever is signed in, who doesn't need an invitation. */
+    who: { email: string } | { self: true },
   ): Promise<AddedCampaignAssessor> {
     const { data } = await readJson<{ data: AddedCampaignAssessor }>(
       await fetch(`/api/hiring-manager/campaigns/${encodeURIComponent(campaignId)}/assessors`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(who),
       }),
     );
     return data;

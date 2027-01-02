@@ -9,13 +9,15 @@ export type Setup = {
   /** What each page asks for. An error refuses it. */
   read: (path: string, query: URLSearchParams) => unknown;
   change?: (call: Call) => Answer | undefined;
+  /** More about who is signed in. */
+  user?: object;
 };
 
 /**
  * Signs in with a made-up session and answers the website's own API from the
  * test, so nothing is saved. Gives back every change the page sent.
  */
-export async function signIn(context: BrowserContext, baseURL: string, { role, read, change }: Setup) {
+export async function signIn(context: BrowserContext, baseURL: string, { role, read, change, user }: Setup) {
   const secret = process.env.NEXTAUTH_SECRET;
   test.skip(!secret, "Needs the same NEXTAUTH_SECRET as the server");
   await context.addCookies([
@@ -37,7 +39,7 @@ export async function signIn(context: BrowserContext, baseURL: string, { role, r
       return route.fulfill({ status, json: body });
     }
     if (path === "/auth/session") {
-      return route.fulfill({ json: { user: { id: "u1", email: "me@example.test", role, totpEnabled: true }, expires: "2030-01-01T00:00:00Z" } });
+      return route.fulfill({ json: { user: { id: "u1", email: "me@example.test", role, totpEnabled: true, ...user }, expires: "2030-01-01T00:00:00Z" } });
     }
     if (path === "/user/profile") return route.fulfill({ json: { id: "u1", hasCompletedEqualityMonitoring: true } });
     const answer = read(path, searchParams);

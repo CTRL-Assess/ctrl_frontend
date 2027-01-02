@@ -49,7 +49,7 @@ function useClientSource() {
 const CLIENT = {
   portal: "client",
   home: HOME,
-  under: "Client portal",
+  under: "Account Panel",
   useSource: useClientSource,
   Sections: ClientColumnSections,
   Search: ClientSearch,

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClientArea } from "@/lib/client/areas";
+import { pickUpNewRole } from "@/lib/auth/my-roles";
 import { isCommercialLockMessage } from "@/lib/commercial-lock";
 import type { HiringStep, HiringStepRecord, NotProceedingReason } from "@/lib/hiring-steps";
 import type {
@@ -96,6 +97,8 @@ type ClientPortalContextValue = {
   invitePortalUser: (invite: PortalUserInvite) => Promise<SeatInviteResult>;
   /** Gives back the link they join with. Throws if it fails. */
   inviteAssessor: (email: string) => Promise<string | null>;
+  /** For an owner: gives themselves another role straight away, with no email. Throws if it fails. */
+  addOwnRole: (role: OwnRole) => Promise<SeatInviteResult>;
   setPortalUserAreas: (
     user: ClientPortalUser,
     areas: readonly ClientArea[],
@@ -127,8 +130,12 @@ export type BothRolesQuestion = { canAllow: boolean };
 
 /** `bothRoles`: nothing was sent, and someone has to agree to it first. */
 export type SeatInviteResult =
-  | { inviteAcceptUrl: string | null; bothRoles?: undefined }
+  | { inviteAcceptUrl: string | null; /** Theirs to switch to, if they gave it to themselves. */ roleId?: string; bothRoles?: undefined }
   | { bothRoles: BothRolesQuestion };
+
+export type OwnRole =
+  | { role: "hiring_manager"; seatNumber: number; allowBothRoles?: boolean }
+  | { role: "assessor" };
 
 export type PortalUserInvite =
   | { email: string; owner: true }
@@ -165,12 +172,12 @@ async function change(
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const answer = (await response.json().catch(() => ({}))) as {
-    data?: { inviteAcceptUrl?: string };
+    data?: { inviteAcceptUrl?: string; roleId?: string };
     error?: string;
     code?: string;
     canAllow?: boolean;
   };
-  if (response.ok) return { inviteAcceptUrl: answer.data?.inviteAcceptUrl ?? null };
+  if (response.ok) return { inviteAcceptUrl: answer.data?.inviteAcceptUrl ?? null, roleId: answer.data?.roleId };
   if (answer.code === "both_roles") {
     return { bothRoles: { canAllow: answer.canAllow === true } };
   }
@@ -532,6 +539,12 @@ export function useClientPortalState(): ClientPortalContextValue {
     return result.bothRoles ? null : result.inviteAcceptUrl;
   };
 
+  const addOwnRole = async (role: OwnRole) => {
+    const result = await change("/api/client/own-roles", "POST", role, "We couldn't give you that role");
+    if (!result.bothRoles) await Promise.all([reloadOverview(), pickUpNewRole()]);
+    return result;
+  };
+
   const setPortalUserAreas = async (
     user: ClientPortalUser,
     areas: readonly ClientArea[],
@@ -722,6 +735,7 @@ export function useClientPortalState(): ClientPortalContextValue {
     sendSeatInvite,
     invitePortalUser,
     inviteAssessor,
+    addOwnRole,
     setPortalUserAreas,
     isMainOwner: portalUsers.some((user) => user.isMainOwner && user.id === access?.membershipId),
     removePerson,

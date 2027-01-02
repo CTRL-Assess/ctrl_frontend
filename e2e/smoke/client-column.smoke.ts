@@ -89,7 +89,7 @@ test("on a phone their main pages are across the top, and the rest in a menu", a
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Overview", "Billing"]);
   await page.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
-  await expect(menu.getByText("Client portal")).toBeVisible();
+  await expect(menu.getByText("Account Panel")).toBeVisible();
   await menu.getByRole("link", { name: "Agreement", exact: true }).click();
   await expect(page).toHaveURL(/agreement/);
   await expect(menu).toHaveCount(0);

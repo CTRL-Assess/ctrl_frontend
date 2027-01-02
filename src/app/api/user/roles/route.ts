@@ -26,9 +26,10 @@ export async function GET() {
           current: session.user.roleId ?? null,
           roles: roles
             .filter((role) => resolveAppRole(role.portalRole))
-            .map(({ id, portalRole, organizationName }) => ({
+            .map(({ id, portalRole, organizationId, organizationName }) => ({
               id,
               portalRole,
+              organizationId: organizationId ?? null,
               organizationName: organizationName ?? null,
             })),
         },
