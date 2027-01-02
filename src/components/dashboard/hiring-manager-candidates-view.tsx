@@ -19,6 +19,7 @@ import { HIRING_STEP_LABELS, HIRING_STEPS } from "@/lib/hiring-steps";
 import { compareHref, compareSelectionBlocker, MAX_COMPARE } from "@/lib/hiring-manager/candidate-comparison";
 import { buildCandidateRows, CHECKS, hasCheck, notToldYet, type Check, type CandidateRow, type CandidateStage } from "@/lib/hiring-manager/candidate-rows";
 import { INTERVIEW_STAGES, interviewStage } from "@/lib/interviews/progress";
+import { HiringManagerPortalClientService } from "@/services/hiring-manager-portal-client.service";
 
 type Stage = CandidateStage | "everyone";
 const STAGES: readonly { id: Stage; label: string }[] = [
@@ -264,6 +265,10 @@ function Candidates() {
               selected={picked}
               onSelect={pick}
               onEmail={rejectionEmailsOn ? ({ id }) => setEmailing([id]) : undefined}
+              onRetry={rejectionEmailsOn ? async ({ id }) => {
+                await HiringManagerPortalClientService.retryRejectionEmail(id);
+                await loadOverview(true);
+              } : undefined}
             />
           ) : failed ? null : candidates.length === 0 ? (
             <BriefEmpty title="No candidates yet">People appear here when they join a session.</BriefEmpty>

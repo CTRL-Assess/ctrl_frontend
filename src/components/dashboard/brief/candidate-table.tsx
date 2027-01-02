@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState, type MouseEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Mail } from "lucide-react";
+import { ArrowDown, ArrowUp, Mail, RotateCw } from "lucide-react";
 import { briefTable, StagePill } from "@/components/dashboard/brief/brief-ui";
 import { CandidateQuickLook } from "@/components/dashboard/brief/candidate-quick-look";
 import { CandidateFlag, OverallScore } from "@/components/dashboard/brief/candidate-row-parts";
 import { CandidateMessagesButton } from "@/components/dashboard/messages/candidate-messages-button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "@/hooks/use-toast";
 import { candidateReportHref, describeScores, STAGE_NAME, type CandidateRow } from "@/lib/hiring-manager/candidate-rows";
 import { HIRING_STEP_LABELS, hiringStepDetail } from "@/lib/hiring-steps";
 import { INTERVIEW_STAGES, interviewDetail, interviewStage } from "@/lib/interviews/progress";
@@ -54,8 +55,10 @@ function standing(candidate: CandidateRow, interviewsOn: boolean, rejectionEmail
         more: !rejectionEmail
           ? rejectionEmailsOn ? "Not told yet" : undefined
           : rejectionEmail.status === "failed"
-            ? <span className="text-destructive">The email didn&apos;t arrive.{rejectionEmailsOn ? " To send another, change your decision on their report, then reject them again." : null}</span>
-            : `Emailed ${date.format(new Date(rejectionEmail.sentAt))}`,
+            ? <span className="text-destructive">The email didn&apos;t arrive.</span>
+            : rejectionEmail.status === "sending"
+              ? "Email waiting to send"
+              : `Emailed ${date.format(new Date(rejectionEmail.sentAt))}`,
       };
     case "decide":
     case "interview":
@@ -89,6 +92,37 @@ function SortHeading({ by, sort, onSort, children, className }: { by: SortBy; so
   );
 }
 
+const rowButton = "relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[hsl(var(--brief-button-border))] bg-card px-3 text-[0.875rem] font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11";
+
+/** Sends the same email again, for one that didn't arrive. */
+function TryAgain({ candidate, onRetry }: { candidate: CandidateRow; onRetry: (candidate: CandidateRow) => Promise<void> }) {
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const send = async () => {
+    if (sending) return;
+    setSending(true);
+    setProblem(null);
+    try {
+      await onRetry(candidate);
+      toast({ title: `We're sending ${candidate.name}'s email again.` });
+      // This button goes once the list reloads, so don't lose their place.
+      document.getElementById(`candidate-${candidate.id}`)?.focus();
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "We couldn't send the email again.");
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <div className="max-w-[12rem] shrink-0 text-right">
+      <button type="button" aria-disabled={sending} onClick={() => void send()} className={rowButton}>
+        <RotateCw className="h-4 w-4" aria-hidden="true" />{sending ? "Sending…" : "Try again"}<span className="sr-only"> to email {candidate.name}</span>
+      </button>
+      {problem ? <p role="alert" className="mt-1 break-words text-[0.875rem] text-destructive">{problem}</p> : null}
+    </div>
+  );
+}
+
 /** Only where there's room to keep the list in view beside it. */
 const roomForQuickLook = () => window.matchMedia("(min-width: 768px) and (hover: hover)").matches;
 
@@ -96,7 +130,7 @@ const roomForQuickLook = () => window.matchMedia("(min-width: 768px) and (hover:
  * Everyone in a list. Choosing someone opens a quick look beside it. On a
  * phone, or in a new tab, it goes straight to their report.
  */
-export function CandidateTable({ rows, interviewsOn, rejectionEmailsOn = false, showCampaign, sort, onSort, selected, onSelect, onEmail, from }: {
+export function CandidateTable({ rows, interviewsOn, rejectionEmailsOn = false, showCampaign, sort, onSort, selected, onSelect, onEmail, onRetry, from }: {
   rows: readonly CandidateRow[];
   interviewsOn: boolean;
   /** Whether they can tell people they've rejected. */
@@ -109,6 +143,8 @@ export function CandidateTable({ rows, interviewsOn, rejectionEmailsOn = false, 
   onSelect?: (candidates: readonly CandidateRow[], on: boolean) => void;
   /** Tells one rejected candidate. */
   onEmail?: (candidate: CandidateRow) => void;
+  /** Sends a rejection email again if it didn't arrive. */
+  onRetry?: (candidate: CandidateRow) => Promise<void>;
   /** Added to the report's address, so it knows where to go back to. */
   from?: string;
 }) {
@@ -190,11 +226,12 @@ export function CandidateTable({ rows, interviewsOn, rejectionEmailsOn = false, 
                         <button
                           type="button"
                           onClick={() => onEmail(candidate)}
-                          className="relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[hsl(var(--brief-button-border))] bg-card px-3 text-[0.875rem] font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11"
+                          className={rowButton}
                         >
                           <Mail className="h-4 w-4" aria-hidden="true" />Email<span className="sr-only"> {candidate.name}</span>
                         </button>
                       ) : null}
+                      {onRetry && candidate.stage === "rejected" && candidate.rejectionEmail?.status === "failed" ? <TryAgain candidate={candidate} onRetry={onRetry} /> : null}
                     </div>
                   </td>
                 </tr>

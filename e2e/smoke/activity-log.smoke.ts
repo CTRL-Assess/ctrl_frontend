@@ -99,7 +99,7 @@ const RECORDED = [
   "campaign.helper.add", "campaign.helper.remove", "campaign.interview-questions.update", "campaign.interview-times.add", "campaign.interview-times.change",
   "campaign.interview-times.remove", "campaign.interviews.update", "campaign.move", "campaign.update", "candidate-assignment.create",
   "candidate-assignment.invitation.resend", "candidate-assignment.unlock", "candidate-assignment.update", "candidate-decision.create",
-  "candidate.another-go", "candidate.hiring-step", "candidate.outreach.requested", "candidate.rejection.requested",
+  "candidate.another-go", "candidate.hiring-step", "candidate.outreach.requested", "candidate.rejection.requested", "candidate.rejection.requested.retry",
   "interview.allow-one", "interview.assessor.add", "interview.assessor.remove", "interview.cancel", "interview.correct", "interview.no-show",
   "interview.no-show.undo", "interview.not-held", "interview.questions", "interview.rebook", "interview.send", "interview.submit",
   "organization.assessor_invitation.created", "organization.both-roles.allowed", "organization.client_invitation.created", "organization.commercial.lapse",

@@ -364,7 +364,12 @@ export function HiringManagerCampaignDetailView({
                     action={<Button asChild variant="outline" className="h-10"><Link href={`${listHref("rejected")}&outcome=not_told`}>Choose who to email</Link></Button>}
                   />
                 ) : null}
-                <CandidateTable rows={shown} interviewsOn={interviewsOn} rejectionEmailsOn={rejectionEmailsOn} showCampaign={false} sort={sort} onSort={setSort} from="campaign" />
+                <CandidateTable rows={shown} interviewsOn={interviewsOn} rejectionEmailsOn={rejectionEmailsOn} showCampaign={false} sort={sort} onSort={setSort} from="campaign"
+                  onRetry={rejectionEmailsOn ? async ({ id }) => {
+                    await HiringManagerPortalClientService.retryRejectionEmail(id);
+                    await loadCampaign(true);
+                  } : undefined}
+                />
               </>
             ) : (
               <BriefEmpty title={deletedCandidates > 0 ? "No records left" : "No candidates joined yet"}>
