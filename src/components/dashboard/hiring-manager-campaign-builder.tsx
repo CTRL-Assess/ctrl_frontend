@@ -529,8 +529,10 @@ export function HiringManagerCampaignBuilder({
           autoComplete="off"
           value={draft.roleTitle}
           onChange={(event) => updateDraft("roleTitle", event.target.value)}
+          aria-describedby="roleTitle-seen"
           className={fieldClass}
         />
+        <p id="roleTitle-seen" className="mt-1.5 text-xs text-muted-foreground">Candidates see this, not the campaign name.</p>
       </div>
       <div className="ctrl-field">
         <Label htmlFor="candidateVolume" className={labelClass}>Expected candidates</Label>

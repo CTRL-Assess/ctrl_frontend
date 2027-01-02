@@ -1,4 +1,4 @@
-import { activitySentence } from "@/lib/activity-sentences";
+import { activitySentence, type CandidateCounts } from "@/lib/activity-sentences";
 import { fetchPortalJson, getPortalCacheUpdatedAt, peekPortalCache } from "@/lib/portal-fetch-cache";
 
 export type AuditLogRow = {
@@ -12,6 +12,7 @@ export type AuditLogRow = {
   campaignId?: string | null;
   occurredAt: string;
   actorDisplayName?: string;
+  candidates?: CandidateCounts;
 };
 export type ActivityEntry = { log: AuditLogRow; text: string; campaign?: string };
 

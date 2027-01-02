@@ -23,6 +23,7 @@ export async function GET() {
     );
     const events = await portal.listAuditEvents(context.organizationId, {
       audience: "hiring_manager",
+      candidateDays: true,
     });
     return NextResponse.json({ data: toClientAuditLogs(events) });
   } catch (error) {

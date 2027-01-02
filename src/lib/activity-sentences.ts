@@ -55,6 +55,18 @@ const SENTENCES: Record<string, string> = {
   "organization.assessor_invitation.created": "invited an assessor",
   "organization.own-role.hiring-manager": "made themselves a hiring manager",
   "organization.own-role.assessor": "made themselves an assessor",
+  "organization.own-role-removed.hiring-manager": "stopped being a hiring manager",
+  "organization.own-role-removed.client": "left the account team",
+  "organization.own-role-removed.assessor": "stopped being an assessor",
+  "organization.seat_invitation.cancelled": "cancelled a hiring manager's invitation",
+  "organization.client_invitation.cancelled": "cancelled an invitation to the account team",
+  "organization.assessor_invitation.cancelled": "cancelled an assessor's invitation",
+  "organization.seat_invitation.accepted": "joined as a hiring manager",
+  "organization.client_invitation.accepted": "joined the account team",
+  "organization.assessor_invitation.accepted": "joined as an assessor",
+  "organization.member-removed.hiring-manager": "removed a hiring manager",
+  "organization.member-removed.client": "removed someone from the account team",
+  "organization.member-removed.assessor": "removed an assessor",
   "support.ticket.created": "created a support ticket",
   "support.ticket.updated": "updated a support ticket",
   "support.ticket.closed": "closed a support ticket",
@@ -72,13 +84,23 @@ const FROM_CTRL: Record<string, string> = {
   "assessment.evidence_review.decided": "CTRL checked how an assessment was marked",
 };
 
-export type ActivityLog = { actionType: string; actorUserId: string; actorDisplayName?: string };
+/** How many candidates did something on one campaign that day. Nobody is named. */
+export type CandidateCounts = { joined: number; finished: number };
+export type ActivityLog = { actionType: string; actorUserId: string; actorDisplayName?: string; candidates?: CandidateCounts };
+
+const people = (count: number) => `${count} candidate${count === 1 ? "" : "s"}`;
+function candidateSentence({ joined, finished }: CandidateCounts) {
+  const done = "finished all their assessments";
+  if (!joined) return `${people(finished)} ${done}`;
+  return finished ? `${people(joined)} joined and ${finished} ${done}` : `${people(joined)} joined`;
+}
 
 /** The server names people who can be named. Never show their id instead. */
-export const activityActor = (log: ActivityLog) => log.actorDisplayName || (log.actorUserId === "system" ? "CTRL" : "Someone");
+export const activityActor = (log: ActivityLog) => log.candidates ? "Candidates" : log.actorDisplayName || (log.actorUserId === "system" ? "CTRL" : "Someone");
 
 /** One thing that happened, in a sentence. */
 export function activitySentence(log: ActivityLog, names: { candidate?: string; person?: string } = {}): string {
+  if (log.candidates) return candidateSentence(log.candidates);
   const system = FROM_CTRL[log.actionType];
   if (system) return system;
   const who = activityActor(log);

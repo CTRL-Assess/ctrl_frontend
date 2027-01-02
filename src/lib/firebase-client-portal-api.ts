@@ -19,6 +19,7 @@ import type {
   ClientOutreachTemplateKey,
   ClientOutreachTemplates,
 } from "@/types/client-portal";
+import type { CandidateCounts } from "@/lib/activity-sentences";
 import type { ClientAuditLog } from "@/types/client-portal";
 
 export type FirebaseOrganizationAuditEvent = Readonly<{
@@ -32,6 +33,8 @@ export type FirebaseOrganizationAuditEvent = Readonly<{
   organizationId: string | null;
   occurredAt: string;
   campaignId?: string | null;
+  /** Only on a campaign's line for the day. */
+  candidates?: CandidateCounts;
 }>;
 
 type DomainRequester = Pick<
@@ -59,14 +62,15 @@ export function createFirebaseClientPortalApi(
   return {
     listAuditEvents(
       organizationId: string,
-      options: { limit?: number; audience?: "hiring_manager" | "client" | "admin" } = {},
+      options: { limit?: number; audience?: "hiring_manager" | "client" | "admin"; candidateDays?: boolean } = {},
     ) {
       const limit = options.limit ?? 100;
       const audienceQuery = options.audience
         ? `&audience=${encodeURIComponent(options.audience)}`
         : "";
+      const candidateQuery = options.candidateDays ? "&candidates=daily" : "";
       return request<FirebaseOrganizationAuditEvent[]>(
-        `/v1/organizations/${encodeURIComponent(organizationId)}/audit-events?limit=${limit}${audienceQuery}`,
+        `/v1/organizations/${encodeURIComponent(organizationId)}/audit-events?limit=${limit}${audienceQuery}${candidateQuery}`,
       );
     },
     getOutreachTemplates(assignmentId: string) {
@@ -106,6 +110,7 @@ export function toClientAuditLogs(
     resource: event.resourceType,
     resourceId: event.resourceId,
     campaignId: event.campaignId ?? null,
+    candidates: event.candidates,
     metadata: null,
     occurredAt: event.occurredAt,
     createdAt: event.occurredAt,

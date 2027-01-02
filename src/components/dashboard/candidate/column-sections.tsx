@@ -9,6 +9,7 @@ import { AddSessionDialog } from "@/components/dashboard/candidate/add-session";
 import { sessionGate } from "@/components/dashboard/candidate/assessments/items";
 import { useCandidateInterviews } from "@/context/candidate-interviews-provider";
 import { useCandidatePortal } from "@/context/candidate-portal-provider";
+import { assessmentDay } from "@/lib/candidate/application-name";
 import { isOpenToStart, sortApplications, type CandidateApplicationView } from "@/lib/candidate/portal";
 import { cn } from "@/lib/utils";
 import type { CandidateInterview } from "@/types/interview.types";
@@ -77,8 +78,8 @@ function Sections({ onGo }: { onGo?: () => void }) {
               return (
                 <li key={application.key} className="ctrl-column-row" style={rise(sessionsAt + index + 1)}>
                   <Link href={sessionHref(application.key)} onClick={onGo} aria-current={current ? "true" : undefined} className={cn(columnRow, "min-h-12 flex-col items-start justify-center gap-0 py-1.5", current && "bg-card font-semibold text-foreground hover:bg-card")}>
-                    <span className="w-full truncate">{application.campaign}</span>
-                    <span className="w-full truncate text-[0.875rem] font-normal">{doneOf(application)}</span>
+                    <span className="w-full truncate">{application.role}</span>
+                    <span className="w-full truncate text-[0.875rem] font-normal">{[assessmentDay(application.startsAt), doneOf(application)].filter(Boolean).join(" · ")}</span>
                   </Link>
                 </li>
               );

@@ -279,6 +279,9 @@ export function toHiringManagerCampaignDetail(
         sessionName:
           workspace.sessions.find((session) => session.id === assignment.sessionId)
             ?.name ?? "Unscheduled",
+        startsAt:
+          workspace.sessions.find((session) => session.id === assignment.sessionId)
+            ?.startsAt ?? workspace.campaign.startDate,
         campaignId: workspace.campaign.id,
         campaignName: workspace.campaign.title,
         assessmentStack: base.assessmentStack,

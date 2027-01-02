@@ -73,6 +73,24 @@ test("the Account Panel's log shows invitations, roles people gave themselves an
   ]) await expect(page.getByText(text, { exact: true })).toBeVisible();
 });
 
+test("a hiring manager sees what colleagues did, and candidates as one line a day", async ({ page, baseURL }) => {
+  const day = (id: string, candidates: object, occurredAt: string) =>
+    event("campaign.candidates.day", { id, actorUserId: "system", actorDisplayName: undefined, resourceId: "k1", campaignId: "k1", candidates, occurredAt });
+  await open(page, baseURL!, "hiring_manager", [
+    event("campaign.helper.add", { actorDisplayName: "Hana Helper", resourceId: "k1", campaignId: "k1" }),
+    day("d1", { joined: 4, finished: 1 }, "2026-12-28T10:00:00Z"),
+    day("d2", { joined: 1, finished: 0 }, "2026-12-27T10:00:00Z"),
+    day("d3", { joined: 0, finished: 5 }, "2026-12-26T10:00:00Z"),
+  ]);
+  const entry = (text: string) => page.getByRole("main").getByRole("listitem").filter({ hasText: text });
+  await expect(entry("Hana Helper added a helper to a campaign")).toContainText("Nights");
+  await expect(entry("4 candidates joined and 1 finished all their assessments")).toContainText("Nights");
+  await expect(entry("5 candidates finished all their assessments")).toBeVisible();
+  await expect(page.getByText("1 candidate joined", { exact: true })).toBeVisible();
+  await page.getByLabel("Find something").fill("candidates");
+  await expect(page.getByText("Showing 2 of 4")).toBeVisible();
+});
+
 /** Everything the backend puts in these logs (recordAudit and audit_events in CTRL-BACKEND). */
 const RECORDED = [
   "agreement.accept", "assessment-session.create", "assessment-session.update", "assignment.old_record_deleted",
@@ -86,7 +104,10 @@ const RECORDED = [
   "interview.no-show.undo", "interview.not-held", "interview.questions", "interview.rebook", "interview.send", "interview.submit",
   "organization.assessor_invitation.created", "organization.both-roles.allowed", "organization.client_invitation.created", "organization.commercial.lapse",
   "organization.lifecycle.changed", "organization.member-access.change", "organization.own-role.assessor", "organization.own-role.hiring-manager",
-  "organization.seat_invitation.created",
+  "organization.seat_invitation.created", "organization.seat_invitation.cancelled", "organization.seat_invitation.accepted",
+  "organization.client_invitation.cancelled", "organization.client_invitation.accepted", "organization.assessor_invitation.cancelled", "organization.assessor_invitation.accepted",
+  "organization.member-removed.hiring-manager", "organization.member-removed.client", "organization.member-removed.assessor",
+  "organization.own-role-removed.hiring-manager", "organization.own-role-removed.client", "organization.own-role-removed.assessor",
 ];
 for (const role of ["hiring_manager", "client"] as const) {
   test(`nothing that's recorded reads as a code to a ${role.replace("_", " ")}`, async ({ page, baseURL }) => {

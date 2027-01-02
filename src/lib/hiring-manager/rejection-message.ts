@@ -14,13 +14,16 @@ export const MAX_REJECTION_RECIPIENTS = 100;
  */
 export function fillRejectionMessage(
   message: RejectionMessage,
-  candidate: { name: string; campaign: string; role: string },
+  candidate: { name: string; role: string; date: string },
 ): RejectionMessage {
   const fill = (text: string) =>
-    text.replace(
-      /\[(Name|Campaign|Role)\]/g,
-      (_match, field: string) =>
-        candidate[field.toLowerCase() as keyof typeof candidate],
-    );
+    text
+      // No longer offered: a campaign's name is the hiring team's own.
+      .replaceAll("[Campaign]", "[Role]")
+      .replace(
+        /\[(Name|Role|Date)\]/g,
+        (_match, field: string) =>
+          candidate[field.toLowerCase() as keyof typeof candidate],
+      );
   return { subject: fill(message.subject), body: fill(message.body) };
 }

@@ -8,6 +8,7 @@ import { BriefCallout, BriefEmpty, BriefLoading } from "@/components/dashboard/b
 import { CandidateTable, sortCandidates, sortFromText, sortToText } from "@/components/dashboard/brief/candidate-table";
 import { SavedFilters } from "@/components/dashboard/brief/saved-filters";
 import { HmErrorBanner } from "@/components/dashboard/hiring-manager-portal-ui";
+import { assessmentDay } from "@/lib/candidate/application-name";
 import { RejectionEmailPanel, type RejectedCandidate } from "@/components/dashboard/hiring-manager-rejection-emails";
 import { NoRecruitmentNotice } from "@/components/dashboard/no-recruitment-notice";
 import { Button } from "@/components/ui/button";
@@ -136,7 +137,7 @@ function Candidates() {
     [matching, sort, stage],
   );
   const notTold: RejectedCandidate[] = useMemo(
-    () => (rejectionEmailsOn ? candidates.filter(notToldYet) : []).map(({ id, name, campaignName, role }) => ({ id, name, campaign: campaignName, role })),
+    () => (rejectionEmailsOn ? candidates.filter(notToldYet) : []).map(({ id, name, campaignName, role, startsAt }) => ({ id, name, campaign: campaignName, role, date: assessmentDay(startsAt) ?? "" })),
     [candidates, rejectionEmailsOn],
   );
 

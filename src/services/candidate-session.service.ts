@@ -39,7 +39,6 @@ export type CandidatePortalApplication = {
   };
   campaign?: {
     documentId?: string;
-    name?: string;
     jobRole?: string;
     endDate?: string | null;
     startDate?: string | null;
@@ -47,7 +46,6 @@ export type CandidatePortalApplication = {
   } | null;
   assessmentSession?: {
     documentId?: string;
-    name?: string;
     startsAt?: string | null;
     sessionStatus?: string;
   } | null;

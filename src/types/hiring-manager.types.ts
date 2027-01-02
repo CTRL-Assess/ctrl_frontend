@@ -174,6 +174,8 @@ export type HiringManagerCampaignDetail = HiringManagerCampaignListItem & {
     /** Null until they're sent to interview. */
     interview?: InterviewProgress | null;
     sessionName?: string;
+    /** When their session starts, or the campaign if they aren't in one. */
+    startsAt?: string;
     campaignId?: string;
     campaignName?: string;
     assessmentStack?: string[];

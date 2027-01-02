@@ -1,3 +1,4 @@
+import type { CandidateCounts } from "@/lib/activity-sentences";
 import type { AgreementReason } from "@/lib/agreement";
 import type { ClientArea } from "@/lib/client/areas";
 import type { HiringStepRecord } from "@/lib/hiring-steps";
@@ -126,6 +127,7 @@ export type ClientAuditLog = {
   resource: string;
   resourceId?: string | null;
   campaignId?: string | null;
+  candidates?: CandidateCounts;
   metadata?: Record<string, unknown> | null;
   occurredAt: string;
   createdAt: string;
