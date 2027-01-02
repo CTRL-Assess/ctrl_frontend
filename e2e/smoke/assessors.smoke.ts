@@ -156,7 +156,15 @@ test.describe("a campaign's assessors", () => {
     await expect(page.getByRole("button", { name: /^Invite .* again$/ })).toHaveCount(1);
     await page.getByRole("button", { name: "Invite exa@example.test again" }).click();
     await expect(page.getByText("https://example.test/new")).toBeVisible();
+    // Someone who hasn't joined can't be on an interview, so it doesn't say they are.
+    const dialog = page.getByRole("alertdialog");
+    await page.getByRole("button", { name: "Remove ina@example.test" }).click();
+    await expect(dialog).toContainText("They haven't joined yet");
+    await dialog.getByRole("button", { name: "Keep them" }).click();
     await page.getByRole("button", { name: "Remove Ana Assessor" }).click();
+    await expect(dialog).toContainText("Remove Ana Assessor from this campaign?");
+    await expect(dialog).toContainText("They'll come off any of its interviews that haven't started, and we'll email them about each one.");
+    await dialog.getByRole("button", { name: "Remove", exact: true }).click();
     await expect(people(page)).toHaveCount(2);
     expect(changes).toEqual([
       { ...POST, body: { email: "exa@example.test" } },

@@ -9,6 +9,17 @@ import {
   portalPanelBorderClass,
 } from "@/components/dashboard/portal/portal-design-tokens";
 import { PortalPanel, PortalSectionHeader } from "@/components/dashboard/portal/portal-ui";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,8 +54,6 @@ export function CampaignAssessors({
 }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  /** Whose removal is waiting to be confirmed. */
-  const [confirming, setConfirming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<(AddedCampaignAssessor & { email: string }) | null>(null);
   const id = useId();
@@ -104,29 +113,7 @@ export function CampaignAssessors({
                       <p className="break-all text-sm text-muted-foreground">{assessor.email}</p>
                     ) : null}
                   </div>
-                  {readOnly ? null : confirming === assessor.id ? (
-                    <div className="space-y-2 text-sm sm:max-w-sm">
-                      <p>Remove {who}? They also come off this campaign&apos;s interviews that haven&apos;t started, and anyone affected is emailed.</p>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          className="h-11 sm:h-9"
-                          disabled={busy !== null}
-                          onClick={() => {
-                            setConfirming(null);
-                            void change(assessor.id, () =>
-                              HiringManagerPortalClientService.removeCampaignAssessor(campaignId, assessor.id),
-                            );
-                          }}
-                        >
-                          Remove them
-                        </Button>
-                        <Button type="button" variant="ghost" className="h-11 sm:h-9" onClick={() => setConfirming(null)}>
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
+                  {readOnly ? null : (
                     <div className="flex shrink-0 flex-wrap gap-2">
                       {assessor.status === "expired" ? (
                         <Button
@@ -140,16 +127,41 @@ export function CampaignAssessors({
                           {busy === assessor.email ? "Sending…" : "Invite again"}
                         </Button>
                       ) : null}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-11 sm:h-9"
-                        disabled={busy !== null}
-                        onClick={() => setConfirming(assessor.id)}
-                        aria-label={`Remove ${who}`}
-                      >
-                        {busy === assessor.id ? "Removing…" : "Remove"}
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-11 sm:h-9"
+                            disabled={busy !== null}
+                            aria-label={`Remove ${who}`}
+                          >
+                            {busy === assessor.id ? "Removing…" : "Remove"}
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle className="break-words">Remove {who} from this campaign?</AlertDialogTitle>
+                            <AlertDialogDescription className="leading-6">
+                              {assessor.status === "active"
+                                ? "They'll come off any of its interviews that haven't started, and we'll email them about each one. Adding them again won't put them back on those interviews."
+                                : "They haven't joined yet, and won't be able to interview for this campaign if they do."}
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Keep them</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() =>
+                                void change(assessor.id, () =>
+                                  HiringManagerPortalClientService.removeCampaignAssessor(campaignId, assessor.id),
+                                )
+                              }
+                            >
+                              Remove
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   )}
                 </li>

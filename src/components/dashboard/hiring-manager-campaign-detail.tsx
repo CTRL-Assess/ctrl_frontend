@@ -466,8 +466,8 @@ export function HiringManagerCampaignDetailView({
           <AlertDialogHeader>
             <AlertDialogTitle>Go live with {campaign.name}?</AlertDialogTitle>
             <AlertDialogDescription className="leading-6">
-              You can then add sessions and invite candidates. It can&apos;t go back to being a draft, and its
-              delivery mode and campaign type can&apos;t be changed after this.
+              You can then add sessions and invite people. You can&apos;t turn it back into a draft, or change
+              how it&apos;s delivered.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

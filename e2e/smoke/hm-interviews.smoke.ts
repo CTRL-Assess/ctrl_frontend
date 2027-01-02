@@ -418,6 +418,12 @@ test("a hiring manager adds times, and chooses who does them", async ({ context,
   const row = panel.getByRole("listitem", { name: "Monday 22 March 2027, 09:00 to 11:00" });
   await expect(row).toContainText("Anyone on this campaign");
   await expect(page.getByText("1 free time for candidates to book.")).toBeVisible();
+  const dialog = page.getByRole("alertdialog", { name: "Remove Monday 22 March 2027, 09:00 to 11:00?" });
+  // Nobody was named for it, so nobody is emailed.
+  await row.getByRole("button", { name: /^Remove/ }).click();
+  await expect(dialog).toContainText("Candidates won't be able to book it.");
+  await expect(dialog).not.toContainText("We'll email");
+  await dialog.getByRole(...button("Keep it")).click();
 
   // Two or more, and a warning about someone who hasn't said they're free.
   await panel.getByRole("radio", { name: /People I choose, two or more/ }).check();
@@ -446,7 +452,12 @@ test("a hiring manager adds times, and chooses who does them", async ({ context,
   await row.last().getByRole("checkbox", { name: "Dan Assessor" }).check();
   await row.last().getByRole(...button("Save")).click();
   await expect(row.last()).toContainText("Ana Assessor and Dan Assessor");
+  await row.last().getByRole("button", { name: /^Remove/ }).click();
+  await expect(dialog).toContainText("Candidates won't be able to book it. We'll email Ana Assessor and Dan Assessor.");
+  await dialog.getByRole(...button("Keep it")).click();
+  await expect(row).toHaveCount(2);
   await row.first().getByRole("button", { name: /^Remove/ }).click();
+  await dialog.getByRole(...button("Remove this time")).click();
   await expect(row).toHaveCount(1);
 
   await panel.getByText("When assessors say they're free").click();
@@ -461,6 +472,22 @@ test("a hiring manager adds times, and chooses who does them", async ({ context,
   ]);
 });
 
+test("a time has to be at least 24 hours away, and the one suggested can be picked", async ({ context, page, baseURL }) => {
+  // Not on a five-minute step, which is all the field takes.
+  await page.clock.setFixedTime(new Date("2027-03-01T10:03:30Z"));
+  const { changes, panel } = await openCampaign(context, page, baseURL!, { change: () => ({ body: { data: { saved: true, notFree: [] } } }) });
+  const add = panel.getByRole(...button("Add this time"));
+  const tooSoon = panel.getByText("Candidates need 24 hours' notice. Start at 10:05 on Tue 2 Mar or later.");
+  await expect(panel.getByLabel("Date")).toHaveAttribute("min", "2027-03-02");
+  await panel.getByLabel("Date").fill("2027-03-02");
+  await expect(tooSoon).toBeVisible();
+  await expect(add).toBeDisabled();
+  await panel.getByLabel("From", { exact: true }).fill("10:05");
+  await expect(tooSoon).toHaveCount(0);
+  await add.click();
+  await expect.poll(() => changes.map(({ body }) => body.time)).toEqual([{ date: "2027-03-02", from: "10:05", to: "12:00", weeks: 1 }]);
+});
+
 test("a time someone dropped out of says so, and a refusal keeps what was chosen", async ({ context, page, baseURL }) => {
   const at = { startsAt: "2027-03-22T09:00:00Z", endsAt: "2027-03-22T11:00:00Z" };
   const { panel } = await openCampaign(context, page, baseURL!, {
@@ -471,6 +498,9 @@ test("a time someone dropped out of says so, and a refusal keeps what was chosen
   await expect(rows.first()).toContainText("1 booked");
   await expect(rows.first()).toContainText("Only one person is left. Candidates can still book it.");
   await expect(rows.last()).toContainText("Everyone has dropped out, so candidates can't book this.");
+  await rows.first().getByRole("button", { name: /^Remove/ }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Interviews already booked will still go ahead. We'll email Ana Assessor.");
+  await page.getByRole("alertdialog").getByRole(...button("Keep it")).click();
   await rows.first().getByRole("button", { name: /^Change who interviews/ }).click();
   await expect(rows.first()).toContainText("Interviews already booked keep the people they have.");
   await rows.first().getByRole("checkbox", { name: "Cat Assessor" }).check();
