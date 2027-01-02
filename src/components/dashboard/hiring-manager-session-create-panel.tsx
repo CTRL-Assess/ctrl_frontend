@@ -501,7 +501,7 @@ export function HiringManagerSessionCreatePanel({
             />
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
-              Leave it blank and we&apos;ll name it for you.
+              Only your team sees this. Candidates see the role and the date. Leave it blank and we&apos;ll name it for you.
             </p>
           </div>
         </div>

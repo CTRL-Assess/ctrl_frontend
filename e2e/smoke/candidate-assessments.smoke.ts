@@ -20,7 +20,7 @@ const assessment = (slug: string, name: string, status: string, more: Record<str
 const session = (id: string, assessments: Assessment[], more: Record<string, unknown> = {}) => ({
   documentId: id, mode: "remote", portalStatus: "in_progress",
   completion: { completed: assessments.filter(({ status }) => status === "completed").length, total: assessments.length },
-  campaign: { documentId: `c-${id}`, name: `Night call handlers ${id}`, jobRole: "Call handler" }, assessments, ...more,
+  campaign: { documentId: `c-${id}`, jobRole: "Call handler", startDate: `2027-01-0${id.slice(1)}T09:00:00Z` }, assessments, ...more,
 });
 
 type Setup = { sessions: ReturnType<typeof session>[]; change?: (call: Call) => Answer | undefined };
@@ -150,7 +150,7 @@ test("someone with no session adds one with their access code", async ({ context
   await code.fill("CTRL-GOOD");
   await main.getByRole("button", { name: "Add session" }).click();
   await expect(main.getByRole("heading", { name: "Call handler", level: 1 })).toBeVisible();
-  await expect(main).toContainText("Night call handlers s1");
+  await expect(main).toContainText("1 January 2027");
   await expect(page).toHaveURL(/\?session=s1$/);
   expect(changes.map(({ path, body }) => [path, body.accessCode])).toEqual([[JOIN, "ctrl-wrong"], [JOIN, "CTRL-GOOD"]]);
 });
@@ -166,7 +166,7 @@ test("with several sessions, a session link opens that one", async ({ context, p
     session("s2", [assessment("situational-judgement", "Situational judgement", "completed")], { portalStatus: "completed" }),
   ];
   const { main } = await open(context, page, baseURL!, { sessions }, "/candidate-dashboard?session=s2");
-  await expect(main).toContainText("Night call handlers s2");
+  await expect(main).toContainText("2 January 2027");
   // The side bar lists both.
   await expect(page.locator(".brief-panel").first().getByRole("region", { name: "Your sessions" }).getByRole("link")).toHaveCount(2);
 });
@@ -188,7 +188,7 @@ test("a score or pass mark sent by mistake isn't shown", async ({ context, page,
   const { main } = await open(context, page, baseURL!, {
     sessions: [session("s1", [assessment("typing", "Typing", "completed", { score: 91, passMark: 70, passed: true })], { score: 91, passMark: 70 })],
   });
-  await expect(main).toContainText("Night call handlers s1");
+  await expect(main).toContainText("1 January 2027");
   await expect(main).not.toContainText("91");
   await expect(main).not.toContainText(/score|pass mark/i);
 });

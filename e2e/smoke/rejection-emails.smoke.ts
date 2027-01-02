@@ -8,8 +8,8 @@ import { signIn } from "./support";
  */
 const LIST = "/demo/hiring-manager-candidates";
 const TEMPLATE = {
-  subject: "Application update — [Campaign]",
-  body: "Dear [Name],\n\nWe will not be moving forward with your application.\n\nRole: [Role].",
+  subject: "Application update: [Role]",
+  body: "Dear [Name],\n\nWe will not be moving forward with your application.\n\nAssessment date: [Date].",
 };
 
 type Email = { sentAt: string; status: "sending" | "sent" | "failed" } | null;
@@ -48,7 +48,7 @@ const campaign = (name: string, candidates: Candidate[]) => ({
   assessmentSessions: [],
   joinedCandidates: candidates
     .filter((candidate) => candidate.campaign === name)
-    .map((candidate) => ({ ...candidate, email: `${candidate.id}@example.test`, sessionName: "Morning", results: [] })),
+    .map((candidate) => ({ ...candidate, email: `${candidate.id}@example.test`, sessionName: "Morning", startsAt: "2027-01-12T09:00:00Z", results: [] })),
 });
 
 type Sent = { assignmentIds: string[]; subject: string; body: string };
@@ -111,9 +111,9 @@ test("a group is emailed only after the hiring manager picks them", async ({ pag
 
   await panel(page).getByRole("checkbox", { name: "Select all 3" }).check();
   await panel(page).getByRole("checkbox", { name: /Priya Shah/ }).uncheck();
-  await panel(page).getByLabel("Message").fill("Hello [Name], thank you for applying to be a [Role].");
+  await panel(page).getByLabel("Message").fill("Hello [Name], thank you for applying to be a [Role] on [Date].");
   await expect(panel(page).getByRole("region", { name: "Preview" })).toContainText(
-    "Hello Casey Morgan, thank you for applying to be a Call handler.",
+    "Hello Casey Morgan, thank you for applying to be a Call handler on 12 January 2027.",
   );
   expect(sent).toHaveLength(0);
 
@@ -124,8 +124,8 @@ test("a group is emailed only after the hiring manager picks them", async ({ pag
   expect(sent).toEqual([
     {
       assignmentIds: ["c1", "c2"],
-      subject: "Application update — [Campaign]",
-      body: "Hello [Name], thank you for applying to be a [Role].",
+      subject: "Application update: [Role]",
+      body: "Hello [Name], thank you for applying to be a [Role] on [Date].",
     },
   ]);
 

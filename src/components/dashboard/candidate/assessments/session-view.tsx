@@ -8,6 +8,7 @@ import { headerQuietClass, PageHeader, PageHeaderActions } from "@/components/da
 import { AssessmentBriefDialog } from "@/components/dashboard/candidate/assessment-brief-dialog";
 import { LocationMapDialog } from "@/components/dashboard/location-map-dialog";
 import { MyMessagePanel } from "@/components/dashboard/messages/my-messages";
+import { assessmentDay } from "@/lib/candidate/application-name";
 import type { CandidateApplicationView } from "@/lib/candidate/portal";
 import { cn } from "@/lib/utils";
 import { assessmentItems, canStillTake, needsAudio, sessionGate, type AssessmentItem, type SessionGate } from "./items";
@@ -136,7 +137,7 @@ export function SessionView({ application }: { application: CandidateApplication
   const next = items.find((item) => item.next);
   const done = items.filter(({ state }) => state === "submitted" || state === "retake").length;
   const finished = items.length > 0 && done === items.length;
-  const due = formatDay(application.dueAt);
+  const day = assessmentDay(application.startsAt);
 
   return (
     <div className="grid gap-7">
@@ -144,10 +145,8 @@ export function SessionView({ application }: { application: CandidateApplication
         title={application.role}
         lead={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>{application.campaign}</span>
-            <span aria-hidden="true">·</span>
+            {day ? <><span>{day}</span><span aria-hidden="true">·</span></> : null}
             <Where application={application} onMessage={() => setMessaging(true)} />
-            {due ? <><span aria-hidden="true">·</span><span>{due}</span></> : null}
           </span>
         }
       >
@@ -155,7 +154,7 @@ export function SessionView({ application }: { application: CandidateApplication
           <button id="message-team" type="button" className={headerQuietClass} onClick={() => setMessaging(true)}>Message the hiring team</button>
         </PageHeaderActions>
       </PageHeader>
-      {messaging ? <MyMessagePanel assignmentId={application.key} campaign={application.campaign} returnTo="message-team" onClose={() => setMessaging(false)} /> : null}
+      {messaging ? <MyMessagePanel assignmentId={application.key} about={application.name} returnTo="message-team" onClose={() => setMessaging(false)} /> : null}
 
       {finished ? (
         // Calm, not the amber of something that needs them.

@@ -44,6 +44,8 @@ export type CandidateRow = {
   campaignName: string;
   role: string;
   sessionName: string;
+  /** When their session starts, or the campaign if they aren't in one. */
+  startsAt: string | null;
   stage: CandidateStage;
   completedAssessments: number;
   totalAssessments: number;
@@ -122,6 +124,7 @@ export function buildCandidateRows(campaigns: HiringManagerCampaignDetail[]): Ca
         campaignName: candidate.campaignName ?? campaign.name,
         role: campaign.role,
         sessionName: candidate.sessionName ?? "Session",
+        startsAt: candidate.startsAt ?? null,
         stage,
         completedAssessments: completed,
         totalAssessments: total,

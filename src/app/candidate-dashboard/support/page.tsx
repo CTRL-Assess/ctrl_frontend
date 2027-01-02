@@ -86,7 +86,7 @@ function SupportContent() {
           </Choice>
           <Choice
             title="A question about the role or your application"
-            to={session ? `your hiring team, about ${session.campaign}` : "your hiring team"}
+            to={session ? `your hiring team, about ${session.name}` : "your hiring team"}
             action={
               session ? (
                 <button id="message-team" type="button" className={headerQuietClass} onClick={() => setMessaging(true)}>Message the hiring team</button>
@@ -105,7 +105,7 @@ function SupportContent() {
                   onChange={(event) => setChosen(event.target.value)}
                   className="h-10 min-w-0 max-w-full rounded-lg border border-border bg-background px-3 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {applications.map(({ key, campaign }) => <option key={key} value={key}>{campaign}</option>)}
+                  {applications.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
                 </select>
               </span>
             ) : null}
@@ -113,7 +113,7 @@ function SupportContent() {
         </ul>
       </BriefCard>
 
-      {messaging && session ? <MyMessagePanel assignmentId={session.key} campaign={session.campaign} returnTo="message-team" onClose={() => setMessaging(false)} /> : null}
+      {messaging && session ? <MyMessagePanel assignmentId={session.key} about={session.name} returnTo="message-team" onClose={() => setMessaging(false)} /> : null}
 
       <MyMessages />
 

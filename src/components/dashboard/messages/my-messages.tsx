@@ -7,10 +7,11 @@ import { messageDay, MessageRow } from "@/components/dashboard/messages/message-
 import { Button } from "@/components/ui/button";
 import { loadMyMessages, useMyMessages } from "@/hooks/use-candidate-messages";
 import { usePortalReload } from "@/hooks/use-portal-refresh";
+import { applicationName } from "@/lib/candidate/application-name";
 import { candidateMessages } from "@/lib/candidate-messages";
 
 /** A candidate writing to their hiring team about one session, under what's been said already. */
-export function MyMessagePanel({ assignmentId, campaign, returnTo, onClose }: { assignmentId: string; campaign: string; returnTo: string; onClose: () => void }) {
+export function MyMessagePanel({ assignmentId, about, returnTo, onClose }: { assignmentId: string; about: string; returnTo: string; onClose: () => void }) {
   const { list, error } = useMyMessages();
   useEffect(() => void loadMyMessages(), []);
   usePortalReload(() => loadMyMessages(true));
@@ -19,7 +20,7 @@ export function MyMessagePanel({ assignmentId, campaign, returnTo, onClose }: { 
   return (
     <MessagePanel
       title="Message the hiring team"
-      about={campaign}
+      about={about}
       messages={messages}
       problem={error}
       nothing={<p>Ask about dates, interviews, the role or what happens next. If something isn&apos;t working, tell CTRL on the Support page.</p>}
@@ -41,7 +42,7 @@ export function MyMessagePanel({ assignmentId, campaign, returnTo, onClose }: { 
 /** Everything a candidate and their hiring teams have said. Nothing shows until they've written. */
 export function MyMessages() {
   const { list, error } = useMyMessages();
-  const [open, setOpen] = useState<{ assignmentId: string; campaignTitle: string } | null>(null);
+  const [open, setOpen] = useState<{ assignmentId: string; about: string } | null>(null);
   useEffect(() => void loadMyMessages(), []);
   usePortalReload(() => loadMyMessages(true));
   if (!list?.length && !error) return null;
@@ -51,15 +52,16 @@ export function MyMessages() {
       <BriefCardTitle id="my-messages">Your messages to the hiring team</BriefCardTitle>
       {list?.length ? (
         <ul className="mt-3 divide-y divide-border">
-          {list.map(({ assignmentId, campaignTitle, messages }) => {
+          {list.map(({ assignmentId, role, startsAt, messages }) => {
+            const name = applicationName(role, startsAt);
             const last = messages.at(-1);
             return (
               <MessageRow
                 key={assignmentId}
                 id={`messages-${assignmentId}`}
-                title={campaignTitle}
+                title={name}
                 about={last ? `${last.fromCandidate ? "You wrote" : `${last.by} replied`} on ${messageDay(last.at)}` : ""}
-                onOpen={() => setOpen({ assignmentId, campaignTitle })}
+                onOpen={() => setOpen({ assignmentId, about: name })}
               />
             );
           })}
@@ -67,7 +69,7 @@ export function MyMessages() {
       ) : (
         <div role="alert" className="mt-2"><p className="text-destructive">{error}</p><Button variant="outline" className="mt-3 h-10" onClick={() => void loadMyMessages(true)}>Try again</Button></div>
       )}
-      {open ? <MyMessagePanel assignmentId={open.assignmentId} campaign={open.campaignTitle} returnTo={`messages-${open.assignmentId}`} onClose={() => setOpen(null)} /> : null}
+      {open ? <MyMessagePanel assignmentId={open.assignmentId} about={open.about} returnTo={`messages-${open.assignmentId}`} onClose={() => setOpen(null)} /> : null}
     </BriefCard>
   );
 }

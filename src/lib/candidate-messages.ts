@@ -5,7 +5,7 @@ import { normalizePortalError } from "@/lib/portal-fetch-cache";
 export type CandidateMessage = { id: string; fromCandidate: boolean; by: string; text: string; at: string };
 
 /** What a candidate and their hiring team have said about one application. */
-export type CandidateConversation = { assignmentId: string; campaignTitle: string; messages: CandidateMessage[] };
+export type CandidateConversation = { assignmentId: string; role: string; startsAt: string; messages: CandidateMessage[] };
 
 /** One row of the hiring manager's list. */
 export type ConversationSummary = {

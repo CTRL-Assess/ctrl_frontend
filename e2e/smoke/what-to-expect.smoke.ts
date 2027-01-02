@@ -10,7 +10,7 @@ const assessment = (slug: string, name: string, status: string, more = {}) => ({
 });
 const session = (assessments: ReturnType<typeof assessment>[]) => [{
   documentId: "s1", mode: "remote", portalStatus: "in_progress", completion: { completed: 1, total: assessments.length },
-  campaign: { documentId: "c1", name: "Night call handlers", jobRole: "Call handler" }, assessments,
+  campaign: { documentId: "c1", jobRole: "Call handler" }, assessments,
 }];
 
 for (const [device, width, height] of [["desktop", 1280, 900], ["phone", 390, 700]] as const) {

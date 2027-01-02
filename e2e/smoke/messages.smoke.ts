@@ -150,7 +150,7 @@ test.describe("as a candidate", () => {
   const typing = { documentId: "typing", slug: "typing", name: "Typing", status: "available", isAvailable: true, retakeAllowed: false, completedAt: null };
   const session = (location: string | null = null) => ({
     documentId: "s1", mode: location === null ? "remote" : "in_person", portalStatus: "in_progress", completion: { completed: 0, total: 1 },
-    campaign: { documentId: "c1", name: "Night call handlers", jobRole: "Call handler", location: location ?? "" }, assessments: [typing],
+    campaign: { documentId: "c1", jobRole: "Call handler", startDate: "2027-01-12T09:00:00Z", location: location ?? "" }, assessments: [typing],
   });
 
   async function open(context: BrowserContext, page: Page, baseURL: string, path: string, said: ReturnType<typeof message>[] = [], location: string | null = null) {
@@ -159,7 +159,7 @@ test.describe("as a candidate", () => {
       role: "candidate",
       read: (asked) =>
         asked === "/candidate/workspace" ? [session(location)]
-          : asked === "/candidate/messages" ? (messages.length ? [{ assignmentId: "s1", campaignTitle: "Night call handlers", messages }] : [])
+          : asked === "/candidate/messages" ? (messages.length ? [{ assignmentId: "s1", role: "Call handler", startsAt: "2027-01-12T09:00:00Z", messages }] : [])
             : undefined,
       change: (call) => {
         if (call.path !== "/candidate/messages") return undefined;
@@ -175,7 +175,7 @@ test.describe("as a candidate", () => {
     const changes = await open(context, page, baseURL!, "/candidate-dashboard");
     await page.getByRole("button", { name: "Message the hiring team" }).click();
     const panel = page.getByRole("dialog", { name: "Message the hiring team" });
-    await expect(panel).toContainText("Night call handlers");
+    await expect(panel).toContainText("Call handler, 12 January 2027");
     // No subject, urgency or reference number to think about.
     await expect(panel.getByRole("textbox")).toHaveCount(1);
     await expect(panel.getByRole("combobox")).toHaveCount(0);
@@ -191,7 +191,7 @@ test.describe("as a candidate", () => {
     await open(context, page, baseURL!, "/candidate-dashboard/support", [asked, message("m2", false, "Mo Manager", "Yes, 10 is fine.")]);
     const mine = page.getByRole("region", { name: "Your messages to the hiring team" });
     await expect(mine).toContainText("Mo Manager replied on 28 December 2026");
-    await mine.getByRole("button", { name: /Night call handlers/ }).click();
+    await mine.getByRole("button", { name: /Call handler, 12 January 2027/ }).click();
     const panel = page.getByRole("dialog");
     await expect(panel).toContainText("Yes, 10 is fine.");
     await expect(panel).toContainText("Mo Manager");

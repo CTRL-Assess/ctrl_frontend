@@ -20,6 +20,8 @@ export type RejectedCandidate = {
   name: string;
   campaign: string;
   role: string;
+  /** When their assessment started. */
+  date: string;
 };
 
 const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
@@ -162,7 +164,7 @@ export function RejectionEmailPanel({
           <Textarea id="rejection-body" placeholder=" " aria-describedby="rejection-fields" rows={11} maxLength={5000} className="resize-y" value={body} onChange={(event) => setBody(event.target.value)} disabled={loading || sending} />
           </div>
           <p id="rejection-fields" className="text-xs text-muted-foreground">
-            We fill in [Name], [Campaign] and [Role] for each person.
+            We fill in [Name], [Role] and [Date] for each person. The date is when their assessment started.
           </p>
         </div>
 

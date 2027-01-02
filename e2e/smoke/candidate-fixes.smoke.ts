@@ -14,10 +14,10 @@ const typing = (status = "available") => assessment("typing", "Typing", status);
 const session = (id: string, assessments: ReturnType<typeof assessment>[], more: Record<string, unknown> = {}) => ({
   documentId: id, mode: "remote", portalStatus: "in_progress",
   completion: { completed: 0, total: assessments.length },
-  campaign: { documentId: `c-${id}`, name: `Night call handlers ${id}`, jobRole: "Call handler" }, assessments, ...more,
+  campaign: { documentId: `c-${id}`, jobRole: "Call handler", startDate: `2027-01-0${id.slice(1)}T09:00:00Z` }, assessments, ...more,
 });
 /** What the server sends about the session itself, not just the candidate's place in it. */
-const about = (sessionStatus: string, startsAt: string) => ({ sessionStatus, sessionStartsAt: startsAt, assessmentSession: { documentId: "as1", name: "Morning", startsAt, sessionStatus } });
+const about = (sessionStatus: string, startsAt: string) => ({ sessionStatus, sessionStartsAt: startsAt, assessmentSession: { documentId: "as1", startsAt, sessionStatus } });
 
 async function open(context: BrowserContext, page: Page, baseURL: string, sessions: ReturnType<typeof session>[], path = "/candidate-dashboard") {
   // Support messages have their own address, so they're kept here.
@@ -162,12 +162,12 @@ for (const [status, title] of [["closed", "This session has closed"], ["cancelle
 
 test("a message is about the session they're looking at", async ({ context, page, baseURL }) => {
   const { changes, main } = await open(context, page, baseURL!, [session("s1", [typing()]), session("s2", [typing()])], "/candidate-dashboard?session=s1");
-  await expect(main).toContainText("Night call handlers s1");
-  await page.locator(".brief-panel").first().getByRole("link", { name: /Night call handlers s2/ }).click();
-  await expect(main).toContainText("Night call handlers s2");
+  await expect(main).toContainText("1 January 2027");
+  await page.locator(".brief-panel").first().getByRole("link", { name: /2 January 2027/ }).click();
+  await expect(main).toContainText("2 January 2027");
   await main.getByRole("button", { name: "Message the hiring team" }).click();
   const form = page.getByRole("dialog");
-  await expect(form).toContainText("Night call handlers s2");
+  await expect(form).toContainText("Call handler, 2 January 2027");
   await form.getByLabel("Your message").fill("Can I start a little later?");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect.poll(() => changes.length).toBe(1);
@@ -176,10 +176,10 @@ test("a message is about the session they're looking at", async ({ context, page
 
 test("with several sessions, Support asks which one the message is about", async ({ context, page, baseURL }) => {
   const { changes, main } = await open(context, page, baseURL!, [session("s1", [typing()]), session("s2", [typing()])], "/candidate-dashboard/support");
-  await main.getByLabel("Which session?").selectOption({ label: "Night call handlers s2" });
+  await main.getByLabel("Which session?").selectOption({ label: "Call handler, 2 January 2027" });
   await main.getByRole("button", { name: "Message the hiring team" }).click();
   const form = page.getByRole("dialog");
-  await expect(form).toContainText("Night call handlers s2");
+  await expect(form).toContainText("Call handler, 2 January 2027");
   await form.getByLabel("Your message").fill("Can I start a little later?");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect.poll(() => changes.length).toBe(1);

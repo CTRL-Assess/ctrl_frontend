@@ -72,9 +72,9 @@ export async function GET(request: NextRequest) {
             completed: submittedCount,
             total: assessments.length,
           },
+          // No campaign or session names: those are the hiring team's own.
           campaign: {
             documentId: campaign.id,
-            name: campaign.title,
             jobRole: campaign.jobRole,
             startDate: campaign.startDate,
             endDate: campaign.endDate,
@@ -83,7 +83,6 @@ export async function GET(request: NextRequest) {
           assessmentSession: session
             ? {
                 documentId: session.id,
-                name: session.name,
                 startsAt: session.startsAt,
                 sessionStatus: session.status,
               }

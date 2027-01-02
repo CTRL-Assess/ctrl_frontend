@@ -10,7 +10,7 @@ const assessment = (slug: string, name: string, status: string) => ({ documentId
 const session = (id: string, assessments: ReturnType<typeof assessment>[], more: Record<string, unknown> = {}) => ({
   documentId: id, mode: "remote", portalStatus: "in_progress",
   completion: { completed: assessments.filter(({ status }) => status === "completed").length, total: assessments.length },
-  campaign: { documentId: `c-${id}`, name: `Night call handlers ${id}`, jobRole: "Call handler" }, assessments, ...more,
+  campaign: { documentId: `c-${id}`, jobRole: "Call handler", startDate: `2027-01-0${id.slice(1)}T09:00:00Z` }, assessments, ...more,
 });
 const interview = (status: string, more: Record<string, unknown> = {}) => ({
   id: "i1", status, method: "teams", startsAt: null, endsAt: null, minutes: 45, role: "Call handler", organizationName: "Riverside Control",
@@ -64,11 +64,23 @@ test("with several sessions, each is listed with how much is done, and opens its
   }, "/candidate-dashboard?session=s1");
   const list = column.getByRole("region", { name: "Your sessions" });
   await expect(list.getByRole("link")).toHaveCount(2);
-  await expect(list.getByRole("link", { name: /Night call handlers s1/ })).toContainText("0 of 1 done");
-  await expect(list.getByRole("link", { name: /Night call handlers s1/ })).toHaveAttribute("aria-current", "true");
-  await list.getByRole("link", { name: /Night call handlers s2/ }).click();
+  await expect(list.getByRole("link", { name: /1 January 2027/ })).toContainText("0 of 1 done");
+  await expect(list.getByRole("link", { name: /1 January 2027/ })).toHaveAttribute("aria-current", "true");
+  await list.getByRole("link", { name: /2 January 2027/ }).click();
   await expect(page).toHaveURL(/\?session=s2$/);
-  await expect(list.getByRole("link", { name: /Night call handlers s2/ })).toHaveAttribute("aria-current", "true");
+  await expect(list.getByRole("link", { name: /2 January 2027/ })).toHaveAttribute("aria-current", "true");
+});
+
+test("the same role twice is told apart by when each assessment starts", async ({ context, page, baseURL }) => {
+  // In a session it's the session's date. Without one it's the campaign's.
+  const second = session("s2", [typing()], { sessionStartsAt: "2026-06-30T23:30:00Z", assessmentSession: { documentId: "as2", startsAt: "2026-06-30T23:30:00Z", sessionStatus: "open" } });
+  const { column } = await open(context, page, baseURL!, { sessions: [session("s1", [typing()]), second] }, "/candidate-dashboard?session=s2");
+  const list = column.getByRole("region", { name: "Your sessions" });
+  await expect(list.getByRole("link", { name: /^Call handler.*1 January 2027/ })).toBeVisible();
+  await expect(list.getByRole("link", { name: /^Call handler.*1 July 2026/ })).toHaveAttribute("aria-current", "true");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1, name: "Call handler" })).toBeVisible();
+  await expect(main).toContainText("1 July 2026");
 });
 
 test("with nothing to do, there's no Next for you", async ({ context, page, baseURL }) => {

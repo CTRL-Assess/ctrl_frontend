@@ -2,6 +2,7 @@ import type {
   CandidatePortalApplication,
   CandidatePortalAssessment,
 } from "@/services/candidate-session.service";
+import { applicationName } from "@/lib/candidate/application-name";
 import { portalBadgeClass } from "@/components/dashboard/portal/portal-design-tokens";
 
 /**
@@ -22,8 +23,11 @@ export type CandidateApplicationStatus =
 export type CandidateApplicationView = {
   key: string;
   code: string;
-  campaign: string;
   role: string;
+  /** When their assessment starts: their session, or the campaign if there isn't one. */
+  startsAt: string | null;
+  /** The role and that date, which tells two goes at the same role apart. */
+  name: string;
   status: CandidateApplicationStatus;
   /** Raw backend mode value, e.g. "remote" | "in_person". */
   mode: string;
@@ -39,7 +43,6 @@ export type CandidateApplicationView = {
   sessionStartsAt?: string | null;
   expiresAt?: string | null;
   completedAt?: string | null;
-  assessmentSessionName?: string | null;
   assessments: CandidatePortalAssessment[];
   /** Escape hatch to the full backend payload. */
   raw: CandidatePortalApplication;
@@ -125,6 +128,12 @@ export function mapApplication(
     application.campaign?.endDate ??
     application.expiresAt ??
     null;
+  const sessionStartsAt =
+    application.sessionStartsAt ??
+    application.assessmentSession?.startsAt ??
+    null;
+  const role = application.campaign?.jobRole || "Your assessment";
+  const startsAt = sessionStartsAt ?? application.campaign?.startDate ?? null;
 
   return {
     key:
@@ -135,8 +144,9 @@ export function mapApplication(
       application.candidateCode ??
       application.documentId ??
       "Access code added",
-    campaign: application.campaign?.name ?? "Assessment",
-    role: application.campaign?.jobRole ?? "Candidate assessment",
+    role,
+    startsAt,
+    name: applicationName(role, startsAt),
     status: mapPortalStatus(application),
     mode: application.mode ?? "",
     modeLabel: formatMode(application.mode),
@@ -150,13 +160,9 @@ export function mapApplication(
     date: formatDate(dueAt),
     dueAt,
     linkedAt: application.usedAt ?? null,
-    sessionStartsAt:
-      application.sessionStartsAt ??
-      application.assessmentSession?.startsAt ??
-      null,
+    sessionStartsAt,
     expiresAt: application.expiresAt ?? null,
     completedAt: application.completedAt ?? null,
-    assessmentSessionName: application.assessmentSession?.name ?? null,
     assessments: application.assessments ?? [],
     raw: application,
   };
@@ -338,21 +344,21 @@ export function sortApplications(
       case "due_closest":
         return (
           compareDates(a.dueAt, b.dueAt, true) ||
-          compareText(a.campaign, b.campaign)
+          compareText(a.name, b.name)
         );
       case "newest":
         return (
           compareDates(a.linkedAt, b.linkedAt, false) ||
-          compareText(a.campaign, b.campaign)
+          compareText(a.name, b.name)
         );
       case "name_az":
-        return compareText(a.campaign, b.campaign);
+        return compareText(a.name, b.name);
       case "attention":
       default:
         return (
           getAttentionRank(a) - getAttentionRank(b) ||
           compareDates(a.dueAt, b.dueAt, true) ||
-          compareText(a.campaign, b.campaign)
+          compareText(a.name, b.name)
         );
     }
   });
