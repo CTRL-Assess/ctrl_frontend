@@ -36,6 +36,7 @@ const SENTENCES: Record<string, string> = {
   "candidate.another-go": "gave {candidate|a candidate} another go at an assessment",
   "candidate.outreach.requested": "sent {candidate|a candidate} a message",
   "candidate.rejection.requested": "emailed {candidate|a candidate} to say they weren't successful",
+  "candidate.rejection.requested.retry": "tried again to email {candidate|a candidate} to say they weren't successful",
   "interview.send": "invited {candidate|a candidate} to an interview",
   "interview.cancel": "called off an interview",
   "interview.rebook": "let a candidate choose another interview time",

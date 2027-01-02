@@ -87,6 +87,15 @@ async function open(page: Page, options: { failFirstSend?: boolean; skip?: strin
     }
     return route.fulfill({ json: { data: { sent: emailed, skipped } } });
   });
+  await page.route("**/api/hiring-manager/rejection-emails/*/retry", (route) => {
+    if (failNext) {
+      failNext = false;
+      return route.fulfill({ status: 503, json: { error: "We couldn't send the email again" } });
+    }
+    const id = new URL(route.request().url()).pathname.split("/").at(-2);
+    candidates.find((candidate) => candidate.id === id)!.rejectionEmail = { sentAt: "2026-12-20T10:00:00Z", status: "sending" };
+    return route.fulfill({ json: { data: { queued: true } } });
+  });
   const response = await page.goto(`${LIST}${options.at ?? ""}`);
   test.skip(response?.status() === 404, "The candidate list preview is off here");
   // The storage notice sits over the bottom of the page until it's closed.
@@ -130,7 +139,8 @@ test("a group is emailed only after the hiring manager picks them", async ({ pag
   ]);
 
   await expect(page.getByText("1 rejected candidate hasn't been told yet")).toBeVisible();
-  await expect(page.getByText("Emailed 23 Dec")).toHaveCount(2);
+  // They haven't gone yet, so the list doesn't say they have.
+  await expect(page.getByText("Email waiting to send")).toHaveCount(2);
 });
 
 test("one candidate can be emailed from their own row, and a failed send can be retried", async ({ page }) => {
@@ -176,12 +186,28 @@ test("the list shows who has been told", async ({ page }) => {
   await expect(page.getByRole("rowheader").getByRole("link")).toHaveText(["Casey Morgan", "Priya Shah", "Sam Okafor"]);
 });
 
+test("an email that didn't arrive can be sent again from the list", async ({ page }) => {
+  await open(page, { failFirstSend: true });
+  const row = page.getByRole("row", { name: /Fay Failed/ });
+  const again = row.getByRole("button", { name: "Try again to email Fay Failed" });
+  // Only for the one that failed.
+  await expect(page.getByRole("button", { name: /Try again/ })).toHaveCount(1);
+
+  await again.click();
+  await expect(row.getByRole("alert")).toHaveText("We couldn't send the email again");
+  await again.click();
+  await expect(notice(page)).toContainText("We're sending Fay Failed's email again.");
+  await expect(row.getByText("Email waiting to send")).toBeVisible();
+  await expect(again).toHaveCount(0);
+  await expect(row.getByRole("link", { name: "Fay Failed" })).toBeFocused();
+});
+
 test("nobody is offered these emails unless CTRL switches them on", async ({ page }) => {
   // An old link to who hasn't been told shows everyone instead.
   await open(page, { off: true, at: "?outcome=not_told" });
   await expect(page.getByRole("rowheader")).toHaveCount(6);
   await expect(page.getByText(/told yet/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /email/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /email|try again/i })).toHaveCount(0);
   // Anyone emailed before it was switched off still shows it.
   await expect(page.getByText("Emailed 20 Dec")).toHaveCount(1);
   await expect(page.getByText("The email didn't arrive.", { exact: true })).toHaveCount(1);
